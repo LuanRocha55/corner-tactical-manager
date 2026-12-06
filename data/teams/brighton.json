@@ -133,7 +133,7 @@
         "LE"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Ecuador",
       "playstyles": [
@@ -244,8 +244,8 @@
       "ovr": 79,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 32,
       "foot": "Destro",
@@ -305,7 +305,7 @@
         "MC"
       ],
       "age": 23,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Denmark",
       "playstyles": [
@@ -365,7 +365,7 @@
         "MD"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "England",
       "playstyles": [
@@ -422,7 +422,7 @@
         "ZD"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
@@ -586,8 +586,8 @@
       "ovr": 76,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 24,
       "foot": "Destro",
@@ -752,8 +752,8 @@
       "ovr": 76,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 29,
       "foot": "Destro",
@@ -978,7 +978,7 @@
         "MEI"
       ],
       "age": 22,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "France",
       "playstyles": [
@@ -1145,7 +1145,7 @@
         "MEI"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Germany",
       "playstyles": [
@@ -1204,7 +1204,7 @@
         "MD"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Gambia",
       "playstyles": [
@@ -1261,7 +1261,7 @@
         "VOL"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Cameroon",
       "playstyles": [
@@ -1371,7 +1371,7 @@
         "MC"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "Poland",
       "playstyles": [
@@ -1537,7 +1537,7 @@
         "MD"
       ],
       "age": 19,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Romania",
       "playstyles": [
@@ -1649,7 +1649,7 @@
         "ZD"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Wales",
       "playstyles": [

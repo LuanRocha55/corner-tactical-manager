@@ -1,4 +1,5 @@
 import { getEfootballPosition } from "../tactics/pitchTactics.js";
+import { getFormMatchFactor } from "../core/appUtils.js";
 
 export function getTacticalPositions(formation, customFormations = null) {
   if (
@@ -410,6 +411,26 @@ export function smartAssignToSlots(players, formation, customFormations = null) 
     }
   });
 
+  // Alinha zagueiros por pé natural (Canhoto na ZE, Destro na ZD)
+  const isNaturalCB = (p) =>
+    Array.isArray(p?.aptitude) &&
+    (p.aptitude.includes("ZE") || p.aptitude.includes("ZD"));
+  for (let i = 0; i < tacticalPos.length; i++) {
+    if (normalizePos(tacticalPos[i]?.pos) !== "ZE" || !assigned[i]) continue;
+    if (assigned[i].foot !== "Destro" || !isNaturalCB(assigned[i])) continue;
+    const swapIdx = tacticalPos.findIndex(
+      (slot, j) =>
+        j !== i &&
+        normalizePos(slot?.pos) === "ZD" &&
+        assigned[j] &&
+        assigned[j].foot === "Canhoto" &&
+        isNaturalCB(assigned[j]),
+    );
+    if (swapIdx !== -1) {
+      [assigned[i], assigned[swapIdx]] = [assigned[swapIdx], assigned[i]];
+    }
+  }
+
   return assigned.filter(Boolean);
 }
 
@@ -463,15 +484,23 @@ export function calculateMatchPowers(
 
     const clampedStamina = Math.max(5, Math.min(100, p.currentStamina ?? 100));
     const staminaFactor = 0.5 + clampedStamina / 200;
-    const formFactor = 1 + (Number(p.form) || 0) * 0.03;
+    const formFactor = getFormMatchFactor(p.form);
+    const isLeftDef = normSlot === "ZE" || normSlot === "LE";
+    const isRightDef = normSlot === "ZD" || normSlot === "LD";
+    const footMatchesDef =
+      (isLeftDef && (p.foot === "Canhoto" || p.foot === "Ambidestro")) ||
+      (isRightDef && (p.foot === "Destro" || p.foot === "Ambidestro"));
+    const footDefBonus = footMatchesDef ? 1.015 : 1.0;
+    const footCtrlBonus = footMatchesDef ? 1.02 : 1.0;
 
     const pAtk = (baseFin * 0.55 + baseVel * 0.25 + baseDri * 0.2) * staminaFactor * formFactor * efficiency;
     const pDef =
       (slotRole === "gk" ? gkDef : baseDef * 0.72 + baseFis * 0.28) *
       staminaFactor *
       formFactor *
-      efficiency;
-    const pCtrl = (basePas * 0.65 + baseDri * 0.35) * staminaFactor * formFactor * efficiency;
+      efficiency *
+      footDefBonus;
+    const pCtrl = (basePas * 0.65 + baseDri * 0.35) * staminaFactor * formFactor * efficiency * footCtrlBonus;
 
     if (slotRole === "gk") {
       defSum += pDef * 1.15;

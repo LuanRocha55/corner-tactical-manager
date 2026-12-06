@@ -16,7 +16,7 @@
         "GOL"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": true,
       "nationality": "Norway",
       "playstyles": [
@@ -179,8 +179,8 @@
       "ovr": 65,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 25,
       "foot": "Destro",
@@ -235,8 +235,8 @@
       "ovr": 65,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 24,
       "foot": "Destro",
@@ -401,8 +401,8 @@
       "ovr": 63,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 24,
       "foot": "Destro",
@@ -517,7 +517,7 @@
         "GOL"
       ],
       "age": 32,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Norway",
       "playstyles": [
@@ -572,7 +572,7 @@
         "LE"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Sweden",
       "playstyles": [
@@ -682,7 +682,7 @@
         "VOL"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Iceland",
       "playstyles": [
@@ -847,7 +847,7 @@
         "MC"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Denmark",
       "playstyles": [
@@ -1287,7 +1287,7 @@
         "LE"
       ],
       "age": 18,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Norway",
       "playstyles": [

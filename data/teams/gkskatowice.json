@@ -179,8 +179,8 @@
       "ovr": 65,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 32,
       "foot": "Destro",
@@ -293,7 +293,7 @@
         "CA"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Slovakia",
       "playstyles": [
@@ -345,8 +345,8 @@
       "ovr": 64,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 30,
       "foot": "Destro",
@@ -677,8 +677,8 @@
       "ovr": 62,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 28,
       "foot": "Destro",
@@ -789,8 +789,8 @@
       "ovr": 62,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 28,
       "foot": "Destro",
@@ -903,7 +903,7 @@
         "LE"
       ],
       "age": 28,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Poland",
       "playstyles": [
@@ -1065,8 +1065,8 @@
       "ovr": 61,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 30,
       "foot": "Destro",
@@ -1454,7 +1454,7 @@
         "MEI"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Poland",
       "playstyles": [

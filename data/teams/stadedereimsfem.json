@@ -236,8 +236,8 @@
       "ovr": 71,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 24,
       "foot": "Destro",
@@ -295,7 +295,7 @@
         "LE"
       ],
       "age": 24,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Cameroon",
       "playstyles": [
@@ -405,7 +405,7 @@
         "LE"
       ],
       "age": 19,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "France",
       "playstyles": [

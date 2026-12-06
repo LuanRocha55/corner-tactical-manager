@@ -128,7 +128,7 @@
         "CA"
       ],
       "age": 33,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Argentina",
       "playstyles": [
@@ -180,8 +180,8 @@
       "ovr": 68,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 35,
       "foot": "Destro",
@@ -346,8 +346,8 @@
       "ovr": 65,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 27,
       "foot": "Destro",
@@ -406,7 +406,7 @@
         "ZD"
       ],
       "age": 34,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Chile",
       "playstyles": [
@@ -627,7 +627,7 @@
         "LE"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Chile",
       "playstyles": [
@@ -737,7 +737,7 @@
         "ME"
       ],
       "age": 23,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Chile",
       "playstyles": [
@@ -844,8 +844,8 @@
       "ovr": 60,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 24,
       "foot": "Destro",
@@ -900,8 +900,8 @@
       "ovr": 60,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 23,
       "foot": "Destro",
@@ -960,7 +960,7 @@
         "ZD"
       ],
       "age": 29,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Argentina",
       "playstyles": [
@@ -1015,7 +1015,7 @@
         "CA"
       ],
       "age": 29,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Argentina",
       "playstyles": [
@@ -1070,7 +1070,7 @@
         "MD"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Chile",
       "playstyles": [

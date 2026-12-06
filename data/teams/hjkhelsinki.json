@@ -183,7 +183,7 @@
         "MC"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Finland",
       "playstyles": [
@@ -235,8 +235,8 @@
       "ovr": 65,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 26,
       "foot": "Destro",
@@ -404,7 +404,7 @@
         "MEI"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "Azerbaijan",
       "playstyles": [
@@ -460,7 +460,7 @@
         "ZD"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Finland",
       "playstyles": [
@@ -567,8 +567,8 @@
       "ovr": 64,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 27,
       "foot": "Destro",
@@ -736,8 +736,8 @@
       "ovr": 63,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 36,
       "foot": "Destro",
@@ -1015,7 +1015,7 @@
         "LE"
       ],
       "age": 23,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Finland",
       "playstyles": [
@@ -1067,8 +1067,8 @@
       "ovr": 60,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 24,
       "foot": "Destro",
@@ -1181,7 +1181,7 @@
         "MC"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Estonia",
       "playstyles": [
@@ -1233,8 +1233,8 @@
       "ovr": 58,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 23,
       "foot": "Destro",
@@ -1344,8 +1344,8 @@
       "ovr": 56,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 21,
       "foot": "Destro",
@@ -1513,7 +1513,7 @@
         "MC"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Finland",
       "playstyles": [

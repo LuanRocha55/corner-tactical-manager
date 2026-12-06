@@ -71,7 +71,7 @@
         "MEI"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Algeria",
       "playstyles": [
@@ -126,7 +126,7 @@
         "CA"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Côte d'Ivoire",
       "playstyles": [
@@ -181,7 +181,7 @@
         "LE"
       ],
       "age": 24,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "France",
       "playstyles": [
@@ -236,7 +236,7 @@
         "MC"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "France",
       "playstyles": [
@@ -567,7 +567,7 @@
         "ZD"
       ],
       "age": 32,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "France",
       "playstyles": [
@@ -674,8 +674,8 @@
       "ovr": 67,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 25,
       "foot": "Destro",
@@ -841,8 +841,8 @@
       "ovr": 67,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 24,
       "foot": "Destro",
@@ -1065,7 +1065,7 @@
         "ME"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Switzerland",
       "playstyles": [
@@ -1172,8 +1172,8 @@
       "ovr": 65,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 19,
       "foot": "Destro",
@@ -1231,7 +1231,7 @@
         "LE"
       ],
       "age": 24,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Finland",
       "playstyles": [
@@ -1341,7 +1341,7 @@
         "MC"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Central African Republic",
       "playstyles": [

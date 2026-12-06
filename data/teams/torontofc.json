@@ -75,7 +75,7 @@
         "PD"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Italy",
       "playstyles": [
@@ -133,7 +133,7 @@
         "MC"
       ],
       "age": 32,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "Canada",
       "playstyles": [
@@ -298,8 +298,8 @@
       "ovr": 70,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 34,
       "foot": "Destro",
@@ -357,7 +357,7 @@
         "LE"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Italy",
       "playstyles": [
@@ -519,8 +519,8 @@
       "ovr": 67,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 28,
       "foot": "Destro",
@@ -633,7 +633,7 @@
         "CA"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Germany",
       "playstyles": [
@@ -740,8 +740,8 @@
       "ovr": 64,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 31,
       "foot": "Destro",
@@ -796,8 +796,8 @@
       "ovr": 64,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 30,
       "foot": "Destro",
@@ -962,8 +962,8 @@
       "ovr": 63,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 26,
       "foot": "Destro",
@@ -1132,7 +1132,7 @@
         "ZD"
       ],
       "age": 22,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "France",
       "playstyles": [
@@ -1187,7 +1187,7 @@
         "CA"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "Canada",
       "playstyles": [
@@ -1294,8 +1294,8 @@
       "ovr": 49,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 19,
       "foot": "Destro",

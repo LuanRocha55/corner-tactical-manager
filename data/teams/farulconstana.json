@@ -16,7 +16,7 @@
         "CA"
       ],
       "age": 33,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": true,
       "nationality": "Romania",
       "playstyles": [
@@ -74,7 +74,7 @@
         "MC"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Romania",
       "playstyles": [
@@ -126,8 +126,8 @@
       "ovr": 67,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 37,
       "foot": "Destro",
@@ -184,8 +184,8 @@
       "ovr": 66,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 29,
       "foot": "Destro",
@@ -299,7 +299,7 @@
         "LE"
       ],
       "age": 32,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Romania",
       "playstyles": [
@@ -520,7 +520,7 @@
         "MC"
       ],
       "age": 29,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Romania",
       "playstyles": [
@@ -575,7 +575,7 @@
         "CA"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Romania",
       "playstyles": [
@@ -686,7 +686,7 @@
         "ZD"
       ],
       "age": 22,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
@@ -741,7 +741,7 @@
         "MD"
       ],
       "age": 24,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Romania",
       "playstyles": [
@@ -962,7 +962,7 @@
         "MC"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Romania",
       "playstyles": [
@@ -1072,7 +1072,7 @@
         "PD"
       ],
       "age": 24,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Armenia",
       "playstyles": [
@@ -1127,7 +1127,7 @@
         "PD"
       ],
       "age": 17,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Romania",
       "playstyles": [
@@ -1179,8 +1179,8 @@
       "ovr": 57,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 21,
       "foot": "Destro",

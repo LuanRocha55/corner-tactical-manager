@@ -74,7 +74,7 @@
         "PE"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Republic of Ireland",
       "playstyles": [
@@ -128,8 +128,8 @@
       "ovr": 67,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 32,
       "foot": "Destro",
@@ -190,7 +190,7 @@
         "MD"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Republic of Ireland",
       "playstyles": [
@@ -242,8 +242,8 @@
       "ovr": 64,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 28,
       "foot": "Destro",
@@ -356,7 +356,7 @@
         "PD"
       ],
       "age": 22,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Republic of Ireland",
       "playstyles": [
@@ -409,8 +409,8 @@
       "ovr": 63,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 31,
       "foot": "Destro",
@@ -523,7 +523,7 @@
         "CA"
       ],
       "age": 34,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Republic of Ireland",
       "playstyles": [
@@ -575,8 +575,8 @@
       "ovr": 62,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 30,
       "foot": "Destro",
@@ -745,7 +745,7 @@
         "ME"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Republic of Ireland",
       "playstyles": [
@@ -801,7 +801,7 @@
         "MC"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Estonia",
       "playstyles": [
@@ -908,8 +908,8 @@
       "ovr": 60,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 23,
       "foot": "Destro",
@@ -1077,7 +1077,7 @@
         "LE"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Republic of Ireland",
       "playstyles": [
@@ -1187,7 +1187,7 @@
         "MC"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "Republic of Ireland",
       "playstyles": [
@@ -1297,7 +1297,7 @@
         "LE"
       ],
       "age": 18,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Republic of Ireland",
       "playstyles": [

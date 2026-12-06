@@ -236,7 +236,7 @@
         "MEI"
       ],
       "age": 24,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Ecuador",
       "playstyles": [
@@ -291,7 +291,7 @@
         "MC"
       ],
       "age": 28,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Ecuador",
       "playstyles": [
@@ -343,8 +343,8 @@
       "ovr": 64,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 27,
       "foot": "Destro",
@@ -399,8 +399,8 @@
       "ovr": 63,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 26,
       "foot": "Destro",
@@ -565,8 +565,8 @@
       "ovr": 61,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 26,
       "foot": "Destro",
@@ -624,7 +624,7 @@
         "GOL"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Ecuador",
       "playstyles": [
@@ -676,8 +676,8 @@
       "ovr": 61,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 25,
       "foot": "Destro",

@@ -70,8 +70,8 @@
       "ovr": 70,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 34,
       "foot": "Destro",
@@ -188,7 +188,7 @@
         "MD"
       ],
       "age": 29,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Albania",
       "playstyles": [
@@ -244,7 +244,7 @@
         "MC"
       ],
       "age": 29,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "Korea Republic",
       "playstyles": [
@@ -630,7 +630,7 @@
         "LE"
       ],
       "age": 31,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Korea Republic",
       "playstyles": [
@@ -682,8 +682,8 @@
       "ovr": 64,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 22,
       "foot": "Destro",
@@ -742,7 +742,7 @@
         "ZD"
       ],
       "age": 28,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
@@ -798,7 +798,7 @@
         "ZD"
       ],
       "age": 23,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Korea Republic",
       "playstyles": [
@@ -854,7 +854,7 @@
         "CA"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
@@ -964,7 +964,7 @@
         "LE"
       ],
       "age": 35,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Korea Republic",
       "playstyles": [
@@ -1075,7 +1075,7 @@
         "ME"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "Korea Republic",
       "playstyles": [
@@ -1127,8 +1127,8 @@
       "ovr": 63,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 22,
       "foot": "Destro",
@@ -1187,7 +1187,7 @@
         "MD"
       ],
       "age": 29,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Korea Republic",
       "playstyles": [
@@ -1407,7 +1407,7 @@
         "ME"
       ],
       "age": 31,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Korea Republic",
       "playstyles": [
@@ -1514,8 +1514,8 @@
       "ovr": 59,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 23,
       "foot": "Destro",
@@ -1573,7 +1573,7 @@
         "PE"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Korea Republic",
       "playstyles": [
@@ -1625,8 +1625,8 @@
       "ovr": 59,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 31,
       "foot": "Destro",
@@ -1681,8 +1681,8 @@
       "ovr": 58,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 28,
       "foot": "Destro",

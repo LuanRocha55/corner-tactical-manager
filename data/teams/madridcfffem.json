@@ -69,8 +69,8 @@
       "ovr": 80,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 28,
       "foot": "Destro",
@@ -125,8 +125,8 @@
       "ovr": 79,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 28,
       "foot": "Destro",
@@ -249,7 +249,7 @@
         "LE"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Spain",
       "playstyles": [
@@ -634,8 +634,8 @@
       "ovr": 69,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 18,
       "foot": "Destro",

@@ -250,7 +250,7 @@
         "MEI"
       ],
       "age": 24,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Portugal",
       "playstyles": [
@@ -360,7 +360,7 @@
         "LE"
       ],
       "age": 31,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
@@ -527,8 +527,8 @@
       "ovr": 76,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 24,
       "foot": "Destro",
@@ -587,7 +587,7 @@
         "ZD"
       ],
       "age": 37,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Spain",
       "playstyles": [
@@ -700,7 +700,7 @@
         "ZD"
       ],
       "age": 22,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
@@ -811,8 +811,8 @@
       "ovr": 75,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 24,
       "foot": "Destro",
@@ -875,7 +875,7 @@
         "LE"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Nigeria",
       "playstyles": [
@@ -1106,7 +1106,7 @@
         "MD"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Portugal",
       "playstyles": [
@@ -1158,8 +1158,8 @@
       "ovr": 72,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 27,
       "foot": "Destro",
@@ -1217,7 +1217,7 @@
         "GOL"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
@@ -1493,7 +1493,7 @@
         "MD"
       ],
       "age": 18,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Portugal",
       "playstyles": [

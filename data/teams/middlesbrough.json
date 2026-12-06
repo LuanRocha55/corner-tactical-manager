@@ -71,7 +71,7 @@
         "LE"
       ],
       "age": 28,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
@@ -129,7 +129,7 @@
         "ZD"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "England",
       "playstyles": [
@@ -182,8 +182,8 @@
       "ovr": 72,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 27,
       "foot": "Destro",
@@ -348,8 +348,8 @@
       "ovr": 72,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 30,
       "foot": "Destro",
@@ -407,7 +407,7 @@
         "ME"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Australia",
       "playstyles": [
@@ -795,8 +795,8 @@
       "ovr": 70,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 27,
       "foot": "Destro",
@@ -855,7 +855,7 @@
         "LE"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Denmark",
       "playstyles": [
@@ -962,8 +962,8 @@
       "ovr": 70,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 20,
       "foot": "Destro",
@@ -1021,7 +1021,7 @@
         "LE"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Sierra Leone",
       "playstyles": [
@@ -1738,7 +1738,7 @@
         "CA"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "England",
       "playstyles": [

@@ -16,7 +16,7 @@
         "LE"
       ],
       "age": 34,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": true,
       "nationality": "Brazil",
       "playstyles": [
@@ -74,7 +74,7 @@
         "MC"
       ],
       "age": 33,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Serbia",
       "playstyles": [
@@ -185,7 +185,7 @@
         "MD"
       ],
       "age": 32,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Turkey",
       "playstyles": [
@@ -295,7 +295,7 @@
         "PD"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Denmark",
       "playstyles": [
@@ -512,8 +512,8 @@
       "ovr": 66,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 26,
       "foot": "Destro",
@@ -678,8 +678,8 @@
       "ovr": 64,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 25,
       "foot": "Destro",
@@ -903,7 +903,7 @@
         "ZD"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Turkey",
       "playstyles": [
@@ -958,7 +958,7 @@
         "LE"
       ],
       "age": 28,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Turkey",
       "playstyles": [
@@ -1013,7 +1013,7 @@
         "ME"
       ],
       "age": 22,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Turkey",
       "playstyles": [

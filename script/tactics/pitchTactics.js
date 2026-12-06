@@ -4,7 +4,7 @@ import {
   saveToLocal,
   saveTacticsToLocal,
 } from "../core/appCore.js";
-import { isGoalkeeper } from "../core/appUtils.js";
+import { isGoalkeeper, getEffectiveOvr } from "../core/appUtils.js";
 
 export function toVisualPitchCoords(t, l) {
   const safeTop = Math.max(0, Math.min(100, Number(t) ?? 50));
@@ -100,8 +100,8 @@ export function autoFillTeam() {
     return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
   });
 
-  // Coleta TODOS os jogadores aptos (campo e banco) ordenados por OVR real
-  const getOvr = (p) => Number(p?.ovr ?? p?.rating) || 0;
+  // Coleta TODOS os jogadores aptos (campo e banco) ordenados por OVR efetivo (incluindo momento)
+  const getOvr = (p) => getEffectiveOvr(p);
   const availablePlayers = [...squad]
     .filter((p) => p && p.matchStatus !== "red" && p.matchStatus !== "injury")
     .sort((a, b) => getOvr(b) - getOvr(a));
@@ -109,39 +109,26 @@ export function autoFillTeam() {
   const newTitulares = new Array(11).fill(null);
   const assignedIds = new Set();
 
-  // Passo 1: Melhor jogador para a posição com pé preferencial
+  // Seleciona para cada posição o melhor candidato ponderando OVR, aptidão primária e pé natural
   sortedRequired.forEach((req) => {
-    let best = availablePlayers.find(
-      (p) =>
-        !assignedIds.has(p.id) &&
-        p.aptitude &&
-        (p.aptitude[0] === "GL" ? "GOL" : p.aptitude[0]) === req.zone &&
-        (!req.preferredFoot ||
-          p.foot === req.preferredFoot ||
-          p.foot === "Ambidestro"),
-    );
+    let best = null;
+    let bestScore = -Infinity;
 
-    // Passo 2: Melhor jogador com aptidão secundária e pé preferencial
-    if (!best) {
-      best = availablePlayers.find(
-        (p) =>
-          !assignedIds.has(p.id) &&
-          p.aptitude &&
-          p.aptitude.some((pos) => (pos === "GL" ? "GOL" : pos) === req.zone) &&
-          (!req.preferredFoot ||
-            p.foot === req.preferredFoot ||
-            p.foot === "Ambidestro"),
-      );
-    }
+    for (const p of availablePlayers) {
+      if (assignedIds.has(p.id) || !Array.isArray(p.aptitude)) continue;
+      const normApts = p.aptitude.map((pos) => (pos === "GL" ? "GOL" : pos));
+      if (!normApts.includes(req.zone)) continue;
 
-    // Passo 3: Qualquer jogador com aptidão (independente do pé)
-    if (!best) {
-      best = availablePlayers.find(
-        (p) =>
-          !assignedIds.has(p.id) &&
-          p.aptitude &&
-          p.aptitude.some((pos) => (pos === "GL" ? "GOL" : pos) === req.zone),
+      const isPrimary = normApts[0] === req.zone;
+      const footMatches = Boolean(
+        req.preferredFoot &&
+          (p.foot === req.preferredFoot || p.foot === "Ambidestro"),
       );
+      const score = getOvr(p) + (isPrimary ? 2.5 : 0) + (footMatches ? 2.0 : 0);
+      if (score > bestScore) {
+        bestScore = score;
+        best = p;
+      }
     }
 
     if (best) {
@@ -149,6 +136,29 @@ export function autoFillTeam() {
       assignedIds.add(best.id);
     }
   });
+
+  // Alinhamento de lados para zagueiros: canhoto na ZE e destro na ZD
+  const isNaturalCB = (p) =>
+    Array.isArray(p?.aptitude) &&
+    (p.aptitude.includes("ZE") || p.aptitude.includes("ZD"));
+  for (let i = 0; i < requiredPositions.length; i++) {
+    if (requiredPositions[i]?.zone !== "ZE" || !newTitulares[i]) continue;
+    if (newTitulares[i].foot !== "Destro" || !isNaturalCB(newTitulares[i])) continue;
+    const swapIdx = requiredPositions.findIndex(
+      (r, j) =>
+        j !== i &&
+        r.zone === "ZD" &&
+        newTitulares[j] &&
+        newTitulares[j].foot === "Canhoto" &&
+        isNaturalCB(newTitulares[j]),
+    );
+    if (swapIdx !== -1) {
+      [newTitulares[i], newTitulares[swapIdx]] = [
+        newTitulares[swapIdx],
+        newTitulares[i],
+      ];
+    }
+  }
 
   // Passo 4: Vagas restantes com os melhores que sobraram (evitando colocar goleiro na linha se houver jogador de linha)
   newTitulares.forEach((p, i) => {

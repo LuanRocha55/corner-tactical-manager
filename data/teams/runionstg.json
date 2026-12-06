@@ -13,8 +13,8 @@
       "ovr": 76,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 32,
       "foot": "Destro",
@@ -185,8 +185,8 @@
       "ovr": 74,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 26,
       "foot": "Destro",
@@ -246,7 +246,7 @@
         "ZD"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Japan",
       "playstyles": [
@@ -356,7 +356,7 @@
         "GOL"
       ],
       "age": 34,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Luxembourg",
       "playstyles": [
@@ -468,7 +468,7 @@
         "MC"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Norway",
       "playstyles": [
@@ -630,8 +630,8 @@
       "ovr": 70,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 25,
       "foot": "Destro",
@@ -910,7 +910,7 @@
         "MD"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Finland",
       "playstyles": [
@@ -966,7 +966,7 @@
         "ZD"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Belgium",
       "playstyles": [
@@ -1076,7 +1076,7 @@
         "CA"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Belgium",
       "playstyles": [
@@ -1131,7 +1131,7 @@
         "PD"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "Israel",
       "playstyles": [
@@ -1352,7 +1352,7 @@
         "LE"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Belgium",
       "playstyles": [

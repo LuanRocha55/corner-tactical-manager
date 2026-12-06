@@ -71,7 +71,7 @@
         "MEI"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Uruguay",
       "playstyles": [
@@ -185,7 +185,7 @@
         "ZD"
       ],
       "age": 34,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Argentina",
       "playstyles": [
@@ -240,7 +240,7 @@
         "LE"
       ],
       "age": 36,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [
@@ -295,7 +295,7 @@
         "MC"
       ],
       "age": 34,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [
@@ -347,8 +347,8 @@
       "ovr": 65,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 31,
       "foot": "Destro",
@@ -404,8 +404,8 @@
       "ovr": 65,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 31,
       "foot": "Destro",
@@ -463,7 +463,7 @@
         "GOL"
       ],
       "age": 37,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Paraguay",
       "playstyles": [
@@ -518,7 +518,7 @@
         "LE"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [
@@ -793,7 +793,7 @@
         "GOL"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [

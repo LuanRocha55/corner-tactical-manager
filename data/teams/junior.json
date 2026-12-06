@@ -123,8 +123,8 @@
       "ovr": 73,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 34,
       "foot": "Destro",
@@ -462,7 +462,7 @@
         "LE"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Colombia",
       "playstyles": [
@@ -573,8 +573,8 @@
       "ovr": 71,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 34,
       "foot": "Destro",
@@ -632,7 +632,7 @@
         "VOL"
       ],
       "age": 32,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Colombia",
       "playstyles": [
@@ -853,8 +853,8 @@
       "ovr": 66,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 27,
       "foot": "Destro",
@@ -913,7 +913,7 @@
         "MC"
       ],
       "age": 22,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Colombia",
       "playstyles": [
@@ -965,8 +965,8 @@
       "ovr": 64,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 23,
       "foot": "Destro",

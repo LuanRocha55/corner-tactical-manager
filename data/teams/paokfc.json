@@ -16,7 +16,7 @@
         "PD"
       ],
       "age": 28,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": true,
       "nationality": "Serbia",
       "playstyles": [
@@ -467,7 +467,7 @@
         "ZD"
       ],
       "age": 31,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Gambia",
       "playstyles": [
@@ -522,7 +522,7 @@
         "MEI"
       ],
       "age": 29,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Austria",
       "playstyles": [
@@ -634,7 +634,7 @@
         "LE"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Ghana",
       "playstyles": [
@@ -689,7 +689,7 @@
         "MC"
       ],
       "age": 33,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Austria",
       "playstyles": [
@@ -742,8 +742,8 @@
       "ovr": 73,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 30,
       "foot": "Destro",
@@ -969,7 +969,7 @@
         "ZD"
       ],
       "age": 24,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Greece",
       "playstyles": [
@@ -1245,7 +1245,7 @@
         "MEI"
       ],
       "age": 24,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Portugal",
       "playstyles": [
@@ -1355,7 +1355,7 @@
         "LE"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Mexico",
       "playstyles": [

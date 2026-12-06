@@ -75,7 +75,7 @@
         "MC"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "Malta",
       "playstyles": [
@@ -128,8 +128,8 @@
       "ovr": 77,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 27,
       "foot": "Destro",
@@ -298,8 +298,8 @@
       "ovr": 75,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 27,
       "foot": "Destro",
@@ -415,7 +415,7 @@
         "LE"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Spain",
       "playstyles": [
@@ -581,8 +581,8 @@
       "ovr": 74,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 27,
       "foot": "Destro",
@@ -642,7 +642,7 @@
         "LE"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Belgium",
       "playstyles": [
@@ -1137,7 +1137,7 @@
         "GOL"
       ],
       "age": 41,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "France",
       "playstyles": [
@@ -1192,7 +1192,7 @@
         "VOL"
       ],
       "age": 19,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Côte d'Ivoire",
       "playstyles": [

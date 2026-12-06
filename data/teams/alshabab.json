@@ -303,7 +303,7 @@
         "MEI"
       ],
       "age": 31,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Argentina",
       "playstyles": [
@@ -360,7 +360,7 @@
         "ZD"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Holland",
       "playstyles": [
@@ -581,8 +581,8 @@
       "ovr": 64,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 28,
       "foot": "Destro",
@@ -916,7 +916,7 @@
         "MD"
       ],
       "age": 23,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Saudi Arabia",
       "playstyles": [
@@ -972,7 +972,7 @@
         "LE"
       ],
       "age": 23,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Saudi Arabia",
       "playstyles": [

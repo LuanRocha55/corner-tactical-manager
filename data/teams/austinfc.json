@@ -130,7 +130,7 @@
         "PD"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "Ghana",
       "playstyles": [
@@ -296,8 +296,8 @@
       "ovr": 70,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 29,
       "foot": "Destro",
@@ -352,8 +352,8 @@
       "ovr": 69,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 34,
       "foot": "Destro",
@@ -408,8 +408,8 @@
       "ovr": 69,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 27,
       "foot": "Destro",
@@ -578,7 +578,7 @@
         "CA"
       ],
       "age": 33,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "United States",
       "playstyles": [
@@ -630,8 +630,8 @@
       "ovr": 67,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 30,
       "foot": "Destro",
@@ -854,7 +854,7 @@
         "GOL"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "United States",
       "playstyles": [
@@ -961,8 +961,8 @@
       "ovr": 64,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 29,
       "foot": "Destro",
@@ -1020,7 +1020,7 @@
         "LE"
       ],
       "age": 24,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Slovenia",
       "playstyles": [
@@ -1240,7 +1240,7 @@
         "CA"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "United States",
       "playstyles": [

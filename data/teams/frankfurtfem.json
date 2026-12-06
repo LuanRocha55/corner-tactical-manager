@@ -13,8 +13,8 @@
       "ovr": 84,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 32,
       "foot": "Destro",
@@ -188,7 +188,7 @@
         "MC"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Poland",
       "playstyles": [
@@ -357,8 +357,8 @@
       "ovr": 80,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 24,
       "foot": "Destro",
@@ -594,7 +594,7 @@
         "LE"
       ],
       "age": 24,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Germany",
       "playstyles": [
@@ -818,7 +818,7 @@
         "LE"
       ],
       "age": 24,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Switzerland",
       "playstyles": [
@@ -983,7 +983,7 @@
         "LE"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Germany",
       "playstyles": [
@@ -1310,8 +1310,8 @@
       "ovr": 67,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 19,
       "foot": "Destro",

@@ -16,7 +16,7 @@
         "MD"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": true,
       "nationality": "Ukraine",
       "playstyles": [
@@ -186,7 +186,7 @@
         "ZD"
       ],
       "age": 34,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Holland",
       "playstyles": [
@@ -241,7 +241,7 @@
         "LE"
       ],
       "age": 23,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Spain",
       "playstyles": [
@@ -293,8 +293,8 @@
       "ovr": 80,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 34,
       "foot": "Destro",
@@ -353,7 +353,7 @@
         "MEI"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Spain",
       "playstyles": [
@@ -408,7 +408,7 @@
         "GOL"
       ],
       "age": 29,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Spain",
       "playstyles": [
@@ -633,7 +633,7 @@
         "ZD"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Czech Republic",
       "playstyles": [
@@ -690,7 +690,7 @@
         "ME"
       ],
       "age": 23,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Spain",
       "playstyles": [
@@ -968,7 +968,7 @@
         "CA"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "North Macedonia",
       "playstyles": [
@@ -1020,8 +1020,8 @@
       "ovr": 73,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 22,
       "foot": "Destro",
@@ -1131,8 +1131,8 @@
       "ovr": 73,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 33,
       "foot": "Destro",
@@ -1190,7 +1190,7 @@
         "PD"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Colombia",
       "playstyles": [
@@ -1302,7 +1302,7 @@
         "ZD"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "Hungary",
       "playstyles": [
@@ -1412,7 +1412,7 @@
         "MD"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Spain",
       "playstyles": [

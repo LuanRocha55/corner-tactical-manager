@@ -75,7 +75,7 @@
         "LE"
       ],
       "age": 35,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
@@ -240,8 +240,8 @@
       "ovr": 69,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 31,
       "foot": "Destro",
@@ -463,8 +463,8 @@
       "ovr": 68,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 24,
       "foot": "Destro",
@@ -522,7 +522,7 @@
         "LE"
       ],
       "age": 22,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Korea Republic",
       "playstyles": [
@@ -905,8 +905,8 @@
       "ovr": 63,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 28,
       "foot": "Destro",
@@ -1073,8 +1073,8 @@
       "ovr": 62,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 33,
       "foot": "Destro",
@@ -1133,7 +1133,7 @@
         "GOL"
       ],
       "age": 32,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Korea Republic",
       "playstyles": [
@@ -1515,8 +1515,8 @@
       "ovr": 51,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 20,
       "foot": "Destro",
@@ -1571,8 +1571,8 @@
       "ovr": 50,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 20,
       "foot": "Destro",
@@ -1685,7 +1685,7 @@
         "PE"
       ],
       "age": 18,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Korea Republic",
       "playstyles": [
@@ -1740,7 +1740,7 @@
         "LE"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Korea Republic",
       "playstyles": [
@@ -1795,7 +1795,7 @@
         "GOL"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Korea Republic",
       "playstyles": [

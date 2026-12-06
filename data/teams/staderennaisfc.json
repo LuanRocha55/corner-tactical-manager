@@ -130,7 +130,7 @@
         "MD"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "France",
       "playstyles": [
@@ -357,7 +357,7 @@
         "LE"
       ],
       "age": 22,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "France",
       "playstyles": [
@@ -693,8 +693,8 @@
       "ovr": 74,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 24,
       "foot": "Destro",
@@ -751,8 +751,8 @@
       "ovr": 74,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 22,
       "foot": "Destro",
@@ -862,8 +862,8 @@
       "ovr": 72,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 24,
       "foot": "Destro",
@@ -1141,7 +1141,7 @@
         "GOL"
       ],
       "age": 35,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Central African Republic",
       "playstyles": [
@@ -1193,8 +1193,8 @@
       "ovr": 64,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 22,
       "foot": "Destro",
@@ -1253,7 +1253,7 @@
         "ZD"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Senegal",
       "playstyles": [
@@ -1308,7 +1308,7 @@
         "MD"
       ],
       "age": 18,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "France",
       "playstyles": [
@@ -1360,8 +1360,8 @@
       "ovr": 61,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 18,
       "foot": "Destro",

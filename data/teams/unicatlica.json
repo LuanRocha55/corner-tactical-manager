@@ -131,7 +131,7 @@
         "LE"
       ],
       "age": 36,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Chile",
       "playstyles": [
@@ -185,8 +185,8 @@
       "ovr": 71,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 31,
       "foot": "Destro",
@@ -245,7 +245,7 @@
         "ZD"
       ],
       "age": 31,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Chile",
       "playstyles": [
@@ -411,7 +411,7 @@
         "ME"
       ],
       "age": 29,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Chile",
       "playstyles": [
@@ -522,7 +522,7 @@
         "LE"
       ],
       "age": 34,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Chile",
       "playstyles": [
@@ -578,7 +578,7 @@
         "MEI"
       ],
       "age": 33,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Chile",
       "playstyles": [
@@ -855,7 +855,7 @@
         "MEI"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Argentina",
       "playstyles": [
@@ -912,7 +912,7 @@
         "MD"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Chile",
       "playstyles": [

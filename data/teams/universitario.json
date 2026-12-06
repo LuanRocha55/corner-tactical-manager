@@ -74,7 +74,7 @@
         "CA"
       ],
       "age": 28,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Peru",
       "playstyles": [
@@ -130,7 +130,7 @@
         "PE"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Peru",
       "playstyles": [
@@ -187,7 +187,7 @@
         "MC"
       ],
       "age": 33,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "Argentina",
       "playstyles": [
@@ -352,8 +352,8 @@
       "ovr": 70,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 35,
       "foot": "Destro",
@@ -408,8 +408,8 @@
       "ovr": 70,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 31,
       "foot": "Destro",
@@ -523,7 +523,7 @@
         "ME"
       ],
       "age": 24,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Peru",
       "playstyles": [
@@ -634,7 +634,7 @@
         "ZD"
       ],
       "age": 31,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Argentina",
       "playstyles": [
@@ -857,7 +857,7 @@
         "ME"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Ecuador",
       "playstyles": [
@@ -1022,7 +1022,7 @@
         "MEI"
       ],
       "age": 22,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Peru",
       "playstyles": [
@@ -1129,8 +1129,8 @@
       "ovr": 66,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 36,
       "foot": "Destro",
@@ -1185,8 +1185,8 @@
       "ovr": 66,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 25,
       "foot": "Destro",
@@ -1300,7 +1300,7 @@
         "ZD"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Argentina",
       "playstyles": [
@@ -1355,7 +1355,7 @@
         "LE"
       ],
       "age": 23,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [
@@ -1795,7 +1795,7 @@
         "LE"
       ],
       "age": 37,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [
@@ -1905,7 +1905,7 @@
         "PE"
       ],
       "age": 25,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [
@@ -1957,8 +1957,8 @@
       "ovr": 62,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 28,
       "foot": "Destro",
@@ -2071,7 +2071,7 @@
         "PE"
       ],
       "age": 29,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [
@@ -2181,7 +2181,7 @@
         "MEI"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [
@@ -2456,7 +2456,7 @@
         "PE"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [
@@ -2566,7 +2566,7 @@
         "ME"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [

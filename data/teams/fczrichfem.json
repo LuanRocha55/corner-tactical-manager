@@ -182,7 +182,7 @@
         "GOL"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Switzerland",
       "playstyles": [
@@ -344,8 +344,8 @@
       "ovr": 70,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 36,
       "foot": "Destro",
@@ -455,8 +455,8 @@
       "ovr": 69,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 19,
       "foot": "Destro",
@@ -514,7 +514,7 @@
         "LE"
       ],
       "age": 19,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Switzerland",
       "playstyles": [
@@ -679,7 +679,7 @@
         "ME"
       ],
       "age": 19,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Switzerland",
       "playstyles": [
@@ -789,7 +789,7 @@
         "MC"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Switzerland",
       "playstyles": [

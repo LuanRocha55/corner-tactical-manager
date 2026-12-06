@@ -181,7 +181,7 @@
         "LE"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [
@@ -346,7 +346,7 @@
         "ME"
       ],
       "age": 29,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [
@@ -453,8 +453,8 @@
       "ovr": 63,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 36,
       "foot": "Destro",
@@ -567,7 +567,7 @@
         "LE"
       ],
       "age": 31,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [
@@ -677,7 +677,7 @@
         "MEI"
       ],
       "age": 32,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [
@@ -842,7 +842,7 @@
         "ME"
       ],
       "age": 34,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Bolivia",
       "playstyles": [

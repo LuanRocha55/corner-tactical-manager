@@ -893,10 +893,19 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
       }
 
       const footRaw = getRowField(csvP, "Preferred foot", "preferred_foot", "foot") || p.foot;
+      const weakFoot = parseIntOrNull(getRowField(csvP, "Weak foot", "weak_foot", "weakfoot")) || 0;
       const foot =
-        footRaw && (String(footRaw).toLowerCase().includes("left") || String(footRaw).toLowerCase().includes("canhot"))
-          ? "Canhoto"
-          : "Destro";
+        weakFoot >= 5 || String(footRaw || "").toLowerCase().includes("ambidestr")
+          ? "Ambidestro"
+          : footRaw && (String(footRaw).toLowerCase().includes("left") || String(footRaw).toLowerCase().includes("canhot"))
+            ? "Canhoto"
+            : "Destro";
+
+      if (aptitudes[0] === "ZE" && aptitudes.includes("ZD") && foot === "Destro") {
+        aptitudes = ["ZD", "ZE", ...aptitudes.filter((a) => a !== "ZE" && a !== "ZD")];
+      } else if (aptitudes[0] === "ZD" && aptitudes.includes("ZE") && (foot === "Canhoto" || foot === "Ambidestro")) {
+        aptitudes = ["ZE", "ZD", ...aptitudes.filter((a) => a !== "ZE" && a !== "ZD")];
+      }
 
       const playstylesRaw = getRowField(csvP, "play style", "play_style", "playstyles") || "";
       const playstyles = playstylesRaw
@@ -1038,11 +1047,20 @@ export function parseImportedSquadFile(text, fileName = "elenco.json", baseTeamO
           : [...new Set([...primaryList, ...altList])];
 
       const footRaw = getRowField(row, "Preferred foot", "preferred_foot", "foot") || "Right";
+      const weakFoot = parseIntOrNull(getRowField(row, "Weak foot", "weak_foot", "weakfoot")) || 0;
       const foot =
-        String(footRaw).toLowerCase().includes("left") ||
-        String(footRaw).toLowerCase().includes("canhot")
-          ? "Canhoto"
-          : "Destro";
+        weakFoot >= 5 || String(footRaw || "").toLowerCase().includes("ambidestr")
+          ? "Ambidestro"
+          : String(footRaw).toLowerCase().includes("left") ||
+              String(footRaw).toLowerCase().includes("canhot")
+            ? "Canhoto"
+            : "Destro";
+
+      if (aptitudes[0] === "ZE" && aptitudes.includes("ZD") && foot === "Destro") {
+        aptitudes.splice(0, aptitudes.length, "ZD", "ZE", ...aptitudes.filter((a) => a !== "ZE" && a !== "ZD"));
+      } else if (aptitudes[0] === "ZD" && aptitudes.includes("ZE") && (foot === "Canhoto" || foot === "Ambidestro")) {
+        aptitudes.splice(0, aptitudes.length, "ZE", "ZD", ...aptitudes.filter((a) => a !== "ZE" && a !== "ZD"));
+      }
 
       const playstylesRaw = getRowField(row, "play style", "play_style", "playstyles") || "";
       const playstyles = playstylesRaw

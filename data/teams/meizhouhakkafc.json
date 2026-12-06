@@ -72,7 +72,7 @@
         "CA"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Suriname",
       "playstyles": [
@@ -290,8 +290,8 @@
       "ovr": 65,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 29,
       "foot": "Destro",
@@ -401,8 +401,8 @@
       "ovr": 64,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 30,
       "foot": "Destro",
@@ -570,7 +570,7 @@
         "LE"
       ],
       "age": 29,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "China PR",
       "playstyles": [
@@ -625,7 +625,7 @@
         "LE"
       ],
       "age": 35,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "China PR",
       "playstyles": [
@@ -735,7 +735,7 @@
         "MD"
       ],
       "age": 34,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "China PR",
       "playstyles": [
@@ -787,8 +787,8 @@
       "ovr": 59,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 31,
       "foot": "Destro",
@@ -1066,7 +1066,7 @@
         "LE"
       ],
       "age": 32,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "China PR",
       "playstyles": [
@@ -1176,7 +1176,7 @@
         "MC"
       ],
       "age": 22,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "China PR",
       "playstyles": [
@@ -1228,8 +1228,8 @@
       "ovr": 55,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 23,
       "foot": "Destro",
@@ -1284,8 +1284,8 @@
       "ovr": 52,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 23,
       "foot": "Destro",

@@ -16,7 +16,7 @@
         "MD"
       ],
       "age": 33,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": true,
       "nationality": "Algeria",
       "playstyles": [
@@ -185,8 +185,8 @@
       "ovr": 80,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 25,
       "foot": "Destro",
@@ -353,8 +353,8 @@
       "ovr": 76,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 26,
       "foot": "Destro",
@@ -415,7 +415,7 @@
         "CA"
       ],
       "age": 24,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Saudi Arabia",
       "playstyles": [
@@ -470,7 +470,7 @@
         "LE"
       ],
       "age": 32,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "North Macedonia",
       "playstyles": [
@@ -525,7 +525,7 @@
         "ME"
       ],
       "age": 31,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Gambia",
       "playstyles": [
@@ -581,7 +581,7 @@
         "LE"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Saudi Arabia",
       "playstyles": [
@@ -857,7 +857,7 @@
         "LE"
       ],
       "age": 24,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Saudi Arabia",
       "playstyles": [
@@ -912,7 +912,7 @@
         "VOL"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Saudi Arabia",
       "playstyles": [
@@ -1022,7 +1022,7 @@
         "MD"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "Saudi Arabia",
       "playstyles": [
@@ -1077,7 +1077,7 @@
         "MC"
       ],
       "age": 22,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Saudi Arabia",
       "playstyles": [
@@ -1129,8 +1129,8 @@
       "ovr": 59,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 22,
       "foot": "Destro",
@@ -1189,7 +1189,7 @@
         "ZD"
       ],
       "age": 26,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Saudi Arabia",
       "playstyles": [
@@ -1299,7 +1299,7 @@
         "ME"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Saudi Arabia",
       "playstyles": [
@@ -1519,7 +1519,7 @@
         "MEI"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Saudi Arabia",
       "playstyles": [
@@ -1626,8 +1626,8 @@
       "ovr": 50,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 21,
       "foot": "Destro",

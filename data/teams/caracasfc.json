@@ -128,7 +128,7 @@
         "ZD"
       ],
       "age": 35,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Venezuela",
       "playstyles": [
@@ -180,8 +180,8 @@
       "ovr": 67,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 28,
       "foot": "Destro",
@@ -459,7 +459,7 @@
         "MC"
       ],
       "age": 23,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Venezuela",
       "playstyles": [
@@ -514,7 +514,7 @@
         "LE"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Venezuela",
       "playstyles": [
@@ -844,7 +844,7 @@
         "CA"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Venezuela",
       "playstyles": [
@@ -899,7 +899,7 @@
         "MEI"
       ],
       "age": 18,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Venezuela",
       "playstyles": [
@@ -1009,7 +1009,7 @@
         "MC"
       ],
       "age": 19,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Nigeria",
       "playstyles": [
@@ -1119,7 +1119,7 @@
         "CA"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Venezuela",
       "playstyles": [
@@ -1285,7 +1285,7 @@
         "ZD"
       ],
       "age": 19,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Venezuela",
       "playstyles": [
@@ -1340,7 +1340,7 @@
         "VOL"
       ],
       "age": 18,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Venezuela",
       "playstyles": [

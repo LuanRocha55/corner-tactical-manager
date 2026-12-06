@@ -16,7 +16,7 @@
         "MD"
       ],
       "age": 32,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": true,
       "nationality": "England",
       "playstyles": [
@@ -128,7 +128,7 @@
         "MEI"
       ],
       "age": 29,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Australia",
       "playstyles": [
@@ -186,7 +186,7 @@
         "LE"
       ],
       "age": 21,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Australia",
       "playstyles": [
@@ -353,7 +353,7 @@
         "LE"
       ],
       "age": 23,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Australia",
       "playstyles": [
@@ -408,7 +408,7 @@
         "VOL"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Australia",
       "playstyles": [
@@ -573,7 +573,7 @@
         "PD"
       ],
       "age": 20,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Australia",
       "playstyles": [
@@ -625,8 +625,8 @@
       "ovr": 57,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 22,
       "foot": "Destro",
@@ -684,7 +684,7 @@
         "ME"
       ],
       "age": 18,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": false,
       "nationality": "Australia",
       "playstyles": [

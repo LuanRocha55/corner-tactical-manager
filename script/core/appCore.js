@@ -12,6 +12,7 @@ import {
   normalizePlayer,
   normalizeStr,
   getEffectiveOvr,
+  getFormOvrDelta,
 } from "./appUtils.js";
 import { dbgToast } from "../ui/uiUtils.js";
 
@@ -475,7 +476,7 @@ export function calculateOVR(stats, form = 0, isGK = false, position = null) {
     }
   }
 
-  const formBonus = form * 1.5;
+  const formBonus = getFormOvrDelta(form);
   return Math.min(99.9, Math.max(1, avg + formBonus));
 }
 

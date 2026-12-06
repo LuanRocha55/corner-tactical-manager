@@ -16,7 +16,7 @@
         "CA"
       ],
       "age": 35,
-      "foot": "Destro",
+      "foot": "Ambidestro",
       "captain": true,
       "nationality": "United States",
       "playstyles": [
@@ -240,8 +240,8 @@
       "ovr": 81,
       "status": "titular",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 24,
       "foot": "Destro",
@@ -359,7 +359,7 @@
         "LE"
       ],
       "age": 30,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "United States",
       "playstyles": [
@@ -414,7 +414,7 @@
         "ME"
       ],
       "age": 28,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Mexico",
       "playstyles": [
@@ -1133,8 +1133,8 @@
       "ovr": 67,
       "status": "reserva",
       "aptitude": [
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 23,
       "foot": "Destro",

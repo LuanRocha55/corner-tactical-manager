@@ -120,6 +120,7 @@ function buildColumnIndex(headers) {
     idxNum: getCol("club_jersey_number", "jersey_number", "kit_number", "number"),
     idxAge: getCol("age"),
     idxFoot: getCol("preferred_foot", "preferred foot", "foot"),
+    idxWeakFoot: getCol("weak_foot", "weak foot", "weakfoot"),
     idxNat: getCol("nationality_name", "nationality", "nation"),
     idxGender: getCol("gender", "sex"),
     idxLeague: getCol("league_name", "league"),
@@ -287,7 +288,19 @@ function convertRowsToTeamData(realTeamName, elencoBruto, cols) {
     );
 
     const footRaw = cols.idxFoot !== -1 ? String(p[cols.idxFoot] || "") : "Right";
-    const foot = footRaw.toLowerCase().includes("left") ? "Canhoto" : "Destro";
+    const weakFoot = cols.idxWeakFoot !== -1 ? parseNum(p[cols.idxWeakFoot], 0) : 0;
+    const foot =
+      weakFoot >= 5
+        ? "Ambidestro"
+        : footRaw.toLowerCase().includes("left")
+          ? "Canhoto"
+          : "Destro";
+
+    if (aptitudes[0] === "ZE" && aptitudes.includes("ZD") && foot === "Destro") {
+      aptitudes.splice(0, aptitudes.length, "ZD", "ZE", ...aptitudes.filter((a) => a !== "ZE" && a !== "ZD"));
+    } else if (aptitudes[0] === "ZD" && aptitudes.includes("ZE") && (foot === "Canhoto" || foot === "Ambidestro")) {
+      aptitudes.splice(0, aptitudes.length, "ZE", "ZD", ...aptitudes.filter((a) => a !== "ZE" && a !== "ZD"));
+    }
 
     return {
       id: index + 1,

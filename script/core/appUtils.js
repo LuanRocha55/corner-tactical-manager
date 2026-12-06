@@ -83,6 +83,35 @@ export const calculateMarketValue = (rating, age = 25) => {
 };
 
 /**
+ * Curva de variação do momento (p.form entre -2 e +2) estilo PES/eFootball.
+ */
+export const FORM_OVR_DELTAS = {
+  2: 4.0,
+  1: 2.0,
+  0: 0,
+  "-1": -2.5,
+  "-2": -5.0,
+};
+
+export const FORM_MATCH_FACTORS = {
+  2: 1.08,
+  1: 1.04,
+  0: 1.0,
+  "-1": 0.95,
+  "-2": 0.9,
+};
+
+export const getFormOvrDelta = (form) => {
+  const clamped = Math.max(-2, Math.min(2, Math.round(Number(form) || 0)));
+  return FORM_OVR_DELTAS[clamped] ?? 0;
+};
+
+export const getFormMatchFactor = (form) => {
+  const clamped = Math.max(-2, Math.min(2, Math.round(Number(form) || 0)));
+  return FORM_MATCH_FACTORS[clamped] ?? 1.0;
+};
+
+/**
  * Calcula o OVR efetivo do jogador somando o bônus/penalidade do momento (p.form).
  */
 export const getEffectiveOvr = (p) => {
@@ -90,7 +119,7 @@ export const getEffectiveOvr = (p) => {
   const base = Number(p.baseOvr ?? p.ovr ?? p.rating);
   const safeBase = Number.isFinite(base) && base > 0 ? base : 75;
   const form = Number.isFinite(Number(p.form)) ? Number(p.form) : 0;
-  return Math.min(99.9, Math.max(1, Math.round((safeBase + form * 1.5) * 10) / 10));
+  return Math.min(99.9, Math.max(1, Math.round((safeBase + getFormOvrDelta(form)) * 10) / 10));
 };
 
 /**
