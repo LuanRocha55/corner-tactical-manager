@@ -191,7 +191,7 @@ export function formatLogsText(context = {}) {
       : "node";
 
   const headerLines = [
-    "=== FutDashboard / Corner Tactical Manager — Logs de Diagnóstico ===",
+    "=== Corner Tactical Manager — Logs de Diagnóstico ===",
     `Gerado em: ${new Date().toISOString()}`,
     `URL: ${url}`,
     `Entradas: ${logs.length} | Erros: ${errCount} | Avisos: ${warnCount}`,
@@ -226,7 +226,7 @@ export function downloadLogsFile(context = {}) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `futdashboard_logs_${dateStr}.txt`;
+  a.download = `corner_tactical_logs_${dateStr}.txt`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

@@ -554,7 +554,7 @@ export function calculateMatchPowers(
     awayChanceMod = 1.25;
   } else if (currentPlaystyle === "possession") {
     control *= 1.30;
-    chanceMod = 0.90;
+    chanceMod = 1.08;
     awayChanceMod = 0.85;
   } else if (currentPlaystyle === "contra ataque") {
     def *= 1.15;

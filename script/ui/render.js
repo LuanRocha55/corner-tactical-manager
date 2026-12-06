@@ -1281,7 +1281,7 @@ export async function renderInbox(selectedId = null, showArchived = false) {
         <div style="margin-top: 25px; border-top: 1px solid #222; padding-top: 15px; color: #555; font-size: 0.8rem;">
           Atenciosamente,<br>
           <strong style="color: #888;">Diretoria Executiva</strong><br>
-          FutDashboard Football Club
+          ${escapeHtml(coach?.team || "Corner Tactical FC")}
         </div>
       </div>
 
@@ -1322,7 +1322,8 @@ export async function renderInbox(selectedId = null, showArchived = false) {
         (selectedItem.timestamp
           ? new Date(selectedItem.timestamp).toLocaleDateString("pt-BR")
           : "Hoje");
-      const fileContent = `DE: Diretoria Executiva\nDATA: ${dateStr}\nASSUNTO: ${selectedItem.title}\n\n${textContent}\n\nAtenciosamente,\nDiretoria Executiva - FutDashboard FC`;
+      const clubSignOff = coach?.team || "Corner Tactical FC";
+      const fileContent = `DE: Diretoria Executiva\nDATA: ${dateStr}\nASSUNTO: ${selectedItem.title}\n\n${textContent}\n\nAtenciosamente,\nDiretoria Executiva - ${clubSignOff}`;
 
       const blob = new Blob([fileContent], {
         type: "text/plain;charset=utf-8",

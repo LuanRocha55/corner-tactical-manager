@@ -7,7 +7,7 @@
     <!-- Política de Segurança para o Electron -->
     <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://*.api-sports.io https://*.api-football.com https://flagcdn.com https://*.thesportsdb.com; connect-src 'self' https://v3.football.api-sports.io https://www.thesportsdb.com; font-src 'self' https://fonts.gstatic.com;">
-    <title>FutDashboard</title>
+    <title>Corner Tactical Manager</title>
     <!-- CSS do Sistema -->
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/sidebar.css">
@@ -22,7 +22,7 @@
     <script>
         const isElectron = (typeof process !== 'undefined' && process.versions && process.versions.electron);
         if (window.location.protocol === 'file:' && !isElectron) {
-            alert("🚨 ERRO: MODO DE EXECUÇÃO INVÁLIDO 🚨\n\nVocê está tentando rodar o FutDashboard diretamente do explorador de arquivos (protocolo file:///).\nDevido à arquitetura modular moderna, os navegadores bloqueiam o carregamento de scripts locais por segurança.\n\n🛠️ COMO RESOLVER:\n1. Feche esta aba do navegador.\n2. Abra a pasta do projeto no VS Code.\n3. Inicie o 'Live Server' (botão 'Go Live' no canto inferior direito).\n4. Acesse o jogo através do endereço http://127.0.0.1:5500");
+            alert("🚨 ERRO: MODO DE EXECUÇÃO INVÁLIDO 🚨\n\nVocê está tentando rodar o Corner Tactical Manager diretamente do explorador de arquivos (protocolo file:///).\nDevido à arquitetura modular moderna, os navegadores bloqueiam o carregamento de scripts locais por segurança.\n\n🛠️ COMO RESOLVER:\n1. Feche esta aba do navegador.\n2. Abra a pasta do projeto no VS Code.\n3. Inicie o 'Live Server' (botão 'Go Live' no canto inferior direito).\n4. Acesse o jogo através do endereço http://127.0.0.1:5500");
         }
 
         // Captura Erros Silenciosos de Módulos (Arquivos Faltando)
@@ -58,8 +58,8 @@
     <!-- 1. MENU PRINCIPAL (Splash Screen) -->
     <div id="mainMenuScreen" class="screen-main-menu flex-center">
         <div class="text-center">
-            <h1 class="title-main">Fut<span class="text-accent">Dashboard</span></h1>
-            <p class="subtitle-main text-muted">Professional Football Management</p>
+            <h1 class="title-main">Corner <span class="text-accent">Tactical</span></h1>
+            <p class="subtitle-main text-muted">Corner Tactical Manager &bull; Simulador Tático de Futebol</p>
 
             <div class="menu-btn-group">
                 <button id="menuNewGameBtn" class="btn-primary btn-large">
@@ -75,7 +75,7 @@
                     <i data-lucide="log-out"></i> SAIR
                 </button>
             </div>
-            <p class="footer-version">Versão 2.5 Pro Modular &copy; 2026 DeepMind Labs</p>
+            <p class="footer-version">Corner Tactical Manager &bull; Versão 2.5 Pro</p>
         </div>
     </div>
 
@@ -233,7 +233,7 @@
                 <div class="app-header-top">
                     <div class="app-header-left">
                         <button type="button" id="headerBrandBtn" class="app-brand-btn" title="Ir para o Painel Principal">
-                            Fut<span>Dashboard</span>
+                            Corner <span>Tactical</span>
                         </button>
                         <div id="coachBadge" class="app-coach-badge">
                             <i data-lucide="user" style="width: 0.9rem; height: 0.9rem; color: var(--accent);"></i>
@@ -575,25 +575,20 @@
                     <!-- Jogadores injetados via script.js -->
                 </div>
 
-                <!-- Modo Simulação (Nova Tela Principal) -->
+                <!-- Modo Simulação (Broadcast 3 Zonas) -->
                 <div id="simulationView"
                     style="display: none; background: transparent; border: none; padding: 0; height: 100vh; width: 100%; overflow: hidden; position: absolute; top: 0; left: 0;">
                     <div class="sim-shell">
-                        <div
-                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-shrink: 0;">
+                        <div class="sim-top-header">
                             <div style="display: flex; flex-direction: column; gap: 2px;">
-                                <h3 style="color: var(--warning); margin: 0; font-size: 1.4rem;" id="simMatchTitle">
+                                <h3 style="color: var(--warning); margin: 0; font-size: 1.25rem;" id="simMatchTitle">
                                     Simulação de Partida</h3>
                                 <span id="simRefereeName"
-                                    style="color: #666; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;"></span>
+                                    style="color: #777; font-size: 0.72rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;"></span>
                             </div>
                             <button id="closeSimBtn" class="btn-danger"
                                 style="width: auto; padding: 8px 15px; margin-top: 0;">Sair da Partida</button>
                         </div>
-
-
-
-
 
                         <div class="sim-scoreboard">
                             <div id="simHomeTeamContainer"
@@ -610,66 +605,25 @@
                         </div>
 
                         <div id="simScorers"
-                            style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #aaa; margin-bottom: 10px; padding: 0 15px; min-height: 10px; flex-shrink: 0; max-height: 60px; overflow-y: auto;">
+                            style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #aaa; margin-bottom: 6px; padding: 0 15px; min-height: 10px; flex-shrink: 0; max-height: 52px; overflow-y: auto;">
                             <div id="simHomeScorers"
                                 style="flex: 1; text-align: right; padding-right: 20px; line-height: 1.3;"></div>
                             <div id="simAwayScorers"
                                 style="flex: 1; text-align: left; padding-left: 20px; line-height: 1.3;"></div>
                         </div>
 
+                        <div class="sim-progress-track" title="Progresso da Partida">
+                            <div id="simProgressFill" class="sim-progress-fill" style="width: 0%;"></div>
+                            <div class="sim-progress-ht" title="Intervalo (45')"></div>
+                        </div>
+
                         <div class="sim-layout-grid">
-                            <!-- Esquerda: Estatísticas Reorganizadas -->
-                            <div id="simMatchStats" class="sim-stats-panel"
-                                style="display: flex; flex-direction: column; background: #1a1a1a; padding: 16px; border-radius: 10px; border: 1px solid #333; font-size: 0.95rem; color: #ccc; gap: 12px; overflow-y: auto; flex: 1; min-height: 0;">
-                                <div id="simStatsList" style="display: flex; flex-direction: column; gap: 5px;">
-                                    <div id="statPossession"></div>
-                                    <div id="statShots"></div>
-                                    <div id="statShotsOnTarget"></div>
-                                    <div id="statXG"></div>
-                                    <div id="statPasses"></div>
-                                    <div id="statTackles"></div>
-                                    <div id="statSaves"></div>
-                                    <div id="statFouls"></div>
-                                    <div id="statCorners"></div>
-                                    <div id="statOffsides"></div>
-                                    <div id="statCards"></div>
-                                </div>
-                            </div>
-
-                            <!-- Centro: Log da Partida e Botões -->
-                            <div class="sim-log-panel" style="display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0;">
-                                <div id="simLog"
-                                    style="background: #111; border: 1px solid #333; flex: 1; min-height: 0; border-radius: 10px; overflow-y: auto; padding: 18px; font-size: 1.05rem; display: flex; flex-direction: column; gap: 12px;">
-                                </div>
-
+                            <!-- Esquerda: Gestão de Campo & Prancheta Ao Vivo -->
+                            <div id="simSubPanel" class="sim-tactics-panel">
                                 <div
-                                    style="display: flex; justify-content: space-between; align-items: center; gap: 15px; background: #1a1a1a; padding: 15px; border-radius: 8px; border: 1px solid #333; flex-shrink: 0;">
-                                    <span id="simTime"
-                                        style="font-weight: 900; font-size: 1.6rem; color: var(--text); min-width: 50px;">00'</span>
-                                    <div style="display: flex; gap: 10px; flex: 1; justify-content: flex-end;">
-                                        <button id="pauseSimBtn"
-                                            style="display: none; padding: 10px 15px; background: var(--warning); color: #000; border: none; font-weight: bold; border-radius: 6px; cursor: pointer; transition: 0.2s;"><svg
-                                                viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor"
-                                                style="vertical-align: text-bottom; margin-right: 4px;">
-                                                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-                                            </svg> Pausar</button>
-                                        <button id="startSimBtn" class="btn-primary"
-                                            style="width: auto; padding: 10px 20px; margin-top: 0; font-size: 1rem;">Apito
-                                            Inicial</button>
-                                        <button id="penaltiesBtn" class="btn-warning"
-                                            style="display: none; width: auto; padding: 10px 20px; margin-top: 0; font-size: 1rem; color: #000; font-weight: bold;">Disputa
-                                            de Pênaltis 🎯</button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Direita: Gestão Tática -->
-                            <div id="simSubPanel" class="sim-tactics-panel"
-                                style="background: #111; padding: 16px; border-radius: 10px; border: 1px solid #333; display: flex; flex-direction: column; min-height: 0;">
-                                <div
-                                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-shrink: 0;">
-                                    <h4 style="margin: 0; color: #fff; font-size: 1.1rem;">Gestão de Campo</h4>
-                                    <div style="font-size: 0.9rem; color: var(--accent); font-weight: bold;">Subs:
+                                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-shrink: 0;">
+                                    <h4 style="margin: 0; color: #fff; font-size: 1rem;">Gestão de Campo</h4>
+                                    <div style="font-size: 0.85rem; color: var(--accent); font-weight: bold;">Subs:
                                         <span id="simSubsLeft">5</span>/5
                                     </div>
                                 </div>
@@ -677,28 +631,28 @@
                                 <!-- Estilo de Jogo Compacto -->
                                 <div style="margin-bottom: 8px; flex-shrink: 0;">
                                     <label
-                                        style="font-size: 0.6rem; color: #888; display: block; margin-bottom: 4px; text-transform: uppercase; font-weight: bold;">Estilo
+                                        style="font-size: 0.65rem; color: #888; display: block; margin-bottom: 4px; text-transform: uppercase; font-weight: bold;">Estilo
                                         de Jogo</label>
                                     <div style="display: flex; gap: 4px;">
                                         <button class="tactic-btn" data-style="possession" title="Posse de Bola"
-                                            style="flex: 1; padding: 6px 2px; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; font-size: 0.65rem; cursor: pointer; transition: all 0.2s;">Posse</button>
+                                            style="flex: 1; padding: 6px 2px; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; font-size: 0.68rem; cursor: pointer; transition: all 0.2s;">Posse</button>
                                         <button class="tactic-btn" data-style="contra ataque" title="Contra Ataque"
-                                            style="flex: 1; padding: 6px 2px; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; font-size: 0.65rem; cursor: pointer; transition: all 0.2s;">Contra
+                                            style="flex: 1; padding: 6px 2px; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; font-size: 0.68rem; cursor: pointer; transition: all 0.2s;">Contra
                                             Ataque</button>
                                         <button class="tactic-btn" data-style="ataque total" title="Ataque Total"
-                                            style="flex: 1; padding: 6px 2px; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; font-size: 0.65rem; cursor: pointer; transition: all 0.2s;">Ataque
+                                            style="flex: 1; padding: 6px 2px; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; font-size: 0.68rem; cursor: pointer; transition: all 0.2s;">Ataque
                                             Total</button>
                                         <button class="tactic-btn" data-style="retranca" title="Retranca"
-                                            style="flex: 1; padding: 6px 2px; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; font-size: 0.65rem; cursor: pointer; transition: all 0.2s;">Retranca</button>
+                                            style="flex: 1; padding: 6px 2px; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; font-size: 0.68rem; cursor: pointer; transition: all 0.2s;">Retranca</button>
                                     </div>
                                 </div>
 
                                 <!-- Seletor de Formação Em Jogo -->
-                                <div style="margin-bottom: 12px; flex-shrink: 0;">
+                                <div style="margin-bottom: 8px; flex-shrink: 0;">
                                     <label
-                                        style="font-size: 0.8rem; color: #888; display: block; margin-bottom: 6px; text-transform: uppercase; font-weight: bold;">Formação</label>
+                                        style="font-size: 0.72rem; color: #888; display: block; margin-bottom: 4px; text-transform: uppercase; font-weight: bold;">Formação</label>
                                     <select id="simFormationSelect"
-                                        style="width: 100%; padding: 10px; background: #222; border: 1px solid #444; color: #fff; border-radius: 4px; font-size: 1rem; outline: none;">
+                                        style="width: 100%; padding: 8px 10px; background: #1d1d1d; border: 1px solid #444; color: #fff; border-radius: 4px; font-size: 0.9rem; outline: none;">
                                         <option value="3-1-4-2">3-1-4-2 Flexível</option>
                                         <option value="3-4-1-2">3-4-1-2 Ofensivo</option>
                                         <option value="3-4-2-1">3-4-2-1 Moderno</option>
@@ -732,48 +686,124 @@
                                     </div>
                                     <div id="miniPitchPlayers"></div>
                                 </div>
+
+                                <!-- Preview da Substituição -->
+                                <div id="simSubPreview" class="sim-sub-preview">
+                                    Toque em 1 titular no campo e 1 reserva no banco para trocar (mesmo ao vivo).
+                                </div>
                             </div>
 
-                            <!-- Extrema Direita: Banco de Reservas Vertical -->
-                            <div id="simBenchPanel" class="sim-bench-panel"
-                                style="background: #111; padding: 16px; border-radius: 10px; border: 1px solid #333; display: flex; flex-direction: column; min-height: 0;">
-                                <label
-                                    style="font-size: 0.9rem; color: #888; display: block; margin-bottom: 12px; text-align: center; text-transform: uppercase; font-weight: bold;">Banco
-                                    de Reservas</label>
-
-                                <!-- Filtros do Banco -->
-                                <div class="sim-bench-filters"
-                                    style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px;">
-                                    <div id="simBenchPosFilters" style="display: flex; gap: 5px; flex-wrap: wrap;">
-                                        <button class="filter-btn active" data-pos=""
-                                            style="flex: 1; padding: 8px 4px; font-size: 0.8rem; background: #222; border: 1px solid #444; color: #fff; border-radius: 4px; cursor: pointer;">TUDO</button>
-                                        <button class="filter-btn" data-pos="GL"
-                                            style="flex: 1; padding: 8px 4px; font-size: 0.8rem; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; cursor: pointer;">GL</button>
-                                        <button class="filter-btn" data-pos="DEF"
-                                            style="flex: 1; padding: 8px 4px; font-size: 0.8rem; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; cursor: pointer;">DEF</button>
-                                        <button class="filter-btn" data-pos="MEI"
-                                            style="flex: 1; padding: 8px 4px; font-size: 0.8rem; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; cursor: pointer;">MEI</button>
-                                        <button class="filter-btn" data-pos="ATA"
-                                            style="flex: 1; padding: 8px 4px; font-size: 0.8rem; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; cursor: pointer;">ATA</button>
+                            <!-- Centro: Feed Ao Vivo, Mini-Resumo e Controles -->
+                            <div class="sim-log-panel">
+                                <div id="simQuickStatsBar" class="sim-quick-stats-bar">
+                                    <div class="sim-quick-stat">
+                                        <span class="sim-quick-label">Posse</span>
+                                        <strong id="simQuickPoss">50% - 50%</strong>
                                     </div>
-                                    <div id="simBenchSortFilters" style="display: flex; gap: 5px;">
-                                        <button class="sort-btn active" data-sort="rating"
-                                            style="flex: 1; padding: 8px 4px; font-size: 0.8rem; background: #222; border: 1px solid #444; color: #fff; border-radius: 4px; cursor: pointer;">OVR
-                                            ↓</button>
-                                        <button class="sort-btn" data-sort="fitness"
-                                            style="flex: 1; padding: 8px 4px; font-size: 0.8rem; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; cursor: pointer;">STA
-                                            ↓</button>
-                                        <button class="sort-btn" data-sort="pos"
-                                            style="flex: 1; padding: 8px 4px; font-size: 0.8rem; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; cursor: pointer;">POS</button>
+                                    <div class="sim-quick-stat">
+                                        <span class="sim-quick-label">Chutes</span>
+                                        <strong id="simQuickShots">0 - 0</strong>
+                                    </div>
+                                    <div class="sim-quick-stat">
+                                        <span class="sim-quick-label">xG</span>
+                                        <strong id="simQuickXG">0.00 - 0.00</strong>
                                     </div>
                                 </div>
 
-                                <div id="subInList"
-                                    style="flex: 1; min-height: 0; overflow-y: auto; background: #1a1a1a; border: 1px solid #333; border-radius: 4px; padding: 5px; display: flex; flex-direction: column; align-content: start; gap: 6px;">
+                                <div id="simLogFilterBar" class="sim-log-filter-bar">
+                                    <span style="font-size: 0.7rem; color: #777; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">Transmissão</span>
+                                    <div style="display: flex; gap: 6px;">
+                                        <button type="button" class="sim-log-filter-btn active" data-filter="all">Todos</button>
+                                        <button type="button" class="sim-log-filter-btn" data-filter="key">Lances Chave</button>
+                                    </div>
                                 </div>
-                                <button id="confirmSubBtn"
-                                    style="width: 100%; padding: 10px; background: var(--accent); color: #000; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; margin-top: 10px; opacity: 0.5; flex-shrink: 0;"
-                                    disabled>Trocar</button>
+
+                                <div id="simLog" class="sim-log-feed"></div>
+
+                                <div class="sim-controls-bar">
+                                    <span id="simTime" class="sim-clock">00'</span>
+
+                                    <div id="simSpeedControls" class="sim-speed-controls" title="Velocidade da Simulação">
+                                        <button type="button" class="sim-speed-btn active" data-speed="1">1x</button>
+                                        <button type="button" class="sim-speed-btn" data-speed="2">2x</button>
+                                        <button type="button" class="sim-speed-btn" data-speed="4">4x</button>
+                                    </div>
+
+                                    <div style="display: flex; gap: 8px; flex: 1; justify-content: flex-end;">
+                                        <button id="pauseSimBtn"
+                                            style="display: none; padding: 9px 14px; background: var(--warning); color: #000; border: none; font-weight: bold; border-radius: 6px; cursor: pointer; transition: 0.2s;"><svg
+                                                viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor"
+                                                style="vertical-align: text-bottom; margin-right: 4px;">
+                                                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                                            </svg> Pausar</button>
+                                        <button id="startSimBtn" class="btn-primary"
+                                            style="width: auto; padding: 9px 18px; margin-top: 0; font-size: 0.95rem;">Apito
+                                            Inicial</button>
+                                        <button id="penaltiesBtn" class="btn-warning"
+                                            style="display: none; width: auto; padding: 9px 18px; margin-top: 0; font-size: 0.95rem; color: #000; font-weight: bold;">Disputa
+                                            de Pênaltis 🎯</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Direita: Painel com Abas (Banco de Reservas | Estatísticas) -->
+                            <div class="sim-side-panel">
+                                <div class="sim-side-tabs">
+                                    <button type="button" id="simTabBenchBtn" class="sim-side-tab active" data-tab="bench">Banco</button>
+                                    <button type="button" id="simTabStatsBtn" class="sim-side-tab" data-tab="stats">Estatísticas</button>
+                                </div>
+
+                                <div id="simBenchPanel" class="sim-bench-panel">
+                                    <!-- Filtros do Banco -->
+                                    <div class="sim-bench-filters"
+                                        style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; flex-shrink: 0;">
+                                        <div id="simBenchPosFilters" style="display: flex; gap: 5px; flex-wrap: wrap;">
+                                            <button class="filter-btn active" data-pos=""
+                                                style="flex: 1; padding: 7px 4px; font-size: 0.76rem; background: #222; border: 1px solid #444; color: #fff; border-radius: 4px; cursor: pointer;">TUDO</button>
+                                            <button class="filter-btn" data-pos="GL"
+                                                style="flex: 1; padding: 7px 4px; font-size: 0.76rem; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; cursor: pointer;">GL</button>
+                                            <button class="filter-btn" data-pos="DEF"
+                                                style="flex: 1; padding: 7px 4px; font-size: 0.76rem; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; cursor: pointer;">DEF</button>
+                                            <button class="filter-btn" data-pos="MEI"
+                                                style="flex: 1; padding: 7px 4px; font-size: 0.76rem; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; cursor: pointer;">MEI</button>
+                                            <button class="filter-btn" data-pos="ATA"
+                                                style="flex: 1; padding: 7px 4px; font-size: 0.76rem; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; cursor: pointer;">ATA</button>
+                                        </div>
+                                        <div id="simBenchSortFilters" style="display: flex; gap: 5px;">
+                                            <button class="sort-btn active" data-sort="rating"
+                                                style="flex: 1; padding: 7px 4px; font-size: 0.76rem; background: #222; border: 1px solid #444; color: #fff; border-radius: 4px; cursor: pointer;">OVR
+                                                ↓</button>
+                                            <button class="sort-btn" data-sort="fitness"
+                                                style="flex: 1; padding: 7px 4px; font-size: 0.76rem; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; cursor: pointer;">STA
+                                                ↓</button>
+                                            <button class="sort-btn" data-sort="pos"
+                                                style="flex: 1; padding: 7px 4px; font-size: 0.76rem; background: #222; border: 1px solid #444; color: #aaa; border-radius: 4px; cursor: pointer;">POS</button>
+                                        </div>
+                                    </div>
+
+                                    <div id="subInList"
+                                        style="flex: 1; min-height: 0; overflow-y: auto; background: #181818; border: 1px solid #2b2b2b; border-radius: 6px; padding: 6px; display: flex; flex-direction: column; align-content: start; gap: 6px;">
+                                    </div>
+                                    <button id="confirmSubBtn"
+                                        style="width: 100%; padding: 10px; background: var(--accent); color: #000; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 10px; opacity: 0.5; flex-shrink: 0;"
+                                        disabled>Confirmar Troca</button>
+                                </div>
+
+                                <div id="simMatchStats" class="sim-stats-panel" style="display: none;">
+                                    <div id="simStatsList" style="display: flex; flex-direction: column; gap: 6px;">
+                                        <div id="statPossession"></div>
+                                        <div id="statShots"></div>
+                                        <div id="statShotsOnTarget"></div>
+                                        <div id="statXG"></div>
+                                        <div id="statPasses"></div>
+                                        <div id="statTackles"></div>
+                                        <div id="statSaves"></div>
+                                        <div id="statFouls"></div>
+                                        <div id="statCorners"></div>
+                                        <div id="statOffsides"></div>
+                                        <div id="statCards"></div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>

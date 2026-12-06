@@ -43,9 +43,9 @@ import { parseGameDate, toGameDateStr, escapeHtml, isGoalkeeper } from "../core/
  * contra reflexo do goleiro, com leve penalidade por cansaço.
  */
 function shotGoalChance(finishing, keeperReflex, stamina = 100) {
-  const staminaMult = 0.75 + Math.min(100, stamina ?? 100) / 400;
-  const raw = (finishing - keeperReflex * 0.55) * staminaMult;
-  return Math.max(8, Math.min(50, raw));
+  const staminaMult = 0.78 + Math.min(100, stamina ?? 100) / 450;
+  const raw = 19 + (finishing - keeperReflex) * 0.45;
+  return Math.max(7, Math.min(46, raw * staminaMult));
 }
 
 export async function openMatchSimulation() {
@@ -498,10 +498,84 @@ export async function openMatchSimulation() {
   let awaySubs = 0;
 
   let isPaused = false;
+  let simSpeed = 1;
+  let controlsLocked = false;
+  let logFilterMode = "all";
 
   let selectedOutIdx = -1;
   let selectedInIdx = -1;
   let simInterval;
+
+  const getTickMs = () => (simSpeed === 4 ? 260 : simSpeed === 2 ? 550 : 1200);
+  const getEventDelayMs = (baseMs) => Math.max(250, Math.round(baseMs / simSpeed));
+  const scheduleSimInterval = () => {
+    clearInterval(simInterval);
+    simInterval = setInterval(runMinute, getTickMs());
+  };
+  const syncProgressUI = () => {
+    const fill = document.getElementById("simProgressFill");
+    if (fill) {
+      const pct = Math.min(100, Math.max(0, (minute / 90) * 100));
+      fill.style.width = `${pct.toFixed(1)}%`;
+    }
+  };
+  syncProgressUI();
+  if (timeEl) timeEl.innerText = "00'";
+  if (scoreEl) scoreEl.innerText = "0 x 0";
+
+  const applyLogFilter = () => {
+    if (!logContainer) return;
+    logContainer.querySelectorAll(".log-entry").forEach((entry) => {
+      const hide = logFilterMode === "key" && entry.dataset.key !== "1";
+      entry.classList.toggle("sim-log-hidden", hide);
+    });
+  };
+
+  const simLogFilterBtns = document.querySelectorAll("#simLogFilterBar .sim-log-filter-btn");
+  simLogFilterBtns.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.filter === "all");
+    btn.onclick = () => {
+      logFilterMode = btn.dataset.filter || "all";
+      simLogFilterBtns.forEach((b) =>
+        b.classList.toggle("active", (b.dataset.filter || "all") === logFilterMode),
+      );
+      applyLogFilter();
+    };
+  });
+
+  const simSpeedBtns = document.querySelectorAll("#simSpeedControls .sim-speed-btn");
+  simSpeedBtns.forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.dataset.speed) === 1);
+    btn.onclick = () => {
+      simSpeed = Number(btn.dataset.speed) || 1;
+      simSpeedBtns.forEach((b) =>
+        b.classList.toggle("active", Number(b.dataset.speed) === simSpeed),
+      );
+      if (
+        !isPaused &&
+        isSimulationActive &&
+        startBtn?.style?.display === "none" &&
+        minute < 90 &&
+        !controlsLocked
+      ) {
+        scheduleSimInterval();
+      }
+    };
+  });
+
+  const tabBenchBtn = document.getElementById("simTabBenchBtn");
+  const tabStatsBtn = document.getElementById("simTabStatsBtn");
+  const benchPanelEl = document.getElementById("simBenchPanel");
+  const statsPanelEl = document.getElementById("simMatchStats");
+  const setSideTab = (tab) => {
+    if (tabBenchBtn) tabBenchBtn.classList.toggle("active", tab === "bench");
+    if (tabStatsBtn) tabStatsBtn.classList.toggle("active", tab === "stats");
+    if (benchPanelEl) benchPanelEl.style.display = tab === "bench" ? "flex" : "none";
+    if (statsPanelEl) statsPanelEl.style.display = tab === "stats" ? "flex" : "none";
+  };
+  setSideTab("bench");
+  if (tabBenchBtn) tabBenchBtn.onclick = () => setSideTab("bench");
+  if (tabStatsBtn) tabStatsBtn.onclick = () => setSideTab("stats");
 
   const simFormationSelect = document.getElementById("simFormationSelect");
   if (simFormationSelect) {
@@ -647,11 +721,39 @@ export async function openMatchSimulation() {
     });
   };
 
+  const updateSubPreview = () => {
+    const preview = document.getElementById("simSubPreview");
+    if (!preview) return;
+    if (homeSubs >= 5) {
+      preview.classList.remove("ready");
+      preview.innerHTML = "Limite máximo de <strong>5 substituições</strong> atingido nesta partida.";
+      return;
+    }
+    const outP = selectedOutIdx !== -1 ? homeActivePlayers[selectedOutIdx] : null;
+    const inP = selectedInIdx !== -1 ? homeBench[selectedInIdx] : null;
+    if (outP && inP) {
+      preview.classList.add("ready");
+      const outSta = Math.floor(outP.currentStamina ?? 100);
+      const inOvr = Math.round(inP.ovr ?? inP.rating ?? 75);
+      preview.innerHTML = `Pronto: sai <strong>${escapeHtml(outP.name)}</strong> (${outSta}%) &rarr; entra <strong>${escapeHtml(inP.name)}</strong> (${escapeHtml(inP.aptitude?.[0] || "?")} · ${inOvr})`;
+    } else if (outP) {
+      preview.classList.remove("ready");
+      preview.innerHTML = `Titular escolhido: <strong>${escapeHtml(outP.name)}</strong> (${Math.floor(outP.currentStamina ?? 100)}%). Escolha um reserva no Banco ou outro titular para trocar de posição.`;
+    } else if (inP) {
+      preview.classList.remove("ready");
+      preview.innerHTML = `Reserva escolhido: <strong>${escapeHtml(inP.name)}</strong> (${escapeHtml(inP.aptitude?.[0] || "?")}). Toque no titular no mini-campo que vai sair.`;
+    } else {
+      preview.classList.remove("ready");
+      preview.innerHTML = "Toque em 1 titular no campo e 1 reserva no banco para trocar (mesmo ao vivo).";
+    }
+  };
+
   const checkSubButton = () => {
     if (confirmSubBtn) {
       const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
       if (
-        isPaused &&
+        !controlsLocked &&
+        minute < 90 &&
         selectedOutIdx !== -1 &&
         selectedInIdx !== -1 &&
         homeSubs < 5 &&
@@ -664,12 +766,13 @@ export async function openMatchSimulation() {
         confirmSubBtn.style.opacity = "0.5";
       }
     }
+    updateSubPreview();
   };
 
   if (subOutList) {
     subOutList.onclick = (e) => {
       const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
-      if (isPaused && homeSubs < 5 && hasAvailableSubs) {
+      if (!controlsLocked && minute < 90 && homeSubs < 5 && hasAvailableSubs) {
         const item = e.target.closest(".sub-list-item");
         if (item && !item.classList.contains("expelled-player")) {
           selectedOutIdx = parseInt(item.dataset.idx, 10);
@@ -682,10 +785,11 @@ export async function openMatchSimulation() {
   if (subInList) {
     subInList.onclick = (e) => {
       const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
-      if (isPaused && homeSubs < 5 && hasAvailableSubs) {
+      if (!controlsLocked && minute < 90 && homeSubs < 5 && hasAvailableSubs) {
         const item = e.target.closest(".sub-list-item");
         if (item && !item.classList.contains("disabled-sub")) {
-          selectedInIdx = parseInt(item.dataset.idx, 10);
+          const clickedIdx = parseInt(item.dataset.idx, 10);
+          selectedInIdx = selectedInIdx === clickedIdx ? -1 : clickedIdx;
           renderSubLists();
         }
       }
@@ -866,17 +970,9 @@ export async function openMatchSimulation() {
         if (el) el.innerText = text;
       };
 
-      setElText("simAwayXG", awayXG.toFixed(2));
-      
-      const hPassAcc = homePasses > 0 ? Math.round((homePassesCompleted / homePasses) * 100) : 0;
-      const aPassAcc = awayPasses > 0 ? Math.round((awayPassesCompleted / awayPasses) * 100) : 0;
-      setElText("simHomePassAcc", hPassAcc);
-      setElText("simAwayPassAcc", aPassAcc);
-
-      setElText("simHomeDribbles", homeDribbles);
-      setElText("simAwayDribbles", awayDribbles);
-      setElText("simHomeInterceptions", homeInterceptions);
-      setElText("simAwayInterceptions", awayInterceptions);
+      setElText("simQuickPoss", `${homePossession}% - ${100 - homePossession}%`);
+      setElText("simQuickShots", `${homeShots} - ${awayShots}`);
+      setElText("simQuickXG", `${homeXG.toFixed(2)} - ${awayXG.toFixed(2)}`);
     };
 
   const togglePause = () => {
@@ -886,12 +982,8 @@ export async function openMatchSimulation() {
       pauseSimBtn.style.background = "var(--warning)";
       pauseSimBtn.style.color = "#000";
 
-      selectedOutIdx = -1;
-      selectedInIdx = -1;
-      renderSubLists();
-
-      clearInterval(simInterval);
-      simInterval = setInterval(runMinute, 1200);
+      checkSubButton();
+      scheduleSimInterval();
     } else {
       isPaused = true;
       clearInterval(simInterval);
@@ -967,7 +1059,7 @@ export async function openMatchSimulation() {
 
   if (confirmSubBtn) {
     confirmSubBtn.onclick = () => {
-      if (!isPaused || homeSubs >= 5) return;
+      if (controlsLocked || minute >= 90 || homeSubs >= 5) return;
       const outIdx = selectedOutIdx;
       const inIdx = selectedInIdx;
       if (outIdx !== -1 && inIdx !== -1) {
@@ -1041,7 +1133,9 @@ export async function openMatchSimulation() {
 
   const addLog = (text, type = "log-neutral") => {
     const el = document.createElement("div");
-    el.className = `log-entry ${type}`;
+    const isKey = type !== "log-neutral" || /⚽|📺|🔄|ALTERAÇÃO TÁTICA/.test(text);
+    el.dataset.key = isKey ? "1" : "0";
+    el.className = `log-entry ${type}${logFilterMode === "key" && !isKey ? " sim-log-hidden" : ""}`;
     el.innerHTML = `<strong style="font-size:0.9rem;">${minute}'</strong> &nbsp; ${text}`;
     logContainer.appendChild(el);
 
@@ -1073,6 +1167,7 @@ export async function openMatchSimulation() {
   const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   const setSimControlsDisabled = (disabled) => {
+    controlsLocked = disabled;
     if (pauseSimBtn) {
       pauseSimBtn.disabled = disabled;
       pauseSimBtn.style.opacity = disabled ? "0.5" : "1";
@@ -1082,15 +1177,9 @@ export async function openMatchSimulation() {
       selectedOutIdx = -1;
       selectedInIdx = -1;
       if (subOutList) renderSubLists();
-      if (confirmSubBtn) {
-        confirmSubBtn.disabled = true;
-        confirmSubBtn.style.opacity = "0.5";
-      }
+      checkSubButton();
     } else {
-      const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
-      if (isPaused && homeSubs < 5 && hasAvailableSubs) {
-        checkSubButton();
-      }
+      checkSubButton();
     }
   };
 
@@ -1228,6 +1317,7 @@ export async function openMatchSimulation() {
       isHalfTime = true;
       isPaused = true;
       timeEl.innerText = "45'";
+      syncProgressUI();
       clearInterval(simInterval);
       playSound(soundWhistle);
       addLog(
@@ -1248,6 +1338,7 @@ export async function openMatchSimulation() {
     if (minute >= 90) {
       minute = 90;
       timeEl.innerText = "90'";
+      syncProgressUI();
       clearInterval(simInterval);
       playSound(soundWhistle);
       setTimeout(() => {
@@ -1422,17 +1513,24 @@ export async function openMatchSimulation() {
     updateStatsUI();
 
     timeEl.innerText = minute + "'";
+    syncProgressUI();
     const rand = Math.random() * 100;
 
     const homeChanceMod = homePowers.chanceMod * venueFactor;
     const awayChanceMod = homePowers.awayChanceMod / venueFactor;
-    const CHANCE_BASE = 30;
+    const CHANCE_BASE = 44;
+    const homeRatio = Math.pow(
+      Math.max(1, currentHomeAtk) / Math.max(1, currentAwayDef),
+      1.35,
+    );
+    const awayRatio = Math.pow(
+      Math.max(1, currentAwayAtk) / Math.max(1, currentHomeDef),
+      1.35,
+    );
 
     if (
       rand <
-      (currentHomeAtk / (currentHomeAtk + currentAwayDef)) *
-        CHANCE_BASE *
-        homeChanceMod
+      (homeRatio / (homeRatio + 1)) * CHANCE_BASE * homeChanceMod
     ) {
       if (homeActivePlayers.length === 0) return;
 
@@ -1485,14 +1583,14 @@ export async function openMatchSimulation() {
           clearInterval(simInterval);
           setSimControlsDisabled(true);
 
-          await delay(2000);
+          await delay(getEventDelayMs(2000));
           if (!isSimulationActive) return;
           addLog(
             "📺 O árbitro coloca a mão no ponto eletrônico... O VAR está revisando o lance!",
             "log-neutral",
           );
 
-          await delay(3000);
+          await delay(getEventDelayMs(3000));
           if (!isSimulationActive) return;
           if (Math.random() < currentReferee.goalCancelRate) {
             homeShotsOnTarget = Math.max(0, homeShotsOnTarget - 1);
@@ -1513,8 +1611,7 @@ export async function openMatchSimulation() {
 
           setSimControlsDisabled(false);
           if (!isPaused && isSimulationActive) {
-            clearInterval(simInterval);
-            simInterval = setInterval(runMinute, 1200);
+            scheduleSimInterval();
           }
         } else {
           registerHomeGoal(jogador);
@@ -1534,7 +1631,7 @@ export async function openMatchSimulation() {
 
             clearInterval(simInterval);
             setSimControlsDisabled(true);
-            await delay(1500);
+            await delay(getEventDelayMs(1500));
             if (!isSimulationActive) return;
 
             const onPitch = homeActivePlayers.filter((p) => p && !p.isExpelled);
@@ -1571,8 +1668,7 @@ export async function openMatchSimulation() {
             }
             setSimControlsDisabled(false);
             if (!isPaused && isSimulationActive) {
-              clearInterval(simInterval);
-              simInterval = setInterval(runMinute, 1200);
+              scheduleSimInterval();
             }
           }
         } else {
@@ -1584,9 +1680,7 @@ export async function openMatchSimulation() {
     } else if (
       rand >
       100 -
-        (currentAwayAtk / (currentAwayAtk + currentHomeDef)) *
-          CHANCE_BASE *
-          awayChanceMod
+        (awayRatio / (awayRatio + 1)) * CHANCE_BASE * awayChanceMod
     ) {
       const onPitchHome = homeActivePlayers.filter((p) => !p.isExpelled);
       const onPitchAway = awayActivePlayers.filter((p) => !p.isExpelled);
@@ -1659,14 +1753,14 @@ export async function openMatchSimulation() {
           clearInterval(simInterval);
           setSimControlsDisabled(true);
 
-          await delay(2000);
+          await delay(getEventDelayMs(2000));
           if (!isSimulationActive) return;
           addLog(
             `📺 VAR EM AÇÃO! Revisão de possível irregularidade no gol de ${oppAttackerName}...`,
             "log-neutral",
           );
 
-          await delay(3000);
+          await delay(getEventDelayMs(3000));
           if (!isSimulationActive) return;
           if (Math.random() < currentReferee.goalCancelRate) {
             awayShotsOnTarget = Math.max(0, awayShotsOnTarget - 1);
@@ -1688,8 +1782,7 @@ export async function openMatchSimulation() {
 
           setSimControlsDisabled(false);
           if (!isPaused && isSimulationActive) {
-            clearInterval(simInterval);
-            simInterval = setInterval(runMinute, 1200);
+            scheduleSimInterval();
           }
         } else {
           registerAwayGoal(oppAttackerName);
@@ -1714,7 +1807,7 @@ export async function openMatchSimulation() {
 
           clearInterval(simInterval);
           setSimControlsDisabled(true);
-          await delay(1500);
+          await delay(getEventDelayMs(1500));
           if (!isSimulationActive) return;
 
           const activeAwayCorner = awayActivePlayers.filter((p) => p && !p.isExpelled);
@@ -1747,13 +1840,12 @@ export async function openMatchSimulation() {
           }
           setSimControlsDisabled(false);
           if (!isPaused && isSimulationActive) {
-            clearInterval(simInterval);
-            simInterval = setInterval(runMinute, 1200);
+            scheduleSimInterval();
           }
         }
       }
       updateStatsUI();
-    } else if (rand > 45 && rand < 52) {
+    } else if (rand >= 44 && rand < 53) {
       // Eventos Dinâmicos: Cartões e Lesões (Acontecem esporadicamente)
       if (Math.random() > 0.4) {
         const isHome = Math.random() > 0.5;
@@ -1769,7 +1861,7 @@ export async function openMatchSimulation() {
           homeFouls++;
           let cardRand = Math.random();
           const hasYellow = homeCards.some((c) => c.id === p.id && c.type === "yellow");
-          if (cardRand >= 0.1 && cardRand < 0.35 && hasYellow) {
+          if (cardRand >= 0.025 && cardRand < 0.30 && hasYellow) {
             addLog(
               `🟨🟥 SEGUNDO AMARELO! ${p.name} já tinha cartão e acaba expulso!`,
               "log-card-red",
@@ -1789,7 +1881,7 @@ export async function openMatchSimulation() {
             renderSubLists();
             cardRand = 1; // evento já tratado
           }
-          if (cardRand < 0.1) {
+          if (cardRand < 0.025) {
             playSound(soundMiss);
             addLog(
               `🟥 RUA! CARTÃO VERMELHO PARA ${p.name}! Entrada dura e o árbitro expulsa o nosso jogador!`,
@@ -1799,14 +1891,14 @@ export async function openMatchSimulation() {
               clearInterval(simInterval);
               setSimControlsDisabled(true);
 
-              await delay(2000);
+              await delay(getEventDelayMs(2000));
               if (!isSimulationActive) return;
               addLog(
                 `📺 VAR CHAMOU! O árbitro vai à cabine revisar a expulsão de ${p.name}...`,
                 "log-neutral",
               );
 
-              await delay(3000);
+              await delay(getEventDelayMs(3000));
               if (!isSimulationActive) return;
               if (Math.random() < currentReferee.cardCancelRate) {
                 homeCards.push({ id: p.id, name: p.name, type: "yellow" });
@@ -1854,8 +1946,7 @@ export async function openMatchSimulation() {
 
               setSimControlsDisabled(false);
               if (!isPaused && isSimulationActive) {
-                clearInterval(simInterval);
-                simInterval = setInterval(runMinute, 1200);
+                scheduleSimInterval();
               }
             } else {
               addLog(`O time fica com um a menos!`, "log-card-red");
@@ -1877,7 +1968,7 @@ export async function openMatchSimulation() {
               }
               renderSubLists();
             }
-          } else if (cardRand < 0.35) {
+          } else if (cardRand < 0.30) {
             p.matchRating = Math.max(3.0, (p.matchRating || 6.0) - 0.5);
             homeCards.push({ id: p.id, name: p.name, type: "yellow" });
             addLog(
@@ -1897,7 +1988,7 @@ export async function openMatchSimulation() {
           awayFouls++;
           let cardRand = Math.random();
           const hasYellow = awayCards.some((c) => c.id === p.id && c.type === "yellow");
-          if (cardRand >= 0.1 && cardRand < 0.35 && hasYellow) {
+          if (cardRand >= 0.025 && cardRand < 0.30 && hasYellow) {
             addLog(
               `🟨🟥 SEGUNDO AMARELO para ${p.name} do ${currentOpponent.name}! Estão com um a menos!`,
               "log-card-red",
@@ -1907,7 +1998,7 @@ export async function openMatchSimulation() {
             awayCards.push({ id: p.id, name: p.name, type: "red" });
             cardRand = 1;
           }
-          if (cardRand < 0.1) {
+          if (cardRand < 0.025) {
             playSound(soundGoal);
             addLog(
               `🟥 EXPULSO! ${p.name} do ${currentOpponent.name} faz falta violenta e leva o vermelho direto!`,
@@ -1917,14 +2008,14 @@ export async function openMatchSimulation() {
               clearInterval(simInterval);
               setSimControlsDisabled(true);
 
-              await delay(2000);
+              await delay(getEventDelayMs(2000));
               if (!isSimulationActive) return;
               addLog(
                 `📺 VAR CHAMOU! O árbitro revisa o cartão vermelho de ${p.name}...`,
                 "log-neutral",
               );
 
-              await delay(3000);
+              await delay(getEventDelayMs(3000));
               if (!isSimulationActive) return;
               if (Math.random() < currentReferee.cardCancelRate) {
                 awayCards.push({ id: p.id, name: p.name, type: "yellow" });
@@ -1954,8 +2045,7 @@ export async function openMatchSimulation() {
 
               setSimControlsDisabled(false);
               if (!isPaused && isSimulationActive) {
-                clearInterval(simInterval);
-                simInterval = setInterval(runMinute, 1200);
+                scheduleSimInterval();
               }
             } else {
               addLog(`Estão com um a menos!`, "log-card-red");
@@ -1963,7 +2053,7 @@ export async function openMatchSimulation() {
               awayRedCards++;
               awayCards.push({ id: p.id, name: p.name, type: "red" });
             }
-          } else if (cardRand < 0.35) {
+          } else if (cardRand < 0.30) {
             awayCards.push({ id: p.id, name: p.name, type: "yellow" });
             addLog(
               `🟨 Falta tática de ${p.name} do ${currentOpponent.name}, que recebe o cartão amarelo.`,
@@ -2025,8 +2115,8 @@ export async function openMatchSimulation() {
           }
         }
       }
-    } else if (rand > 60 && rand < 65) {
-      if (Math.random() > 0.5) {
+    } else if (rand >= 53 && rand < 72) {
+      if (Math.random() > 0.3) {
         const statComments = [
           `O jogo está muito disputado no meio-campo. A posse de bola no momento é de ${homePossession}% para nós e ${100 - homePossession}% para o adversário.`,
           `As defesas estão levando a melhor até aqui. Já temos um total de ${homeTackles + awayTackles} desarmes na partida.`,
@@ -2070,8 +2160,7 @@ export async function openMatchSimulation() {
         "Rola de novo a bola! Começa a etapa complementar e os 45 minutos finais!",
         "log-neutral",
       );
-    clearInterval(simInterval);
-    simInterval = setInterval(runMinute, 1200);
+    scheduleSimInterval();
   };
   document.getElementById("closeSimBtn").onclick = async () => {
     clearInterval(simInterval);
@@ -2085,8 +2174,7 @@ export async function openMatchSimulation() {
         const waitingHalfTimeRestart =
           isHalfTime && minute === 45 && startBtn.style.display !== "none";
         if (!waitingHalfTimeRestart && !isPaused && isSimulationActive) {
-          clearInterval(simInterval);
-          simInterval = setInterval(runMinute, 1200);
+          scheduleSimInterval();
         }
         return;
       }

@@ -1,7 +1,7 @@
 {
   "name": "corner-tactical-manager",
   "version": "1.0.0",
-  "description": "Dashboard Profissional de Futebol",
+  "description": "Corner Tactical Manager - Simulador Tático de Futebol",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
