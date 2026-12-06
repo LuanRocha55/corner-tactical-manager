@@ -193,11 +193,11 @@ export function renderTable() {
   const frag = document.createDocumentFragment();
   filteredPlayers.forEach((p) => {
     const tr = document.createElement("tr");
-    tr.setAttribute("tabindex", "0");
-    tr.setAttribute("aria-label", `${p.name}, ${mainPos}, OVR ${pRating.toFixed(1)}`);
     const mainPos = p.aptitude && p.aptitude.length > 0 ? p.aptitude[0] : "--";
     const isGK = isGoalkeeper(p);
     const pRating = getEffectiveOvr(p);
+    tr.setAttribute("tabindex", "0");
+    tr.setAttribute("aria-label", `${p.name}, ${mainPos}, OVR ${pRating.toFixed(1)}`);
     const ratingColor = getRatingColor(pRating);
     const nat = p.nationality || "--";
     const flagHtml = getFlag(nat);
