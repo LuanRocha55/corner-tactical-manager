@@ -751,6 +751,13 @@
   text-align: right;
 }
 
+.app-club-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .app-club-name {
   color: var(--accent);
   font-size: 0.95rem;

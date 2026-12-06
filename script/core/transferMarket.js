@@ -1,8 +1,10 @@
 import { squad, saveToLocal, calculateOVR } from "../core/appCore.js";
 import { showCustomModal } from "../ui/uiModal.js";
-import { getRatingColor, getFlag } from "../ui/uiGraphics.js";
+import { getRatingColor, getFlag, getTeamLogoHTML } from "../ui/uiGraphics.js";
 import { renderApp } from "../ui/render.js";
 import { Storage } from "../core/appStorage.js";
+import { getLeagueDisplayName } from "./leagueCatalog.js";
+import { loadBadgesLazy } from "../ui/teams.js";
 import {
   formatMoney,
   calculateMarketValue,
@@ -37,11 +39,14 @@ export async function initTransferMarket() {
 
   const leagues = [
     ...new Set(teamsListCache.map((t) => t.league || "Outros")),
-  ].sort();
+  ].sort((a, b) =>
+    getLeagueDisplayName(a).localeCompare(getLeagueDisplayName(b), "pt-BR"),
+  );
   leagueSelect.innerHTML = '<option value="">-- Selecione uma Liga --</option>';
   leagues.forEach((l) => {
     const opt = document.createElement("option");
-    opt.value = opt.innerText = l;
+    opt.value = l;
+    opt.innerText = getLeagueDisplayName(l);
     leagueSelect.appendChild(opt);
   });
 
@@ -195,7 +200,8 @@ export async function initTransferMarket() {
             </div>
             <div>
               <div style="font-weight: bold; color: #fff; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">${getFlag(p.nationality)} ${safeName}</div>
-              <div style="font-size: 0.85rem; color: #666; margin-top: 4px; display: flex; gap: 10px;">
+              <div style="font-size: 0.85rem; color: #666; margin-top: 4px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <span style="display: inline-flex; align-items: center; gap: 6px; color: #bbb;">${getTeamLogoHTML(clubName, leagueSelect.value, 18)} <b>${escapeHtml(clubName)}</b></span>
                 <span>Idade: <b style="color:#aaa;">${parseInt(p.age, 10) || 25}</b></span>
                 <span>Pé: <b style="color:#aaa;">${safeFoot}</b></span>
                 <span style="color:var(--accent); font-weight:bold;">${formatMoney(marketValue)}</span>
@@ -228,6 +234,7 @@ export async function initTransferMarket() {
 
           resultsList.appendChild(card);
         });
+      loadBadgesLazy();
     } catch (e) {
       resultsList.innerHTML =
         "<div style='text-align:center; color:#ff4444; padding:20px;'>Erro ao carregar jogadores deste clube.</div>";

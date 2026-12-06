@@ -1,4 +1,9 @@
 import { escapeHtml } from "../core/appUtils.js";
+import {
+  getInstantTeamBadgeUrl,
+  getInstantLeagueBadgeUrl,
+} from "../core/badgeService.js";
+import { getLeagueInfo } from "../core/leagueCatalog.js";
 
 export function getRatingColor(rating) {
   if (rating >= 85) return "var(--rating-top)";
@@ -16,46 +21,45 @@ export function getStarsHTML(rating) {
   return "★☆☆☆☆";
 }
 
-export function getCompetitionLogoHTML(name) {
+export function getCompetitionLogoHTML(name, size = 24) {
+  const info = getLeagueInfo(name);
   const norm = (name || "").toLowerCase();
   let icon = "trophy";
-  let color = "var(--warning)";
+  let color = info.color || "var(--warning)";
 
   if (norm.includes("premier")) {
     icon = "crown";
-    color = "#3d195b";
   } else if (norm.includes("laliga") || norm.includes("liga")) {
     icon = "award";
-    color = "#ee2e31";
   } else if (norm.includes("bundesliga")) {
     icon = "shield";
-    color = "#ef4444";
   } else if (norm.includes("serie a")) {
     icon = "star";
-    color = "#0ea5e9";
   } else if (norm.includes("ligue 1")) {
     icon = "hexagon";
-    color = "#facc15";
   } else if (norm.includes("champions") || norm.includes("continental")) {
     icon = "globe";
-    color = "#003399";
   } else if (norm.includes("libertadores")) {
     icon = "award";
-    color = "#ffcc00";
   } else if (norm.includes("copa") || norm.includes("cup")) {
     icon = "medal";
-    color = "var(--accent)";
   }
 
+  const instantUrl = getInstantLeagueBadgeUrl(name);
+  const srcAttr = instantUrl ? `src="${escapeHtml(instantUrl)}" data-instant="1"` : "";
+  const imgDisplay = instantUrl ? "block" : "none";
+  const fallbackDisplay = instantUrl ? "none" : "flex";
+  const iconSize = Math.max(12, Math.round(size * 0.58));
+
   return `
-    <div style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-right: 8px; flex-shrink: 0; position: relative;">
-      <img class="league-logo-img" data-league="${escapeHtml(name)}" 
+    <div style="display: inline-flex; align-items: center; justify-content: center; width: ${size}px; height: ${size}px; margin-right: 8px; flex-shrink: 0; position: relative;">
+      <img class="league-logo-img" data-league="${escapeHtml(name)}" ${srcAttr}
         referrerpolicy="no-referrer"
-        style="width: 24px; height: 24px; object-fit: contain; display: none;" 
-        onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
-        onload="this.style.display='block';this.nextElementSibling.style.display='none';">
-      <div class="league-logo-fallback" style="width: 24px; height: 24px; background: ${color}; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #fff;">
-        <i data-lucide="${icon}" style="width: 14px; height: 14px;"></i>
+        style="width: ${size}px; height: ${size}px; object-fit: contain; display: ${imgDisplay};" 
+        onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
+        onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';">
+      <div class="league-logo-fallback" style="width: ${size}px; height: ${size}px; background: ${color}; border-radius: 4px; display: ${fallbackDisplay}; align-items: center; justify-content: center; color: #fff;">
+        <i data-lucide="${icon}" style="width: ${iconSize}px; height: ${iconSize}px;"></i>
       </div>
     </div>
   `;
@@ -357,7 +361,7 @@ export function normalizeTeamName(name) {
   return genericToReal[name] || name;
 }
 
-export function getTeamLogoHTML(teamName, leagueName = "") {
+export function getTeamLogoHTML(teamName, leagueName = "", size = 24) {
   if (!teamName) return "";
   const realName = normalizeTeamName(teamName);
   const normalized = realName
@@ -441,14 +445,20 @@ export function getTeamLogoHTML(teamName, leagueName = "") {
 
   const safeReal = escapeHtml(realName);
   const safeLeague = escapeHtml(leagueName);
+  const instantUrl = getInstantTeamBadgeUrl(realName);
+  const srcAttr = instantUrl ? `src="${escapeHtml(instantUrl)}" data-instant="1"` : "";
+  const imgDisplay = instantUrl ? "block" : "none";
+  const fallbackDisplay = instantUrl ? "none" : "flex";
+  const fontSizePx = Math.max(9, Math.round(size * 0.4));
+
   return `
-    <div style="width: 24px; height: 24px; position: relative; flex-shrink: 0;">
-      <img class="team-badge-img" data-name="${safeReal}" data-league="${safeLeague}"
+    <div style="width: ${size}px; height: ${size}px; position: relative; flex-shrink: 0;">
+      <img class="team-badge-img" data-name="${safeReal}" data-league="${safeLeague}" ${srcAttr}
         referrerpolicy="no-referrer"
-        style="width: 24px; height: 24px; object-fit: contain; display: none;" 
-        onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
-        onload="this.style.display='block';this.nextElementSibling.style.display='none';">
-      <div class="team-badge-fallback" style="width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, ${color}, #111); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 900; border: 1px solid ${borderCol}; box-shadow: 0 2px 4px rgba(0,0,0,0.5);" title="${safeReal}">
+        style="width: ${size}px; height: ${size}px; object-fit: contain; display: ${imgDisplay};" 
+        onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
+        onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';">
+      <div class="team-badge-fallback" style="width: ${size}px; height: ${size}px; border-radius: 50%; background: linear-gradient(135deg, ${color}, #111); color: #fff; display: ${fallbackDisplay}; align-items: center; justify-content: center; font-size: ${fontSizePx}px; font-weight: 900; border: 1px solid ${borderCol}; box-shadow: 0 2px 4px rgba(0,0,0,0.5);" title="${safeReal}">
         ${escapeHtml(initials)}
       </div>
     </div>

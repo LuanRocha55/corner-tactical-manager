@@ -327,10 +327,15 @@ export async function openMatchSimulation() {
 
     document.getElementById("simHomeLogo").innerHTML = getTeamLogoHTML(
       userTeamName,
+      "",
+      36,
     );
     document.getElementById("simAwayLogo").innerHTML = getTeamLogoHTML(
       currentOpponent.name,
+      "",
+      36,
     );
+    loadBadgesLazy();
 
     const matchTitleEl = document.getElementById("simMatchTitle");
     if (matchTitleEl) {

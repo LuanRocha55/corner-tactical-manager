@@ -46,7 +46,7 @@ import {
   normalizeTeamName,
 } from "./uiGraphics.js";
 import { showCustomModal } from "./uiModal.js";
-import { normalizeStr } from "../core/appUtils.js";
+import { normalizeStr, escapeHtml } from "../core/appUtils.js";
 import { initEditorEvents, openMenu } from "../player/playerEditor.js";
 import {
   initTableEvents,
@@ -57,7 +57,18 @@ import {
 import { initLeagueEvents, autoInitLeague } from "../league/leagueMain.js";
 import { renderLeagueData } from "../league/leagueRenderer.js";
 import { Storage } from "../core/appStorage.js";
-import { getTeamBadge, getCompetitionBadge } from "../core/badgeService.js";
+import {
+  getTeamBadge,
+  getCompetitionBadge,
+  getInstantTeamBadgeUrl,
+  getInstantLeagueBadgeUrl,
+} from "../core/badgeService.js";
+import {
+  getLeagueInfo,
+  getLeagueDisplayName,
+  isFemaleLeague,
+  matchesLeagueSearch,
+} from "../core/leagueCatalog.js";
 
 let _badgeCache = JSON.parse(localStorage.getItem("fut_badge_cache") || "{}");
 let _leagueBadgeMap = JSON.parse(
@@ -127,7 +138,7 @@ export async function loadTeams() {
       sortedTeams.forEach((t) => {
         const opt = document.createElement("option");
         opt.value = t.file;
-        opt.innerText = `${t.name} (${t.league || "Extra"})`;
+        opt.innerText = `${t.name} (${t.league ? getLeagueDisplayName(t.league) : "Extra"})`;
         simOpponentSelect.appendChild(opt);
       });
 
@@ -144,10 +155,12 @@ export async function loadTeams() {
         });
 
         Object.keys(leagues)
-          .sort()
+          .sort((a, b) =>
+            getLeagueDisplayName(a).localeCompare(getLeagueDisplayName(b), "pt-BR"),
+          )
           .forEach((league) => {
             const group = document.createElement("optgroup");
-            group.label = league.toUpperCase();
+            group.label = getLeagueDisplayName(league).toUpperCase();
             leagues[league].forEach((t) => {
               const opt = document.createElement("option");
               opt.value = t.file;
@@ -176,25 +189,32 @@ export async function getLeagueBadgeMap() {
 
 export function loadBadgesLazy() {
   const imgs = document.querySelectorAll(".team-badge-img[data-name]");
-  let delay = 0;
+  const queueImage = (img) => {
+    const name = img.dataset.name;
+    const league = img.dataset.league || "";
+    const skipInstant = img.dataset.instantFailed === "1";
+    if (!skipInstant && img.getAttribute("src")) return;
+    if (img.dataset.loaded) return;
+    img.dataset.loaded = "1";
+    getTeamBadge(name, league, { skipInstant }).then((url) => {
+      if (url && img.isConnected) {
+        img.dataset.instantFailed = "0";
+        img.src = url;
+      }
+    });
+  };
+
+  if (typeof IntersectionObserver === "undefined") {
+    imgs.forEach(queueImage);
+    return;
+  }
+
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
-        const img = entry.target;
-        const name = img.dataset.name;
-        const league = img.dataset.league || ""; 
-        if (img.dataset.loaded) return;
-        img.dataset.loaded = "1";
-        observer.unobserve(img);
-        
-        setTimeout(async () => {
-          const url = await getTeamBadge(name, league);
-          if (url && img.isConnected) {
-            img.src = url;
-          }
-        }, delay);
-        delay = Math.min(delay + 100, 3000);
+        observer.unobserve(entry.target);
+        queueImage(entry.target);
       });
     },
     { rootMargin: "150px" },
@@ -205,11 +225,14 @@ export function loadBadgesLazy() {
 export function loadLeagueLogosLazy() {
   const imgs = document.querySelectorAll(".league-logo-img[data-league]");
   imgs.forEach(async (img) => {
+    const skipInstant = img.dataset.instantFailed === "1";
+    if (!skipInstant && img.getAttribute("src")) return;
     if (img.dataset.loaded) return;
     img.dataset.loaded = "1";
     const name = img.dataset.league;
-    const url = await getCompetitionBadge(name);
+    const url = await getCompetitionBadge(name, { skipInstant });
     if (url && img.isConnected) {
+      img.dataset.instantFailed = "0";
       img.src = url;
     }
   });
@@ -301,7 +324,7 @@ export function renderVisualTeams(teams) {
                     <button id="backToGenderBtn" style="background:transparent;border:1px solid #333;color:#666;padding:10px 20px;border-radius:8px;cursor:pointer;font-size:0.85rem;">← MODALIDADE</button>
                 </div>
 
-                <input type="text" id="leagueSearchInput" placeholder="🔍 Buscar campeonato..."
+                <input type="text" id="leagueSearchInput" placeholder="🔍 Buscar campeonato ou país (ex: Inglaterra, Suíça, 2ª Div...)"
                     style="margin:0 40px 15px;padding:10px 16px;background:#111;border:1px solid #222;color:#fff;border-radius:8px;font-size:0.9rem;outline:none;flex-shrink:0;width:calc(100% - 80px);">
 
                 <div id="leagueGrid" style="flex:1;overflow-y:auto;padding:0 30px 30px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;align-content:start;">
@@ -318,47 +341,50 @@ export function renderVisualTeams(teams) {
     function renderLeagueCards(filter = "") {
       leagueGrid.innerHTML = "";
 
-      const femLeagueKeywords = [
-        "NWSL",
-        "Barclays WSL",
-        "Liga F",
-        "GPFBL",
-        "Arkema PL",
-        "Nederland Vrouwen Liga",
-        "Vrouwen",
-        "Fem",
-      ];
+      const sortedLeagueNames = leagueNames
+        .filter((l) => {
+          const isFemLeague = isFemaleLeague(l);
+          const matchesGender = gender === "female" ? isFemLeague : !isFemLeague;
+          const matchesFilter = matchesLeagueSearch(l, filter);
+          return matchesGender && matchesFilter;
+        })
+        .sort((a, b) => {
+          const avgA =
+            leagues[a].reduce((s, t) => s + (t.ovr || 75), 0) / leagues[a].length;
+          const avgB =
+            leagues[b].reduce((s, t) => s + (t.ovr || 75), 0) / leagues[b].length;
+          return avgB - avgA;
+        });
 
-    const sortedLeagueNames = leagueNames
-      .filter((l) => {
-        const isFemLeague = femLeagueKeywords.some((fem) => l.includes(fem));
-        const matchesGender = gender === "female" ? isFemLeague : !isFemLeague;
-        const matchesFilter = l.toLowerCase().includes(filter.toLowerCase());
-        return matchesGender && matchesFilter;
-      })
-      .sort((a, b) => {
-        const avgA =
-          leagues[a].reduce((s, t) => s + (t.ovr || 75), 0) / leagues[a].length;
-        const avgB =
-          leagues[b].reduce((s, t) => s + (t.ovr || 75), 0) / leagues[b].length;
-        return avgB - avgA;
-      });
+      if (sortedLeagueNames.length === 0) {
+        leagueGrid.innerHTML = `
+          <div style="grid-column: 1 / -1; text-align: center; padding: 50px; color: #666;">
+            <p>Nenhum campeonato encontrado para esta modalidade.</p>
+          </div>
+        `;
+      }
 
-    if (sortedLeagueNames.length === 0) {
-      leagueGrid.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 50px; color: #666;">
-          <p>Nenhum campeonato encontrado para esta modalidade.</p>
-        </div>
-      `;
-    }
-
-    sortedLeagueNames.forEach((l) => {
+      sortedLeagueNames.forEach((l) => {
         const count = leagues[l].length;
         const avgOvr = Math.round(
           leagues[l].reduce((s, t) => s + (t.ovr || 75), 0) / count,
         );
+        const info = getLeagueInfo(l);
         const color =
-          LEAGUE_COLORS[l] || (gender === "female" ? "#ff0066" : "#00ff88");
+          info.color ||
+          LEAGUE_COLORS[l] ||
+          (gender === "female" ? "#ff0066" : "#00ff88");
+        const displayName = info.displayName || l;
+        const showRawSub = displayName !== l;
+        const flagHtml = info.iso
+          ? `<img src="https://flagcdn.com/${encodeURIComponent(info.iso)}.svg" width="14" height="10" style="border-radius:2px;object-fit:cover;flex-shrink:0;" alt="${escapeHtml(info.country)}">`
+          : "";
+        const countryHtml = info.country
+          ? `<div style="display:flex;align-items:center;justify-content:center;gap:5px;font-size:0.68rem;color:#9ca3af;margin-top:4px;">${flagHtml}<span>${escapeHtml(info.country)}</span></div>`
+          : "";
+        const rawSubHtml = showRawSub
+          ? `<div style="font-size:0.62rem;color:#555;margin-top:2px;">${escapeHtml(l)}</div>`
+          : "";
         const initials = l
           .split(" ")
           .map((w) => w[0])
@@ -366,6 +392,10 @@ export function renderVisualTeams(teams) {
           .join("")
           .substring(0, 3)
           .toUpperCase();
+        const instantLogo = getInstantLeagueBadgeUrl(l);
+        const srcAttr = instantLogo
+          ? `src="${escapeHtml(instantLogo)}" data-instant="1"`
+          : "";
 
         const card = document.createElement("div");
         card.style.cssText = `
@@ -373,22 +403,25 @@ export function renderVisualTeams(teams) {
           border: 1px solid rgba(255,255,255,0.07); background: #0f0f0f;
           transition: all 0.22s; position: relative; overflow: hidden;
           display: flex; flex-direction: column; align-items: center;
-          text-align: center; min-height: 160px;
+          text-align: center; min-height: 175px;
         `;
         card.innerHTML = `
           <div style="position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,${color},${color}66);"></div>
           <div style="width:56px;height:56px;flex-shrink:0;margin-bottom:10px;display:flex;align-items:center;justify-content:center;">
-            <img class="league-logo-img" data-league="${l}"
-              style="max-width:56px;max-height:56px;object-fit:contain;display:none;"
-              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
-              onload="this.style.display='block';this.nextElementSibling.style.display='none';">
-            <div class="league-logo-fallback" style="width:52px;height:52px;border-radius:50%;background:${color}22;border:2px solid ${color}55;display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:900;color:${color};">
-              ${LEAGUE_EMOJIS[l] || initials}
+            <img class="league-logo-img" data-league="${escapeHtml(l)}" ${srcAttr}
+              referrerpolicy="no-referrer"
+              style="max-width:56px;max-height:56px;object-fit:contain;display:${instantLogo ? "block" : "none"};"
+              onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
+              onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';">
+            <div class="league-logo-fallback" style="width:52px;height:52px;border-radius:50%;background:${color}22;border:2px solid ${color}55;display:${instantLogo ? "none" : "flex"};align-items:center;justify-content:center;font-size:1.3rem;font-weight:900;color:${color};">
+              ${LEAGUE_EMOJIS[l] || escapeHtml(initials)}
             </div>
           </div>
-          <div style="font-weight:900;color:#fff;font-size:0.88rem;line-height:1.3;word-break:break-word;overflow-wrap:break-word;width:100%;margin-bottom:auto;">${l}</div>
-          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px;">
-            <span style="font-size:0.65rem;color:#555;background:#1a1a1a;padding:2px 7px;border-radius:5px;">${count} times</span>
+          <div style="font-weight:900;color:#fff;font-size:0.88rem;line-height:1.3;word-break:break-word;overflow-wrap:break-word;width:100%;">${escapeHtml(displayName)}</div>
+          ${countryHtml}
+          ${rawSubHtml}
+          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:auto;padding-top:10px;">
+            <span style="font-size:0.65rem;color:#777;background:#1a1a1a;padding:2px 7px;border-radius:5px;">${count} times</span>
             <span style="font-size:0.65rem;color:${color};background:${color}18;padding:2px 7px;border-radius:5px;border:1px solid ${color}33;">OVR ${avgOvr}</span>
           </div>
         `;
@@ -419,7 +452,11 @@ export function renderVisualTeams(teams) {
 
   // ── TELA 2: Times do Campeonato ────────────────────────────────────────
   function showTeamsOfLeague(leagueName, teamsList, gender) {
+    const info = getLeagueInfo(leagueName);
+    const displayLeagueName = info.displayName || leagueName;
+    const instantLeagueLogo = getInstantLeagueBadgeUrl(leagueName);
     const color =
+      info.color ||
       LEAGUE_COLORS[leagueName] ||
       (gender === "female" ? "#ff0066" : "#00ff88");
     const palette = [
@@ -450,19 +487,26 @@ export function renderVisualTeams(teams) {
 
     container.innerHTML = `
             <div style="width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;background:#050505;">
-                <div style="padding:20px 40px 15px;flex-shrink:0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #111;">
+                <div style="padding:20px 40px 15px;flex-shrink:0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #111;gap:12px;flex-wrap:wrap;">
                     <div style="display:flex;align-items:center;gap:16px;">
-                        <button id="backToLeaguesBtn" style="background:transparent;border:1px solid #333;color:#666;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:0.8rem;white-space:nowrap;">← Campeonatos</button>
-                        <div>
-                            <div style="display:flex;align-items:center;gap:10px;">
-                                <div style="width:6px;height:24px;background:${color};border-radius:3px;"></div>
-                                <h2 style="color:#fff;margin:0;font-size:1.5rem;font-weight:900;">${leagueName}</h2>
+                        <button id="backToLeaguesBtn" style="background:transparent;border:1px solid #333;color:#888;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:0.8rem;white-space:nowrap;">← Campeonatos</button>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <div style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                <img class="league-logo-img" data-league="${escapeHtml(leagueName)}" ${instantLeagueLogo ? `src="${escapeHtml(instantLeagueLogo)}" data-instant="1"` : ""}
+                                  referrerpolicy="no-referrer"
+                                  style="max-width:40px;max-height:40px;object-fit:contain;display:${instantLeagueLogo ? "block" : "none"};"
+                                  onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
+                                  onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';">
+                                <div class="league-logo-fallback" style="width:6px;height:28px;background:${color};border-radius:3px;display:${instantLeagueLogo ? "none" : "flex"};"></div>
                             </div>
-                            <p style="color:#555;margin:3px 0 0 16px;font-size:0.8rem;">${teamsList.length} times • clique para selecionar</p>
+                            <div>
+                                <h2 style="color:#fff;margin:0;font-size:1.4rem;font-weight:900;">${escapeHtml(displayLeagueName)}</h2>
+                                <p style="color:#777;margin:3px 0 0;font-size:0.8rem;">${teamsList.length} times • clique para selecionar</p>
+                            </div>
                         </div>
                     </div>
                     <input type="text" id="teamSearchInput" placeholder="🔍 Buscar time..."
-                        style="width:200px;padding:9px 14px;background:#111;border:1px solid #222;color:#fff;border-radius:8px;font-size:0.85rem;outline:none;">
+                        style="width:220px;padding:9px 14px;background:#111;border:1px solid #222;color:#fff;border-radius:8px;font-size:0.85rem;outline:none;">
                 </div>
                 <div id="teamCardsGrid" style="flex:1;overflow-y:auto;padding:20px 30px 30px;display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;align-content:start;">
                 </div>
@@ -481,7 +525,7 @@ export function renderVisualTeams(teams) {
         .sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
       grid.innerHTML = "";
       if (filtered.length === 0) {
-        grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 40px 20px; color: #888; font-size: 0.9rem;">Nenhum clube encontrado para "<strong>${filter.replace(/</g, "&lt;")}</strong>".</div>`;
+        grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 40px 20px; color: #888; font-size: 0.9rem;">Nenhum clube encontrado para "<strong>${escapeHtml(filter)}</strong>".</div>`;
         return;
       }
       filtered.forEach((team) => {
@@ -494,6 +538,10 @@ export function renderVisualTeams(teams) {
           .join("")
           .substring(0, 3)
           .toUpperCase();
+        const instantBadge = getInstantTeamBadgeUrl(team.name);
+        const srcAttr = instantBadge
+          ? `src="${escapeHtml(instantBadge)}" data-instant="1"`
+          : "";
 
         const card = document.createElement("div");
         card.style.cssText = `padding:16px 12px;text-align:center;cursor:pointer;border-radius:12px;border:1px solid rgba(255,255,255,0.07);background:#0f0f0f;transition:all 0.2s;position:relative;overflow:hidden;`;
@@ -501,14 +549,16 @@ export function renderVisualTeams(teams) {
           <div style="position:absolute;top:0;left:0;right:0;height:3px;background:${color};opacity:0.7;"></div>
           <div class="team-badge-wrap" style="width:60px;height:60px;margin:0 auto 10px;position:relative;display:flex;align-items:center;justify-content:center;">
             <img class="team-badge-img"
-              data-name="${team.name}"
-              src=""
-              style="width:60px;height:60px;object-fit:contain;display:none;"
-              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
-              onload="this.style.display='block';this.nextElementSibling.style.display='none';">
-            <div class="team-badge-fallback" style="width:60px;height:60px;background:${tc}22;border:2px solid ${tc}55;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.95rem;font-weight:900;color:${tc};">${initials}</div>
+              data-name="${escapeHtml(team.name)}"
+              data-league="${escapeHtml(leagueName)}"
+              ${srcAttr}
+              referrerpolicy="no-referrer"
+              style="width:60px;height:60px;object-fit:contain;display:${instantBadge ? "block" : "none"};"
+              onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
+              onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';">
+            <div class="team-badge-fallback" style="width:60px;height:60px;background:${tc}22;border:2px solid ${tc}55;border-radius:50%;display:${instantBadge ? "none" : "flex"};align-items:center;justify-content:center;font-size:0.95rem;font-weight:900;color:${tc};">${escapeHtml(initials)}</div>
           </div>
-          <div style="font-weight:800;color:#fff;font-size:0.82rem;line-height:1.3;margin-bottom:7px;word-break:break-word;">${team.name}</div>
+          <div style="font-weight:800;color:#fff;font-size:0.82rem;line-height:1.3;margin-bottom:7px;word-break:break-word;">${escapeHtml(team.name)}</div>
           <div style="display:inline-block;padding:3px 9px;border-radius:10px;background:${ovrColor(ovr)}18;border:1px solid ${ovrColor(ovr)}44;font-size:0.68rem;font-weight:900;color:${ovrColor(ovr)};">OVR ${ovr}</div>
         `;
         card.addEventListener("mouseenter", () => {
@@ -525,6 +575,7 @@ export function renderVisualTeams(teams) {
         grid.appendChild(card);
       });
 
+      loadLeagueLogosLazy();
       loadBadgesLazy();
     }
 

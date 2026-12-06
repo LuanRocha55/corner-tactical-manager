@@ -7,6 +7,7 @@ import {
   getCompetitionLogoHTML,
 } from "../ui/uiGraphics.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "../ui/teams.js";
+import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 
 function getUserTeamId(data) {
   if (!data) return "meu_time";
@@ -68,7 +69,7 @@ export async function renderLeagueData() {
       divSelect.innerHTML = data.divisions
         .map(
           (d, i) =>
-            `<option value="${i}" ${i === currentViewDivision ? "selected" : ""}>${d.name}</option>`,
+            `<option value="${i}" ${i === currentViewDivision ? "selected" : ""}>${escapeHtml(getLeagueDisplayName(d.name))}</option>`,
         )
         .join("");
     } else {
@@ -104,8 +105,8 @@ export async function renderLeagueData() {
 
   const leagueTitleEl = document.getElementById("leagueTitleDisplay");
   if (leagueTitleEl) {
-    const compLogo = getCompetitionLogoHTML(currentDiv.name);
-    leagueTitleEl.innerHTML = `${compLogo} ${escapeHtml(normalizeTeamName(currentDiv.name))} - Temporada ${escapeHtml(data.seasonName || "2026")}`;
+    const compLogo = getCompetitionLogoHTML(currentDiv.name, 28);
+    leagueTitleEl.innerHTML = `${compLogo} ${escapeHtml(getLeagueDisplayName(normalizeTeamName(currentDiv.name)))} - Temporada ${escapeHtml(data.seasonName || "2026")}`;
   }
 
   if (!tbody) return;
@@ -136,7 +137,7 @@ export async function renderLeagueData() {
             <td style="font-weight: bold; color: ${posColor};">${i + 1}º</td>
             <td style="text-align: left;">
                 <div style="display: flex; align-items: center; gap: 8px; font-weight: ${t.isUser ? "bold" : "normal"}; color: ${t.isUser ? "var(--accent)" : "#fff"};">
-                    ${getTeamLogoHTML(t.name)}
+                    ${getTeamLogoHTML(t.name, currentDiv.name)}
                     <span>${escapeHtml(normalizeTeamName(t.name))}</span>
                 </div>
             </td>
@@ -363,13 +364,13 @@ export async function renderFixtures(forceUpdateParams = false) {
         matchEl.innerHTML = `
                       <div class="fixture-team home" style="display: flex; align-items: center; justify-content: flex-end; gap: 10px;">
                           <span>${escapeHtml(homeTeamName)}</span>
-                          ${getTeamLogoHTML(homeTeamName)}
+                          ${getTeamLogoHTML(homeTeamName, currentDiv.name)}
                       </div>
                       <div class="fixture-score">
                           ${scoreHtml}
                       </div>
                       <div class="fixture-team away" style="display: flex; align-items: center; justify-content: flex-start; gap: 10px;">
-                          ${getTeamLogoHTML(awayTeamName)}
+                          ${getTeamLogoHTML(awayTeamName, currentDiv.name)}
                           <span>${escapeHtml(awayTeamName)}</span>
                       </div>
                   `;
@@ -417,13 +418,13 @@ export async function renderFixtures(forceUpdateParams = false) {
         matchEl.innerHTML = `
                     <div class="fixture-team home" style="display: flex; align-items: center; justify-content: flex-end; gap: 10px;">
                         <span>${escapeHtml(normalizeTeamName(homeTeam.name))}</span>
-                        ${getTeamLogoHTML(homeTeam.name)}
+                        ${getTeamLogoHTML(homeTeam.name, currentDiv.name)}
                     </div>
                     <div class="fixture-score">
                         ${match.played ? `<strong>${match.homeScore}</strong> - <strong>${match.awayScore}</strong>` : "VS"}
                     </div>
                     <div class="fixture-team away" style="display: flex; align-items: center; justify-content: flex-start; gap: 10px;">
-                        ${getTeamLogoHTML(awayTeam.name)}
+                        ${getTeamLogoHTML(awayTeam.name, currentDiv.name)}
                         <span>${escapeHtml(normalizeTeamName(awayTeam.name))}</span>
                     </div>
                 `;
@@ -452,7 +453,7 @@ export async function renderContinental() {
     return;
   }
   if (title)
-    title.innerHTML = `${getCompetitionLogoHTML(data.continentalCup.name)} ${escapeHtml(normalizeTeamName(data.continentalCup.name))}`;
+    title.innerHTML = `${getCompetitionLogoHTML(data.continentalCup.name, 28)} ${escapeHtml(getLeagueDisplayName(normalizeTeamName(data.continentalCup.name)))}`;
   container.innerHTML = "";
 
   const getTeamName = (id) => {

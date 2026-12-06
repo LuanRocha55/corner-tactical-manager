@@ -24,6 +24,7 @@ import {
   drawRadar,
   renderStatsNumbers,
   normalizeTeamName,
+  getTeamLogoHTML,
 } from "./uiGraphics.js";
 import { showCustomModal } from "./uiModal.js";
 import { openMenu } from "../player/playerEditor.js";
@@ -837,6 +838,7 @@ export async function updateDashboardCoach(info) {
   const nameEl = document.getElementById("dashCoachName");
   const styleEl = document.getElementById("dashCoachStyle");
   const teamEl = document.getElementById("dashTeamName");
+  const teamLogoEl = document.getElementById("dashTeamLogo");
   const budgetEl = document.getElementById("dashBudget");
   const dateEl = document.getElementById("dashGameDate");
   const windowEl = document.getElementById("dashWindowStatus");
@@ -844,6 +846,10 @@ export async function updateDashboardCoach(info) {
   if (nameEl) nameEl.innerText = `Treinador: ${info.name}`;
   if (styleEl) styleEl.innerText = `DNA: ${info.playstyle}`;
   if (teamEl) teamEl.innerText = normalizeTeamName(info.teamName) || "--";
+  if (teamLogoEl && info.teamName) {
+    teamLogoEl.innerHTML = getTeamLogoHTML(info.teamName, "", 32);
+    loadBadgesLazy();
+  }
   if (budgetEl) budgetEl.innerText = formatMoney(info.budget || 0);
 
   if (dateEl && info.currentDate) {
