@@ -1,5 +1,6 @@
 import { matchInfo } from "../core/appCore.js";
 import { isGoalkeeper } from "../core/appUtils.js";
+import { Storage } from "../core/appStorage.js";
 
 export const REFEREES = [
   {
@@ -173,6 +174,35 @@ export async function loadOpponentData(selectedValue, leagueData = null) {
   }
 
   try {
+    const customClub = await Storage.getCustomClubSquad(selectedValue);
+    if (customClub && Array.isArray(customClub.squad) && customClub.squad.length > 0) {
+      const allPlayers = customClub.squad;
+      const oppTitulares = allPlayers.filter((p) => p.status === "titular");
+      const activeList =
+        oppTitulares.length >= 11 ? oppTitulares.slice(0, 11) : allPlayers.slice(0, 11);
+      const len = activeList.length > 0 ? activeList.length : 11;
+      let resolvedName = customClub.name;
+      if (!resolvedName) {
+        const list = await Storage.getTeamsList();
+        resolvedName = list.find((t) => t.file === selectedValue)?.name || "Adversário Desconhecido";
+      }
+      return {
+        name: resolvedName,
+        atk:
+          activeList.reduce(
+            (sum, p) => sum + ((p.stats?.fin ?? 65) + (p.stats?.vel ?? 65)) / 2,
+            0,
+          ) / len,
+        def:
+          activeList.reduce(
+            (sum, p) => sum + ((p.stats?.def ?? 65) + (p.stats?.fis ?? 65)) / 2,
+            0,
+          ) / len,
+        squad: activeList,
+        fullSquad: allPlayers,
+      };
+    }
+
     const res = await fetch("data/teams/" + selectedValue, {
       cache: "no-store",
     });

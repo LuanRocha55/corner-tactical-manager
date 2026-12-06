@@ -15,6 +15,7 @@ import {
   isGoalkeeper,
 } from "../core/appUtils.js";
 import { Storage } from "../core/appStorage.js";
+import { recordFinanceTransaction } from "../core/financeEngine.js";
 
 export async function openMenu(id) {
   setActivePlayerId(id);
@@ -74,20 +75,33 @@ export async function sellPlayer(id) {
 
   if (proceed) {
     const latestCoach = (await Storage.getCoachInfo()) || coach;
-    latestCoach.budget = (Number(latestCoach.budget) || 0) + sellValue;
-    if (!latestCoach.transactions) latestCoach.transactions = [];
-    latestCoach.transactions.push({
+    const saleDate = latestCoach.currentDate
+      ? formatGameDateShort(latestCoach.currentDate)
+      : new Date().toLocaleDateString("pt-BR");
+    recordFinanceTransaction(latestCoach, {
       type: "revenue",
+      category: "transfers",
       desc: `Venda de ${p.name} (mercado)`,
       amount: sellValue,
-      date: latestCoach.currentDate
-        ? formatGameDateShort(latestCoach.currentDate)
-        : new Date().toLocaleDateString("pt-BR"),
+      dateStr: saleDate,
     });
     latestCoach.proposals = (latestCoach.proposals || []).filter(
       (x) => x.playerId !== id,
     );
     await Storage.saveCoachInfo(latestCoach);
+    await Storage.appendInboxMessage({
+      id: `transfer-sell-${id}-${Date.now()}`,
+      type: "transfer",
+      category: "market",
+      icon: "banknote",
+      color: "var(--accent)",
+      title: `Venda Concluída: ${escapeHtml(p.name)}`,
+      desc: `Negociação direta rendeu ${formatMoney(sellValue)} ao caixa do clube.`,
+      longDesc: `O atleta <strong>${safeName}</strong> foi negociado no mercado por <strong>${formatMoney(sellValue)}</strong>.<br><br>O valor já foi creditado no saldo do clube e na verba de transferências.`,
+      actionLabel: "VER FINANÇAS",
+      actionView: "finance",
+      savedDate: saleDate,
+    });
     removePlayer(id);
     const { goBackView } = await import("../ui/views.js");
     renderApp();

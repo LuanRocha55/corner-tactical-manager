@@ -1,33 +1,54 @@
 /**
- * fifaCalendar.js - Módulo de gerenciamento de Datas FIFA e Torneios de Seleções
+ * fifaCalendar.js - Módulo de gerenciamento de Datas FIFA e Torneios de Seleções (Ciclo de 4 anos + Confederações)
  */
 
 import { parseGameDate, normalizeCalendarType } from "./appUtils.js";
 
-// Aceita tanto "br"/"eu" (gravado no coachInfo) quanto "brazil"/"southam"/"europe".
 const isSouthAmCalendar = (calendarType) =>
   normalizeCalendarType(calendarType) === "br";
+
+export function getMajorTournamentForYear(year) {
+  const y = Number(year) || 2026;
+  const mod = ((y % 4) + 4) % 4;
+  if (mod === 2) {
+    return {
+      tournamentKind: "world_cup",
+      name: `Copa do Mundo FIFA ${y}`,
+      desc: "O maior torneio de seleções do planeta! 16 seleções classificadas das 6 confederações em busca do título mundial.",
+    };
+  }
+  if (mod === 0) {
+    return {
+      tournamentKind: "continental",
+      name: `Copas Continentais ${y}`,
+      desc: "Eurocopa, Copa América, Copa Ouro, Copa Africana, Copa da Ásia e Copa da Oceania em disputa simultânea por confederação!",
+    };
+  }
+  return {
+    tournamentKind: "nations_league",
+    name: `Liga das Nações & Torneios Regionais ${y}`,
+    desc: "Finais regionais por confederação valendo pontos no Ranking FIFA mundial.",
+  };
+}
 
 export function getSeasonWeek(currentDateStr, calendarType = "europe") {
   if (!currentDateStr) return 1;
   const d = parseGameDate(currentDateStr);
   const year = d.getFullYear();
   let startYear = year;
-  
+
   let startDate;
   const isSouthAm = isSouthAmCalendar(calendarType);
-  
+
   if (isSouthAm) {
-    // Sul-americano: temporada começa em 1º de Janeiro do ano atual
     startDate = new Date(year, 0, 1);
   } else {
-    // Europeu: temporada começa em 1º de Julho do ano atual/anterior
     if (d.getMonth() < 6) {
       startYear = year - 1;
     }
     startDate = new Date(startYear, 6, 1);
   }
-  
+
   const diffTime = Math.abs(d - startDate);
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   const week = Math.floor(diffDays / 7) + 1;
@@ -36,157 +57,108 @@ export function getSeasonWeek(currentDateStr, calendarType = "europe") {
 
 export function getFIFAEvent(currentDateStr, calendarType = "europe") {
   const week = getSeasonWeek(currentDateStr, calendarType);
+  const year = currentDateStr ? parseGameDate(currentDateStr).getFullYear() : 2026;
   const isSouthAm = isSouthAmCalendar(calendarType);
-  
+
   if (isSouthAm) {
-    // Calendário Sul-Americano
     if (week === 12) {
       return {
         week,
         type: "short",
-        name: "Eliminatórias de Seleções (Data FIFA)",
-        desc: "O calendário de clubes está pausado. As seleções nacionais disputarão 2 jogos oficiais esta semana."
+        tournamentKind: "qualifiers",
+        name: "Eliminatórias por Confederação (Data FIFA)",
+        desc: "Calendário de clubes pausado. Cada confederação disputa 2 rodadas oficiais de Eliminatórias.",
       };
     }
     if (week >= 23 && week <= 25) {
       return {
         week,
         type: "tournament",
-        name: "Copa Internacional de Seleções",
-        desc: "O principal torneio internacional do continente! Jogos de alto nível disputados a cada 3-4 dias pelas maiores seleções do planeta."
+        ...getMajorTournamentForYear(year),
       };
     }
     if (week === 36 || week === 41 || week === 46) {
       return {
         week,
         type: "short",
-        name: "Amistosos Internacionais (Data FIFA)",
-        desc: "O calendário de clubes está pausado. As seleções disputarão 2 jogos preparatórios esta semana."
+        tournamentKind: week === 46 ? "friendlies" : "qualifiers",
+        name: week === 46 ? "Amistosos Internacionais (Data FIFA)" : "Eliminatórias por Confederação (Data FIFA)",
+        desc: "Calendário de clubes pausado para jogos oficiais de seleções divididos por confederação.",
       };
     }
   } else {
-    // Calendário Europeu
-    if (week === 10) {
+    if (week === 10 || week === 15 || week === 20) {
       return {
         week,
         type: "short",
-        name: "Eliminatórias Euro (Data FIFA)",
-        desc: "O calendário de clubes está pausado. As seleções nacionais disputarão 2 jogos oficiais esta semana."
+        tournamentKind: "qualifiers",
+        name: "Eliminatórias por Confederação (Data FIFA)",
+        desc: "Calendário de clubes pausado. Seleções disputam qualificações dentro de suas confederações.",
       };
     }
-    if (week === 15 || week === 20 || week === 38) {
+    if (week === 38) {
       return {
         week,
         type: "short",
-        name: "Qualificações Internacionais (Data FIFA)",
-        desc: "O calendário de clubes está pausado. As seleções nacionais disputarão 2 jogos decisivos esta semana."
+        tournamentKind: "friendlies",
+        name: "Amistosos Internacionais (Data FIFA)",
+        desc: "Calendário de clubes pausado para amistosos preparatórios globais.",
       };
     }
     if (week >= 49 && week <= 51) {
       return {
         week,
         type: "tournament",
-        name: "Copa Internacional de Seleções",
-        desc: "O principal torneio internacional do continente! Jogos de alto nível disputados pelas maiores seleções do planeta."
+        ...getMajorTournamentForYear(year),
       };
     }
   }
-  
+
   return null;
 }
 
 export function generateFIFAMatches(type) {
   const potencies = [
-    "Brasil", "Argentina", "França", "Inglaterra", 
-    "Alemanha", "Espanha", "Portugal", "Itália", 
-    "Holanda", "Bélgica", "Uruguai", "Colômbia", 
-    "Croácia", "Marrocos", "Senegal", "Japão"
+    "Brasil", "Argentina", "França", "Inglaterra",
+    "Alemanha", "Espanha", "Portugal", "Itália",
+    "Holanda", "Bélgica", "Uruguai", "Colômbia",
+    "Croácia", "Marrocos", "Senegal", "Japão",
   ];
-  
+
   if (type === "short") {
-    // Gera 2 rodadas de confrontos de seleções
     const round1 = [];
     const round2 = [];
     const shuffled = [...potencies].sort(() => 0.5 - Math.random());
-    
+
     for (let i = 0; i < 8; i++) {
       round1.push({
         home: shuffled[i * 2],
         away: shuffled[i * 2 + 1],
-        played: false,
-        score: null,
-        dayOffset: 3 // Jogados no 3º dia da semana (ex: Quarta)
+        dayOffset: 2,
       });
-    }
-    
-    // Rotacionar adversários para a rodada 2
-    const rotated = [shuffled[0], ...shuffled.slice(2), shuffled[1]];
-    for (let i = 0; i < 8; i++) {
       round2.push({
-        home: rotated[i * 2],
-        away: rotated[i * 2 + 1],
-        played: false,
-        score: null,
-        dayOffset: 6 // Jogados no 6º dia da semana (ex: Sábado)
+        home: shuffled[(i * 2 + 2) % 16],
+        away: shuffled[(i * 2 + 3) % 16],
+        dayOffset: 5,
       });
     }
-    
     return [round1, round2];
   } else {
-    // Torneio Grande (Copa de Seleções) - 16 times em formato Eliminatória Direta (4 rodadas)
-    // Atende a restrição de no mínimo 2 dias livres de descanso (rodadas a cada 4 dias)
-    const phases = [];
     const shuffled = [...potencies].sort(() => 0.5 - Math.random());
-    
-    // Oitavas (Rodada 1)
-    const oitavas = [];
+    const roundOf16 = [];
     for (let i = 0; i < 8; i++) {
-      oitavas.push({
+      roundOf16.push({
         home: shuffled[i * 2],
         away: shuffled[i * 2 + 1],
-        played: false,
-        score: null,
-        dayOffset: 2 // Dia 2 do torneio
+        dayOffset: 2,
       });
     }
-    phases.push({ name: "Oitavas de Final", matches: oitavas });
-    
-    // Quartas (Rodada 2)
-    const quartas = [];
-    for (let i = 0; i < 4; i++) {
-      quartas.push({
-        home: `Vencedor Oitavas ${i * 2 + 1}`,
-        away: `Vencedor Oitavas ${i * 2 + 2}`,
-        played: false,
-        score: null,
-        dayOffset: 6 // Dia 6 do torneio (3 dias livres de descanso)
-      });
-    }
-    phases.push({ name: "Quartas de Final", matches: quartas });
-    
-    // Semifinal (Rodada 3)
-    const semi = [];
-    for (let i = 0; i < 2; i++) {
-      semi.push({
-        home: `Vencedor Quartas ${i * 2 + 1}`,
-        away: `Vencedor Quartas ${i * 2 + 2}`,
-        played: false,
-        score: null,
-        dayOffset: 10 // Dia 10 do torneio (3 dias livres de descanso)
-      });
-    }
-    phases.push({ name: "Semifinal", matches: semi });
-    
-    // Final (Rodada 4)
-    const finalMatch = {
-      home: "Vencedor Semifinal 1",
-      away: "Vencedor Semifinal 2",
-      played: false,
-      score: null,
-      dayOffset: 14 // Dia 14 do torneio (3 dias livres de descanso)
-    };
-    phases.push({ name: "Grande Final", matches: [finalMatch] });
-    
-    return phases;
+
+    return [
+      { name: "Oitavas de Final", matches: roundOf16, dayOffset: 2 },
+      { name: "Quartas de Final", matches: [], dayOffset: 6 },
+      { name: "Semifinais", matches: [], dayOffset: 10 },
+      { name: "Grande Final", matches: [], dayOffset: 14 },
+    ];
   }
 }

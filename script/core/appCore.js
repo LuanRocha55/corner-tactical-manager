@@ -4,6 +4,7 @@ import {
   calculateMarketValue,
   isTransferWindowOpen,
   getPlayerMarketValue,
+  formatMoney,
   parseGameDate,
   toGameDateStr,
   formatGameDateShort,
@@ -14,6 +15,7 @@ import {
   getEffectiveOvr,
   getFormOvrDelta,
 } from "./appUtils.js";
+import { processMonthlyFinances } from "./financeEngine.js";
 import { dbgToast } from "../ui/uiUtils.js";
 
 export let squad = [];
@@ -140,7 +142,14 @@ export async function registerMatchResult(
   oppTeam,
   userScore,
   oppScore,
-  { isHome = true, compType = "league", gameDate = null } = {},
+  {
+    isHome = true,
+    compType = "league",
+    gameDate = null,
+    matchStats = null,
+    mvp = null,
+    scorers = null,
+  } = {},
 ) {
   const stored = (await Storage.getMatchHistory()) || matchHistory || [];
   matchHistory = Array.isArray(stored) ? stored : [];
@@ -154,6 +163,11 @@ export async function registerMatchResult(
     oppTeam,
     isHome,
     compType,
+    userScore,
+    oppScore,
+    matchStats: matchStats || null,
+    mvp: mvp || null,
+    scorers: Array.isArray(scorers) ? scorers : null,
     score: `${home} ${homeScore} x ${awayScore} ${away}`,
     result: userScore > oppScore ? "V" : userScore === oppScore ? "E" : "D",
     date: gameDate
@@ -220,6 +234,7 @@ export async function applyMatchResults(
   tacklesIds = [],
   playersFitness = {},
   compType = "league",
+  oppScore = null,
 ) {
   let updated = false;
   const safeRatings = playerRatings || {};
@@ -232,15 +247,20 @@ export async function applyMatchResults(
 
   const validSquad = squad.filter(Boolean);
   const squadMap = new Map(validSquad.map((p) => [p.id, p]));
+  const recoveredNames = [];
+  const newlySuspended = [];
+  const newlyInjured = [];
 
   // Cumprimento de suspensões e recuperação de lesões de jogos anteriores.
   validSquad.forEach((p) => {
     if (p.matchStatus === "red" || p.matchStatus === "injury") {
+      const wasInjured = p.matchStatus === "injury";
       const key = p.matchStatus === "red" ? "suspensionGames" : "injuryGames";
       const left = (p[key] ?? 1) - 1;
       if (left <= 0) {
         p.matchStatus = "normal";
         delete p[key];
+        if (wasInjured) recoveredNames.push(p.name);
       } else {
         p[key] = left;
       }
@@ -256,7 +276,14 @@ export async function applyMatchResults(
         matches: 0,
         sumRatings: 0,
         tackles: 0,
+        yellowCards: 0,
+        redCards: 0,
+        cleanSheets: 0,
       };
+    } else {
+      if (p.compStats[compType].yellowCards === undefined) p.compStats[compType].yellowCards = 0;
+      if (p.compStats[compType].redCards === undefined) p.compStats[compType].redCards = 0;
+      if (p.compStats[compType].cleanSheets === undefined) p.compStats[compType].cleanSheets = 0;
     }
 
     // Atualiza a energia
@@ -287,6 +314,11 @@ export async function applyMatchResults(
 
       p.compStats[compType].matches++;
       p.compStats[compType].sumRatings += matchRating;
+
+      if (oppScore === 0 && isGoalkeeper(p)) {
+        p.cleanSheets = (p.cleanSheets || 0) + 1;
+        p.compStats[compType].cleanSheets++;
+      }
 
       let currentForm = Number.isFinite(Number(p.form)) ? Number(p.form) : 0;
       if (matchRating >= 8.0)
@@ -325,13 +357,19 @@ export async function applyMatchResults(
       if (c.type === "red") {
         p.matchStatus = "red";
         p.suspensionGames = 1;
+        p.redCards = (p.redCards || 0) + 1;
+        if (p.compStats?.[compType]) p.compStats[compType].redCards++;
+        newlySuspended.push({ name: p.name, reason: "Cartão Vermelho" });
         replaceUnavailableStarter(p);
       } else if (c.type === "yellow") {
         p.yellowCards = (p.yellowCards || 0) + 1;
+        p.seasonYellowCards = (p.seasonYellowCards || 0) + 1;
+        if (p.compStats?.[compType]) p.compStats[compType].yellowCards++;
         if (p.yellowCards >= 3) {
           p.matchStatus = "red";
           p.suspensionGames = 1;
           p.yellowCards = 0;
+          newlySuspended.push({ name: p.name, reason: "3º Cartão Amarelo" });
           replaceUnavailableStarter(p);
         }
       }
@@ -344,6 +382,7 @@ export async function applyMatchResults(
     if (p) {
       p.matchStatus = "injury";
       p.injuryGames = 1 + Math.floor(Math.random() * 3);
+      newlyInjured.push({ name: p.name, games: p.injuryGames });
       replaceUnavailableStarter(p);
       updated = true;
     }
@@ -371,12 +410,18 @@ export async function applyMatchResults(
       // Reset da sessão semanal de treinamento
       coach.trainingUsed = false;
 
-      // Se mudou o mês, reduz tempo de contrato de todos os jogadores
+      // Se mudou o mês, reduz tempo de contrato e processa finanças mensais (TV/patrocínio x folha salarial)
+      const expiringSoon = [];
+      let monthlyFin = null;
       if (oldMonth !== newMonth) {
         validSquad.forEach((p) => {
           if (p.contractMonths === undefined) p.contractMonths = 24;
           if (p.contractMonths > 0) p.contractMonths--;
+          if (p.contractMonths === 6 || p.contractMonths === 1) {
+            expiringSoon.push({ name: p.name, months: p.contractMonths });
+          }
         });
+        monthlyFin = processMonthlyFinances(coach, validSquad, coach.currentDate);
       }
 
       // Se a janela estiver aberta, chance de propostas para jogadores listados
@@ -425,6 +470,99 @@ export async function applyMatchResults(
         });
       }
       await Storage.saveCoachInfo(coach);
+
+      const gameDateLabel = formatGameDateShort(coach.currentDate);
+      if (monthlyFin) {
+        const netSign = monthlyFin.netMonthly >= 0 ? "+" : "-";
+        await Storage.appendInboxMessage({
+          id: `finance-monthly-${coach.currentDate}`,
+          type: "finance",
+          category: "finance",
+          icon: "landmark",
+          color: monthlyFin.netMonthly >= 0 ? "var(--accent)" : "#ff4444",
+          title: `Fechamento Mensal: ${netSign}${formatMoney(Math.abs(monthlyFin.netMonthly))}`,
+          desc: `Patrocínio/TV: +${formatMoney(monthlyFin.sponsorIncome)} | Folha salarial: -${formatMoney(monthlyFin.payrollExpense)}`,
+          longDesc: `Resumo financeiro mensal do clube:<br><br><strong>Patrocínio Máster & Direitos de TV:</strong> +${formatMoney(monthlyFin.sponsorIncome)}<br><strong>Folha Salarial Mensal:</strong> -${formatMoney(monthlyFin.payrollExpense)}<br><strong>Saldo em Caixa Atual:</strong> ${formatMoney(coach.budget)}<br><strong>Verba de Transferências:</strong> ${formatMoney(coach.transferBudget)}`,
+          actionLabel: "VER FINANÇAS",
+          actionView: "finance",
+          savedDate: gameDateLabel,
+        });
+        if (coach.budget < monthlyFin.payrollExpense * 2) {
+          await Storage.appendInboxMessage({
+            id: `finance-lowcash-${coach.currentDate}`,
+            type: "finance",
+            category: "finance",
+            icon: "alert-triangle",
+            color: "#ff4444",
+            title: "Alerta Financeiro: Caixa em Nível Crítico",
+            desc: `Saldo atual (${formatMoney(coach.budget)}) cobre menos de 2 meses de salários.`,
+            longDesc: `A diretoria alerta que o caixa atual de <strong>${formatMoney(coach.budget)}</strong> está abaixo da margem segura de 2 meses da folha salarial (<strong>${formatMoney(monthlyFin.payrollExpense * 2)}</strong>). Considere negociar atletas para equilibrar as contas.`,
+            actionLabel: "IR AO FINANCEIRO",
+            actionView: "finance",
+            savedDate: gameDateLabel,
+          });
+        }
+      }
+      if (expiringSoon.length > 0) {
+        await Storage.appendInboxMessage({
+          id: `contracts-alert-${coach.currentDate}`,
+          type: "contract",
+          category: "squad",
+          icon: "file-warning",
+          color: "var(--warning)",
+          title: `Contratos Próximos do Fim (${expiringSoon.length})`,
+          desc: expiringSoon.map((x) => `${escapeHtml(x.name)} (${x.months}m)`).join(", "),
+          longDesc: `Atenção aos vínculos abaixo que estão na reta final:<br><br>${expiringSoon.map((x) => `• <strong>${escapeHtml(x.name)}</strong>: ${x.months} ${x.months === 1 ? "mês" : "meses"} restantes`).join("<br>")}`,
+          actionLabel: "VER ELENCO",
+          actionView: "table",
+          savedDate: gameDateLabel,
+        });
+      }
+      if (newlyInjured.length > 0) {
+        await Storage.appendInboxMessage({
+          id: `dm-injury-${coach.currentDate}-${newlyInjured.map((x) => x.name).join("-")}`,
+          type: "injury",
+          category: "squad",
+          icon: "heart-pulse",
+          color: "#ff4444",
+          title: `Boletim Médico: ${newlyInjured.length} Lesão(ões)`,
+          desc: newlyInjured.map((x) => `${escapeHtml(x.name)} (${x.games} jogo(s))`).join(", "),
+          longDesc: `O departamento médico confirmou desfalques após a última partida:<br><br>${newlyInjured.map((x) => `• <strong>${escapeHtml(x.name)}</strong>: previsão de afastamento de <strong>${x.games}</strong> partida(s)`).join("<br>")}`,
+          actionLabel: "AJUSTAR PRANCHETA",
+          actionView: "pitch",
+          savedDate: gameDateLabel,
+        });
+      }
+      if (newlySuspended.length > 0) {
+        await Storage.appendInboxMessage({
+          id: `dm-susp-${coach.currentDate}-${newlySuspended.map((x) => x.name).join("-")}`,
+          type: "suspension",
+          category: "squad",
+          icon: "shield-alert",
+          color: "var(--warning)",
+          title: `Suspensões: ${newlySuspended.map((x) => escapeHtml(x.name)).join(", ")}`,
+          desc: `Atletas suspensos automaticamente para a próxima partida.`,
+          longDesc: `Os seguintes jogadores estão suspensos para o próximo compromisso:<br><br>${newlySuspended.map((x) => `• <strong>${escapeHtml(x.name)}</strong> (${escapeHtml(x.reason)})`).join("<br>")}`,
+          actionLabel: "VER PRANCHETA",
+          actionView: "pitch",
+          savedDate: gameDateLabel,
+        });
+      }
+      if (recoveredNames.length > 0) {
+        await Storage.appendInboxMessage({
+          id: `dm-fit-${coach.currentDate}-${recoveredNames.join("-")}`,
+          type: "medical",
+          category: "squad",
+          icon: "check-circle",
+          color: "var(--accent)",
+          title: `Alta Médica: ${recoveredNames.map(escapeHtml).join(", ")}`,
+          desc: `Atleta(s) liberado(s) pelo DM e à disposição do treinador.`,
+          longDesc: `Boas notícias! O departamento médico liberou os seguintes jogadores para voltar aos gramados:<br><br>${recoveredNames.map((n) => `• <strong>${escapeHtml(n)}</strong>`).join("<br>")}`,
+          actionLabel: "ESCALAR TIME",
+          actionView: "pitch",
+          savedDate: gameDateLabel,
+        });
+      }
     }
     await saveToLocal();
   }

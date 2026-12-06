@@ -128,6 +128,41 @@
                     </div>
                 </div>
 
+                <div class="setup-group">
+                    <label class="setup-label">ATUALIZAÇÃO DE ELENCOS (TODOS OS TIMES)</label>
+                    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+                        <label class="playstyle-option"><input type="radio" name="setupSquadSyncMode" value="default"
+                                checked class="hidden">
+                            <div class="playstyle-box" style="text-align: left; padding: 10px 12px;">
+                                <div style="font-weight: 800; font-size: 0.85rem;">Base Padrão</div>
+                                <div style="font-size: 0.7rem; color: #888; margin-top: 2px;">Instantâneo • Elencos nativos</div>
+                            </div>
+                        </label>
+                        <label class="playstyle-option"><input type="radio" name="setupSquadSyncMode" value="global_csv"
+                                class="hidden">
+                            <div class="playstyle-box" style="text-align: left; padding: 10px 12px;">
+                                <div style="font-weight: 800; font-size: 0.85rem;">Todos os Clubes (Global)</div>
+                                <div style="font-size: 0.7rem; color: #888; margin-top: 2px;">Rápido • Atualiza pela Base EA FC</div>
+                            </div>
+                        </label>
+                        <label class="playstyle-option"><input type="radio" name="setupSquadSyncMode" value="league_api"
+                                class="hidden">
+                            <div class="playstyle-box" style="text-align: left; padding: 10px 12px;">
+                                <div style="font-weight: 800; font-size: 0.85rem;">Liga Online (API ao vivo)</div>
+                                <div style="font-size: 0.7rem; color: #888; margin-top: 2px;">API na sua liga + Base Global</div>
+                            </div>
+                        </label>
+                        <label class="playstyle-option"><input type="radio" name="setupSquadSyncMode" value="custom_patch"
+                                class="hidden">
+                            <div class="playstyle-box" style="text-align: left; padding: 10px 12px;">
+                                <div style="font-weight: 800; font-size: 0.85rem;">Importar Patch Global</div>
+                                <div id="setupGlobalPatchLabel" style="font-size: 0.7rem; color: #888; margin-top: 2px;">Arquivo .CSV ou .JSON multi-clube</div>
+                            </div>
+                        </label>
+                    </div>
+                    <input type="file" id="setupGlobalPatchInput" accept=".csv,.json,text/csv,application/json" style="display: none;">
+                </div>
+
                 <div class="setup-actions">
                     <button id="backToMenuBtn" class="btn-back-setup">VOLTAR</button>
                     <button id="goToTeamSelectBtn" class="btn-next-setup">PRÓXIMO PASSO ➔</button>
@@ -260,11 +295,6 @@
                             <div id="dashTeamName" class="app-club-name">--</div>
                             <div class="app-club-budget-row">
                                 <span id="dashBudget" style="color: #fff; font-size: 0.8rem; font-weight: 800;">€0.0M</span>
-                                <button id="syncSquadBtn" type="button"
-                                    style="background: none; border: none; color: #555; cursor: pointer; padding: 0; display: flex; align-items: center; transition: color 0.2s;"
-                                    title="Sincronizar Elenco">
-                                    <i data-lucide="refresh-cw" style="width: 0.8rem; height: 0.8rem;"></i>
-                                </button>
                             </div>
                         </div>
                         <div class="app-header-divider"></div>
@@ -298,6 +328,9 @@
                     </button>
                     <button type="button" class="global-nav-btn" data-nav="league">
                         <i data-lucide="trophy" style="width: 0.85rem; height: 0.85rem;"></i> Liga
+                    </button>
+                    <button type="button" class="global-nav-btn" data-nav="international">
+                        <i data-lucide="globe" style="width: 0.85rem; height: 0.85rem;"></i> Seleções
                     </button>
                     <button type="button" class="global-nav-btn" data-nav="transfer">
                         <i data-lucide="shopping-cart" style="width: 0.85rem; height: 0.85rem;"></i> Mercado
@@ -1271,8 +1304,7 @@
                                         <path
                                             d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
                                     </svg> <span style="color: #00aaff;">Estatísticas do Clube</span></h1>
-                                <p style="color: #888; font-size: 0.85rem; margin-top: 5px;">Acompanhe o desempenho
-                                    individual dos seus atletas</p>
+                                <p style="color: #888; font-size: 0.85rem; margin-top: 5px;">Desempenho coletivo, eficiência (xG) e líderes individuais por competição</p>
                             </div>
                             <div>
                                 <button id="navTeamStatsDashboardBtn" class="btn-secondary"
@@ -1283,6 +1315,9 @@
                                     </svg> Voltar ao Menu</button>
                             </div>
                         </div>
+
+                        <div id="teamStatsCompFilters" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; flex-shrink: 0;"></div>
+                        <div id="teamStatsKpiSummary" style="margin-bottom: 16px; flex-shrink: 0;"></div>
 
                         <div class="team-stats-grid">
                             <!-- Artilheiros do Clube -->
@@ -1422,11 +1457,34 @@
                                 </div>
                             </div>
 
+                            <!-- Participações em Gols (G+A) -->
+                            <div
+                                style="background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 12px 15px; display: flex; flex-direction: column; min-height: 0;">
+                                <h3 style="color: #fff; margin-bottom: 10px; font-size: 1rem; text-align: center;">⚡ Participações (G+A)</h3>
+                                <div style="flex: 1; overflow-y: auto; min-height: 0; padding-right: 5px;">
+                                    <table class="roster-table" style="width: 100%; text-align: center;">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 40px; text-align: center;">#</th>
+                                                <th style="text-align: left;">Jogador</th>
+                                                <th style="color: #00e5ff; text-align: center;">G+A</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="teamStatsContribBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
                         </div>
                     </div>
                 </div>
 
                 <!-- Centro de Treinamento Semanal -->
+                <!-- Modo Seleção / Internacional -->
+                <div id="internationalView" class="table-view"
+                    style="display: none; background: transparent; border: none; padding: 0;">
+                </div>
+
                 <!-- Tela de Finanças -->
                 <div id="financeView" class="table-view"
                     style="display: none; background: transparent; border: none; padding: 0;">

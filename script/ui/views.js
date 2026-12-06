@@ -12,6 +12,7 @@ const KNOWN_VIEWS = new Set([
   "table",
   "training",
   "league",
+  "international",
   "transfer",
   "finance",
   "teamStats",
@@ -68,6 +69,7 @@ export function switchMainView(viewName, options = {}) {
   const sim = document.getElementById("simulationView");
   const dashboard = document.getElementById("dashboardView");
   const league = document.getElementById("leagueView");
+  const international = document.getElementById("internationalView");
   const teamStats = document.getElementById("teamStatsView");
   const transfer = document.getElementById("transferView");
   const inbox = document.getElementById("inboxView");
@@ -85,6 +87,7 @@ export function switchMainView(viewName, options = {}) {
   if (sim) sim.style.display = "none";
   if (dashboard) dashboard.style.display = "none";
   if (league) league.style.display = "none";
+  if (international) international.style.display = "none";
   if (teamStats) teamStats.style.display = "none";
   if (transfer) transfer.style.display = "none";
   if (inbox) inbox.style.display = "none";
@@ -139,6 +142,11 @@ export function switchMainView(viewName, options = {}) {
     if (bench) bench.style.display = "none";
     renderApp();
     import("../league/leagueRenderer.js").then((m) => m.renderLeagueData());
+  } else if (viewName === "international") {
+    if (sidebar) sidebar.style.display = "none";
+    if (international) international.style.display = "block";
+    if (bench) bench.style.display = "none";
+    import("../international/internationalUI.js").then((m) => m.renderInternationalHub());
   } else if (viewName === "teamStats") {
     if (sidebar) sidebar.style.display = "none";
     if (teamStats) teamStats.style.display = "block";

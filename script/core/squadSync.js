@@ -7,6 +7,7 @@
 import { API_KEYS_CONFIG } from "./apiConfig.js";
 import { expandAptitudes } from "./appCore.js";
 import { normalizePlayer } from "./appUtils.js";
+import { isFemaleLeague } from "./leagueCatalog.js";
 import { logInfo, logWarn } from "./appLogger.js";
 
 const API_FOOTBALL_BASE = "https://v3.football.api-sports.io";
@@ -967,6 +968,71 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
   }
 }
 
+function mapCsvRowToPlayer(row, idx, baseTeamOvr = 75, shouldExpandAptitudes = false) {
+  const name = getRowField(row, "Name", "short_name", "name", "player_name", "known_as");
+  if (!name) return null;
+
+  const ovr = clampStat(
+    parseIntOrNull(getRowField(row, "OVR", "overall", "ovr")) ?? baseTeamOvr,
+    baseTeamOvr,
+  );
+  const rawPos =
+    getRowField(row, "Position", "player_positions", "positions", "position", "best_position") || "MC";
+  const altPos =
+    getRowField(row, "Alternative positions", "alternative_positions", "alt_positions") || "";
+
+  const primaryList = parsePosList(rawPos);
+  if (primaryList.length === 0) primaryList.push("MC");
+  const altList = parsePosList(altPos);
+  const baseApts =
+    primaryList[0] === "GOL"
+      ? ["GOL"]
+      : [...new Set([...primaryList, ...altList])];
+  const aptitudes =
+    primaryList[0] === "GOL" || !shouldExpandAptitudes
+      ? baseApts
+      : expandAptitudes(baseApts);
+
+  const footRaw = getRowField(row, "Preferred foot", "preferred_foot", "foot") || "Right";
+  const weakFoot = parseIntOrNull(getRowField(row, "Weak foot", "weak_foot", "weakfoot")) || 0;
+  const foot =
+    weakFoot >= 5 || String(footRaw || "").toLowerCase().includes("ambidestr")
+      ? "Ambidestro"
+      : String(footRaw).toLowerCase().includes("left") ||
+          String(footRaw).toLowerCase().includes("canhot")
+        ? "Canhoto"
+        : "Destro";
+
+  if (aptitudes[0] === "ZE" && aptitudes.includes("ZD") && foot === "Destro") {
+    aptitudes.splice(0, aptitudes.length, "ZD", "ZE", ...aptitudes.filter((a) => a !== "ZE" && a !== "ZD"));
+  } else if (aptitudes[0] === "ZD" && aptitudes.includes("ZE") && (foot === "Canhoto" || foot === "Ambidestro")) {
+    aptitudes.splice(0, aptitudes.length, "ZE", "ZD", ...aptitudes.filter((a) => a !== "ZE" && a !== "ZD"));
+  }
+
+  const playstylesRaw = getRowField(row, "play style", "play_style", "playstyles") || "";
+  const playstyles = playstylesRaw
+    ? String(playstylesRaw)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+
+  return {
+    id: idx + 1,
+    number: parseIntOrNull(getRowField(row, "club_jersey_number", "jersey_number", "number")) || 0,
+    name,
+    ovr,
+    rating: ovr,
+    aptitude: aptitudes,
+    age: parseIntOrNull(getRowField(row, "Age", "age")) || 25,
+    foot,
+    nationality: getRowField(row, "Nation", "nationality_name", "nationality") || "INT",
+    playstyles,
+    stats: buildPlayerStats(row, aptitudes, ovr),
+    detailedStats: buildCanonicalDetailedStats(row, ovr),
+  };
+}
+
 /**
  * Converte um arquivo JSON ou CSV importado localmente pelo usuário
  * em uma lista normalizada de jogadores pronta para o FutDashboard.
@@ -1025,66 +1091,7 @@ export function parseImportedSquadFile(text, fileName = "elenco.json", baseTeamO
   }
 
   const mapped = rows
-    .map((row, idx) => {
-      const name = getRowField(row, "Name", "short_name", "name", "player_name", "known_as");
-      if (!name) return null;
-
-      const ovr = clampStat(
-        parseIntOrNull(getRowField(row, "OVR", "overall", "ovr")) ?? baseTeamOvr,
-        baseTeamOvr,
-      );
-      const rawPos =
-        getRowField(row, "Position", "player_positions", "positions", "position", "best_position") || "MC";
-      const altPos =
-        getRowField(row, "Alternative positions", "alternative_positions", "alt_positions") || "";
-
-      const primaryList = parsePosList(rawPos);
-      if (primaryList.length === 0) primaryList.push("MC");
-      const altList = parsePosList(altPos);
-      const aptitudes =
-        primaryList[0] === "GOL"
-          ? ["GOL"]
-          : [...new Set([...primaryList, ...altList])];
-
-      const footRaw = getRowField(row, "Preferred foot", "preferred_foot", "foot") || "Right";
-      const weakFoot = parseIntOrNull(getRowField(row, "Weak foot", "weak_foot", "weakfoot")) || 0;
-      const foot =
-        weakFoot >= 5 || String(footRaw || "").toLowerCase().includes("ambidestr")
-          ? "Ambidestro"
-          : String(footRaw).toLowerCase().includes("left") ||
-              String(footRaw).toLowerCase().includes("canhot")
-            ? "Canhoto"
-            : "Destro";
-
-      if (aptitudes[0] === "ZE" && aptitudes.includes("ZD") && foot === "Destro") {
-        aptitudes.splice(0, aptitudes.length, "ZD", "ZE", ...aptitudes.filter((a) => a !== "ZE" && a !== "ZD"));
-      } else if (aptitudes[0] === "ZD" && aptitudes.includes("ZE") && (foot === "Canhoto" || foot === "Ambidestro")) {
-        aptitudes.splice(0, aptitudes.length, "ZE", "ZD", ...aptitudes.filter((a) => a !== "ZE" && a !== "ZD"));
-      }
-
-      const playstylesRaw = getRowField(row, "play style", "play_style", "playstyles") || "";
-      const playstyles = playstylesRaw
-        ? String(playstylesRaw)
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : [];
-
-      return {
-        id: idx + 1,
-        number: parseIntOrNull(getRowField(row, "club_jersey_number", "jersey_number", "number")) || 0,
-        name,
-        ovr,
-        rating: ovr,
-        aptitude: aptitudes,
-        age: parseIntOrNull(getRowField(row, "Age", "age")) || 25,
-        foot,
-        nationality: getRowField(row, "Nation", "nationality_name", "nationality") || "INT",
-        playstyles,
-        stats: buildPlayerStats(row, aptitudes, ovr),
-        detailedStats: buildCanonicalDetailedStats(row, ovr),
-      };
-    })
+    .map((row, idx) => mapCsvRowToPlayer(row, idx, baseTeamOvr))
     .filter(Boolean);
 
   if (mapped.length === 0) {
@@ -1092,4 +1099,274 @@ export function parseImportedSquadFile(text, fileName = "elenco.json", baseTeamO
   }
 
   return finalizeSquadOrdering(mapped);
+}
+
+/**
+ * Calcula o OVR médio do time titular a partir do elenco normalizado.
+ */
+export function computeSquadClubOvr(squadList, fallback = 75) {
+  if (!Array.isArray(squadList) || squadList.length === 0) return fallback || 75;
+  const starters = squadList.filter((p) => p && p.status === "titular");
+  const base =
+    starters.length >= 11
+      ? starters.slice(0, 11)
+      : [...squadList]
+          .filter(Boolean)
+          .sort((a, b) => (Number(b.ovr ?? b.rating) || 70) - (Number(a.ovr ?? a.rating) || 70))
+          .slice(0, 11);
+  if (base.length === 0) return fallback || 75;
+  const sum = base.reduce((acc, p) => acc + (Number(p.ovr ?? p.rating) || fallback || 75), 0);
+  return Math.max(45, Math.min(99, Math.round(sum / base.length)));
+}
+
+const CLUB_NOISE_TOKENS = new Set([
+  "fc", "cf", "sc", "ac", "cr", "ec", "ca", "club", "clube",
+  "ud", "cd", "rc", "sv", "vfb", "bsc", "fk", "sk", "ss", "as", "afc",
+  "1899", "1904", "04", "05",
+]);
+
+function normalizeClubLookupKey(name, stripTokens = false) {
+  const n = normText(name);
+  if (!stripTokens || !n) return n;
+  const parts = n.split(" ").filter((tok) => tok && !CLUB_NOISE_TOKENS.has(tok));
+  return parts.join(" ") || n;
+}
+
+/**
+ * Constrói um mapa { [teamFile]: { squad, ovr, name, source } } para todos os clubes
+ * suportados pela base CSV/JSON importada ou pela base local all_players.csv.
+ */
+export async function buildGlobalSquadsFromDataset(
+  teamsList = [],
+  customFileText = null,
+  customFileName = "",
+  onProgress = null,
+) {
+  const customSquads = {};
+  const list = Array.isArray(teamsList) ? teamsList : [];
+  if (list.length === 0) {
+    return { customSquads, updatedCount: 0, totalTeams: 0 };
+  }
+
+  const trimmed = customFileText ? String(customFileText).trim() : "";
+  const lowerName = String(customFileName || "").toLowerCase();
+  const isJsonPatch =
+    trimmed &&
+    (lowerName.endsWith(".json") || trimmed.startsWith("{") || trimmed.startsWith("["));
+
+  if (isJsonPatch) {
+    let parsed;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      throw new Error("Arquivo de patch JSON inválido.");
+    }
+    const rawMap = parsed?.teams || parsed?.customSquads || parsed;
+    if (!rawMap || typeof rawMap !== "object" || Array.isArray(rawMap)) {
+      throw new Error("Patch JSON global deve conter objeto { teams: { \"clube.json\": [...] } }.");
+    }
+
+    const byFile = new Map(list.map((t) => [t.file, t]));
+    const byName = new Map(list.map((t) => [normalizeClubLookupKey(t.name), t]));
+    const entries = Object.entries(rawMap);
+    let updatedCount = 0;
+
+    entries.forEach(([key, payload], idx) => {
+      const team = byFile.get(key) || byName.get(normalizeClubLookupKey(key));
+      if (!team) return;
+      const arr = Array.isArray(payload) ? payload : payload?.squad;
+      if (!Array.isArray(arr) || arr.length === 0) return;
+      const normalized = parseImportedSquadFile(JSON.stringify(arr), `${team.file}`, team.ovr || 75);
+      const finalized = finalizeSquadOrdering(normalized);
+      customSquads[team.file] = {
+        squad: finalized,
+        ovr: computeSquadClubOvr(finalized, team.ovr),
+        name: team.name,
+        source: "Patch Global JSON",
+      };
+      updatedCount++;
+      if (onProgress && (idx % 10 === 0 || idx === entries.length - 1)) {
+        onProgress({ current: idx + 1, total: entries.length, updatedCount, teamName: team.name });
+      }
+    });
+
+    return { customSquads, updatedCount, totalTeams: list.length };
+  }
+
+  const csvRows = trimmed ? parseCSVText(trimmed) : await loadLocalCsvCandidates();
+  if (!Array.isArray(csvRows) || csvRows.length === 0) {
+    return { customSquads, updatedCount: 0, totalTeams: list.length };
+  }
+
+  // Indexação em uma passada respeitando modalidade (Masculino x Feminino)
+  const exactMap = new Map();
+  const cleanMap = new Map();
+
+  for (const row of csvRows) {
+    const teamRaw = getRowField(row, "Team", "club_name", "club", "team_name", "team");
+    if (!teamRaw) continue;
+    const leagueRaw = getRowField(row, "League", "league_name", "league") || "";
+    const g = isFemaleLeague(leagueRaw) ? "F" : "M";
+    const exactKey = `${g}:${normalizeClubLookupKey(teamRaw, false)}`;
+    const cleanKey = `${g}:${normalizeClubLookupKey(teamRaw, true)}`;
+
+    if (!exactMap.has(exactKey)) exactMap.set(exactKey, []);
+    exactMap.get(exactKey).push(row);
+
+    if (cleanKey !== exactKey) {
+      if (!cleanMap.has(cleanKey)) cleanMap.set(cleanKey, []);
+      cleanMap.get(cleanKey).push(row);
+    }
+  }
+
+  let updatedCount = 0;
+  for (let i = 0; i < list.length; i++) {
+    const team = list[i];
+    const g = isFemaleLeague(team.league || "") ? "F" : "M";
+    const exactKey = `${g}:${normalizeClubLookupKey(team.name, false)}`;
+    const cleanKey = `${g}:${normalizeClubLookupKey(team.name, true)}`;
+
+    let matchedRows = exactMap.get(exactKey);
+    if (!matchedRows || matchedRows.length < 14) {
+      const candidate = cleanMap.get(cleanKey);
+      if (candidate && candidate.length >= 14) matchedRows = candidate;
+    }
+
+    if (matchedRows && matchedRows.length >= 14) {
+      const mapped = matchedRows
+        .map((row, idx) => mapCsvRowToPlayer(row, idx, team.ovr || 75, true))
+        .filter(Boolean);
+      const hasGk = mapped.some((p) => p.aptitude?.[0] === "GOL");
+      if (mapped.length >= 14 && hasGk) {
+        const ordered = finalizeSquadOrdering(mapped);
+        customSquads[team.file] = {
+          squad: ordered,
+          ovr: computeSquadClubOvr(ordered, team.ovr),
+          name: team.name,
+          source: trimmed ? "Patch Global CSV" : "Base Global EA FC",
+        };
+        updatedCount++;
+      }
+    }
+
+    if (onProgress && (i % 25 === 0 || i === list.length - 1)) {
+      onProgress({
+        current: i + 1,
+        total: list.length,
+        updatedCount,
+        teamName: team.name,
+      });
+    }
+  }
+
+  return { customSquads, updatedCount, totalTeams: list.length };
+}
+
+const API_CLUB_CACHE_KEY = "fut_club_api_sync_v1";
+const API_CLUB_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function readClubApiCache() {
+  try {
+    if (typeof localStorage === "undefined") return {};
+    const raw = localStorage.getItem(API_CLUB_CACHE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeClubApiCache(cacheObj) {
+  try {
+    if (typeof localStorage === "undefined") return;
+    localStorage.setItem(API_CLUB_CACHE_KEY, JSON.stringify(cacheObj));
+  } catch {
+    // quota excedida: ignora cache silenciosamente
+  }
+}
+
+/**
+ * Sincroniza todos os clubes da liga do usuário via API online (com cache de 7 dias
+ * e lote controlado), preenchendo antes o restante dos clubes pela base CSV global.
+ */
+export async function syncLeagueClubsWithAPI(
+  leagueTeams = [],
+  {
+    onProgress = null,
+    shouldCancel = null,
+    includeGlobalCsvBase = true,
+    allTeamsList = [],
+  } = {},
+) {
+  let customSquads = {};
+  if (includeGlobalCsvBase && Array.isArray(allTeamsList) && allTeamsList.length > 0) {
+    const baseRes = await buildGlobalSquadsFromDataset(allTeamsList);
+    customSquads = baseRes.customSquads || {};
+  }
+
+  const targets = Array.isArray(leagueTeams) ? leagueTeams : [];
+  if (targets.length === 0) {
+    return { customSquads, syncedCount: 0, totalLeagueTeams: 0 };
+  }
+
+  const cache = readClubApiCache();
+  const now = Date.now();
+  let cacheDirty = false;
+  let syncedCount = 0;
+  let done = 0;
+
+  for (let i = 0; i < targets.length; i += 2) {
+    if (shouldCancel?.()) break;
+    const batch = targets.slice(i, i + 2);
+
+    await Promise.all(
+      batch.map(async (team) => {
+        if (shouldCancel?.()) return;
+        const cacheKey = `${isFemaleLeague(team.league || "") ? "F" : "M"}:${normText(team.name)}`;
+        const cached = cache[cacheKey];
+
+        if (
+          cached &&
+          Array.isArray(cached.squad) &&
+          cached.squad.length >= 11 &&
+          now - (cached.ts || 0) < API_CLUB_CACHE_TTL_MS
+        ) {
+          customSquads[team.file] = {
+            squad: cached.squad,
+            ovr: cached.ovr || computeSquadClubOvr(cached.squad, team.ovr),
+            name: team.name,
+            source: cached.source || "API Cache",
+          };
+          syncedCount++;
+          done++;
+          onProgress?.({ done, total: targets.length, teamName: team.name, syncedCount });
+          return;
+        }
+
+        try {
+          const players = await syncSquadWithAPI(team.name, team.ovr || 75);
+          if (Array.isArray(players) && players.length >= 11) {
+            const ovr = computeSquadClubOvr(players, team.ovr);
+            const src = players.source || "API Online";
+            customSquads[team.file] = {
+              squad: players,
+              ovr,
+              name: team.name,
+              source: src,
+            };
+            cache[cacheKey] = { squad: players, ovr, source: src, ts: Date.now() };
+            cacheDirty = true;
+            syncedCount++;
+          }
+        } catch (err) {
+          logWarn("SYNC", `Fallback estático/CSV para ${team.name}: ${err.message}`);
+        } finally {
+          done++;
+          onProgress?.({ done, total: targets.length, teamName: team.name, syncedCount });
+        }
+      }),
+    );
+  }
+
+  if (cacheDirty) writeClubApiCache(cache);
+  return { customSquads, syncedCount, totalLeagueTeams: targets.length };
 }

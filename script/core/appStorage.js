@@ -106,6 +106,8 @@ export const Storage = {
       "seasonHistory",
       "coachInfo",
       "inboxMessages",
+      "internationalData",
+      "customSquads",
     ];
     for (const key of keys) {
       const fullKey = id === "default" ? key : `${id}_${key}`;
@@ -175,6 +177,40 @@ export const Storage = {
   async saveLeagueData(data) {
     await set(await this.k("leagueData"), data);
   },
+  async getInternationalData() {
+    return (await get(await this.k("internationalData"))) || null;
+  },
+  async saveInternationalData(data) {
+    await set(await this.k("internationalData"), data);
+  },
+  async getCustomSquads() {
+    return (await get(await this.k("customSquads"))) || {};
+  },
+  async saveCustomSquads(map) {
+    await set(await this.k("customSquads"), map || {});
+  },
+  async getCustomClubSquad(teamFile) {
+    if (!teamFile) return null;
+    const all = await this.getCustomSquads();
+    const entry = all?.[teamFile];
+    if (!entry) return null;
+    if (Array.isArray(entry)) {
+      return entry.length > 0 ? { squad: entry, ovr: null } : null;
+    }
+    if (Array.isArray(entry.squad) && entry.squad.length > 0) return entry;
+    return null;
+  },
+  async setCustomClubSquad(teamFile, squadList, meta = {}) {
+    if (!teamFile || !Array.isArray(squadList) || squadList.length === 0) return;
+    const all = await this.getCustomSquads();
+    all[teamFile] = {
+      squad: squadList,
+      ovr: meta.ovr || null,
+      name: meta.name || null,
+      source: meta.source || "sync",
+    };
+    await this.saveCustomSquads(all);
+  },
   async removeLeagueData() {
     await del(await this.k("leagueData"));
   },
@@ -209,13 +245,20 @@ export const Storage = {
   async appendInboxMessage(msg) {
     const run = async () => {
       const inbox = await this.getInbox();
-      // Evita duplicatas pelo mesmo id no mesmo dia
-      const today = new Date().toISOString().split("T")[0];
-      const alreadyExists = inbox.some(m => m.id === msg.id && m.savedDate === today);
+      const dateKey =
+        msg.savedDate || msg.gameDate || new Date().toISOString().split("T")[0];
+      const alreadyExists = inbox.some(
+        (m) => m.id === msg.id && m.savedDate === dateKey,
+      );
       if (alreadyExists) return;
-      inbox.push({ ...msg, savedDate: today, timestamp: Date.now(), archived: false });
-      // Mantém no máximo 100 mensagens
-      if (inbox.length > 100) inbox.splice(0, inbox.length - 100);
+      inbox.push({
+        ...msg,
+        savedDate: dateKey,
+        timestamp: msg.timestamp || Date.now(),
+        archived: Boolean(msg.archived),
+        read: Boolean(msg.read),
+      });
+      if (inbox.length > 120) inbox.splice(0, inbox.length - 120);
       await this.saveInbox(inbox);
     };
     _inboxWriteQueue = _inboxWriteQueue.then(run, run);

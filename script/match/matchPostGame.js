@@ -4,7 +4,8 @@ import { getRatingColor } from "../ui/uiGraphics.js";
 import { renderApp, switchMainView } from "../ui/uiMain.js";
 import { simulateCurrentRound } from "../league/leagueMain.js";
 import { renderLeagueData } from "../league/leagueRenderer.js";
-import { escapeHtml, isGoalkeeper } from "../core/appUtils.js";
+import { escapeHtml, isGoalkeeper, formatMoney, formatGameDateShort } from "../core/appUtils.js";
+import { processMatchdayFinances } from "../core/financeEngine.js";
 
 export const handleMatchPostGame = async ({
   homeScore,
@@ -40,6 +41,7 @@ export const handleMatchPostGame = async ({
   registerMatchResult,
   liveRatings = null,
   penaltiesResult = null,
+  matchStats = null,
 }) => {
   const homePlayerRatings = {};
   const userTeamName = matchInfo.home || "Seu Time";
@@ -213,9 +215,26 @@ export const handleMatchPostGame = async ({
     homeTacklesIds,
     homeFitnessTracker,
     compType,
+    awayScore,
   );
 
   const coachForDate = await Storage.getCoachInfo();
+  const oppOvrEst = currentOpponent?.ovr || 75;
+  let matchdayRev = 0;
+  if (coachForDate) {
+    matchdayRev = processMatchdayFinances(coachForDate, squad, {
+      isHome: isUserHome,
+      compType,
+      oppName: currentOpponent.name,
+      oppOvr: oppOvrEst,
+      isWin,
+      gameDate: coachForDate.currentDate,
+    });
+    if (matchdayRev > 0) {
+      await Storage.saveCoachInfo(coachForDate);
+    }
+  }
+
   await registerMatchResult(
     userTeamName,
     currentOpponent.name,
@@ -225,8 +244,44 @@ export const handleMatchPostGame = async ({
       isHome: isUserHome,
       compType,
       gameDate: coachForDate?.currentDate || null,
+      matchStats,
+      mvp: bestPlayer.name,
+      scorers: homeScorers,
     },
   );
+
+  const compLabel =
+    compType === "cup"
+      ? "Copa Nacional"
+      : compType === "continental"
+        ? "Torneio Continental"
+        : compType === "friendly"
+          ? "Amistoso"
+          : "Liga Nacional";
+  const resultLabel = isWin ? "Vitória" : isDraw ? "Empate" : "Derrota";
+  const savedDateLabel = coachForDate?.currentDate
+    ? formatGameDateShort(coachForDate.currentDate)
+    : undefined;
+  const statsLine = matchStats
+    ? `<br><br><strong>Estatísticas:</strong> Posse ${matchStats.homePossession}% | Chutes ${matchStats.homeShots} x ${matchStats.awayShots} | xG ${matchStats.homeXG} x ${matchStats.awayXG}`
+    : "";
+  const gateLine =
+    matchdayRev > 0
+      ? `<br><strong>Bilheteria (Mandante):</strong> +${formatMoney(matchdayRev)}`
+      : "";
+  await Storage.appendInboxMessage({
+    id: `postmatch-${Date.now()}-${compType}`,
+    type: "match-result",
+    category: "match",
+    icon: isWin ? "check-circle" : isDraw ? "minus-circle" : "x-circle",
+    color: isWin ? "var(--rating-high)" : isDraw ? "var(--warning)" : "#ff4444",
+    title: `${resultLabel}: ${leftName} ${scoreDisplay} ${rightName}`,
+    desc: `${compLabel} • MVP: ${escapeHtml(bestPlayer.name)} (${((bestPlayer.rating || 60) / 10).toFixed(1)})`,
+    longDesc: `Relatório oficial pós-jogo (<strong>${compLabel}</strong>):<br><br><strong>Placar:</strong> ${escapeHtml(leftName)} ${scoreDisplay} ${escapeHtml(rightName)}<br><strong>MVP:</strong> ${escapeHtml(bestPlayer.name)} (${((bestPlayer.rating || 60) / 10).toFixed(1)})<br><strong>Nossos gols:</strong> ${homeScorers.length ? escapeHtml(homeScorers.join(", ")) : "Nenhum"}${statsLine}${gateLine}`,
+    actionLabel: compType === "league" ? "VER TABELA" : "VER ESTATÍSTICAS",
+    actionView: compType === "league" ? "league" : "teamStats",
+    savedDate: savedDateLabel,
+  });
 
   if (isLeagueMatch && leagueData) {
     leagueMatch.played = true;

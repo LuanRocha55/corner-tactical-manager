@@ -425,6 +425,7 @@ option {
   z-index: 110 !important;
 }
 
+.drag-over-reserve,
 .reserve-item.swap-selected {
   border-color: #00d4ff !important;
   box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.55), 0 0 16px rgba(0, 212, 255, 0.25) !important;
@@ -435,6 +436,188 @@ option {
 .swap-mode-active .reserve-item {
   cursor: pointer;
   user-select: none;
+}
+
+/* ========================================================= */
+/* Design System Unificado de Player Cards (.pc-*)           */
+/* ========================================================= */
+.pc-pos {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.64rem;
+  font-weight: 900;
+  color: #ddd;
+  background: #222;
+  border: 1px solid #3f3f3f;
+  padding: 2px 5px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  line-height: 1;
+}
+
+.pc-pos-muted {
+  color: #888;
+  border-color: #333;
+}
+
+.pc-ovr {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 900;
+  color: #000;
+  padding: 2px 6px;
+  border-radius: 4px;
+  min-width: 28px;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.pc-ovr-lg {
+  font-size: 1.2rem;
+  padding: 8px 10px;
+  border-radius: 9px;
+  min-width: 48px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.pc-stamina {
+  width: 100%;
+  height: 5px;
+  background: rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(0, 0, 0, 0.85);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.pc-stamina-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+.pc-stamina-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.pc-stamina-wrap .pc-stamina {
+  flex: 1;
+}
+
+.pc-stamina-pct {
+  font-size: 0.7rem;
+  font-weight: 800;
+  min-width: 30px;
+  text-align: right;
+}
+
+.pc-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.pc-badges .match-status-icon {
+  position: static !important;
+  transform: none !important;
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.pc-captain {
+  background: var(--warning);
+  color: #000;
+  font-size: 0.55rem;
+  font-weight: 900;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #000;
+}
+
+.pc-form {
+  display: inline-flex;
+  align-items: center;
+}
+
+.pc-drag-ghost {
+  position: fixed !important;
+  z-index: 9999 !important;
+  pointer-events: none !important;
+  opacity: 0.92 !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75), 0 0 18px rgba(0, 255, 136, 0.35) !important;
+  transform: translate(-50%, -50%) scale(1.04) !important;
+  transition: none !important;
+  margin: 0 !important;
+}
+
+.pc-drag-zone-tag {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  color: #000;
+  font-size: 0.62rem;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.5px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  display: none;
+}
+
+.reserve-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 4px;
+}
+
+.reserve-card-name {
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.reserve-card-meta {
+  font-size: 0.62rem;
+  color: #888;
+  margin-top: 4px;
+}
+
+.pc-market-card {
+  background: #151515;
+  border: 1px solid #242424;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+}
+
+.pc-market-card:hover {
+  border-color: var(--accent);
+  background: #1a1a1a;
 }
 
 .player-card-header {

@@ -5,6 +5,12 @@ import {
   getMatchStatusHTML,
   getFormHTML,
 } from "./uiGraphics.js";
+import {
+  renderPosPill,
+  renderOvrBadge,
+  renderStaminaBar,
+  renderStatusBadges,
+} from "./cardComponents.js";
 import { openMenu } from "../player/playerEditor.js";
 import {
   normalizeStr,
@@ -214,11 +220,11 @@ export function renderTable() {
     const statusText = (p.status || "reserva").toUpperCase();
 
     tr.innerHTML = `
-      <td><span class="pos-badge-table">${escapeHtml(mainPos)}</span></td>
-      <td><div style="position:relative; display:inline-block; margin-right: 15px;">${mStatusHtml}</div><strong style="font-size: 0.95rem; color: #fff;">${escapeHtml(p.name)}</strong> ${p.captain ? '<span style="color: var(--warning); font-size: 0.7rem; font-weight: bold; margin-left: 5px;">(C)</span>' : ""}</td>
-      <td style="min-width: 80px;">${fitColumnHtml}</td>
+      <td>${renderPosPill(mainPos)}</td>
+      <td><div style="display:inline-flex; align-items:center; gap:8px;">${renderStatusBadges(p, { showForm: false, showCaptain: true, showMatchStatus: true })}<strong style="font-size: 0.95rem; color: #fff;">${escapeHtml(p.name)}</strong></div></td>
+      <td style="min-width: 90px;">${renderStaminaBar(fitLevel, true)}</td>
       <td style="text-align: center;">${getFormHTML(p.form)}</td>
-      <td><span style="background: ${ratingColor}; color: #000; padding: 4px 8px; border-radius: 4px; font-weight: 900;">${pRating.toFixed(1)}</span></td>
+      <td>${renderOvrBadge(pRating, 1)}</td>
       <td style="text-align: center; font-weight: bold; color: var(--accent);">${p.goals || 0}</td>
       <td style="text-align: center; font-weight: bold; color: #00aaff;">${p.assists || 0}</td>
       <td style="text-align: center; font-weight: bold; color: var(--warning);">${p.avgRating ? p.avgRating.toFixed(1) : "--"}</td>

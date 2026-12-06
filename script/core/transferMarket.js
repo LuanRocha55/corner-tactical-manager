@@ -1,6 +1,7 @@
 import { squad, saveToLocal, calculateOVR } from "../core/appCore.js";
 import { showCustomModal } from "../ui/uiModal.js";
-import { getRatingColor, getFlag, getTeamLogoHTML } from "../ui/uiGraphics.js";
+import { getRatingColor, getFlag, getTeamLogoHTML, getFormHTML } from "../ui/uiGraphics.js";
+import { renderPosPill, renderOvrBadge } from "../ui/cardComponents.js";
 import { renderApp } from "../ui/render.js";
 import { Storage } from "../core/appStorage.js";
 import { getLeagueDisplayName } from "./leagueCatalog.js";
@@ -103,9 +104,24 @@ export async function initTransferMarket() {
       "<div style='text-align:center; padding: 20px;'><span style='color:var(--accent);'>Analisando rede de olheiros...</span></div>";
 
     try {
-      const res = await fetch("data/teams/" + file, { cache: "no-store" });
-      if (!res.ok) throw new Error("Falha ao carregar time");
-      const teamData = await res.json();
+      const customClub = await Storage.getCustomClubSquad(file);
+      let teamData;
+      if (customClub && Array.isArray(customClub.squad) && customClub.squad.length > 0) {
+        teamData = {
+          matchInfo: {
+            home:
+              customClub.name ||
+              teamsListCache.find((t) => t.file === file)?.name ||
+              "Clube",
+          },
+          squad: customClub.squad,
+          fullSquad: customClub.squad,
+        };
+      } else {
+        const res = await fetch("data/teams/" + file, { cache: "no-store" });
+        if (!res.ok) throw new Error("Falha ao carregar time");
+        teamData = await res.json();
+      }
       const clubName =
         teamData.matchInfo?.home ||
         teamsListCache.find((t) => t.file === file)?.name ||
@@ -176,31 +192,23 @@ export async function initTransferMarket() {
 
           const card = document.createElement("div");
           card.dataset.playerKey = `${file}#${p.id}`;
-          card.style.cssText =
-            "background: #151515; border: 1px solid #222; border-radius: 12px; padding: 15px; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s; margin-bottom: 5px;";
-
-          card.onmouseover = () => {
-            card.style.borderColor = "var(--accent)";
-            card.style.background = "#1a1a1a";
-          };
-          card.onmouseout = () => {
-            card.style.borderColor = "#222";
-            card.style.background = "#151515";
-          };
+          card.className = "pc-market-card";
 
           const safeName = escapeHtml(p.name);
-          const safePos = escapeHtml(p.aptitude?.[0] || "?");
+          const safePos = p.aptitude?.[0] || "?";
           const safeFoot = escapeHtml(p.foot || "?");
 
           card.innerHTML = `
-          <div style="display: flex; align-items: center; gap: 15px;">
-            <div style="position: relative;">
-              <div style="background: ${ovrColor}; color: #000; padding: 10px; border-radius: 10px; font-weight: 900; font-size: 1.3rem; min-width: 50px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">${(ovr || 0).toFixed(0)}</div>
-              <div style="position: absolute; bottom: -5px; right: -5px; background: #000; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 10px; border: 1px solid #333;">${safePos}</div>
-            </div>
-            <div>
-              <div style="font-weight: bold; color: #fff; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">${getFlag(p.nationality)} ${safeName}</div>
-              <div style="font-size: 0.85rem; color: #666; margin-top: 4px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 14px; min-width: 0;">
+            ${renderOvrBadge(ovr, 1, "pc-ovr-lg")}
+            <div style="min-width: 0;">
+              <div style="font-weight: bold; color: #fff; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                ${renderPosPill(safePos)}
+                ${getFlag(p.nationality)}
+                <span>${safeName}</span>
+                ${getFormHTML(p.form)}
+              </div>
+              <div style="font-size: 0.82rem; color: #777; margin-top: 5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <span style="display: inline-flex; align-items: center; gap: 6px; color: #bbb;">${getTeamLogoHTML(clubName, leagueSelect.value, 18)} <b>${escapeHtml(clubName)}</b></span>
                 <span>Idade: <b style="color:#aaa;">${parseInt(p.age, 10) || 25}</b></span>
                 <span>Pé: <b style="color:#aaa;">${safeFoot}</b></span>
@@ -273,8 +281,7 @@ export async function renderMyTransferMarketHub() {
     list.innerHTML = "";
     listedPlayers.forEach((p) => {
       const card = document.createElement("div");
-      card.style.cssText =
-        "background: #1a1a1a; border: 1px solid #333; padding: 15px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center;";
+      card.className = "pc-market-card";
 
       const statusLabel =
         p.transferStatus === "transfer" ? "À VENDA" : "EMPRÉSTIMO";
@@ -284,10 +291,10 @@ export async function renderMyTransferMarketHub() {
 
       card.innerHTML = `
                 <div style="display: flex; align-items: center; gap: 12px;">
-                    <div style="background: ${getRatingColor(ovr)}; color: #000; width: 35px; height: 35px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 900;">${ovr.toFixed(0)}</div>
+                    ${renderOvrBadge(ovr, 1, "pc-ovr-lg")}
                     <div>
-                        <div style="color: #fff; font-weight: bold; font-size: 0.9rem;">${escapeHtml(p.name)}</div>
-                        <div style="font-size: 0.65rem; color: ${statusColor}; font-weight: 800; text-transform: uppercase;">${statusLabel}</div>
+                        <div style="color: #fff; font-weight: bold; font-size: 0.92rem; display: flex; align-items: center; gap: 6px;">${renderPosPill(p.aptitude?.[0] || "?")} ${escapeHtml(p.name)}</div>
+                        <div style="font-size: 0.65rem; color: ${statusColor}; font-weight: 800; text-transform: uppercase; margin-top: 3px;">${statusLabel}</div>
                     </div>
                 </div>
                 <div style="text-align: right;">

@@ -1,0 +1,218 @@
+import { getPlayerMarketValue, formatGameDateShort } from "./appUtils.js";
+
+export const FINANCE_CATEGORIES = {
+  transfers: "Transferências",
+  wages: "Salários",
+  matchday: "Bilheteria",
+  sponsor: "Patrocínio & TV",
+  prizes: "Premiações",
+  other: "Outros",
+};
+
+/**
+ * Salário mensal estimado do atleta proporcional ao valor de mercado.
+ */
+export function getPlayerMonthlyWage(p) {
+  if (!p) return 0;
+  return Math.max(15000, Math.round(getPlayerMarketValue(p) * 0.0045));
+}
+
+/**
+ * Folha salarial mensal total do elenco.
+ */
+export function calculateMonthlyPayroll(squadList = []) {
+  return (squadList || [])
+    .filter(Boolean)
+    .reduce((sum, p) => sum + getPlayerMonthlyWage(p), 0);
+}
+
+/**
+ * OVR médio dos 11 principais jogadores do elenco.
+ */
+export function calculateClubAverageOvr(squadList = []) {
+  const valid = (squadList || []).filter(Boolean);
+  if (valid.length === 0) return 75;
+  const top11 = [...valid]
+    .sort((a, b) => (Number(b.ovr ?? b.rating) || 75) - (Number(a.ovr ?? a.rating) || 75))
+    .slice(0, 11);
+  return top11.reduce((s, p) => s + (Number(p.ovr ?? p.rating) || 75), 0) / top11.length;
+}
+
+/**
+ * Receita mensal recorrente de patrocínio e direitos de TV.
+ */
+export function calculateMonthlySponsorAndTV(clubOvr = 75) {
+  const ovr = Number(clubOvr) || 75;
+  if (ovr >= 84) return 12_000_000;
+  if (ovr >= 80) return 7_500_000;
+  if (ovr >= 75) return 3_500_000;
+  if (ovr >= 70) return 1_600_000;
+  return 750_000;
+}
+
+/**
+ * Receita de bilheteria em jogos em casa conforme força dos clubes e competição.
+ */
+export function calculateMatchdayRevenue({
+  isHome = true,
+  compType = "league",
+  clubOvr = 75,
+  oppOvr = 75,
+  isWin = false,
+} = {}) {
+  if (!isHome) return 0;
+  const avgOvr = (Number(clubOvr || 75) + Number(oppOvr || 75)) / 2;
+  const tierBase = Math.max(250_000, Math.round((avgOvr - 55) * 45_000));
+  const compMult =
+    compType === "continental"
+      ? 1.5
+      : compType === "cup"
+        ? 1.15
+        : compType === "friendly"
+          ? 0.45
+          : 1.0;
+  const winMult = isWin ? 1.15 : 1.0;
+  return Math.round(tierBase * compMult * winMult);
+}
+
+/**
+ * Garante campos financeiros coerentes em coachInfo sem quebrar saves antigos.
+ */
+export function ensureFinanceFields(coachInfo) {
+  if (!coachInfo) return null;
+  coachInfo.budget = Number.isFinite(Number(coachInfo.budget))
+    ? Number(coachInfo.budget)
+    : 0;
+  if (!Number.isFinite(Number(coachInfo.transferBudget))) {
+    coachInfo.transferBudget = Math.max(0, Math.round(coachInfo.budget * 0.75));
+  }
+  if (!Array.isArray(coachInfo.transactions)) {
+    coachInfo.transactions = [];
+  }
+  return coachInfo;
+}
+
+/**
+ * Registra transação financeira categorizada e atualiza caixa + verba de transferências.
+ */
+export function recordFinanceTransaction(
+  coachInfo,
+  { type, category = "other", desc, amount, dateStr = "" } = {},
+) {
+  ensureFinanceFields(coachInfo);
+  const val = Math.round(Number(amount) || 0);
+  if (!Number.isFinite(val) || val <= 0) return coachInfo;
+
+  const isRev = type === "revenue";
+  const signedDelta = isRev ? val : -val;
+  coachInfo.budget = Math.round((coachInfo.budget || 0) + signedDelta);
+
+  if (category === "transfers") {
+    coachInfo.transferBudget = Math.max(
+      0,
+      Math.min(
+        Math.max(0, coachInfo.budget),
+        Math.round((coachInfo.transferBudget || 0) + signedDelta),
+      ),
+    );
+  } else {
+    coachInfo.transferBudget = Math.max(
+      0,
+      Math.min(
+        Math.max(0, coachInfo.budget),
+        Math.round((coachInfo.transferBudget || 0) + signedDelta * 0.5),
+      ),
+    );
+  }
+
+  coachInfo.transactions.push({
+    type: isRev ? "revenue" : "expense",
+    category: FINANCE_CATEGORIES[category] ? category : "other",
+    desc: desc || "Movimentação",
+    amount: val,
+    date: dateStr || "",
+    timestamp: Date.now(),
+  });
+
+  if (coachInfo.transactions.length > 250) {
+    coachInfo.transactions = coachInfo.transactions.slice(-250);
+  }
+  return coachInfo;
+}
+
+/**
+ * Processa balanço mensal na virada de mês: patrocínio/TV menos folha salarial.
+ */
+export function processMonthlyFinances(coachInfo, squadList = [], gameDate = null) {
+  ensureFinanceFields(coachInfo);
+  const dateStr = gameDate
+    ? formatGameDateShort(gameDate)
+    : new Date().toLocaleDateString("pt-BR");
+  const clubOvr = calculateClubAverageOvr(squadList);
+  const sponsorIncome = calculateMonthlySponsorAndTV(clubOvr);
+  const payrollExpense = calculateMonthlyPayroll(squadList);
+
+  recordFinanceTransaction(coachInfo, {
+    type: "revenue",
+    category: "sponsor",
+    desc: "Patrocínio Máster & Direitos de TV (mensal)",
+    amount: sponsorIncome,
+    dateStr,
+  });
+
+  if (payrollExpense > 0) {
+    recordFinanceTransaction(coachInfo, {
+      type: "expense",
+      category: "wages",
+      desc: `Folha salarial mensal (${(squadList || []).filter(Boolean).length} atletas)`,
+      amount: payrollExpense,
+      dateStr,
+    });
+  }
+
+  return {
+    sponsorIncome,
+    payrollExpense,
+    netMonthly: sponsorIncome - payrollExpense,
+  };
+}
+
+/**
+ * Processa renda de bilheteria após partidas em casa.
+ */
+export function processMatchdayFinances(
+  coachInfo,
+  squadList = [],
+  {
+    isHome = true,
+    compType = "league",
+    oppName = "Adversário",
+    oppOvr = 75,
+    isWin = false,
+    gameDate = null,
+  } = {},
+) {
+  if (!isHome || !coachInfo) return 0;
+  ensureFinanceFields(coachInfo);
+  const clubOvr = calculateClubAverageOvr(squadList);
+  const amount = calculateMatchdayRevenue({
+    isHome,
+    compType,
+    clubOvr,
+    oppOvr,
+    isWin,
+  });
+  if (amount <= 0) return 0;
+
+  const dateStr = gameDate
+    ? formatGameDateShort(gameDate)
+    : new Date().toLocaleDateString("pt-BR");
+  recordFinanceTransaction(coachInfo, {
+    type: "revenue",
+    category: "matchday",
+    desc: `Bilheteria: vs ${oppName}`,
+    amount,
+    dateStr,
+  });
+  return amount;
+}

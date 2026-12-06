@@ -230,8 +230,8 @@ input[type="range"]::-webkit-slider-runnable-track {
 .reserve-item {
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  border-radius: 14px;
-  padding: 16px;
+  border-radius: 12px;
+  padding: 12px;
   cursor: grab;
   transition: var(--transition);
   display: flex;
@@ -239,8 +239,10 @@ input[type="range"]::-webkit-slider-runnable-track {
   align-items: center;
   justify-content: center;
   text-align: center;
-  min-width: 120px;
+  min-width: 128px;
+  max-width: 148px;
   flex-shrink: 0;
+  user-select: none;
 }
 
 .reserve-item:hover {

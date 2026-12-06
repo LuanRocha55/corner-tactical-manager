@@ -29,6 +29,7 @@ import {
   degradeStamina,
 } from "../match/matchEngine.js";
 import { getRatingColor, getTeamLogoHTML } from "../ui/uiGraphics.js";
+import { renderPosPill, renderOvrBadge, renderStaminaBar } from "../ui/cardComponents.js";
 import { playSound, soundGoal, soundMiss, soundWhistle } from "./audio.js";
 import {
   getTacticalPositions,
@@ -36,8 +37,30 @@ import {
   calculateMatchPowers,
 } from "./simTactics.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "../ui/teams.js";
-import { getFIFAEvent, generateFIFAMatches } from "../core/fifaCalendar.js";
-import { parseGameDate, toGameDateStr, escapeHtml, isGoalkeeper } from "../core/appUtils.js";
+import { getFIFAEvent } from "../core/fifaCalendar.js";
+import {
+  parseGameDate,
+  toGameDateStr,
+  formatGameDateShort,
+  escapeHtml,
+  isGoalkeeper,
+} from "../core/appUtils.js";
+import {
+  CONFEDERATIONS,
+  getNationByCode,
+  resolveNation,
+} from "../international/nationsData.js";
+import {
+  detectClubCallUps,
+  applyInternationalDutyToClubSquad,
+  buildNationalSquad23,
+} from "../international/nationalSquads.js";
+import {
+  getOrInitInternationalData,
+  generateConfederationMatchday,
+  simulateNationalMatch,
+  generateNationalJobOffers,
+} from "../international/internationalEngine.js";
 /**
  * Probabilidade (%) de uma finalização virar gol: finalização do atacante
  * contra reflexo do goleiro, com leve penalidade por cansaço.
@@ -688,14 +711,12 @@ export async function openMatchSimulation() {
 
       node.innerHTML = `
         ${statusHtml}
-        <div style="display: flex; justify-content: space-between; width: 100%; align-items: center; margin-bottom: 1px;">
-          <span style="font-size: 0.62rem; font-weight: 900; color: ${isOutPos ? "#888" : "#fff"};">${escapeHtml(p.aptitude?.[0] || "?")}</span>
-          <span style="background: ${ovrColor}; color: #000; padding: 1px 3px; border-radius: 4px; font-size: 0.6rem; font-weight: 900;">${ovrLabel}</span>
+        <div style="display: flex; justify-content: space-between; width: 100%; align-items: center; margin-bottom: 1px; gap: 2px;">
+          ${renderPosPill(p.aptitude?.[0] || "?", isOutPos)}
+          ${renderOvrBadge(matchNote, 1)}
         </div>
         <div style="color: #fff; font-size: 0.68rem; font-weight: bold; white-space: nowrap; text-shadow: 1px 1px 2px #000; overflow: hidden; text-overflow: ellipsis; width: 100%; text-align: center;">${escapeHtml(firstNameInit)} ${escapeHtml(lastName)}</div>
-        <div style="width: 100%; height: 4px; background: #333; border-radius: 3px; margin-top: 1px; overflow: hidden;">
-           <div style="width: ${fit}%; height: 100%; background: ${fitColor}; transition: 1s;"></div>
-        </div>
+        ${renderStaminaBar(fit)}
       `;
       node.title = `${p.name} (OVR ${Math.round(p.ovr ?? p.rating ?? 75)} | Nota ${ovrLabel}) - Estamina: ${fit}% ${isOutPos ? "(Improvisado)" : ""}`;
 
@@ -852,21 +873,17 @@ export async function openMatchSimulation() {
         const opacity = isSubbedOut ? "0.4" : "1";
         const cursor = isSubbedOut ? "not-allowed" : "pointer";
         const realOvr = Number(p.ovr ?? p.rating) || 75;
-        const ovr = realOvr.toFixed(0);
-        const ovrColor = getRatingColor(realOvr);
         const safeName = escapeHtml(p.name);
 
         return `<div class="sub-list-item ${isSelected} ${disabledClass}" data-idx="${i}" style="opacity: ${opacity}; cursor: ${cursor};">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
               <span class="sub-name" title="${safeName}">${isSubbedOut ? "❌ " : ""}${safeName}</span>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="font-size: 0.65rem; font-weight: bold; color: #aaa;">${escapeHtml(p.aptitude?.[0] || "?")}</span>
-                <span style="font-size: 0.8rem; font-weight: 900; color: ${ovrColor}; background: color-mix(in srgb, ${ovrColor} 15%, transparent); padding: 1px 5px; border-radius: 4px;">${ovr}</span>
+              <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
+                ${renderPosPill(p.aptitude?.[0] || "?")}
+                ${renderOvrBadge(realOvr, 1)}
               </div>
           </div>
-          <div class="sub-stamina-bar">
-              <div class="sub-stamina-fill" style="width: ${fit}%; background: ${fitColor};"></div>
-          </div>
+          ${renderStaminaBar(fit)}
       </div>`;
       })
       .join("");
@@ -1406,6 +1423,20 @@ export async function openMatchSimulation() {
               registerMatchResult,
               liveRatings,
               penaltiesResult: matchPenalties,
+              matchStats: {
+                homeXG: Number(homeXG.toFixed(2)),
+                awayXG: Number(awayXG.toFixed(2)),
+                homePossession,
+                awayPossession: 100 - homePossession,
+                homeShots,
+                awayShots,
+                homeShotsOnTarget,
+                awayShotsOnTarget,
+                homeSaves,
+                awaySaves,
+                homeCorners,
+                awayCorners,
+              },
             });
           } catch (err) {
             logError("MATCH", "Erro ao finalizar partida", {
@@ -2190,10 +2221,31 @@ export async function openMatchSimulation() {
 }
 
 export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
+  coachInfo = coachInfo || (await Storage.getCoachInfo()) || { currentDate: "2024-09-02" };
   const isTournament = fifaEvent.type === "tournament";
-  const userNationalTeam = coachInfo.nationalTeam || null; // ex: "Brasil"
-  
-  // Criar overlay principal
+  const tournamentKind =
+    fifaEvent.tournamentKind || (isTournament ? "continental" : "qualifiers");
+  const isFemale = coachInfo.gender === "female";
+
+  const intlData = await getOrInitInternationalData();
+  const userNationObj = resolveNation(coachInfo.nationalTeam);
+  const userNatCode = userNationObj?.code || null;
+
+  const clubCallUps = await detectClubCallUps(
+    squad,
+    intlData,
+    isFemale,
+    userNatCode,
+  );
+  intlData.lastCallUps = clubCallUps.map((c) => ({
+    playerId: c.player.id,
+    name: c.player.name,
+    nationCode: c.nation.code,
+    nationName: c.nation.name,
+    isStarter: c.isStarter,
+    date: coachInfo.currentDate,
+  }));
+
   const overlay = document.createElement("div");
   overlay.id = "fifaSimOverlay";
   overlay.style.cssText = `
@@ -2211,176 +2263,563 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     overflow-y: auto;
     color: #fff;
     font-family: 'Outfit', sans-serif;
-    padding: 30px;
+    padding: 24px;
     box-sizing: border-box;
   `;
-  
-  // Inicializa dados das rodadas/torneio
-  const matchesData = generateFIFAMatches(fifaEvent.type);
-  let currentRoundIdx = 0; // Para datas curtas (0 e 1)
-  let currentPhaseIdx = 0; // Para torneios (0: Oitavas, 1: Quartas, 2: Semi, 3: Final)
-  
-  // Lista de resultados simulados acumulados para exibir no final
+
+  const plan = generateConfederationMatchday(
+    fifaEvent.type,
+    tournamentKind,
+    intlData,
+  );
+  const confedKeys = Object.keys(CONFEDERATIONS);
+  let activeConfedFilter =
+    plan.mode === "continental"
+      ? userNationObj?.confed ||
+        (coachInfo.calendarType === "br" ? "CONMEBOL" : "UEFA")
+      : "ALL";
+  let currentRoundIdx = 0;
+  let currentPhaseIdx = 0;
+  const maxPhases =
+    plan.mode === "world_cup"
+      ? plan.phases.length
+      : plan.mode === "continental"
+        ? 3
+        : 0;
+
   const simulationHistory = [];
+  const coachRoundResults = [];
 
   const container = document.createElement("div");
   container.style.cssText = `
     width: 100%;
-    max-width: 850px;
+    max-width: 920px;
+    max-height: 92vh;
+    overflow-y: auto;
     background: #0f0f0f;
     border: 1px solid rgba(245, 158, 11, 0.3);
     border-radius: 16px;
-    padding: 30px;
+    padding: 26px;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.05);
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
   `;
   overlay.appendChild(container);
   document.body.appendChild(overlay);
 
-  // Função para simular partida única
-  function simulateSingleMatch(home, away) {
-    const potencies = {
-      "Brasil": 88, "França": 88, "Argentina": 87, "Inglaterra": 86,
-      "Alemanha": 85, "Espanha": 86, "Portugal": 85, "Itália": 83,
-      "Holanda": 84, "Bélgica": 83, "Uruguai": 83, "Colômbia": 82,
-      "Croácia": 81, "Marrocos": 81, "Senegal": 80, "Japão": 80
-    };
-    const powerHome = potencies[home] || 78;
-    const powerAway = potencies[away] || 78;
-    const diff = powerHome - powerAway;
-    const lambdaHome = Math.max(0.5, 1.4 + diff * 0.05 + Math.random() * 0.4);
-    const lambdaAway = Math.max(0.5, 1.2 - diff * 0.05 + Math.random() * 0.4);
-    
-    let homeScore = Math.floor(Math.random() * (lambdaHome + 1.3));
-    let awayScore = Math.floor(Math.random() * (lambdaAway + 1.3));
-    
-    let penalties = null;
-    if (isTournament && homeScore === awayScore) {
-      const homePen = Math.floor(Math.random() * 3) + 3;
-      let awayPen = Math.floor(Math.random() * 3) + 3;
-      while (awayPen === homePen) {
-        awayPen = Math.floor(Math.random() * 3) + 3;
-      }
-      penalties = { home: homePen, away: awayPen };
+  const nationFlagHtml = (code, size = 20) => {
+    const nat = getNationByCode(code);
+    if (!nat?.iso) return `<span style="font-size:0.85rem;">🌍</span>`;
+    return `<img src="https://flagcdn.com/${size}x${Math.round(size * 0.75)}/${nat.iso}.png" alt="${escapeHtml(nat.code)}" onerror="this.style.display='none'" style="width:${size}px;height:auto;border-radius:2px;vertical-align:middle;">`;
+  };
+
+  const nationLabel = (code) => escapeHtml(getNationByCode(code)?.name || code);
+
+  function renderClubCallUpBanner() {
+    if (clubCallUps.length === 0) {
+      return `
+        <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);border-radius:10px;padding:10px 14px;font-size:0.8rem;color:#a7f3d0;">
+          <strong>Seu Clube na Data FIFA:</strong> Nenhum atleta do seu elenco foi convocado nesta janela — todo o elenco descansará para 100% de energia.
+        </div>
+      `;
     }
-    
-    const getGoalEvents = (team, score) => {
-      const teamSquad = {
-        "Brasil": ['Vinicius Jr', 'Rodrygo', 'Neymar', 'Raphinha', 'Endrick', 'Bruno Guimarães'],
-        "Argentina": ['Messi', 'Lautaro Martínez', 'Julián Álvarez', 'De Paul', 'Mac Allister'],
-        "França": ['Mbappé', 'Griezmann', 'Giroud', 'Dembélé', 'Tchouaméni'],
-        "Inglaterra": ['Kane', 'Saka', 'Bellingham', 'Foden', 'Palmer'],
-        "Alemanha": ['Musiala', 'Wirtz', 'Havertz', 'Füllkrug', 'Gündogan'],
-        "Espanha": ['Morata', 'Dani Olmo', 'Yamal', 'Nico Williams', 'Pedri'],
-        "Portugal": ['Cristiano Ronaldo', 'Bruno Fernandes', 'Bernardo Silva', 'João Félix', 'Rafael Leão'],
-        "Itália": ['Chiesa', 'Retegui', 'Barella', 'Pellegrini', 'Scamacca'],
-        "Holanda": ['Depay', 'Gakpo', 'Xavi Simons', 'De Jong', 'Malen'],
-        "Bélgica": ['Lukaku', 'De Bruyne', 'Doku', 'Trossard', 'Tielemans'],
-        "Uruguai": ['Darwin Núñez', 'Suárez', 'Valverde', 'De la Cruz', 'Pellistri'],
-        "Colômbia": ['Luis Díaz', 'James Rodríguez', 'Borré', 'Arias', 'Lerma'],
-        "Croácia": ['Modric', 'Kramaric', 'Perisic', 'Kovacic', 'Pasalic'],
-        "Marrocos": ['En-Nesyri', 'Ziyech', 'Hakimi', 'Ounahi', 'Amrabat'],
-        "Senegal": ['Mané', 'Jackson', 'Sarr', 'Gueye', 'Mendy'],
-        "Japão": ['Mitoma', 'Minamino', 'Kubo', 'Endo', 'Doan']
-      };
-      const players = teamSquad[team] || ['Atleta ' + team];
-      const list = [];
-      for (let i = 0; i < score; i++) {
-        const scorer = players[Math.floor(Math.random() * players.length)];
-        const min = Math.floor(Math.random() * 90) + 1;
-        list.push({ scorer, min });
-      }
-      list.sort((a, b) => a.min - b.min);
-      return list;
-    };
-    
-    return {
-      homeScore,
-      awayScore,
-      homeGoals: getGoalEvents(home, homeScore),
-      awayGoals: getGoalEvents(away, awayScore),
-      penalties
-    };
+    const chips = clubCallUps
+      .map((c) => {
+        const roleTag = c.isStarter ? "Titular" : "Reserva";
+        const tagBg = c.isStarter
+          ? "rgba(245,158,11,0.22);color:#fbbf24"
+          : "rgba(148,163,184,0.18);color:#cbd5e1";
+        return `
+          <span style="display:inline-flex;align-items:center;gap:6px;background:#161616;border:1px solid #2b2b2b;border-radius:999px;padding:4px 10px;font-size:0.75rem;">
+            ${nationFlagHtml(c.nation.code, 16)}
+            <strong>${escapeHtml(c.player.name)}</strong>
+            <span style="color:#888;">(${escapeHtml(c.nation.code)})</span>
+            <span style="padding:1px 6px;border-radius:999px;font-size:0.65rem;font-weight:700;background:${tagBg};">${roleTag}</span>
+          </span>
+        `;
+      })
+      .join("");
+    return `
+      <div style="background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.25);border-radius:10px;padding:10px 14px;">
+        <div style="font-size:0.78rem;font-weight:800;color:var(--accent);margin-bottom:7px;text-transform:uppercase;">
+          Convocados do Seu Clube (${clubCallUps.length})
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">${chips}</div>
+      </div>
+    `;
   }
 
-  // Renderiza o cabeçalho
   function renderHeader() {
+    const yearStr = String(coachInfo.currentDate || "2024").split("-")[0];
+    const kindLabel =
+      tournamentKind === "world_cup"
+        ? "Copa do Mundo"
+        : tournamentKind === "continental"
+          ? "Torneios Continentais"
+          : tournamentKind === "nations_league"
+            ? "Liga das Nações"
+            : tournamentKind === "friendlies"
+              ? "Amistosos FIFA"
+              : "Eliminatórias por Confederação";
     container.innerHTML = `
-      <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid rgba(245, 158, 11, 0.2); padding-bottom: 15px; margin-bottom: 10px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid rgba(245, 158, 11, 0.2); padding-bottom: 14px; gap: 12px; flex-wrap: wrap;">
         <div style="display: flex; align-items: center; gap: 12px;">
-          <div style="width: 50px; height: 50px; background: rgba(245,158,11,0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid var(--accent); color: var(--accent);">
-            <i data-lucide="globe" style="width: 28px; height: 28px;"></i>
+          <div style="width: 48px; height: 48px; background: rgba(245,158,11,0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid var(--accent); color: var(--accent);">
+            <i data-lucide="globe" style="width: 26px; height: 26px;"></i>
           </div>
           <div>
-            <h2 style="margin: 0; font-size: 1.6rem; color: #fff; font-weight: 800; letter-spacing: 0.5px;">DATA FIFA &bull; SELEÇÕES</h2>
-            <div style="font-size: 0.85rem; color: var(--accent); margin-top: 3px; font-weight: bold; text-transform: uppercase;">
-              ${fifaEvent.name}
+            <h2 style="margin: 0; font-size: 1.45rem; color: #fff; font-weight: 800; letter-spacing: 0.4px;">DATA FIFA &bull; SELEÇÕES</h2>
+            <div style="font-size: 0.82rem; color: var(--accent); margin-top: 2px; font-weight: 700; text-transform: uppercase;">
+              ${escapeHtml(fifaEvent.name)} &bull; ${escapeHtml(kindLabel)}
             </div>
           </div>
         </div>
         <div style="text-align: right;">
-          <div style="font-size: 0.75rem; color: #888;">TEMPORADA ATUAL</div>
-          <div style="font-size: 1.1rem; font-weight: bold; color: #fff;">${coachInfo.currentDate.split("-")[0]}</div>
+          <div style="font-size: 0.7rem; color: #888;">ANO / JANELA</div>
+          <div style="font-size: 1.05rem; font-weight: 800; color: #fff;">${escapeHtml(yearStr)}</div>
         </div>
       </div>
-      <p style="color: #bbb; font-size: 0.9rem; line-height: 1.5; margin: 0;">
-        ${fifaEvent.desc}
+      <p style="color: #bbb; font-size: 0.86rem; line-height: 1.45; margin: 0;">
+        ${escapeHtml(fifaEvent.desc || "")}
       </p>
+      ${renderClubCallUpBanner()}
     `;
   }
 
-  // Desenha a visualização de simulação geral por rodadas
+  function getDisplayContext() {
+    if (plan.mode === "short") {
+      const roundObj = plan.rounds[currentRoundIdx];
+      return {
+        title: roundObj.name,
+        matches: roundObj.matches || [],
+        confedChampion: null,
+      };
+    }
+    if (plan.mode === "world_cup") {
+      const phaseObj = plan.phases[currentPhaseIdx];
+      return {
+        title: phaseObj.name,
+        matches: phaseObj.matches || [],
+        confedChampion: null,
+      };
+    }
+    const tourney =
+      plan.confedTournaments[activeConfedFilter] ||
+      plan.confedTournaments.CONMEBOL;
+    const phaseObj = tourney?.phases?.[currentPhaseIdx];
+    if (!phaseObj) {
+      const lastPhase = tourney?.phases?.[tourney.phases.length - 1];
+      const finalMatch = lastPhase?.matches?.[0];
+      return {
+        title: `${tourney?.title || activeConfedFilter} — Concluído`,
+        matches: [],
+        confedChampion: finalMatch?.winnerCode || null,
+      };
+    }
+    return {
+      title: phaseObj.name,
+      matches: phaseObj.matches || [],
+      confedChampion: null,
+    };
+  }
+
+  function getAllActiveMatchesForCurrentStep() {
+    if (plan.mode === "short") {
+      return plan.rounds[currentRoundIdx]?.matches || [];
+    }
+    if (plan.mode === "world_cup") {
+      return plan.phases[currentPhaseIdx]?.matches || [];
+    }
+    const all = [];
+    confedKeys.forEach((ck) => {
+      const t = plan.confedTournaments[ck];
+      const phase = t?.phases?.[currentPhaseIdx];
+      if (phase && Array.isArray(phase.matches)) {
+        phase.matches.forEach((m) => all.push(m));
+      }
+    });
+    return all;
+  }
+
+  function advanceKnockoutRound() {
+    if (plan.mode === "world_cup") {
+      const cur = plan.phases[currentPhaseIdx];
+      const next = plan.phases[currentPhaseIdx + 1];
+      if (cur && next) {
+        next.matches = [];
+        for (let i = 0; i + 1 < cur.matches.length; i += 2) {
+          next.matches.push({
+            homeCode: cur.matches[i].winnerCode || cur.matches[i].homeCode,
+            awayCode:
+              cur.matches[i + 1].winnerCode || cur.matches[i + 1].homeCode,
+            confed: "WORLD",
+          });
+        }
+      }
+      currentPhaseIdx++;
+      return;
+    }
+
+    if (plan.mode === "continental") {
+      confedKeys.forEach((ck) => {
+        const t = plan.confedTournaments[ck];
+        const cur = t?.phases?.[currentPhaseIdx];
+        const next = t?.phases?.[currentPhaseIdx + 1];
+        if (cur && next && Array.isArray(cur.matches) && cur.matches.length > 0) {
+          next.matches = [];
+          for (let i = 0; i + 1 < cur.matches.length; i += 2) {
+            next.matches.push({
+              homeCode: cur.matches[i].winnerCode || cur.matches[i].homeCode,
+              awayCode:
+                cur.matches[i + 1].winnerCode || cur.matches[i + 1].homeCode,
+              confed: ck,
+            });
+          }
+        }
+      });
+      currentPhaseIdx++;
+    }
+  }
+
+  function formatMatchScoreStr(res) {
+    if (!res) return "VS";
+    let scoreStr = `<strong>${res.homeScore}</strong> - <strong>${res.awayScore}</strong>`;
+    if (res.penalties) {
+      scoreStr = `<strong>${res.homeScore}</strong> (${res.penalties.home}) - (${res.penalties.away}) <strong>${res.awayScore}</strong>`;
+    }
+    return scoreStr;
+  }
+
+  function hasMoreSteps() {
+    if (plan.mode === "short") return currentRoundIdx < plan.rounds.length - 1;
+    return currentPhaseIdx < maxPhases - 1;
+  }
+
   async function showSpectatorSimulation() {
     renderHeader();
-    
-    const activeRoundName = isTournament 
-      ? matchesData[currentPhaseIdx].name 
-      : `Rodada ${currentRoundIdx + 1} de 2`;
-      
-    const activeMatches = isTournament 
-      ? matchesData[currentPhaseIdx].matches 
-      : matchesData[currentRoundIdx];
+
+    // Filtros por confederação (Eliminatórias curtas ou Torneios Continentais)
+    if (plan.mode === "short" && tournamentKind === "qualifiers") {
+      const bar = document.createElement("div");
+      bar.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;";
+      const tabs = ["ALL", ...confedKeys];
+      tabs.forEach((key) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isActive = activeConfedFilter === key;
+        btn.style.cssText = `padding:6px 12px;border-radius:999px;border:1px solid ${isActive ? "var(--accent)" : "#2a2a2a"};background:${isActive ? "rgba(245,158,11,0.18)" : "#151515"};color:${isActive ? "var(--accent)" : "#bbb"};font-size:0.74rem;font-weight:700;cursor:pointer;`;
+        btn.textContent =
+          key === "ALL" ? "Todas Confederações" : CONFEDERATIONS[key].shortName;
+        btn.onclick = () => {
+          activeConfedFilter = key;
+          showSpectatorSimulation();
+        };
+        bar.appendChild(btn);
+      });
+      container.appendChild(bar);
+    } else if (plan.mode === "continental") {
+      const bar = document.createElement("div");
+      bar.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;";
+      confedKeys.forEach((key) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isActive = activeConfedFilter === key;
+        btn.style.cssText = `padding:6px 12px;border-radius:999px;border:1px solid ${isActive ? "var(--accent)" : "#2a2a2a"};background:${isActive ? "rgba(245,158,11,0.18)" : "#151515"};color:${isActive ? "var(--accent)" : "#bbb"};font-size:0.74rem;font-weight:700;cursor:pointer;`;
+        btn.textContent = CONFEDERATIONS[key].shortName;
+        btn.onclick = () => {
+          activeConfedFilter = key;
+          showSpectatorSimulation();
+        };
+        bar.appendChild(btn);
+      });
+      container.appendChild(bar);
+    }
+
+    const ctx = getDisplayContext();
+    const visibleMatches =
+      plan.mode === "short" && activeConfedFilter !== "ALL"
+        ? ctx.matches.filter((m) => m.confed === activeConfedFilter)
+        : ctx.matches;
 
     const roundTitle = document.createElement("h3");
-    roundTitle.style.cssText = "color: var(--accent); margin: 15px 0 5px 0; font-size: 1.1rem; text-transform: uppercase; font-weight: 800;";
-    roundTitle.innerText = activeRoundName;
+    roundTitle.style.cssText =
+      "color: var(--accent); margin: 4px 0 0 0; font-size: 1.05rem; text-transform: uppercase; font-weight: 800;";
+    roundTitle.innerText = ctx.title;
     container.appendChild(roundTitle);
 
     const matchesList = document.createElement("div");
-    matchesList.style.cssText = "display: flex; flex-direction: column; gap: 10px; max-height: 380px; overflow-y: auto; padding-right: 5px;";
+    matchesList.style.cssText =
+      "display: flex; flex-direction: column; gap: 8px; max-height: 330px; overflow-y: auto; padding-right: 4px;";
     container.appendChild(matchesList);
 
-    // Desenhar cards vazios dos jogos da rodada
-    activeMatches.forEach((m, idx) => {
+    if (ctx.confedChampion) {
+      matchesList.innerHTML = `
+        <div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);border-radius:10px;padding:18px;text-align:center;">
+          <div style="font-size:0.75rem;color:#fbbf24;text-transform:uppercase;font-weight:800;">Campeão Definido</div>
+          <div style="margin-top:8px;font-size:1.15rem;font-weight:900;display:inline-flex;align-items:center;gap:8px;">
+            ${nationFlagHtml(ctx.confedChampion, 24)} ${nationLabel(ctx.confedChampion)} 🏆
+          </div>
+        </div>
+      `;
+    } else if (visibleMatches.length === 0) {
+      matchesList.innerHTML = `<div style="padding:18px;text-align:center;color:#777;">Nenhum confronto disponível neste filtro.</div>`;
+    } else {
+      visibleMatches.forEach((m, idx) => {
+        const matchEl = document.createElement("div");
+        matchEl.id = `spectator-match-${idx}`;
+        matchEl.style.cssText = `
+          background: #151515;
+          border: 1px solid ${m.played ? "rgba(245, 158, 11, 0.35)" : "rgba(255,255,255,0.06)"};
+          border-radius: 8px;
+          padding: 10px 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          transition: all 0.25s ease;
+        `;
+        const confTag =
+          m.confed && CONFEDERATIONS[m.confed]
+            ? `<span style="font-size:0.65rem;color:#888;border:1px solid #2b2b2b;border-radius:4px;padding:1px 5px;margin-right:6px;">${escapeHtml(CONFEDERATIONS[m.confed].shortName)}</span>`
+            : "";
+        const scoreContent = m.played ? formatMatchScoreStr(m.score) : "VS";
+        const rowHtml = `
+          <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="flex:1;display:flex;align-items:center;justify-content:flex-end;gap:6px;font-weight:700;font-size:0.9rem;">
+              ${confTag}<span>${nationLabel(m.homeCode)}</span>${nationFlagHtml(m.homeCode, 20)}
+            </div>
+            <div id="score-${idx}" style="margin:0 16px;color:var(--accent);font-weight:900;font-size:1.05rem;min-width:74px;text-align:center;">${scoreContent}</div>
+            <div style="flex:1;display:flex;align-items:center;justify-content:flex-start;gap:6px;font-weight:700;font-size:0.9rem;">
+              ${nationFlagHtml(m.awayCode, 20)}<span>${nationLabel(m.awayCode)}</span>
+            </div>
+          </div>
+        `;
+        let detailsHtml = "";
+        if (m.played && m.score) {
+          const hGoals =
+            m.score.homeGoals
+              .map((g) => `${escapeHtml(g.scorer)} ${g.min}'`)
+              .join(", ") || "-";
+          const aGoals =
+            m.score.awayGoals
+              .map((g) => `${escapeHtml(g.scorer)} ${g.min}'`)
+              .join(", ") || "-";
+          detailsHtml = `
+            <div style="width:100%;display:flex;justify-content:space-between;font-size:0.72rem;color:#888;border-top:1px dashed rgba(255,255,255,0.06);padding-top:4px;">
+              <div style="flex:1;text-align:right;padding-right:10px;">${hGoals}</div>
+              <div style="width:74px;"></div>
+              <div style="flex:1;text-align:left;padding-left:10px;">${aGoals}</div>
+            </div>
+          `;
+        }
+        matchEl.innerHTML = rowHtml + detailsHtml;
+        matchesList.appendChild(matchEl);
+      });
+    }
+
+    const actionArea = document.createElement("div");
+    actionArea.style.cssText =
+      "display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;";
+    container.appendChild(actionArea);
+
+    const stepAllMatches = getAllActiveMatchesForCurrentStep();
+    const alreadySimulated =
+      stepAllMatches.length > 0 && stepAllMatches.every((m) => m.played);
+
+    if (alreadySimulated) {
+      const nextBtn = document.createElement("button");
+      nextBtn.className = "btn-primary";
+      nextBtn.style.cssText =
+        "padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase;";
+      if (hasMoreSteps()) {
+        nextBtn.innerText = isTournament
+          ? "Avançar de Fase ➔"
+          : "Ir para a Rodada 2 ➔";
+        nextBtn.onclick = () => {
+          if (isTournament) advanceKnockoutRound();
+          else currentRoundIdx++;
+          showSpectatorSimulation();
+        };
+      } else {
+        nextBtn.innerText = isTournament
+          ? "Concluir Torneio FIFA 🏆"
+          : "Concluir Data FIFA ➔";
+        nextBtn.onclick = finishFIFADate;
+      }
+      actionArea.appendChild(nextBtn);
+    } else {
+      const simBtn = document.createElement("button");
+      simBtn.className = "btn-warning";
+      simBtn.style.cssText =
+        "padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase;";
+      simBtn.innerText = "Simular Confrontos ➔";
+      actionArea.appendChild(simBtn);
+
+      simBtn.onclick = async () => {
+        simBtn.disabled = true;
+        simBtn.innerText = "Simulando Rodada...";
+
+        const stepResults = [];
+        for (const m of stepAllMatches) {
+          const res = await simulateNationalMatch(
+            m.homeCode,
+            m.awayCode,
+            squad,
+            intlData,
+            {
+              isFemale,
+              allowPenalties: isTournament,
+              userNationalTeam: userNatCode,
+            },
+          );
+          stepResults.push({ m, res });
+        }
+
+        const visibleSet = new Set(visibleMatches);
+        for (let min = 15; min <= 90; min += 25) {
+          visibleMatches.forEach((vm, idx) => {
+            const pair = stepResults.find((x) => x.m === vm);
+            const scoreEl = document.getElementById(`score-${idx}`);
+            if (!pair || !scoreEl) return;
+            const curH = pair.res.homeGoals.filter((g) => g.min <= min).length;
+            const curA = pair.res.awayGoals.filter((g) => g.min <= min).length;
+            scoreEl.innerHTML = `<span style="color:#aaa;font-size:0.75rem;font-weight:normal;margin-right:4px;">${min}'</span><strong>${curH}</strong> - <strong>${curA}</strong>`;
+          });
+          await new Promise((resolve) => setTimeout(resolve, 220));
+        }
+
+        stepResults.forEach(({ m, res }) => {
+          m.played = true;
+          m.score = res;
+          m.winnerCode = res.winnerCode;
+          simulationHistory.push({
+            phaseName: ctx.title,
+            homeCode: m.homeCode,
+            awayCode: m.awayCode,
+            home: res.homeName,
+            away: res.awayName,
+            homeScore: res.homeScore,
+            awayScore: res.awayScore,
+            confed: m.confed,
+            scoreText:
+              `${res.homeScore} x ${res.awayScore}` +
+              (res.penalties
+                ? ` (Pen: ${res.penalties.home}-${res.penalties.away})`
+                : ""),
+          });
+          if (visibleSet.has(m)) {
+            // Re-renderização abaixo garante atualização limpa de todos os placares e goleadores
+          }
+        });
+
+        showSpectatorSimulation();
+      };
+    }
+
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  async function showCoachSimulation() {
+    renderHeader();
+
+    const stepAllMatches = getAllActiveMatchesForCurrentStep();
+    let userMatch = stepAllMatches.find(
+      (m) => m.homeCode === userNatCode || m.awayCode === userNatCode,
+    );
+
+    if (!userMatch) {
+      const specMsg = document.createElement("div");
+      specMsg.style.cssText =
+        "background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 8px; padding: 10px 14px; text-align: center; color: #fbbf24; font-size: 0.84rem; font-weight: bold;";
+      specMsg.innerText = `Sua seleção (${nationLabel(userNatCode)}) não disputa esta fase. Acompanhe os confrontos restantes abaixo.`;
+      container.appendChild(specMsg);
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      showSpectatorSimulation();
+      return;
+    }
+
+    const ctx = getDisplayContext();
+    const userPack = await buildNationalSquad23(
+      userNatCode,
+      squad,
+      intlData.userCallUps?.[userNatCode] || null,
+      isFemale,
+      intlData.userFormation || "4-3-3",
+    );
+    const startersStrip = userPack.starters
+      .slice(0, 11)
+      .map(
+        (p) =>
+          `<span style="background:#181818;border:1px solid #292929;border-radius:6px;padding:2px 7px;font-size:0.7rem;"><strong style="color:var(--accent);">${escapeHtml(p.assignedPos || p.aptitude?.[0] || "MC")}</strong> ${escapeHtml(p.name)}</span>`,
+      )
+      .join("");
+
+    const panelGrid = document.createElement("div");
+    panelGrid.style.cssText =
+      "display: grid; grid-template-columns: 3fr 2fr; gap: 16px; margin-top: 4px;";
+    container.appendChild(panelGrid);
+
+    const leftPanel = document.createElement("div");
+    leftPanel.style.cssText =
+      "background: #111; border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px;";
+    panelGrid.appendChild(leftPanel);
+
+    leftPanel.innerHTML = `
+      <h3 style="color: var(--accent); margin: 0; font-size: 1rem; text-transform: uppercase; font-weight: 800; text-align: center; border-bottom: 1px solid #222; padding-bottom: 8px;">
+        SEU CONFRONTO &bull; ${escapeHtml(ctx.title)}
+      </h3>
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0;">
+        <div style="flex: 1; text-align: center;">
+          <div style="margin-bottom: 6px;">${nationFlagHtml(userMatch.homeCode, 40)}</div>
+          <div style="font-weight: bold; font-size: 1.05rem; color: ${userMatch.homeCode === userNatCode ? "var(--accent)" : "#fff"};">${nationLabel(userMatch.homeCode)}</div>
+        </div>
+        <div id="coachScoreEl" style="font-size: 1.75rem; font-weight: 900; color: var(--warning); min-width: 100px; text-align: center;">VS</div>
+        <div style="flex: 1; text-align: center;">
+          <div style="margin-bottom: 6px;">${nationFlagHtml(userMatch.awayCode, 40)}</div>
+          <div style="font-weight: bold; font-size: 1.05rem; color: ${userMatch.awayCode === userNatCode ? "var(--accent)" : "#fff"};">${nationLabel(userMatch.awayCode)}</div>
+        </div>
+      </div>
+      <div style="background:#0b0b0b;border:1px solid #1f1f1f;border-radius:8px;padding:8px;">
+        <div style="font-size:0.68rem;color:#888;text-transform:uppercase;font-weight:700;margin-bottom:5px;">Escalação Titular (${escapeHtml(intlData.userFormation || "4-3-3")} &bull; OVR ${userPack.avgOvr})</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">${startersStrip}</div>
+      </div>
+      <div id="coachLogEl" style="background:#090909; border:1px solid #222; border-radius:8px; height:120px; overflow-y:auto; padding:10px; font-size:0.82rem; color:#ccc; display:flex; flex-direction:column; gap:4px; line-height:1.4;">
+        <div style="color: #666; text-align: center; margin-top: 34px;">Aguardando apito inicial...</div>
+      </div>
+    `;
+
+    const rightPanel = document.createElement("div");
+    rightPanel.style.cssText =
+      "background: #0d0d0d; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px;";
+    panelGrid.appendChild(rightPanel);
+    rightPanel.innerHTML = `<h4 style="margin:0 0 4px 0; color:#888; font-size:0.78rem; text-transform:uppercase; font-weight:bold; border-bottom: 1px solid #222; padding-bottom: 5px;">OUTROS CONFRONTOS DA RODADA</h4>`;
+
+    const rightMatchesList = document.createElement("div");
+    rightMatchesList.style.cssText =
+      "display: flex; flex-direction: column; gap: 6px; max-height: 290px; overflow-y: auto;";
+    rightPanel.appendChild(rightMatchesList);
+
+    const otherMatches = stepAllMatches.filter((m) => m !== userMatch).slice(0, 12);
+    otherMatches.forEach((m, idx) => {
       const matchEl = document.createElement("div");
-      matchEl.id = `spectator-match-${idx}`;
-      matchEl.style.cssText = `
-        background: #151515;
-        border: 1px solid rgba(255,255,255,0.05);
-        border-radius: 8px;
-        padding: 12px 20px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        transition: all 0.3s ease;
-      `;
+      matchEl.style.cssText =
+        "background: #151515; border-radius: 6px; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 700;";
       matchEl.innerHTML = `
-        <div style="flex: 1; text-align: right; font-weight: bold; font-size: 0.95rem;">${m.home}</div>
-        <div id="score-${idx}" style="margin: 0 25px; color: var(--accent); font-weight: 900; font-size: 1.1rem; min-width: 70px; text-align: center;">VS</div>
-        <div style="flex: 1; text-align: left; font-weight: bold; font-size: 0.95rem;">${m.away}</div>
+        <span style="flex:1;text-align:right;padding-right:5px;">${nationLabel(m.homeCode)}</span>
+        <span id="aside-score-${idx}" style="color:var(--accent);min-width:48px;text-align:center;">VS</span>
+        <span style="flex:1;text-align:left;padding-left:5px;">${nationLabel(m.awayCode)}</span>
       `;
-      matchesList.appendChild(matchEl);
+      rightMatchesList.appendChild(matchEl);
     });
 
     const actionArea = document.createElement("div");
-    actionArea.style.cssText = "display: flex; justify-content: flex-end; margin-top: 15px;";
-    
+    actionArea.style.cssText =
+      "display: flex; justify-content: flex-end; margin-top: 8px;";
     const simBtn = document.createElement("button");
     simBtn.className = "btn-warning";
-    simBtn.style.cssText = "padding: 14px 28px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px;";
-    simBtn.innerText = "Simular Confrontos ➔";
+    simBtn.style.cssText =
+      "padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase;";
+    simBtn.innerText = "Comandar Seleção na Rodada ➔";
     actionArea.appendChild(simBtn);
     container.appendChild(actionArea);
 
@@ -2388,343 +2827,254 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
 
     simBtn.onclick = async () => {
       simBtn.disabled = true;
-      simBtn.innerText = "Simulando Rodada...";
-      
-      // Simulação progressiva animada de minutos
-      const stepScores = activeMatches.map(m => simulateSingleMatch(m.home, m.away));
-      
-      for (let min = 10; min <= 90; min += 20) {
-        activeMatches.forEach((m, idx) => {
-          const score = stepScores[idx];
-          const scoreEl = document.getElementById(`score-${idx}`);
-          const currentHomeScore = score.homeGoals.filter(g => g.min <= min).length;
-          const currentAwayScore = score.awayGoals.filter(g => g.min <= min).length;
-          
-          scoreEl.innerHTML = `<span style="color:#aaa; font-size:0.8rem; font-weight:normal; margin-right:5px;">${min}'</span> <strong>${currentHomeScore}</strong> - <strong>${currentAwayScore}</strong>`;
-        });
-        await new Promise(resolve => setTimeout(resolve, 300));
-      }
-
-      // Mostra o resultado final definitivo com detalhes e goleadores
-      activeMatches.forEach((m, idx) => {
-        const score = stepScores[idx];
-        m.played = true;
-        m.score = score;
-        
-        const scoreEl = document.getElementById(`score-${idx}`);
-        const cardEl = document.getElementById(`spectator-match-${idx}`);
-        cardEl.style.borderColor = "rgba(245, 158, 11, 0.4)";
-        
-        let scoreStr = `<strong>${score.homeScore}</strong> - <strong>${score.awayScore}</strong>`;
-        if (score.penalties) {
-          scoreStr = `<strong>${score.homeScore}</strong> (${score.penalties.home}) - (${score.penalties.away}) <strong>${score.awayScore}</strong>`;
-          m.winner = score.penalties.home > score.penalties.away ? m.home : m.away;
-        } else {
-          m.winner = score.homeScore > score.awayScore ? m.home : (score.awayScore > score.homeScore ? m.away : null);
-        }
-
-        scoreEl.innerHTML = scoreStr;
-        
-        const details = document.createElement("div");
-        details.style.cssText = "width: 100%; display: flex; justify-content: space-between; font-size: 0.75rem; color: #888; margin-top: 8px; border-top: 1px dashed rgba(255,255,255,0.05); padding-top: 5px;";
-        
-        const homeScorersText = score.homeGoals.map(g => `${g.scorer} ${g.min}'`).join(", ") || "-";
-        const awayScorersText = score.awayGoals.map(g => `${g.scorer} ${g.min}'`).join(", ") || "-";
-        
-        details.innerHTML = `
-          <div style="flex: 1; text-align: right; padding-right: 10px;">${homeScorersText}</div>
-          <div style="width: 70px;"></div>
-          <div style="flex: 1; text-align: left; padding-left: 10px;">${awayScorersText}</div>
-        `;
-        cardEl.style.flexDirection = "column";
-        const row = document.createElement("div");
-        row.style.cssText = "width: 100%; display: flex; justify-content: space-between; align-items: center;";
-        row.innerHTML = `
-          <div style="flex: 1; text-align: right; font-weight: bold;">${m.home}</div>
-          <div style="margin: 0 25px; color: var(--accent); font-weight: 900; font-size: 1.1rem; min-width: 70px; text-align: center;">${scoreStr}</div>
-          <div style="flex: 1; text-align: left; font-weight: bold;">${m.away}</div>
-        `;
-        cardEl.innerHTML = "";
-        cardEl.appendChild(row);
-        cardEl.appendChild(details);
-        
-        simulationHistory.push({
-          phaseName: activeRoundName,
-          home: m.home,
-          away: m.away,
-          scoreText: `${score.homeScore} x ${score.awayScore}` + (score.penalties ? ` (Pen: ${score.penalties.home}-${score.penalties.away})` : "")
-        });
-      });
-
-      simBtn.style.display = "none";
-      const nextBtn = document.createElement("button");
-      nextBtn.className = "btn-primary";
-      nextBtn.style.cssText = "padding: 14px 28px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase;";
-      
-      if (isTournament) {
-        if (currentPhaseIdx < 3) {
-          nextBtn.innerText = "Avançar de Fase ➔";
-          nextBtn.onclick = () => {
-            const currentPhase = matchesData[currentPhaseIdx];
-            const nextPhase = matchesData[currentPhaseIdx + 1];
-            for (let i = 0; i < nextPhase.matches.length; i++) {
-              const match1 = currentPhase.matches[i * 2];
-              const match2 = currentPhase.matches[i * 2 + 1];
-              nextPhase.matches[i].home = match1.winner;
-              nextPhase.matches[i].away = match2.winner;
-            }
-            currentPhaseIdx++;
-            showSpectatorSimulation();
-          };
-        } else {
-          nextBtn.innerText = "Concluir Copa de Seleções 🏆";
-          nextBtn.onclick = finishFIFADate;
-        }
-      } else {
-        if (currentRoundIdx < 1) {
-          nextBtn.innerText = "Ir para a Rodada 2 ➔";
-          nextBtn.onclick = () => {
-            currentRoundIdx++;
-            showSpectatorSimulation();
-          };
-        } else {
-          nextBtn.innerText = "Concluir Data FIFA ➔";
-          nextBtn.onclick = finishFIFADate;
-        }
-      }
-      actionArea.appendChild(nextBtn);
-    };
-  }
-
-  // Desenha a visualização detalhada focada nos comandados do Treinador
-  async function showCoachSimulation() {
-    renderHeader();
-    
-    const activeRoundName = isTournament 
-      ? matchesData[currentPhaseIdx].name 
-      : `Rodada ${currentRoundIdx + 1} de 2`;
-      
-    const activeMatches = isTournament 
-      ? matchesData[currentPhaseIdx].matches 
-      : matchesData[currentRoundIdx];
-
-    let userMatchIdx = activeMatches.findIndex(m => m.home === userNationalTeam || m.away === userNationalTeam);
-    let userMatch = activeMatches[userMatchIdx];
-    
-    if (userMatchIdx === -1) {
-      const specMsg = document.createElement("div");
-      specMsg.style.cssText = "background: rgba(255, 68, 68, 0.1); border: 1px solid rgba(255, 68, 68, 0.3); border-radius: 8px; padding: 12px; text-align: center; color: #ff6666; font-size: 0.85rem; font-weight: bold;";
-      specMsg.innerText = `Sua seleção (${userNationalTeam}) não está disputando esta fase (${activeRoundName}). Acompanhe os outros confrontos abaixo!`;
-      container.appendChild(specMsg);
-      
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      showSpectatorSimulation();
-      return;
-    }
-
-    const panelGrid = document.createElement("div");
-    panelGrid.style.cssText = "display: grid; grid-template-columns: 3fr 2fr; gap: 20px; margin-top: 10px;";
-    container.appendChild(panelGrid);
-
-    const leftPanel = document.createElement("div");
-    leftPanel.style.cssText = "background: #111; border: 1px solid rgba(245, 158, 11, 0.2); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 15px;";
-    panelGrid.appendChild(leftPanel);
-
-    leftPanel.innerHTML = `
-      <h3 style="color: var(--accent); margin: 0; font-size: 1.1rem; text-transform: uppercase; font-weight: 800; text-align: center; border-bottom: 1px solid #222; padding-bottom: 8px;">
-        SEU CONFRONTO &bull; ${activeRoundName}
-      </h3>
-      <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px 0;">
-        <div style="flex: 1; text-align: center;">
-          <div style="font-size: 2.2rem; margin-bottom: 5px;">🌍</div>
-          <div style="font-weight: bold; font-size: 1.1rem; color: ${userMatch.home === userNationalTeam ? 'var(--accent)' : '#fff'};">${userMatch.home}</div>
-        </div>
-        <div id="coachScoreEl" style="font-size: 1.8rem; font-weight: 900; color: var(--warning); min-width: 100px; text-align: center;">VS</div>
-        <div style="flex: 1; text-align: center;">
-          <div style="font-size: 2.2rem; margin-bottom: 5px;">🌍</div>
-          <div style="font-weight: bold; font-size: 1.1rem; color: ${userMatch.away === userNationalTeam ? 'var(--accent)' : '#fff'};">${userMatch.away}</div>
-        </div>
-      </div>
-      <div id="coachLogEl" style="background:#090909; border:1px solid #222; border-radius:8px; height:120px; overflow-y:auto; padding:12px; font-size:0.85rem; color:#ccc; display:flex; flex-direction:column; gap:5px; line-height:1.4;">
-        <div style="color: #666; text-align: center; margin-top: 35px;">Aguardando início do apito inicial...</div>
-      </div>
-    `;
-
-    const rightPanel = document.createElement("div");
-    rightPanel.style.cssText = "background: #0d0d0d; border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 15px; display: flex; flex-direction: column; gap: 10px;";
-    panelGrid.appendChild(rightPanel);
-
-    rightPanel.innerHTML = `<h4 style="margin:0 0 5px 0; color:#888; font-size:0.8rem; text-transform:uppercase; font-weight:bold; border-bottom: 1px solid #222; padding-bottom: 5px;">OUTROS CONFRONTOS</h4>`;
-    
-    const rightMatchesList = document.createElement("div");
-    rightMatchesList.style.cssText = "display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto;";
-    rightPanel.appendChild(rightMatchesList);
-
-    activeMatches.forEach((m, idx) => {
-      if (idx === userMatchIdx) return;
-      const matchEl = document.createElement("div");
-      matchEl.style.cssText = "background: #151515; border-radius: 6px; padding: 8px 12px; display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: bold;";
-      matchEl.innerHTML = `
-        <span style="flex: 1; text-align: right; padding-right: 5px;">${m.home}</span>
-        <span id="aside-score-${idx}" style="color: var(--accent); min-width: 40px; text-align: center;">VS</span>
-        <span style="flex: 1; text-align: left; padding-left: 5px;">${m.away}</span>
-      `;
-      rightMatchesList.appendChild(matchEl);
-    });
-
-    const actionArea = document.createElement("div");
-    actionArea.style.cssText = "display: flex; justify-content: flex-end; margin-top: 15px;";
-    const simBtn = document.createElement("button");
-    simBtn.className = "btn-warning";
-    simBtn.style.cssText = "padding: 14px 28px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase;";
-    simBtn.innerText = "Comandar Seleção na Rodada ➔";
-    actionArea.appendChild(simBtn);
-    container.appendChild(actionArea);
-
-    simBtn.onclick = async () => {
-      simBtn.disabled = true;
       simBtn.innerText = "Simulando Jogos...";
-      
+
       const coachLogEl = document.getElementById("coachLogEl");
-      coachLogEl.innerHTML = `<div>⚽ <strong>0' Apita o árbitro! Começa a partida decisiva!</strong></div>`;
-      
-      const results = activeMatches.map(m => simulateSingleMatch(m.home, m.away));
-      const userRes = results[userMatchIdx];
+      coachLogEl.innerHTML = `<div>⚽ <strong>0' Apita o árbitro! Rola a bola na Data FIFA!</strong></div>`;
+
+      const stepResults = [];
+      for (const m of stepAllMatches) {
+        const res = await simulateNationalMatch(
+          m.homeCode,
+          m.awayCode,
+          squad,
+          intlData,
+          {
+            isFemale,
+            allowPenalties: isTournament,
+            userNationalTeam: userNatCode,
+          },
+        );
+        stepResults.push({ m, res });
+      }
+
+      const userPair = stepResults.find((x) => x.m === userMatch);
+      const userRes = userPair.res;
 
       const events = [];
-      userRes.homeGoals.forEach(g => {
-        events.push({ min: g.min, text: `⚽ <strong>GOOOL do ${userMatch.home}!</strong> ${g.scorer} balança as redes de forma genial aos ${g.min} minutos!`, type: "goal" });
+      userRes.homeGoals.forEach((g) => {
+        events.push({
+          min: g.min,
+          text: `⚽ <strong>GOL (${escapeHtml(userRes.homeName)})!</strong> ${escapeHtml(g.scorer)} marca aos ${g.min}'!`,
+        });
       });
-      userRes.awayGoals.forEach(g => {
-        events.push({ min: g.min, text: `⚽ <strong>GOOOL do ${userMatch.away}!</strong> ${g.scorer} desfere um chute indefensável aos ${g.min} minutos!`, type: "goal" });
-      });
-      
-      const randomMinutes = [12, 28, 42, 57, 68, 79, 86].sort(() => 0.5 - Math.random()).slice(0, 3);
-      const narratives = [
-        "Chute perigoso para fora! A zaga respira aliviada.",
-        "Cartão amarelo aplicado após falta dura no meio-campo.",
-        "Excelente defesa do goleiro espalmando para escanteio!",
-        "Substituição tática: renovando as energias no campo."
-      ];
-      randomMinutes.forEach((m, i) => {
-        events.push({ min: m, text: `⏱️ ${m}' &bull; ${narratives[i % narratives.length]}`, type: "neutral" });
+      userRes.awayGoals.forEach((g) => {
+        events.push({
+          min: g.min,
+          text: `⚽ <strong>GOL (${escapeHtml(userRes.awayName)})!</strong> ${escapeHtml(g.scorer)} marca aos ${g.min}'!`,
+        });
       });
 
+      const narratives = [
+        "Pressão alta e recuperação importante no meio-campo.",
+        "Grande defesa do goleiro evitando o gol adversário!",
+        "Substituição tática para manter a intensidade da seleção.",
+      ];
+      [18, 49, 74].forEach((mMin, i) => {
+        events.push({
+          min: mMin,
+          text: `⏱️ ${mMin}' &bull; ${narratives[i]}`,
+        });
+      });
       events.sort((a, b) => a.min - b.min);
 
-      for (let min = 10; min <= 90; min += 10) {
-        const activeEvents = events.filter(e => e.min <= min);
-        coachLogEl.innerHTML = activeEvents.map(e => `<div>${e.text}</div>`).join("");
-        coachLogEl.innerHTML += `<div style="color:var(--accent); font-weight:bold; text-align:center; padding:5px 0;">--- ANDAMENTO: ${min} MINUTOS ---</div>`;
+      for (let min = 15; min <= 90; min += 15) {
+        const activeEvents = events.filter((e) => e.min <= min);
+        coachLogEl.innerHTML =
+          activeEvents.map((e) => `<div>${e.text}</div>`).join("") +
+          `<div style="color:var(--accent);font-weight:bold;text-align:center;padding:4px 0;">--- ${min}' ---</div>`;
         coachLogEl.scrollTop = coachLogEl.scrollHeight;
 
-        const currentHomeScore = userRes.homeGoals.filter(g => g.min <= min).length;
-        const currentAwayScore = userRes.awayGoals.filter(g => g.min <= min).length;
-        document.getElementById("coachScoreEl").innerHTML = `<strong>${currentHomeScore}</strong> - <strong>${currentAwayScore}</strong>`;
+        const curH = userRes.homeGoals.filter((g) => g.min <= min).length;
+        const curA = userRes.awayGoals.filter((g) => g.min <= min).length;
+        document.getElementById("coachScoreEl").innerHTML =
+          `<strong>${curH}</strong> - <strong>${curA}</strong>`;
 
-        activeMatches.forEach((m, idx) => {
-          if (idx === userMatchIdx) return;
-          const res = results[idx];
-          const curH = res.homeGoals.filter(g => g.min <= min).length;
-          const curA = res.awayGoals.filter(g => g.min <= min).length;
+        otherMatches.forEach((om, idx) => {
+          const pair = stepResults.find((x) => x.m === om);
           const asideEl = document.getElementById(`aside-score-${idx}`);
-          if (asideEl) asideEl.innerText = `${curH} - ${curA}`;
-        });
-
-        await new Promise(resolve => setTimeout(resolve, 300));
-      }
-
-      coachLogEl.innerHTML += `<div style="color:var(--warning); font-weight:bold; text-align:center; padding:10px 0;">🎉 FIM DE JOGO! Partida finalizada com sucesso!</div>`;
-      coachLogEl.scrollTop = coachLogEl.scrollHeight;
-      
-      let finalScoreText = `<strong>${userRes.homeScore}</strong> - <strong>${userRes.awayScore}</strong>`;
-      if (userRes.penalties) {
-        finalScoreText = `<strong>${userRes.homeScore}</strong> (${userRes.penalties.home}) - (${userRes.penalties.away}) <strong>${userRes.awayScore}</strong>`;
-      }
-      document.getElementById("coachScoreEl").innerHTML = finalScoreText;
-
-      activeMatches.forEach((m, idx) => {
-        const score = results[idx];
-        m.played = true;
-        m.score = score;
-        
-        if (score.penalties) {
-          m.winner = score.penalties.home > score.penalties.away ? m.home : m.away;
-          const asideEl = document.getElementById(`aside-score-${idx}`);
-          if (asideEl) {
-            asideEl.innerText = `${score.homeScore} (${score.penalties.home})-(${score.penalties.away}) ${score.awayScore}`;
+          if (pair && asideEl) {
+            const oh = pair.res.homeGoals.filter((g) => g.min <= min).length;
+            const oa = pair.res.awayGoals.filter((g) => g.min <= min).length;
+            asideEl.innerText = `${oh} - ${oa}`;
           }
-        } else {
-          m.winner = score.homeScore > score.awayScore ? m.home : (score.awayScore > score.homeScore ? m.away : null);
-        }
-
-        simulationHistory.push({
-          phaseName: activeRoundName,
-          home: m.home,
-          away: m.away,
-          scoreText: `${score.homeScore} x ${score.awayScore}` + (score.penalties ? ` (Pen: ${score.penalties.home}-${score.penalties.away})` : "")
         });
+        await new Promise((resolve) => setTimeout(resolve, 220));
+      }
+
+      document.getElementById("coachScoreEl").innerHTML =
+        formatMatchScoreStr(userRes);
+      coachLogEl.innerHTML += `<div style="color:var(--warning);font-weight:bold;text-align:center;padding:8px 0;">🎉 FIM DE JOGO!</div>`;
+      coachLogEl.scrollTop = coachLogEl.scrollHeight;
+
+      stepResults.forEach(({ m, res }) => {
+        m.played = true;
+        m.score = res;
+        m.winnerCode = res.winnerCode;
+        const idxAside = otherMatches.indexOf(m);
+        if (idxAside >= 0) {
+          const asideEl = document.getElementById(`aside-score-${idxAside}`);
+          if (asideEl) {
+            asideEl.innerText =
+              `${res.homeScore} - ${res.awayScore}` +
+              (res.penalties
+                ? ` (${res.penalties.home}-${res.penalties.away})`
+                : "");
+          }
+        }
+        simulationHistory.push({
+          phaseName: ctx.title,
+          homeCode: m.homeCode,
+          awayCode: m.awayCode,
+          home: res.homeName,
+          away: res.awayName,
+          homeScore: res.homeScore,
+          awayScore: res.awayScore,
+          confed: m.confed,
+          scoreText:
+            `${res.homeScore} x ${res.awayScore}` +
+            (res.penalties
+              ? ` (Pen: ${res.penalties.home}-${res.penalties.away})`
+              : ""),
+        });
+      });
+
+      const userIsHome = userMatch.homeCode === userNatCode;
+      const myG = userIsHome ? userRes.homeScore : userRes.awayScore;
+      const oppG = userIsHome ? userRes.awayScore : userRes.homeScore;
+      const matchResChar =
+        userRes.winnerCode === userNatCode
+          ? "V"
+          : userRes.winnerCode === null
+            ? "E"
+            : "D";
+      coachRoundResults.push({
+        home: userRes.homeName,
+        away: userRes.awayName,
+        oppTeam: userIsHome ? userRes.awayName : userRes.homeName,
+        userScore: myG,
+        oppScore: oppG,
+        score: `${myG} x ${oppG}`,
+        result: matchResChar,
       });
 
       simBtn.style.display = "none";
       const nextBtn = document.createElement("button");
       nextBtn.className = "btn-primary";
-      nextBtn.style.cssText = "padding: 14px 28px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase;";
-      
-      if (isTournament) {
-        if (currentPhaseIdx < 3) {
-          nextBtn.innerText = "Avançar de Fase ➔";
-          nextBtn.onclick = () => {
-            const currentPhase = matchesData[currentPhaseIdx];
-            const nextPhase = matchesData[currentPhaseIdx + 1];
-            for (let i = 0; i < nextPhase.matches.length; i++) {
-              const match1 = currentPhase.matches[i * 2];
-              const match2 = currentPhase.matches[i * 2 + 1];
-              nextPhase.matches[i].home = match1.winner;
-              nextPhase.matches[i].away = match2.winner;
-            }
-            currentPhaseIdx++;
-            showCoachSimulation();
-          };
-        } else {
-          nextBtn.innerText = "Concluir Copa de Seleções 🏆";
-          nextBtn.onclick = finishFIFADate;
-        }
+      nextBtn.style.cssText =
+        "padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase;";
+
+      if (hasMoreSteps()) {
+        nextBtn.innerText = isTournament
+          ? "Avançar de Fase ➔"
+          : "Ir para a Rodada 2 ➔";
+        nextBtn.onclick = () => {
+          if (isTournament) advanceKnockoutRound();
+          else currentRoundIdx++;
+          showCoachSimulation();
+        };
       } else {
-        if (currentRoundIdx < 1) {
-          nextBtn.innerText = "Ir para a Rodada 2 ➔";
-          nextBtn.onclick = () => {
-            currentRoundIdx++;
-            showCoachSimulation();
-          };
-        } else {
-          nextBtn.innerText = "Concluir Data FIFA ➔";
-          nextBtn.onclick = finishFIFADate;
-        }
+        nextBtn.innerText = isTournament
+          ? "Concluir Copa de Seleções 🏆"
+          : "Concluir Data FIFA ➔";
+        nextBtn.onclick = finishFIFADate;
       }
       actionArea.appendChild(nextBtn);
     };
   }
 
-  // Executa o avanço e fecha o overlay da Data FIFA
   async function finishFIFADate() {
     renderHeader();
-    container.innerHTML += `<div style="text-align:center; padding: 20px; color:#888;"><span style="font-size:1.5rem;">⚙️</span><br>Processando resultados finais de seleções e regenerando atletas...</div>`;
-    
-    // Regenera fisicamente os atletas do clube e reduz contadores de lesão/suspensão
-    squad.forEach((p) => {
-      if (!p) return;
-      p.fitness = 100;
-      if (p.matchStatus === "injury" || p.matchStatus === "red") {
-        const key = p.matchStatus === "red" ? "suspensionGames" : "injuryGames";
-        const left = (p[key] ?? 1) - 1;
-        if (left <= 0) {
-          p.matchStatus = "normal";
-          delete p[key];
-        } else {
-          p[key] = left;
-        }
+    container.innerHTML += `<div style="text-align:center; padding: 20px; color:#888;"><span style="font-size:1.5rem;">⚙️</span><br>Atualizando Ranking FIFA, histórico e retorno dos convocados...</div>`;
+
+    const yearNum = parseInt(
+      String(coachInfo.currentDate || "2024").split("-")[0],
+      10,
+    );
+
+    // Persiste resultados recentes & campeões
+    intlData.recentResults = [
+      ...(intlData.recentResults || []),
+      ...simulationHistory.map((item) => ({
+        phaseName: item.phaseName,
+        homeCode: item.homeCode,
+        awayCode: item.awayCode,
+        homeName: item.home,
+        awayName: item.away,
+        homeScore: item.homeScore,
+        awayScore: item.awayScore,
+        confed: item.confed,
+        date: coachInfo.currentDate,
+      })),
+    ].slice(-60);
+
+    if (!Array.isArray(intlData.history)) intlData.history = [];
+    if (isTournament && plan.mode === "world_cup") {
+      const finalPhase = plan.phases[plan.phases.length - 1];
+      const fm = finalPhase?.matches?.[0];
+      if (fm?.winnerCode) {
+        const runnerCode =
+          fm.winnerCode === fm.homeCode ? fm.awayCode : fm.homeCode;
+        intlData.history.unshift({
+          year: yearNum,
+          title: fifaEvent.name,
+          confed: "WORLD",
+          championCode: fm.winnerCode,
+          championName: getNationByCode(fm.winnerCode)?.name || fm.winnerCode,
+          runnerUpCode: runnerCode,
+          runnerUpName: getNationByCode(runnerCode)?.name || runnerCode,
+        });
       }
+    } else if (isTournament && plan.mode === "continental") {
+      confedKeys.forEach((ck) => {
+        const t = plan.confedTournaments[ck];
+        const finalPhase = t?.phases?.[t.phases.length - 1];
+        const fm = finalPhase?.matches?.[0];
+        if (fm?.winnerCode) {
+          const runnerCode =
+            fm.winnerCode === fm.homeCode ? fm.awayCode : fm.homeCode;
+          intlData.history.unshift({
+            year: yearNum,
+            title: t.title,
+            confed: ck,
+            championCode: fm.winnerCode,
+            championName: getNationByCode(fm.winnerCode)?.name || fm.winnerCode,
+            runnerUpCode: runnerCode,
+            runnerUpName: getNationByCode(runnerCode)?.name || runnerCode,
+          });
+        }
+      });
+    }
+    intlData.history = intlData.history.slice(0, 40);
+
+    if (!userNatCode) {
+      intlData.jobOffers = generateNationalJobOffers(
+        coachInfo,
+        squad,
+        intlData,
+      );
+      if (intlData.jobOffers.length > 0 && Math.random() < 0.5) {
+        const topOffer = intlData.jobOffers[0];
+        await Storage.appendInboxMessage({
+          id: `nat-offer-${topOffer.code}-${coachInfo.currentDate}`,
+          type: "info",
+          category: "match",
+          icon: "globe",
+          color: "#38bdf8",
+          title: `Convite de Seleção: ${topOffer.name}`,
+          desc: `A federação da ${topOffer.name} demonstrou interesse no seu trabalho para o próximo ciclo.`,
+          longDesc: `Após acompanhar seu desempenho no clube, federações internacionais entraram em contato — entre elas a seleção <strong>${escapeHtml(topOffer.name)}</strong> (${CONFEDERATIONS[topOffer.confed]?.shortName || topOffer.confed}).<br><br>Confira todas as propostas disponíveis na aba <strong>Seleções &gt; Carreira &amp; Convocação</strong>.`,
+          actionLabel: "VER PROPOSTAS",
+          actionView: "international",
+          savedDate: formatGameDateShort(coachInfo.currentDate),
+        });
+      }
+    }
+    await Storage.saveInternationalData(intlData);
+
+    // Impacto real da Data FIFA sobre o elenco do clube
+    const dutyReport = applyInternationalDutyToClubSquad(squad, clubCallUps, {
+      isTournament,
     });
     await saveToLocal();
 
@@ -2732,42 +3082,81 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     const advanceDays = isTournament ? 21 : 7;
     d.setDate(d.getDate() + advanceDays);
     coachInfo.currentDate = toGameDateStr(d);
-    
     coachInfo.trainingUsed = false;
     await Storage.saveCoachInfo(coachInfo);
-    
-    const history = (await Storage.getMatchHistory()) || [];
-    if (userNationalTeam) {
-      simulationHistory
-        .filter((item) => item.home === userNationalTeam || item.away === userNationalTeam)
-        .forEach((item) => {
-          history.push({
-            home: item.home,
-            away: item.away,
-            oppTeam: item.home === userNationalTeam ? item.away : item.home,
-            score: `${item.home} ${item.scoreText} ${item.away}`,
-            result: "FIFA",
-            date: coachInfo.currentDate.split("-").reverse().join("/"),
-            compType: "fifa",
-            timestamp: Date.now() + Math.random(),
-          });
+
+    if (userNatCode && coachRoundResults.length > 0) {
+      const history = (await Storage.getMatchHistory()) || [];
+      coachRoundResults.forEach((cr) => {
+        history.push({
+          home: cr.home,
+          away: cr.away,
+          oppTeam: cr.oppTeam,
+          userScore: cr.userScore,
+          oppScore: cr.oppScore,
+          score: cr.score,
+          result: cr.result,
+          date: coachInfo.currentDate.split("-").reverse().join("/"),
+          compType: "fifa",
+          timestamp: Date.now() + Math.random(),
         });
+      });
       await Storage.saveMatchHistory(history.slice(-100));
     }
 
+    const dutyLines =
+      dutyReport.length > 0
+        ? dutyReport
+            .map((r) => {
+              const injTxt = r.injured
+                ? ` • <span style="color:#ff5555;">Lesão na seleção!</span>`
+                : "";
+              const statTxt =
+                r.gamesPlayed > 0
+                  ? `${r.gamesPlayed} jogo(s)${r.goals ? `, ${r.goals} gol(s)` : ""}`
+                  : "Não entrou em campo (viagem)";
+              return `<li><strong>${escapeHtml(r.name)}</strong> (${escapeHtml(r.nationName)}): ${statTxt} • Energia: <strong>${r.fitnessAfter}%</strong>${injTxt}</li>`;
+            })
+            .join("")
+        : `<li>Nenhum atleta do clube convocado — todo o elenco recuperou energia para 100%.</li>`;
+
+    await Storage.appendInboxMessage({
+      id: `fifa-return-${coachInfo.currentDate}`,
+      type: dutyReport.some((r) => r.injured) ? "warning" : "info",
+      category: "squad",
+      icon: "globe",
+      color: "var(--accent)",
+      title: `Retorno Data FIFA: ${fifaEvent.name}`,
+      desc:
+        dutyReport.length > 0
+          ? `${dutyReport.length} convocado(s) retornaram ao clube após compromissos internacionais.`
+          : "Janela internacional encerrada sem convocados do clube — elenco 100% recuperado.",
+      longDesc: `Confira o relatório físico do departamento médico após o fim de <strong>${escapeHtml(fifaEvent.name)}</strong>:<ul style="margin:8px 0 0 18px;padding:0;line-height:1.55;">${dutyLines}</ul>`,
+      actionLabel: "VER ELENCO",
+      actionView: "table",
+      savedDate: formatGameDateShort(coachInfo.currentDate),
+    });
+
     overlay.remove();
-    
+
+    const injuredCount = dutyReport.filter((r) => r.injured).length;
+    const modalSummary =
+      dutyReport.length > 0
+        ? `${dutyReport.length} atleta(s) convocado(s) retornaram com desgaste proporcional aos minutos em campo${injuredCount > 0 ? ` (${injuredCount} com lesão)` : ""}. Os demais jogadores do clube descansaram para 100%.`
+        : `Nenhum jogador do clube foi convocado nesta janela; todo o elenco está 100% recuperado para a sequência da temporada.`;
+
     showCustomModal(
-      `<h3>Período de Seleções Finalizado!</h3>Os jogos internacionais foram simulados com sucesso. Seu elenco profissional retornou ao clube em plenas condições de jogo para a sequência da temporada.`,
+      `<h3>Período de Seleções Finalizado!</h3>${modalSummary}`,
       "alert",
-      "btn-primary"
+      "btn-primary",
     );
 
-    const { updateDashboardCoach } = await import("../ui/render.js");
+    const { updateDashboardCoach, renderApp } = await import("../ui/render.js");
     updateDashboardCoach(coachInfo);
+    renderApp();
   }
 
-  if (userNationalTeam) {
+  if (userNatCode) {
     showCoachSimulation();
   } else {
     showSpectatorSimulation();

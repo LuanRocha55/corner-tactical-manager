@@ -1,7 +1,14 @@
 import { dbgToast } from "./uiUtils.js";
 import { highlightZones, clearZones } from "./zones.js";
 // switchMainView is accessed via window.switchMainView to avoid circular dependency with views.js
-import { initDragAndDrop } from "./dragDrop.js";
+import { initDragAndDrop, consumeSuppressClick } from "./dragDrop.js";
+import {
+  getStaminaColor,
+  renderPosPill,
+  renderOvrBadge,
+  renderStaminaBar,
+  renderStatusBadges,
+} from "./cardComponents.js";
 import {
   squad,
   formations,
@@ -51,6 +58,14 @@ import {
   normalizeStr,
 } from "../core/appUtils.js";
 import { getFIFAEvent, getSeasonWeek } from "../core/fifaCalendar.js";
+import {
+  FINANCE_CATEGORIES,
+  calculateMonthlyPayroll,
+  calculateClubAverageOvr,
+  calculateMonthlySponsorAndTV,
+  ensureFinanceFields,
+  recordFinanceTransaction,
+} from "../core/financeEngine.js";
 
 /** Divisão da liga em que está o time do usuário (não necessariamente a 1ª). */
 function getUserDivision(leagueData, teamFile) {
@@ -383,8 +398,19 @@ export function renderBench(reservas, benchSortValue) {
       "aria-label",
       `${p.name}, ${p.aptitude?.[0] || "??"}, OVR ${pRating.toFixed(1)}`,
     );
-    res.innerHTML = `<div style="display: flex; justify-content: space-between; width: 100%; align-items: center; position: relative;">${mStatusHtml}<span style="font-size: 0.65rem; background: #222; padding: 2px 4px; border-radius: 4px; border: 1px solid #444; font-weight: 800; margin-left: ${mStatusHtml ? "12px" : "0"};">${escapeHtml(p.aptitude?.[0] || "??")}</span><div style="display: flex; align-items: center; gap: 4px;">${getFormHTML(p.form)} <span style="background: ${getRatingColor(pRating)}; color: #000; font-size: 0.7rem; font-weight: 900; padding: 2px 4px; border-radius: 4px;">${pRating.toFixed(1)}</span></div></div><svg class="player-silhouette" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><div style="margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; width: 100%;"><strong>${escapeHtml(p.name)}</strong></div><div style="width: 90%; height: 5px; background: rgba(0,0,0,0.6); border: 1px solid rgba(0,0,0,0.8); border-radius: 2px; overflow: hidden; margin: 6px auto;"><div style="height: 100%; width: ${fitLevel}%; background: ${fitColor}; transition: width 0.3s ease;"></div></div><div style="font-size: 0.6rem; color: #888; margin-top: 2px;">Nº ${p.number || "--"} | ${p.age || "--"}A | <span style="color:var(--accent); font-weight:bold;">${formatMoney(getPlayerMarketValue(p))}</span></div>`;
+    res.innerHTML = `
+      <div class="reserve-card-top">
+        ${renderPosPill(p.aptitude?.[0] || "??")}
+        ${renderStatusBadges(p, { showForm: true, showCaptain: true, showMatchStatus: true })}
+        ${renderOvrBadge(pRating, 1)}
+      </div>
+      <svg class="player-silhouette" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+      <div class="reserve-card-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+      ${renderStaminaBar(fitLevel)}
+      <div class="reserve-card-meta">Nº ${p.number || "--"} | ${p.age || "--"}A | <span style="color:var(--accent); font-weight:bold;">${formatMoney(getPlayerMarketValue(p))}</span></div>
+    `;
     res.onclick = () => {
+      if (consumeSuppressClick()) return;
       if (isSwapMode) handleClickSwap(p);
       else openMenu(p.id);
     };
@@ -434,53 +460,173 @@ export function renderMatchHistory(data) {
     });
 }
 
-export function renderTeamStats() {
+export async function renderTeamStats(compFilter = "all") {
   const goalsBody = document.getElementById("teamStatsGoalsBody");
   const assistsBody = document.getElementById("teamStatsAssistsBody");
   const matchesBody = document.getElementById("teamStatsMatchesBody");
   const ratingBody = document.getElementById("teamStatsRatingBody");
   const cardsBody = document.getElementById("teamStatsCardsBody");
   const tacklesBody = document.getElementById("teamStatsTacklesBody");
+  const contribBody = document.getElementById("teamStatsContribBody");
+  const filtersEl = document.getElementById("teamStatsCompFilters");
+  const summaryEl = document.getElementById("teamStatsKpiSummary");
 
   if (!goalsBody) return;
+
+  const compLabels = [
+    { key: "all", label: "Todas" },
+    { key: "league", label: "Liga" },
+    { key: "cup", label: "Copa" },
+    { key: "continental", label: "Continental" },
+    { key: "friendly", label: "Amistosos" },
+  ];
+
+  if (filtersEl) {
+    filtersEl.innerHTML = compLabels
+      .map(
+        (c) =>
+          `<button type="button" data-comp="${c.key}" style="padding: 6px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; cursor: pointer; border: 1px solid ${compFilter === c.key ? "var(--accent)" : "#333"}; background: ${compFilter === c.key ? "rgba(0,255,136,0.14)" : "#151515"}; color: ${compFilter === c.key ? "var(--accent)" : "#aaa"}; transition: all 0.15s;">${c.label}</button>`,
+      )
+      .join("");
+    filtersEl.querySelectorAll("button").forEach((btn) => {
+      btn.onclick = () => renderTeamStats(btn.dataset.comp || "all");
+    });
+  }
+
+  const allHistory = ((await Storage.getMatchHistory()) || []).filter(
+    (m) => m && (m.result === "V" || m.result === "E" || m.result === "D"),
+  );
+  const filteredMatches =
+    compFilter === "all"
+      ? allHistory
+      : allHistory.filter((m) => (m.compType || "league") === compFilter);
+
+  if (summaryEl) {
+    const totalM = filteredMatches.length;
+    const wins = filteredMatches.filter((m) => m.result === "V").length;
+    const draws = filteredMatches.filter((m) => m.result === "E").length;
+    const losses = filteredMatches.filter((m) => m.result === "D").length;
+    const winPct = totalM > 0 ? Math.round(((wins * 3 + draws) / (totalM * 3)) * 100) : 0;
+
+    let gf = 0;
+    let ga = 0;
+    let cleanSheets = 0;
+    let xgFor = 0;
+    let xgAgainst = 0;
+    let xgMatches = 0;
+    let possSum = 0;
+    let possMatches = 0;
+
+    filteredMatches.forEach((m) => {
+      if (Number.isFinite(Number(m.userScore)) && Number.isFinite(Number(m.oppScore))) {
+        gf += Number(m.userScore);
+        ga += Number(m.oppScore);
+        if (Number(m.oppScore) === 0) cleanSheets++;
+      }
+      if (m.matchStats) {
+        if (Number.isFinite(Number(m.matchStats.homeXG))) {
+          xgFor += Number(m.matchStats.homeXG);
+          xgAgainst += Number(m.matchStats.awayXG || 0);
+          xgMatches++;
+        }
+        if (Number.isFinite(Number(m.matchStats.homePossession))) {
+          possSum += Number(m.matchStats.homePossession);
+          possMatches++;
+        }
+      }
+    });
+
+    const avgXG = xgMatches > 0 ? (xgFor / xgMatches).toFixed(2) : "--";
+    const avgXGA = xgMatches > 0 ? (xgAgainst / xgMatches).toFixed(2) : "--";
+    const avgPoss = possMatches > 0 ? `${Math.round(possSum / possMatches)}%` : "--";
+    const formBadges = filteredMatches
+      .slice(-5)
+      .reverse()
+      .map((m) => {
+        const bg = m.result === "V" ? "var(--accent)" : m.result === "E" ? "var(--warning)" : "#ff4444";
+        const fg = m.result === "D" ? "#fff" : "#000";
+        return `<span title="${escapeHtml(m.score || "")} (${escapeHtml(m.date || "")})" style="background:${bg}; color:${fg}; width:24px; height:24px; border-radius:6px; display:inline-flex; align-items:center; justify-content:center; font-size:0.75rem; font-weight:900;">${m.result}</span>`;
+      })
+      .join("");
+
+    const kpiBox = (lbl, val, color = "#fff", sub = "") => `
+      <div style="background:#141414; border:1px solid #2b2b2b; border-radius:10px; padding:10px 14px; display:flex; flex-direction:column; gap:3px;">
+        <span style="font-size:0.64rem; color:#777; text-transform:uppercase; font-weight:800; letter-spacing:0.6px;">${lbl}</span>
+        <strong style="font-size:1.15rem; color:${color}; font-weight:900;">${val}</strong>
+        ${sub ? `<span style="font-size:0.68rem; color:#666;">${sub}</span>` : ""}
+      </div>
+    `;
+
+    summaryEl.innerHTML = `
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px;">
+        ${kpiBox("Campanha (V-E-D)", `${wins}-${draws}-${losses}`, "var(--accent)", `${totalM} jogos • ${winPct}% aprov.`)}
+        ${kpiBox("Gols Pró / Contra", `${gf} : ${ga}`, "#fff", `Saldo: ${gf - ga >= 0 ? "+" : ""}${gf - ga}`)}
+        ${kpiBox("Clean Sheets", `${cleanSheets}`, "#22d3ee", "Jogos sem sofrer gols")}
+        ${kpiBox("xG Médio (Pr / Co)", `${avgXG} / ${avgXGA}`, "var(--warning)", "Expectativa por jogo")}
+        ${kpiBox("Posse Média", `${avgPoss}`, "#00aaff", xgMatches > 0 ? `${xgMatches} jogos com dados` : "Sem dados ainda")}
+        <div style="background:#141414; border:1px solid #2b2b2b; border-radius:10px; padding:10px 14px; display:flex; flex-direction:column; gap:6px;">
+          <span style="font-size:0.64rem; color:#777; text-transform:uppercase; font-weight:800; letter-spacing:0.6px;">Forma Recente</span>
+          <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">${formBadges || '<span style="font-size:0.75rem; color:#555;">Sem jogos</span>'}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  const getMetric = (p, metric) => {
+    const cs = compFilter !== "all" ? p.compStats?.[compFilter] : null;
+    if (compFilter !== "all") {
+      if (!cs) return 0;
+      if (metric === "matchesPlayed") return cs.matches || 0;
+      if (metric === "avgRating") return cs.matches > 0 ? (cs.sumRatings || 0) / cs.matches : 0;
+      if (metric === "contrib") return (cs.goals || 0) + (cs.assists || 0);
+      if (metric === "cards") return (cs.yellowCards || 0) + (cs.redCards || 0) * 2;
+      return cs[metric] || 0;
+    }
+    if (metric === "contrib") return (p.goals || 0) + (p.assists || 0);
+    if (metric === "cards") return (p.seasonYellowCards ?? p.yellowCards ?? 0) + (p.redCards || 0);
+    return p[metric] || 0;
+  };
 
   const renderList = (
     container,
     list,
-    valueKey,
-    valueLabel,
+    metricKey,
     valueColor,
     formatValue = null,
     isRating = false,
   ) => {
+    if (!container) return;
     container.innerHTML = "";
     const frag = document.createDocumentFragment();
 
-    // Filtra jogadores com valor > 0 antes de renderizar
     const visibleList = list
       .filter((p) => {
-        const val = p[valueKey] || 0;
-        return isRating ? p.matchesPlayed > 0 : val > 0;
+        const matches = getMetric(p, "matchesPlayed");
+        const val = getMetric(p, metricKey);
+        return isRating ? matches > 0 : val > 0;
       })
       .slice(0, 15);
 
     visibleList.forEach((p, i) => {
-      const val = formatValue ? formatValue(p[valueKey]) : p[valueKey];
+      const rawVal = getMetric(p, metricKey);
+      const val = formatValue ? formatValue(rawVal, p) : rawVal;
 
       let displayColor = valueColor;
-      if (isRating && p[valueKey]) {
-        displayColor = getRatingColor(p[valueKey] * 10);
+      if (isRating && rawVal) {
+        displayColor = getRatingColor(rawVal * 10);
       }
 
       const tr = document.createElement("tr");
+      tr.style.cursor = "pointer";
+      tr.onclick = () => openMenu(p.id);
       tr.innerHTML = `
-                <td style="font-weight: bold; color: ${i < 3 ? "var(--warning)" : "#aaa"}; width: 40px;">${i + 1}º</td>
-                <td style="text-align: left; font-weight: bold; color: #fff;">
-                    ${escapeHtml(p.name)}
-                    <span style="font-size: 0.65rem; color: #888; margin-left: 5px; font-weight: normal;">${escapeHtml(p.aptitude?.[0] || "?")}</span>
-                </td>
-                <td style="font-weight: 900; color: ${displayColor}; font-size: 1.1rem; width: 60px;">${val}</td>
-            `;
+        <td style="font-weight: bold; color: ${i < 3 ? "var(--warning)" : "#aaa"}; width: 40px;">${i + 1}º</td>
+        <td style="text-align: left; font-weight: bold; color: #fff;">
+          ${escapeHtml(p.name)}
+          <span style="font-size: 0.65rem; color: #888; margin-left: 5px; font-weight: normal;">${escapeHtml(p.aptitude?.[0] || "?")}</span>
+        </td>
+        <td style="font-weight: 900; color: ${displayColor}; font-size: 1.05rem; width: 64px;">${val}</td>
+      `;
       frag.appendChild(tr);
     });
 
@@ -493,43 +639,59 @@ export function renderTeamStats() {
 
   const validSquad = squad.filter(Boolean);
 
-  const topScorers = [...validSquad].sort((a, b) => (b.goals || 0) - (a.goals || 0));
-  renderList(goalsBody, topScorers, "goals", "Gols", "var(--accent)");
-
-  const topAssists = [...validSquad].sort(
-    (a, b) => (b.assists || 0) - (a.assists || 0),
+  renderList(
+    goalsBody,
+    [...validSquad].sort((a, b) => getMetric(b, "goals") - getMetric(a, "goals")),
+    "goals",
+    "var(--accent)",
   );
-  renderList(assistsBody, topAssists, "assists", "Assis.", "#00aaff");
-
-  const topMatches = [...validSquad].sort(
-    (a, b) => (b.matchesPlayed || 0) - (a.matchesPlayed || 0),
+  renderList(
+    assistsBody,
+    [...validSquad].sort((a, b) => getMetric(b, "assists") - getMetric(a, "assists")),
+    "assists",
+    "#00aaff",
   );
-  renderList(matchesBody, topMatches, "matchesPlayed", "Jogos", "#4caf50");
-
-  const topRating = [...validSquad]
-    .filter((p) => p.matchesPlayed > 0)
-    .sort((a, b) => (b.avgRating || 0) - (a.avgRating || 0));
+  renderList(
+    matchesBody,
+    [...validSquad].sort((a, b) => getMetric(b, "matchesPlayed") - getMetric(a, "matchesPlayed")),
+    "matchesPlayed",
+    "#4caf50",
+  );
   renderList(
     ratingBody,
-    topRating,
+    [...validSquad].sort((a, b) => getMetric(b, "avgRating") - getMetric(a, "avgRating")),
     "avgRating",
-    "Nota",
     "var(--warning)",
     (val) => val.toFixed(1),
     true,
   );
-
-  const topCards = [...validSquad].sort(
-    (a, b) => (b.yellowCards || 0) - (a.yellowCards || 0),
+  renderList(
+    cardsBody,
+    [...validSquad].sort((a, b) => getMetric(b, "cards") - getMetric(a, "cards")),
+    "cards",
+    "var(--danger)",
+    (_v, p) => {
+      const y =
+        compFilter !== "all"
+          ? p.compStats?.[compFilter]?.yellowCards || 0
+          : p.seasonYellowCards ?? p.yellowCards ?? 0;
+      const r =
+        compFilter !== "all" ? p.compStats?.[compFilter]?.redCards || 0 : p.redCards || 0;
+      return r > 0 ? `${y} / ${r}V` : `${y}`;
+    },
   );
-  renderList(cardsBody, topCards, "yellowCards", "CA", "var(--danger)");
-
-  if (tacklesBody) {
-    const topTackles = [...validSquad].sort(
-      (a, b) => (b.tackles || 0) - (a.tackles || 0),
-    );
-    renderList(tacklesBody, topTackles, "tackles", "Desar.", "#9c27b0");
-  }
+  renderList(
+    tacklesBody,
+    [...validSquad].sort((a, b) => getMetric(b, "tackles") - getMetric(a, "tackles")),
+    "tackles",
+    "#9c27b0",
+  );
+  renderList(
+    contribBody,
+    [...validSquad].sort((a, b) => getMetric(b, "contrib") - getMetric(a, "contrib")),
+    "contrib",
+    "#00e5ff",
+  );
 }
 
 export function renderPitchPlayers(titulares, format, squad) {
@@ -625,23 +787,18 @@ export function renderPitchPlayers(titulares, format, squad) {
 
     el.innerHTML = `
       <div class="player-card-header">
-        <span class="player-card-pos">${currentZone}</span>
-        <div class="p-form">${getFormHTML(p.form)}</div>
-        <span class="player-card-ovr" style="background: ${getRatingColor(displayRating)}">${displayRating.toFixed(1)}</span>
+        ${renderPosPill(currentZone)}
+        ${renderStatusBadges(p, { showForm: true, showCaptain: false, showMatchStatus: false })}
+        ${renderOvrBadge(displayRating, 1)}
       </div>
       <div class="player-card-photo">
         <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
       </div>
       <div class="player-card-name-row">
         <div class="player-card-name">${escapeHtml(p.name)}</div>
-        <div class="player-card-status-icons">
-          ${getMatchStatusHTML(p.matchStatus)}
-          ${p.captain ? '<div class="captain-armband-mini">C</div>' : ""}
-        </div>
+        ${renderStatusBadges(p, { showForm: false, showCaptain: true, showMatchStatus: true })}
       </div>
-      <div class="player-card-stamina">
-        <div class="player-card-stamina-fill" style="width: ${fitLevel}%; background: ${fitColorBar};"></div>
-      </div>
+      ${renderStaminaBar(fitLevel)}
     `;
 
     el.draggable = !isSwapMode;
@@ -656,6 +813,7 @@ export function renderPitchPlayers(titulares, format, squad) {
       el.ondragend = clearZones;
     }
     el.onclick = () => {
+      if (consumeSuppressClick()) return;
       if (isSwapMode) handleClickSwap(p);
       else openMenu(p.id);
     };
@@ -791,12 +949,13 @@ export function renderTeamChemistry(titulares, format, formatName) {
   const svg = document.getElementById("chemistryLines");
   if (!svg || titulares.length === 0) return;
 
-  const linesCounts = formatName.split("-").map(Number);
+  const numericMatch = String(formatName || "").match(/\d+(?:-\d+)+/);
+  const linesCounts = numericMatch ? numericMatch[0].split("-").map(Number) : [4, 3, 3];
   const outfieldPlayers = [];
 
   titulares.forEach((p, i) => {
     if (!p || !format || !format[i]) return;
-    if (format[i].l > 14)
+    if (i > 0 && getEfootballPosition(format[i].t, format[i].l) !== "GOL")
       outfieldPlayers.push({
         player: p,
         index: i,
@@ -902,10 +1061,16 @@ export async function getNewsList(info, includeArchived = false) {
   const news = [];
   const history = await Storage.getMatchHistory();
   const leagueData = await Storage.getLeagueData();
+  const existingInbox = await Storage.getInbox();
+  const gameDateStr = info?.currentDate
+    ? formatGameDateShort(info.currentDate)
+    : undefined;
+  const hasPersistedMatchReports = existingInbox.some(
+    (m) => m.type === "match-result",
+  );
 
-  // 0. HistÃ³rico de Partidas (Ãºltimas 3)
-  if (history && history.length > 0) {
-    // Jogos de seleções (Data FIFA) não são do clube
+  // 0. Fallback para saves antigos que ainda não tinham relatório pós-jogo salvo
+  if (!hasPersistedMatchReports && history && history.length > 0) {
     const lastMatches = history
       .filter((m) => m.result === "V" || m.result === "E" || m.result === "D")
       .slice(-3)
@@ -939,28 +1104,31 @@ export async function getNewsList(info, includeArchived = false) {
       news.push({
         id: `match-${m.timestamp || i}`,
         type: "match-result",
+        category: "match",
         icon: resIcon,
         color: resColor,
         title: `${resText}: ${scoreDisplay}`,
         desc: `Pós-jogo: ${homeName} vs ${awayName} (${compName}).`,
-        longDesc: `Prezado Treinador,<br><br>A partida válida pela <strong>${compName}</strong> entre <strong>${homeName}</strong> e <strong>${awayName}</strong> terminou em <strong>${scoreDisplay}</strong>.<br><br>Nossa análise indica que a equipe se comportou de forma ${m.result === "V" ? "excelente, com grande entrega coletiva" : m.result === "D" ? "abaixo do esperado, precisamos revisar os pontos táticos" : "regular, com equilíbrio entre os times"}. O placar de <strong>${scoreDisplay}</strong> reflete o que vimos em campo.<br><br>Seguimos focados na preparação para o próximo compromisso.`,
+        longDesc: `Prezado Treinador,<br><br>A partida válida pela <strong>${compName}</strong> entre <strong>${homeName}</strong> e <strong>${awayName}</strong> terminou em <strong>${scoreDisplay}</strong>.`,
         actionLabel: "VER TABELA",
         actionView: "league",
+        savedDate: m.date || gameDateStr,
       });
     });
   }
 
-  // 1. Propostas Individuais â€” sempre dinÃ¢mico pois mudam a cada rodada
+  // 1. Propostas Individuais — sempre dinâmico pois mudam a cada rodada
   if (info.proposals && info.proposals.length > 0) {
     info.proposals.forEach((prop) => {
       news.push({
         id: `prop-${prop.id}`,
         type: "proposal",
+        category: "market",
         icon: "shopping-bag",
         color: "var(--accent)",
         title: `Proposta: ${prop.playerName}`,
         desc: `${prop.from} oferece ${formatMoney(prop.value)} pelo atleta.`,
-        longDesc: `Recebemos uma proposta oficial do <strong>${prop.from}</strong> pelo jogador <strong>${prop.playerName}</strong>.<br><br>O valor oferecido é de <strong>${formatMoney(prop.value)}</strong> na modalidade de <strong>${prop.type === "Compra" ? "Transferência Definitiva" : "Empréstimo"}</strong>.<br><br>O mercado está aguardando sua posição. Você pode aceitar, recusar ou tentar negociar termos melhores diretamente na central de transferências.`,
+        longDesc: `Recebemos uma proposta oficial do <strong>${prop.from}</strong> pelo jogador <strong>${prop.playerName}</strong>.<br><br>O valor oferecido é de <strong>${formatMoney(prop.value)}</strong> na modalidade de <strong>${prop.type === "Compra" ? "Transferência Definitiva" : "Empréstimo"}</strong>.<br><br>Você pode aceitar, recusar ou tentar negociar termos melhores diretamente na central de transferências.`,
         actionLabel: "NEGOCIAR AGORA",
         actionView: "negotiation",
         secondaryAction: () => renderNegotiation(prop.playerId, prop.id, false),
@@ -968,7 +1136,7 @@ export async function getNewsList(info, includeArchived = false) {
     });
   }
 
-  // 2. PrÃ³ximo Jogo / Data FIFA
+  // 2. Próximo Jogo / Data FIFA / Copa / Continental
   const fifaEvent = getFIFAEvent(
     info.currentDate,
     info.calendarType || "europe",
@@ -976,29 +1144,86 @@ export async function getNewsList(info, includeArchived = false) {
   if (fifaEvent) {
     const isTournament = fifaEvent.type === "tournament";
     news.push({
-      id: "fifa-match-alert",
+      id: `fifa-match-alert-${info.currentDate || "active"}`,
       type: "match",
+      category: "match",
       icon: isTournament ? "globe" : "flag",
       color: "#00aaff",
       title: fifaEvent.name,
       desc: isTournament
-        ? "O maior torneio de seleções do planeta!"
+        ? "Torneio de seleções ativo nesta data do calendário!"
         : "O calendário de clubes está pausado para as datas internacionais.",
-      longDesc: `Prezado Treinador,<br><br>O calendário oficial de clubes está temporariamente suspenso para a realização do período de seleções nacionais.<br><br><strong>Evento:</strong> ${fifaEvent.name}<br><strong>Status:</strong> Ativo<br><br>${isTournament ? "As maiores seleções do mundo disputam a fase final da Copa Internacional. São 16 seleções disputando o título máximo em jogos mata-mata eletrizantes!" : "Seus atletas de elite viajaram para representar suas respectivas seleções. Esta semana é uma excelente oportunidade para descansar e regenerar o elenco."}<br><br>Clique abaixo para simular as rodadas internacionais.`,
+      longDesc: `Prezado Treinador,<br><br>O calendário oficial de clubes está temporariamente suspenso para o período internacional.<br><br><strong>Evento:</strong> ${fifaEvent.name}<br><strong>Status:</strong> Ativo<br><br>Clique abaixo para simular ou acompanhar os jogos internacionais.`,
       actionLabel: isTournament
-        ? "SIMULAR COPA INTERNACIONAL"
+        ? "SIMULAR TORNEIO INTERNACIONAL"
         : "SIMULAR DATA FIFA",
       actionView: "simulation",
+      savedDate: gameDateStr,
       secondaryAction: () =>
         import("../simulation/simMain.js").then((m) => m.openMatchSimulation()),
     });
   } else if (leagueData && !leagueData.finished) {
+    const cupPhase = leagueData.cup?.phases?.[leagueData.cup.currentPhaseIndex];
+    const nextCupMatch =
+      !leagueData.cup?.finished && Array.isArray(cupPhase)
+        ? cupPhase.find((m) => !m.played && (m.home === info.teamFile || m.away === info.teamFile))
+        : null;
+    const contIdx = leagueData.continentalCup?.currentPhaseIndex ?? 0;
+    const contMatches =
+      !leagueData.continentalCup?.finished && leagueData.continentalCup
+        ? contIdx < 3
+          ? (leagueData.continentalCup.groups || []).flatMap((g) =>
+              (g.matches || []).filter((m) => m.round === contIdx + 1),
+            )
+          : leagueData.continentalCup.phases?.[contIdx - 3] || []
+        : [];
+    const nextContMatch = contMatches.find(
+      (m) => !m.played && (m.home === info.teamFile || m.away === info.teamFile),
+    );
+
     const userDiv = getUserDivision(leagueData, info.teamFile);
     const round = userDiv?.rounds?.[leagueData.currentRound - 1];
     const userMatch = round?.find(
-      (m) => m.home === info.teamFile || m.away === info.teamFile,
+      (m) => !m.played && (m.home === info.teamFile || m.away === info.teamFile),
     );
-    if (userMatch) {
+
+    if (nextCupMatch) {
+      const oppId = nextCupMatch.home === info.teamFile ? nextCupMatch.away : nextCupMatch.home;
+      const oppName = getLeagueTeamName(leagueData, oppId);
+      news.push({
+        id: `next-cup-${leagueData.cup.currentPhaseIndex}`,
+        type: "match",
+        category: "match",
+        icon: "trophy",
+        color: "#22d3ee",
+        title: `Copa: ${oppName}`,
+        desc: `Confronto da fase ${leagueData.cup.phaseNames?.[leagueData.cup.currentPhaseIndex] || "Atual"}.`,
+        longDesc: `Confronto decisivo pela Copa Nacional contra <strong>${oppName}</strong>. Ajuste sua prancheta antes do apito inicial!`,
+        actionLabel: "IR PARA O JOGO",
+        actionView: "simulation",
+        savedDate: gameDateStr,
+        secondaryAction: () =>
+          import("../simulation/simMain.js").then((m) => m.openMatchSimulation()),
+      });
+    } else if (nextContMatch) {
+      const oppId = nextContMatch.home === info.teamFile ? nextContMatch.away : nextContMatch.home;
+      const oppName = getLeagueTeamName(leagueData, oppId);
+      news.push({
+        id: `next-cont-${contIdx}`,
+        type: "match",
+        category: "match",
+        icon: "globe",
+        color: "#a855f7",
+        title: `${leagueData.continentalCup.name}: ${oppName}`,
+        desc: `Duelo continental contra ${oppName}.`,
+        longDesc: `Noite continental! Nossa equipe enfrenta <strong>${oppName}</strong> pela competição continental.`,
+        actionLabel: "IR PARA O JOGO",
+        actionView: "simulation",
+        savedDate: gameDateStr,
+        secondaryAction: () =>
+          import("../simulation/simMain.js").then((m) => m.openMatchSimulation()),
+      });
+    } else if (userMatch) {
       const opponent =
         userMatch.home === info.teamFile
           ? getLeagueTeamName(leagueData, userMatch.away)
@@ -1009,13 +1234,15 @@ export async function getNewsList(info, includeArchived = false) {
       news.push({
         id: `next-match-${leagueData.currentRound}`,
         type: "match",
+        category: "match",
         icon: "trophy",
         color: "var(--warning)",
         title: `Rodada ${leagueData.currentRound}: ${opponent}`,
         desc: `Enfrentaremos o ${opponent} ${stadium} pela ${leagueName}.`,
-        longDesc: `O clima no vestiário é de foco total para o próximo confronto contra o <strong>${opponent}</strong>, válido pela <strong>${leagueName}</strong> — Rodada ${leagueData.currentRound}.<br><br>Jogaremos <strong>${stadium}</strong>. Nossa equipe de análise já mapeou os pontos fortes e fracos do adversário. É essencial que a prancheta tática esteja definida e que os jogadores estejam em plenas condições físicas.<br><br>A torcida já está mobilizada para este importante duelo!`,
+        longDesc: `O clima no vestiário é de foco total para o próximo confronto contra o <strong>${opponent}</strong>, válido pela <strong>${leagueName}</strong> — Rodada ${leagueData.currentRound}.<br><br>Jogaremos <strong>${stadium}</strong>. Nossa equipe de análise já mapeou os pontos fortes e fracos do adversário.`,
         actionLabel: "IR PARA O JOGO",
         actionView: "simulation",
+        savedDate: gameDateStr,
         secondaryAction: () =>
           import("../simulation/simMain.js").then((m) => m.openMatchSimulation()),
       });
@@ -1178,68 +1405,123 @@ async function renderNewsFeed(info) {
   if (window.lucide) window.lucide.createIcons();
 }
 
-export async function renderInbox(selectedId = null, showArchived = false) {
+export async function renderInbox(
+  selectedId = null,
+  showArchived = false,
+  categoryFilter = "all",
+) {
   const sidebar = document.getElementById("inboxSidebarList");
   const content = document.getElementById("inboxEmailContent");
   if (!sidebar || !content) return;
 
-  const coach = await Storage.getCoachInfo();
-
-  // Lê o inbox persistido (histórico real salvo)
+  const coach = (await Storage.getCoachInfo()) || {};
   const persistedInbox = await Storage.getInbox();
-
-  // Lê também as mensagens dinâmicas atuais (propostas ativas) que não são persistidas
   const allDynamic = await getNewsList(coach, true);
-  const dynamicProposals = allDynamic.filter((n) => n.type === "proposal");
+  const dynamicItems = allDynamic.filter((n) => n.type === "proposal");
+  const dynamicActionMap = new Map(
+    allDynamic
+      .filter((n) => typeof n.secondaryAction === "function")
+      .map((n) => [n.id, n.secondaryAction]),
+  );
 
-  // Merge: propostas dinâmicas + histórico persistido (sem duplicar por id)
   const persistedIds = new Set(persistedInbox.map((m) => m.id));
   const merged = [
-    ...dynamicProposals.filter((p) => !persistedIds.has(p.id)),
+    ...dynamicItems.filter((p) => !persistedIds.has(p.id)),
     ...persistedInbox,
-  ].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+  ]
+    .map((m) =>
+      dynamicActionMap.has(m.id) && !m.secondaryAction
+        ? { ...m, secondaryAction: dynamicActionMap.get(m.id) }
+        : m,
+    )
+    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
-  // Filtro por estado arquivado
   const archivedIds = new Set(coach.archivedNews || []);
+  const readIds = new Set(coach.readNews || []);
+
+  const inferCategory = (n) => {
+    if (n.category) return n.category;
+    if (n.type === "match-result" || n.type === "match") return "match";
+    if (n.type === "proposal" || n.type === "window" || n.type === "transfer") return "market";
+    if (n.type === "finance") return "finance";
+    return "squad";
+  };
+
   let news = showArchived
     ? merged.filter((n) => archivedIds.has(n.id))
     : merged.filter((n) => !archivedIds.has(n.id));
 
-  // Header com toggle
+  if (categoryFilter !== "all") {
+    news = news.filter((n) => inferCategory(n) === categoryFilter);
+  }
+
+  const unreadCount = merged.filter(
+    (n) => !archivedIds.has(n.id) && !readIds.has(n.id) && !n.read,
+  ).length;
+
   const sidebarContainer = sidebar.parentElement;
   let toggleContainer = document.getElementById("inboxArchiveToggle");
   if (!toggleContainer) {
     toggleContainer = document.createElement("div");
     toggleContainer.id = "inboxArchiveToggle";
     toggleContainer.style.cssText =
-      "padding: 10px 15px; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; background: #111;";
+      "padding: 10px 15px; border-bottom: 1px solid #222; display: flex; flex-direction: column; gap: 8px; background: #111;";
     sidebarContainer.insertBefore(toggleContainer, sidebar);
   }
 
+  const catTabs = [
+    { key: "all", label: "Todas" },
+    { key: "match", label: "Jogos" },
+    { key: "squad", label: "Elenco/DM" },
+    { key: "finance", label: "Finanças" },
+    { key: "market", label: "Mercado" },
+  ];
+
   toggleContainer.innerHTML = `
-    <span style="font-size: 0.65rem; color: #555; font-weight: 800; text-transform: uppercase;">${showArchived ? "Arquivados" : "Caixa de Entrada"} <span style="color:#333;">(${news.length})</span></span>
-    <div style="display: flex; gap: 8px;">
-      ${!showArchived && news.length > 0 ? `<button id="btnMarkAllRead" style="background: transparent; border: 1px solid #333; color: #888; font-size: 0.6rem; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-weight: bold; transition: all 0.2s;" onmouseover="this.style.color='#fff'; this.style.borderColor='#555'" onmouseout="this.style.color='#888'; this.style.borderColor='#333'">MARCAR TODAS COMO LIDAS</button>` : ""}
-      <button id="btnToggleArchive" style="background: transparent; border: 1px solid #333; color: var(--accent); font-size: 0.6rem; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-weight: bold;">
-        ${showArchived ? "VER ATIVOS" : "VER ARQUIVO"}
-      </button>
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <span style="font-size: 0.65rem; color: #777; font-weight: 800; text-transform: uppercase;">
+        ${showArchived ? "Arquivados" : "Caixa de Entrada"} (${news.length})
+        ${unreadCount > 0 && !showArchived ? `<span style="background: var(--accent); color: #000; padding: 1px 6px; border-radius: 999px; margin-left: 6px; font-size: 0.6rem;">${unreadCount} nova(s)</span>` : ""}
+      </span>
+      <div style="display: flex; gap: 8px;">
+        ${!showArchived && unreadCount > 0 ? `<button id="btnMarkAllRead" style="background: transparent; border: 1px solid #333; color: #888; font-size: 0.6rem; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-weight: bold;">LIDAS</button>` : ""}
+        <button id="btnToggleArchive" style="background: transparent; border: 1px solid #333; color: var(--accent); font-size: 0.6rem; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-weight: bold;">
+          ${showArchived ? "VER ATIVOS" : "ARQUIVO"}
+        </button>
+      </div>
+    </div>
+    <div id="inboxCategoryTabs" style="display: flex; gap: 4px; flex-wrap: wrap;">
+      ${catTabs
+        .map(
+          (c) =>
+            `<button type="button" data-cat="${c.key}" style="padding: 3px 8px; font-size: 0.6rem; font-weight: 800; border-radius: 4px; cursor: pointer; border: 1px solid ${categoryFilter === c.key ? "var(--accent)" : "#2a2a2a"}; background: ${categoryFilter === c.key ? "rgba(0,255,136,0.12)" : "#181818"}; color: ${categoryFilter === c.key ? "var(--accent)" : "#777"};">${c.label}</button>`,
+        )
+        .join("")}
     </div>
   `;
-  document.getElementById("btnToggleArchive").onclick = () =>
-    renderInbox(null, !showArchived);
+  const toggleArchiveBtn = document.getElementById("btnToggleArchive");
+  if (toggleArchiveBtn) {
+    toggleArchiveBtn.onclick = () =>
+      renderInbox(null, !showArchived, categoryFilter);
+  }
+  toggleContainer.querySelectorAll("#inboxCategoryTabs button").forEach((b) => {
+    b.onclick = () => renderInbox(null, showArchived, b.dataset.cat || "all");
+  });
 
   const btnMarkAll = document.getElementById("btnMarkAllRead");
   if (btnMarkAll) {
     btnMarkAll.onclick = async () => {
-      const coachInfo = await Storage.getCoachInfo();
-      if (!coachInfo.archivedNews) coachInfo.archivedNews = [];
-      news.forEach((n) => {
-        if (!coachInfo.archivedNews.includes(n.id)) {
-          coachInfo.archivedNews.push(n.id);
-        }
-      });
+      const coachInfo = (await Storage.getCoachInfo()) || {};
+      if (!coachInfo.readNews) coachInfo.readNews = [];
+      merged
+        .filter((n) => !archivedIds.has(n.id))
+        .forEach((n) => {
+          if (!coachInfo.readNews.includes(n.id)) {
+            coachInfo.readNews.push(n.id);
+          }
+        });
       await Storage.saveCoachInfo(coachInfo);
-      renderInbox(null, showArchived);
+      renderInbox(selectedId, showArchived, categoryFilter);
     };
   }
 
@@ -1251,9 +1533,19 @@ export async function renderInbox(selectedId = null, showArchived = false) {
   }
 
   let selectedItem = news.find((n) => n.id === selectedId) || news[0];
+  if (selectedItem && !readIds.has(selectedItem.id)) {
+    readIds.add(selectedItem.id);
+    if (!coach.readNews) coach.readNews = [];
+    if (!coach.readNews.includes(selectedItem.id)) {
+      coach.readNews.push(selectedItem.id);
+      if (coach.readNews.length > 200) coach.readNews = coach.readNews.slice(-200);
+      await Storage.saveCoachInfo(coach);
+    }
+  }
 
   news.forEach((item) => {
     const isSelected = item.id === selectedItem.id;
+    const isUnread = !readIds.has(item.id) && !item.read;
     const title = fixEncoding(item.title);
     const desc = fixEncoding(item.desc);
     const dateLabel =
@@ -1263,7 +1555,7 @@ export async function renderInbox(selectedId = null, showArchived = false) {
 
     const msg = document.createElement("div");
     msg.style.cssText = `
-      padding: 14px 15px;
+      padding: 12px 14px;
       border-radius: 8px;
       cursor: pointer;
       transition: all 0.2s;
@@ -1272,14 +1564,19 @@ export async function renderInbox(selectedId = null, showArchived = false) {
       margin-bottom: 6px;
       border-left: 3px solid ${item.color || "#333"};
     `;
-    msg.onclick = () => renderInbox(item.id, showArchived);
+    msg.onclick = () => renderInbox(item.id, showArchived, categoryFilter);
     msg.innerHTML = `
-      <div style="font-weight: bold; color: ${isSelected ? "var(--accent)" : "#fff"}; font-size: 0.8rem; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${title}</div>
+      <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+        ${isUnread ? `<span style="width:7px; height:7px; border-radius:50%; background:var(--accent); flex-shrink:0;" title="Não lida"></span>` : ""}
+        <div style="font-weight: ${isUnread ? "900" : "bold"}; color: ${isSelected ? "var(--accent)" : "#fff"}; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${title}</div>
+      </div>
       <div style="font-size: 0.7rem; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${desc}</div>
       ${dateLabel}
     `;
     sidebar.appendChild(msg);
   });
+
+  const clubNameSign = coach?.teamName || coach?.team || "Corner Tactical FC";
 
   // Renderizar Conteúdo
   content.innerHTML = `
@@ -1306,7 +1603,7 @@ export async function renderInbox(selectedId = null, showArchived = false) {
         <div style="margin-top: 25px; border-top: 1px solid #222; padding-top: 15px; color: #555; font-size: 0.8rem;">
           Atenciosamente,<br>
           <strong style="color: #888;">Diretoria Executiva</strong><br>
-          ${escapeHtml(coach?.team || "Corner Tactical FC")}
+          ${escapeHtml(clubNameSign)}
         </div>
       </div>
 
@@ -1347,8 +1644,7 @@ export async function renderInbox(selectedId = null, showArchived = false) {
         (selectedItem.timestamp
           ? new Date(selectedItem.timestamp).toLocaleDateString("pt-BR")
           : "Hoje");
-      const clubSignOff = coach?.team || "Corner Tactical FC";
-      const fileContent = `DE: Diretoria Executiva\nDATA: ${dateStr}\nASSUNTO: ${selectedItem.title}\n\n${textContent}\n\nAtenciosamente,\nDiretoria Executiva - ${clubSignOff}`;
+      const fileContent = `DE: Diretoria Executiva\nDATA: ${dateStr}\nASSUNTO: ${selectedItem.title}\n\n${textContent}\n\nAtenciosamente,\nDiretoria Executiva - ${clubNameSign}`;
 
       const blob = new Blob([fileContent], {
         type: "text/plain;charset=utf-8",
@@ -1623,18 +1919,31 @@ async function completePlayerSale(coach, playerId, value, buyer) {
     return null;
   }
   const [player] = squad.splice(idx, 1);
-  coach.budget = (coach.budget || 0) + value;
-  if (!coach.transactions) coach.transactions = [];
-  coach.transactions.push({
+  const saleDate = coach.currentDate
+    ? formatGameDateShort(coach.currentDate)
+    : new Date().toLocaleDateString("pt-BR");
+  recordFinanceTransaction(coach, {
     type: "revenue",
+    category: "transfers",
     desc: `Venda de ${player.name} para ${buyer}`,
     amount: value,
-    date: coach.currentDate
-      ? formatGameDateShort(coach.currentDate)
-      : new Date().toLocaleDateString("pt-BR"),
+    dateStr: saleDate,
   });
   coach.proposals = (coach.proposals || []).filter((x) => x.playerId !== playerId);
   await Storage.saveCoachInfo(coach);
+  await Storage.appendInboxMessage({
+    id: `transfer-sale-${playerId}-${Date.now()}`,
+    type: "transfer",
+    category: "market",
+    icon: "banknote",
+    color: "var(--accent)",
+    title: `Venda Fechada: ${escapeHtml(player.name)}`,
+    desc: `${escapeHtml(buyer)} concluiu a transferência por ${formatMoney(value)}.`,
+    longDesc: `A negociação envolvendo <strong>${escapeHtml(player.name)}</strong> com o <strong>${escapeHtml(buyer)}</strong> foi concluída por <strong>${formatMoney(value)}</strong>.`,
+    actionLabel: "VER FINANÇAS",
+    actionView: "finance",
+    savedDate: saleDate,
+  });
   const { saveToLocal, ensureCaptain: ensureCap } = await import("../core/appCore.js");
   ensureCap();
   saveToLocal();
@@ -1761,8 +2070,8 @@ export async function renderPlayerDetail(playerId) {
           </div>
           <div style="overflow: hidden; min-width: 0;">
             <h1 style="margin: 0; color: #fff; font-size: 2rem; font-weight: 900; letter-spacing: -1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(p.name.toUpperCase())}</h1>
-            <div style="display: flex; align-items: center; gap: 10px; margin-top: 5px;">
-              <span style="background: #222; color: var(--accent); padding: 4px 10px; border-radius: 4px; font-weight: 800; font-size: 0.8rem; flex-shrink: 0;">${escapeHtml(mainPos)}</span>
+              <div style="display: flex; align-items: center; gap: 10px; margin-top: 5px;">
+              ${renderPosPill(mainPos)}
               ${formBadgeHtml}
               <span style="color: #666; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(p.nationality || "BR")} | ${p.age || 25} Anos | Camisa ${p.number || 99}</span>
             </div>
@@ -1844,10 +2153,8 @@ export async function renderPlayerDetail(playerId) {
                 </div>
               </div>
               <div>
-                <label style="color: #444; font-size: 0.6rem; text-transform: uppercase; display: block; margin-bottom: 8px;">Condição Física (${Math.floor(p.fitness || 100)}%)</label>
-                <div style="width: 100%; height: 6px; background: #222; border-radius: 4px; overflow: hidden;">
-                  <div style="width: ${p.fitness || 100}%; height: 100%; background: var(--accent); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 65%, transparent);"></div>
-                </div>
+                <label style="color: #444; font-size: 0.6rem; text-transform: uppercase; display: block; margin-bottom: 8px;">Condição Física (${Math.floor(p.fitness ?? 100)}%)</label>
+                ${renderStaminaBar(p.fitness ?? 100)}
               </div>
             </div>
           </div>
@@ -2221,21 +2528,34 @@ export async function renderNegotiation(
         const successChance =
           offerValue >= marketValue ? 0.9 : (offerValue / marketValue) * 0.8;
         if (Math.random() < successChance) {
-          coach.budget -= offerValue;
-          if (!coach.transactions) coach.transactions = [];
-          coach.transactions.push({
+          const buyDate = coach.currentDate
+            ? formatGameDateShort(coach.currentDate)
+            : new Date().toLocaleDateString("pt-BR");
+          recordFinanceTransaction(coach, {
             type: "expense",
+            category: "transfers",
             desc: `Contratação de ${player.name} (${player.clubName || "Livre"})`,
             amount: offerValue,
-            date: coach.currentDate
-              ? formatGameDateShort(coach.currentDate)
-              : new Date().toLocaleDateString("pt-BR"),
+            dateStr: buyDate,
           });
           if (signedKey) {
             if (!coach.signedPlayers) coach.signedPlayers = [];
             coach.signedPlayers.push(signedKey);
           }
           await Storage.saveCoachInfo(coach);
+          await Storage.appendInboxMessage({
+            id: `transfer-buy-${player.id}-${Date.now()}`,
+            type: "transfer",
+            category: "market",
+            icon: "user-plus",
+            color: "#00aaff",
+            title: `Reforço Anunciado: ${escapeHtml(player.name)}`,
+            desc: `Contratado por ${formatMoney(offerValue)} junto ao ${escapeHtml(player.clubName || "clube anterior")}.`,
+            longDesc: `O atleta <strong>${escapeHtml(player.name)}</strong> assinou contrato e já integra o elenco após acerto de <strong>${formatMoney(offerValue)}</strong>.`,
+            actionLabel: "VER NA PRANCHETA",
+            actionView: "pitch",
+            savedDate: buyDate,
+          });
           const newId =
             squad.length > 0 ? Math.max(...squad.map((x) => x.id)) + 1 : 1;
           // Limpa campos auxiliares da busca e dados do clube anterior
@@ -2659,18 +2979,22 @@ export async function renderTraining() {
   if (window.lucide) window.lucide.createIcons();
 }
 
-export async function renderFinances() {
+export async function renderFinances(categoryFilter = "all") {
   const container = document.getElementById("financeView");
   if (!container) return;
 
   const coachInfo = await Storage.getCoachInfo();
   if (!coachInfo) return;
 
+  ensureFinanceFields(coachInfo);
   const budget = coachInfo.budget || 0;
-  const history = (await Storage.getMatchHistory()) || [];
+  const transferBudget = coachInfo.transferBudget || 0;
   const transactions = coachInfo.transactions || [];
+  const payrollMonthly = calculateMonthlyPayroll(squad);
+  const clubOvr = calculateClubAverageOvr(squad);
+  const sponsorMonthly = calculateMonthlySponsorAndTV(clubOvr);
+  const projectedMonthly = sponsorMonthly - payrollMonthly;
 
-  // Agrupa transações por tipo
   const revenues = transactions.filter((t) => t.type === "revenue");
   const expenses = transactions.filter((t) => t.type === "expense");
   const totalRevenue = revenues.reduce((s, t) => s + (t.amount || 0), 0);
@@ -2688,102 +3012,125 @@ export async function renderFinances() {
     return `${sign}€${abs.toFixed(0)}`;
   };
 
-  const statCard = (label, value, color, icon) => `
-    <div style="background:#111; border:1px solid color-mix(in srgb, ${color} 22%, transparent); border-radius:14px; padding:22px 25px; display:flex; flex-direction:column; gap:8px; position:relative; overflow:hidden;">
-      <div style="position:absolute; top:15px; right:18px; opacity:0.1; color:${color};"><i data-lucide="${icon}" style="width: 3.5rem; height: 3.5rem;"></i></div>
-      <div style="font-size:0.75rem; color:#777; text-transform:uppercase; letter-spacing:1.5px; font-weight:800;">${label}</div>
-      <div style="font-size:2rem; font-weight:900; color:${color}; letter-spacing:-0.5px;">${value}</div>
+  const statCard = (label, value, color, icon, sub = "") => `
+    <div style="background:#111; border:1px solid color-mix(in srgb, ${color} 22%, transparent); border-radius:14px; padding:18px 20px; display:flex; flex-direction:column; gap:6px; position:relative; overflow:hidden;">
+      <div style="position:absolute; top:12px; right:14px; opacity:0.1; color:${color};"><i data-lucide="${icon}" style="width: 3rem; height: 3rem;"></i></div>
+      <div style="font-size:0.7rem; color:#777; text-transform:uppercase; letter-spacing:1.2px; font-weight:800;">${label}</div>
+      <div style="font-size:1.65rem; font-weight:900; color:${color}; letter-spacing:-0.5px;">${value}</div>
+      ${sub ? `<div style="font-size:0.7rem; color:#666;">${sub}</div>` : ""}
     </div>
   `;
+
+  const catTotals = Object.keys(FINANCE_CATEGORIES).map((key) => {
+    const catTxs = transactions.filter((t) => (t.category || "other") === key);
+    const rev = catTxs.filter((t) => t.type === "revenue").reduce((s, t) => s + (t.amount || 0), 0);
+    const exp = catTxs.filter((t) => t.type === "expense").reduce((s, t) => s + (t.amount || 0), 0);
+    return { key, label: FINANCE_CATEGORIES[key], net: rev - exp, volume: rev + exp };
+  });
+
+  const filteredTransactions =
+    categoryFilter === "all"
+      ? transactions
+      : transactions.filter((t) => (t.category || "other") === categoryFilter);
 
   const txRow = (t) => {
     const isRev = t.type === "revenue";
     const color = isRev ? "var(--accent)" : "#ff4444";
     const sign = isRev ? "+" : "-";
+    const catLabel = FINANCE_CATEGORIES[t.category || "other"] || "Outros";
     return `
-      <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 18px; background:#0d0d0d; border-radius:10px; border:1px solid #1a1a1a; transition: background 0.2s;" onmouseover="this.style.background='#151515'" onmouseout="this.style.background='#0d0d0d'">
-        <div style="display:flex; align-items:center; gap:14px;">
-          <div style="width:10px; height:10px; border-radius:50%; background:${color}; flex-shrink:0;"></div>
-          <div>
-            <div style="font-size:0.95rem; font-weight:700; color:#fff; letter-spacing:0.3px;">${escapeHtml(t.desc || "Transação")}</div>
-            <div style="font-size:0.75rem; color:#666; margin-top:4px; font-weight:500;">${escapeHtml(t.date || "")}</div>
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:#0d0d0d; border-radius:10px; border:1px solid #1a1a1a; gap:12px;">
+        <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+          <div style="width:9px; height:9px; border-radius:50%; background:${color}; flex-shrink:0;"></div>
+          <div style="min-width:0;">
+            <div style="font-size:0.9rem; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(t.desc || "Transação")}</div>
+            <div style="font-size:0.72rem; color:#666; margin-top:3px; display:flex; align-items:center; gap:8px;">
+              <span>${escapeHtml(t.date || "")}</span>
+              <span style="background:#1a1a1a; border:1px solid #2b2b2b; color:#999; padding:1px 6px; border-radius:4px; font-size:0.62rem; font-weight:800; text-transform:uppercase;">${catLabel}</span>
+            </div>
           </div>
         </div>
-        <div style="font-size:1.1rem; font-weight:900; color:${color}; letter-spacing:0.5px;">${sign}${formatVal(t.amount || 0)}</div>
+        <div style="font-size:1.05rem; font-weight:900; color:${color}; flex-shrink:0;">${sign}${formatVal(t.amount || 0)}</div>
       </div>
     `;
   };
 
   const txList =
-    transactions.length > 0
-      ? [...transactions].reverse().map(txRow).join("")
-      : `<div style="text-align:center; padding:40px; color:#666; font-size:0.95rem; font-weight:500; letter-spacing:0.5px;">Ainda não há registros financeiros contabilizados nesta temporada.</div>`;
+    filteredTransactions.length > 0
+      ? [...filteredTransactions].reverse().map(txRow).join("")
+      : `<div style="text-align:center; padding:36px; color:#666; font-size:0.9rem;">Nenhuma movimentação registrada nesta categoria.</div>`;
+
+  const catFiltersHtml = [
+    { key: "all", label: "Todas" },
+    ...Object.entries(FINANCE_CATEGORIES).map(([key, label]) => ({ key, label })),
+  ]
+    .map(
+      (c) =>
+        `<button type="button" class="fin-cat-btn" data-cat="${c.key}" style="padding: 5px 11px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; cursor: pointer; border: 1px solid ${categoryFilter === c.key ? "var(--accent)" : "#2f2f2f"}; background: ${categoryFilter === c.key ? "rgba(0,255,136,0.12)" : "#171717"}; color: ${categoryFilter === c.key ? "var(--accent)" : "#888"};">${c.label}</button>`,
+    )
+    .join("");
 
   container.innerHTML = `
-    <div style="max-width:1100px; margin:0 auto; padding:25px; display:flex; flex-direction:column; gap:24px;">
+    <div style="max-width:1120px; margin:0 auto; padding:22px; display:flex; flex-direction:column; gap:20px;">
 
       <!-- Header -->
-      <div style="display:flex; align-items:center; justify-content:space-between; background:#111; padding:22px 28px; border-radius:16px; border:1px solid var(--border);">
+      <div style="display:flex; align-items:center; justify-content:space-between; background:#111; padding:20px 26px; border-radius:16px; border:1px solid var(--border);">
         <div style="display:flex; align-items:center; gap:16px;">
-          <div style="width:56px; height:56px; background:rgba(34,211,238,0.1); border-radius:50%; display:flex; align-items:center; justify-content:center; border:1px solid rgba(34,211,238,0.25);">
-            <i data-lucide="landmark" style="width:30px; height:30px; color:#22d3ee;"></i>
+          <div style="width:52px; height:52px; background:rgba(34,211,238,0.1); border-radius:50%; display:flex; align-items:center; justify-content:center; border:1px solid rgba(34,211,238,0.25);">
+            <i data-lucide="landmark" style="width:28px; height:28px; color:#22d3ee;"></i>
           </div>
           <div>
-            <h1 style="margin:0; font-size:2rem; font-weight:900; color:#fff; letter-spacing:-0.5px;">Departamento Financeiro</h1>
-            <div style="font-size:0.85rem; color:#666; margin-top:4px; text-transform:uppercase; letter-spacing:1.5px; font-weight:700;">Balanço Anual • ${escapeHtml(coachInfo.teamName || "")}</div>
+            <h1 style="margin:0; font-size:1.85rem; font-weight:900; color:#fff; letter-spacing:-0.5px;">Departamento Financeiro</h1>
+            <div style="font-size:0.8rem; color:#666; margin-top:4px; text-transform:uppercase; letter-spacing:1.3px; font-weight:700;">Balanço & Projeção • ${escapeHtml(coachInfo.teamName || "")}</div>
           </div>
         </div>
-        <button onclick="window.switchMainView('dashboard')" style="background:#1a1a1a; border:1px solid #333; color:#888; padding:12px 24px; border-radius:10px; cursor:pointer; font-size:0.85rem; font-weight:800; display:flex; align-items:center; gap:8px; transition:all 0.2s;" onmouseover="this.style.color='#fff'; this.style.borderColor='#555'; this.style.background='#222'" onmouseout="this.style.color='#888'; this.style.borderColor='#333'; this.style.background='#1a1a1a'">
-          <i data-lucide="arrow-left" style="width: 1.1rem; height: 1.1rem;"></i> VOLTAR
+        <button onclick="window.switchMainView('dashboard')" style="background:#1a1a1a; border:1px solid #333; color:#888; padding:10px 20px; border-radius:10px; cursor:pointer; font-size:0.82rem; font-weight:800; display:flex; align-items:center; gap:8px;">
+          <i data-lucide="arrow-left" style="width: 1rem; height: 1rem;"></i> VOLTAR
         </button>
       </div>
 
       <!-- KPI Cards -->
-      <div class="finance-kpi-grid">
-        ${statCard("Orçamento Atual", formatVal(budget), "#22d3ee", "wallet")}
-        ${statCard("Receitas (Entradas)", formatVal(totalRevenue), "var(--accent)", "trending-up")}
-        ${statCard("Despesas (Saídas)", formatVal(totalExpense), "#ff4444", "trending-down")}
-        ${statCard("Resultado Operacional", (balance >= 0 ? "+" : "") + formatVal(balance), balanceColor, "activity")}
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap:14px;">
+        ${statCard("Saldo em Caixa", formatVal(budget), "#22d3ee", "wallet", "Reserva total do clube")}
+        ${statCard("Verba Transferências", formatVal(transferBudget), "#00aaff", "shopping-bag", "Disponível para reforços")}
+        ${statCard("Folha Salarial / Mês", formatVal(payrollMonthly), "#ff8844", "users", `${squad.filter(Boolean).length} atletas no elenco`)}
+        ${statCard("Patrocínio & TV / Mês", formatVal(sponsorMonthly), "var(--accent)", "tv", `Receita recorrente (OVR ${Math.round(clubOvr)})`)}
+        ${statCard("Resultado Temporada", (balance >= 0 ? "+" : "") + formatVal(balance), balanceColor, "activity", `Saldo mensal proj.: ${projectedMonthly >= 0 ? "+" : ""}${formatVal(projectedMonthly)}`)}
       </div>
 
-      <!-- Gráfico de Barra Simples (Receita vs Despesa) -->
-      ${
-        totalRevenue + totalExpense > 0
-          ? `
-      <div style="background:#111; border:1px solid var(--border); border-radius:14px; padding:22px 25px;">
-        <h3 style="margin:0 0 20px 0; font-size:0.8rem; color:#777; text-transform:uppercase; letter-spacing:1.5px; font-weight:800;">Demonstrativo Gráfico</h3>
-        <div style="display:flex; flex-direction:column; gap:12px;">
-          <div style="display:flex; align-items:center; gap:14px;">
-            <div style="font-size:0.85rem; color:var(--accent); width:85px; text-align:right; font-weight:800; letter-spacing:0.5px;">ENTRADAS</div>
-            <div style="flex:1; background:#1a1a1a; border-radius:8px; height:32px; overflow:hidden;">
-              <div style="height:100%; width:${totalRevenue + totalExpense > 0 ? Math.round((totalRevenue / (totalRevenue + totalExpense)) * 100) : 0}%; background:var(--accent); border-radius:8px; transition:width 0.8s ease; display:flex; align-items:center; padding-left:12px;">
-                <span style="font-size:0.8rem; font-weight:900; color:#000;">${formatVal(totalRevenue)}</span>
-              </div>
-            </div>
-          </div>
-          <div style="display:flex; align-items:center; gap:14px;">
-            <div style="font-size:0.85rem; color:#ff4444; width:85px; text-align:right; font-weight:800; letter-spacing:0.5px;">SAÍDAS</div>
-            <div style="flex:1; background:#1a1a1a; border-radius:8px; height:32px; overflow:hidden;">
-              <div style="height:100%; width:${totalRevenue + totalExpense > 0 ? Math.round((totalExpense / (totalRevenue + totalExpense)) * 100) : 0}%; background:#ff4444; border-radius:8px; transition:width 0.8s ease; display:flex; align-items:center; padding-left:12px;">
-                <span style="font-size:0.8rem; font-weight:900; color:#fff;">${formatVal(totalExpense)}</span>
-              </div>
-            </div>
-          </div>
+      <!-- Demonstrativo por Categoria -->
+      <div style="background:#111; border:1px solid var(--border); border-radius:14px; padding:18px 22px;">
+        <h3 style="margin:0 0 14px 0; font-size:0.76rem; color:#777; text-transform:uppercase; letter-spacing:1.4px; font-weight:800;">Balanço por Categoria</h3>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:10px;">
+          ${catTotals
+            .map((c) => {
+              const col = c.net > 0 ? "var(--accent)" : c.net < 0 ? "#ff4444" : "#666";
+              const s = c.net > 0 ? "+" : "";
+              return `<div style="background:#161616; border:1px solid #252525; border-radius:10px; padding:10px 12px;">
+                <div style="font-size:0.65rem; color:#777; font-weight:800; text-transform:uppercase;">${c.label}</div>
+                <div style="font-size:1.05rem; font-weight:900; color:${col}; margin-top:4px;">${s}${formatVal(c.net)}</div>
+              </div>`;
+            })
+            .join("")}
         </div>
       </div>
-      `
-          : ""
-      }
 
-      <!-- Histórico de Transações -->
-      <div style="background:#111; border:1px solid var(--border); border-radius:14px; padding:22px 25px; flex:1;">
-        <h3 style="margin:0 0 18px 0; font-size:0.8rem; color:#777; text-transform:uppercase; letter-spacing:1.5px; font-weight:800;">Extrato de Transações</h3>
-        <div style="display:flex; flex-direction:column; gap:10px; max-height:380px; overflow-y:auto; padding-right:6px;">
+      <!-- Histórico de Transações com Filtro -->
+      <div style="background:#111; border:1px solid var(--border); border-radius:14px; padding:20px 24px; flex:1;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <h3 style="margin:0; font-size:0.78rem; color:#777; text-transform:uppercase; letter-spacing:1.5px; font-weight:800;">Extrato de Transações (${filteredTransactions.length})</h3>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">${catFiltersHtml}</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto; padding-right:6px;">
           ${txList}
         </div>
       </div>
     </div>
   `;
+
+  container.querySelectorAll(".fin-cat-btn").forEach((btn) => {
+    btn.onclick = () => renderFinances(btn.dataset.cat || "all");
+  });
 
   if (window.lucide) window.lucide.createIcons();
 }

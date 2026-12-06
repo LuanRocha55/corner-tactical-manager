@@ -28,8 +28,8 @@ export function fromVisualPitchCoords(visualTop, visualLeft) {
 }
 
 export function getEfootballPosition(top, left) {
-  // Fatias de 14.28% (100 / 7 colunas)
-  const slice = Math.floor(left / 14.28);
+  // Fatias exatas de 1/7 (~14.2857%) alinhadas com .pitch-grid
+  const slice = Math.floor(Number(left) / (100 / 7));
 
   // Coluna 0: Sempre GOL
   if (slice <= 0) return "GOL";
@@ -49,8 +49,8 @@ export function getEfootballPosition(top, left) {
   if (slice === 3) return "MC";
   if (slice === 4) return "MEI";
 
-  // ZONA DE ATAQUE FINAL (Garante CA em formações com l >= 80)
-  if (left >= 80) return "CA";
+  // ZONA DE ATAQUE FINAL (Coluna 6 ou l >= 84 para CA)
+  if (left >= 84) return "CA";
   if (slice === 5) return "SA";
   return "CA";
 }
@@ -210,7 +210,7 @@ export function swapTitulares(id1, id2) {
   saveToLocal();
 }
 
-export function handlePlayerMove(playerId, dropX, dropY) {
+export function handlePlayerMove(playerId, dropX, dropY, offsetX = 0, offsetY = 0) {
   const pitchEl = document.getElementById("pitch");
   const formationSelect = document.getElementById("formationSelect");
   if (!pitchEl || !formationSelect) return;
@@ -218,8 +218,10 @@ export function handlePlayerMove(playerId, dropX, dropY) {
   const rect = pitchEl.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return;
 
-  let left = ((dropX - rect.left) / rect.width) * 100;
-  let top = ((dropY - rect.top) / rect.height) * 100;
+  const targetX = dropX - (Number(offsetX) || 0);
+  const targetY = dropY - (Number(offsetY) || 0);
+  let left = ((targetX - rect.left) / rect.width) * 100;
+  let top = ((targetY - rect.top) / rect.height) * 100;
 
   // Converte posição visual no campo (margens internas seguras) para coordenadas lógicas
   const logical = fromVisualPitchCoords(top, left);

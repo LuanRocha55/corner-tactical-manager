@@ -1,0 +1,68 @@
+import {
+  getRatingColor,
+  getFormHTML,
+  getMatchStatusHTML,
+} from "./uiGraphics.js";
+import { escapeHtml } from "../core/appUtils.js";
+
+/**
+ * Cor unificada de barra de estamina/energia em todas as telas do jogo.
+ */
+export function getStaminaColor(fit) {
+  const val = Number(fit ?? 100);
+  if (val > 70) return "var(--accent)";
+  if (val > 40) return "var(--warning)";
+  return "var(--danger)";
+}
+
+/**
+ * Pill padronizada de posição tática.
+ */
+export function renderPosPill(pos, muted = false) {
+  return `<span class="pc-pos${muted ? " pc-pos-muted" : ""}">${escapeHtml(pos || "?")}</span>`;
+}
+
+/**
+ * Badge sólido padronizado de OVR / nota de partida.
+ */
+export function renderOvrBadge(ovr, decimals = 1, extraClass = "") {
+  const val = Number(ovr) || 0;
+  const color = getRatingColor(val);
+  const cls = extraClass ? `pc-ovr ${extraClass}` : "pc-ovr";
+  return `<span class="${cls}" style="background: ${color};">${val.toFixed(decimals)}</span>`;
+}
+
+/**
+ * Barra padronizada de energia com cor coerente (>70% verde, >40% amarelo, <=40% vermelho).
+ */
+export function renderStaminaBar(fit = 100, showPct = false) {
+  const val = Math.max(0, Math.min(100, Math.floor(Number(fit ?? 100))));
+  const color = getStaminaColor(val);
+  const bar = `<div class="pc-stamina" title="Energia: ${val}%"><div class="pc-stamina-fill" style="width: ${val}%; background: ${color};"></div></div>`;
+  if (!showPct) return bar;
+  return `<div class="pc-stamina-wrap">${bar}<span class="pc-stamina-pct" style="color: ${color};">${val}%</span></div>`;
+}
+
+/**
+ * Faixa estática de status do jogador (cartão/lesão, capitão e seta de forma).
+ */
+export function renderStatusBadges(
+  player,
+  { showForm = false, showCaptain = true, showMatchStatus = true } = {},
+) {
+  if (!player) return "";
+  const parts = [];
+  if (showForm) {
+    const formHtml = getFormHTML(player.form);
+    if (formHtml) parts.push(`<span class="pc-form">${formHtml}</span>`);
+  }
+  if (showMatchStatus) {
+    const mHtml = getMatchStatusHTML(player.matchStatus);
+    if (mHtml) parts.push(mHtml);
+  }
+  if (showCaptain && player.captain) {
+    parts.push(`<span class="pc-captain" title="Capitão">C</span>`);
+  }
+  if (parts.length === 0) return "";
+  return `<span class="pc-badges">${parts.join("")}</span>`;
+}

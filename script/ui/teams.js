@@ -69,6 +69,10 @@ import {
   isFemaleLeague,
   matchesLeagueSearch,
 } from "../core/leagueCatalog.js";
+import {
+  buildGlobalSquadsFromDataset,
+  syncLeagueClubsWithAPI,
+} from "../core/squadSync.js";
 
 let _badgeCache = JSON.parse(localStorage.getItem("fut_badge_cache") || "{}");
 let _leagueBadgeMap = JSON.parse(
@@ -110,7 +114,35 @@ const LEAGUE_EMOJIS = {
   "Brasileirão Série A": "🇧🇷",
 };
 
+let _setupSyncWired = false;
+function wireSetupSyncInputs() {
+  if (_setupSyncWired || typeof document === "undefined") return;
+  const patchInput = document.getElementById("setupGlobalPatchInput");
+  const patchLabel = document.getElementById("setupGlobalPatchLabel");
+  if (!patchInput) return;
+  _setupSyncWired = true;
+
+  document.querySelectorAll('input[name="setupSquadSyncMode"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
+      if (radio.checked && radio.value === "custom_patch") {
+        patchInput.click();
+      }
+    });
+  });
+
+  patchInput.addEventListener("change", () => {
+    const file = patchInput.files?.[0];
+    if (patchLabel) {
+      patchLabel.textContent = file
+        ? `Selecionado: ${file.name}`
+        : "Arquivo .CSV ou .JSON multi-clube";
+      patchLabel.style.color = file ? "var(--accent)" : "#888";
+    }
+  });
+}
+
 export async function loadTeams() {
+  wireSetupSyncInputs();
   try {
     const teams = await Storage.getTeamsList();
     if (!teams || teams.length === 0) throw new Error("Lista de times vazia.");
@@ -589,6 +621,56 @@ export function renderVisualTeams(teams) {
   showGenderSelection();
 }
 
+function createSyncProgressOverlay(titleText, showSkip = false) {
+  let cancelRequested = false;
+  const existing = document.getElementById("setupSyncProgressOverlay");
+  if (existing) existing.remove();
+
+  const overlay = document.createElement("div");
+  overlay.id = "setupSyncProgressOverlay";
+  overlay.style.cssText =
+    "position:fixed;inset:0;background:rgba(5,5,5,0.92);backdrop-filter:blur(8px);z-index:12000;display:flex;align-items:center;justify-content:center;padding:20px;";
+
+  overlay.innerHTML = `
+    <div style="width:100%;max-width:480px;background:#111;border:1px solid rgba(0,255,136,0.35);border-radius:16px;padding:28px;text-align:center;color:#fff;font-family:'Outfit',sans-serif;">
+      <div style="font-size:1.15rem;font-weight:900;color:var(--accent);margin-bottom:6px;">${escapeHtml(titleText)}</div>
+      <div id="setupSyncStatusText" style="font-size:0.85rem;color:#ccc;margin-bottom:16px;">Preparando elencos...</div>
+      <div style="width:100%;height:10px;background:#1d1d1d;border-radius:999px;overflow:hidden;border:1px solid #2b2b2b;margin-bottom:10px;">
+        <div id="setupSyncBarFill" style="width:5%;height:100%;background:linear-gradient(90deg,var(--accent),#00aaff);transition:width 0.2s;"></div>
+      </div>
+      <div id="setupSyncCounterText" style="font-size:0.75rem;color:#888;margin-bottom:16px;">0%</div>
+      ${
+        showSkip
+          ? '<button id="setupSyncSkipBtn" type="button" class="btn-secondary" style="padding:8px 16px;border-radius:8px;font-size:0.78rem;font-weight:700;cursor:pointer;">Concluir agora (usar base nos restantes)</button>'
+          : ""
+      }
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  const skipBtn = document.getElementById("setupSyncSkipBtn");
+  if (skipBtn) {
+    skipBtn.onclick = () => {
+      cancelRequested = true;
+      skipBtn.disabled = true;
+      skipBtn.textContent = "Finalizando...";
+    };
+  }
+
+  return {
+    update(pct, statusText, counterText = "") {
+      const bar = document.getElementById("setupSyncBarFill");
+      const st = document.getElementById("setupSyncStatusText");
+      const ct = document.getElementById("setupSyncCounterText");
+      if (bar) bar.style.width = `${Math.max(4, Math.min(100, Math.round(pct)))}%`;
+      if (st && statusText) st.textContent = statusText;
+      if (ct) ct.textContent = counterText || `${Math.round(pct)}%`;
+    },
+    isCancelled: () => cancelRequested,
+    close: () => overlay.remove(),
+  };
+}
+
 let _isCreatingCareer = false;
 
 export async function finalizeCareerSetup(selectedTeam) {
@@ -597,6 +679,7 @@ export async function finalizeCareerSetup(selectedTeam) {
   showToast(`Criando carreira com ${selectedTeam.name}...`, "info", 4000);
   dbgToast(`🏟️ Selecionado: ${selectedTeam.name}`, "var(--accent)");
   dbgToast("💾 Criando novo save...", "#1a3a5c");
+  let progressUI = null;
   try {
     const coachName = document.getElementById("setupCoachName").value;
     const formation = document.getElementById("setupFormationSelect").value;
@@ -604,21 +687,87 @@ export async function finalizeCareerSetup(selectedTeam) {
       'input[name="setupPlaystyle"]:checked',
     );
     const playstyle = checkedStyle ? checkedStyle.value : "possession";
+    const syncMode =
+      document.querySelector('input[name="setupSquadSyncMode"]:checked')
+        ?.value || "default";
+    const patchFile =
+      document.getElementById("setupGlobalPatchInput")?.files?.[0] || null;
 
-    // 1. Carregar elenco real do time selecionado
-    const squadRes = await fetch(`data/teams/${selectedTeam.file}`);
-    if (!squadRes.ok) throw new Error("Falha ao carregar elenco do time.");
-    const teamSquad = await squadRes.json();
-
-    // 2. Criar o slot
+    // 1. Criar o slot primeiro para gravar customSquads isolado neste save
     const slotId = await Storage.createSlot(
       `Carreira: ${coachName}`,
       selectedTeam.file,
       selectedTeam.name,
     );
 
+    // 2. Sincronização opcional multi-clube / global antes de carregar os elencos
+    if (syncMode === "global_csv" || (syncMode === "custom_patch" && patchFile)) {
+      progressUI = createSyncProgressOverlay(
+        syncMode === "custom_patch"
+          ? "Importando Patch Global de Elencos"
+          : "Atualizando Elencos Globais (EA FC)",
+        false,
+      );
+      const allTeams = await Storage.getTeamsList();
+      const patchText = patchFile ? await patchFile.text() : null;
+      const syncRes = await buildGlobalSquadsFromDataset(
+        allTeams,
+        patchText,
+        patchFile?.name || "",
+        ({ current, total, updatedCount, teamName }) => {
+          const pct = total > 0 ? (current / total) * 100 : 100;
+          progressUI?.update(
+            pct,
+            `Processando ${teamName}...`,
+            `${current}/${total} clubes analisados (${updatedCount} atualizados)`,
+          );
+        },
+      );
+      await Storage.saveCustomSquads(syncRes.customSquads || {});
+      dbgToast(`🌍 ${syncRes.updatedCount} clubes sincronizados no save!`, "#00aaff");
+    } else if (syncMode === "league_api") {
+      progressUI = createSyncProgressOverlay(
+        `Sincronizando Liga (${getLeagueDisplayName(selectedTeam.league || "")})`,
+        true,
+      );
+      const allTeams = await Storage.getTeamsList();
+      const leagueTeams = allTeams.filter(
+        (t) => t.league === selectedTeam.league,
+      );
+      progressUI.update(10, "Preparando base global e conectando API...", `0/${leagueTeams.length} da liga`);
+      const apiRes = await syncLeagueClubsWithAPI(leagueTeams, {
+        includeGlobalCsvBase: true,
+        allTeamsList: allTeams,
+        shouldCancel: () => progressUI?.isCancelled?.() || false,
+        onProgress: ({ done, total, teamName, syncedCount }) => {
+          const pct = 10 + (total > 0 ? (done / total) * 85 : 85);
+          progressUI?.update(
+            pct,
+            `Sincronizando ${teamName}...`,
+            `${done}/${total} clubes da liga (${syncedCount} atualizados via API)`,
+          );
+        },
+      });
+      await Storage.saveCustomSquads(apiRes.customSquads || {});
+      dbgToast(`🌐 ${apiRes.syncedCount}/${apiRes.totalLeagueTeams} clubes sincronizados na liga!`, "#00aaff");
+    }
+
+    // 3. Carregar elenco real do clube escolhido (preferindo elenco sincronizado se houver)
+    const customUserClub = await Storage.getCustomClubSquad(selectedTeam.file);
+    let userInitialSquad = null;
+    let teamOvr = selectedTeam.ovr || 75;
+
+    if (customUserClub && Array.isArray(customUserClub.squad) && customUserClub.squad.length > 0) {
+      userInitialSquad = customUserClub.squad;
+      if (customUserClub.ovr) teamOvr = customUserClub.ovr;
+    } else {
+      const squadRes = await fetch(`data/teams/${selectedTeam.file}`);
+      if (!squadRes.ok) throw new Error("Falha ao carregar elenco do time.");
+      const teamSquad = await squadRes.json();
+      userInitialSquad = teamSquad.squad || teamSquad;
+    }
+
     const { getStartingBudget } = await import("../core/appUtils.js");
-    const teamOvr = selectedTeam.ovr || 75;
     const initialBudget = getStartingBudget(teamOvr);
 
     // Clubes sul-americanos usam o calendário de janeiro a dezembro
@@ -633,6 +782,7 @@ export async function finalizeCareerSetup(selectedTeam) {
       teamName: selectedTeam.name,
       specialty: formation,
       playstyle: playstyle,
+      squadSourceMode: syncMode,
       startDate: new Date().toLocaleDateString("pt-BR"),
       currentDate: isBr ? "2024-01-01" : "2024-07-01",
       budget: initialBudget,
@@ -641,19 +791,21 @@ export async function finalizeCareerSetup(selectedTeam) {
       proposals: [],
     };
 
-    // 3. Salvar tudo no Storage
+    // 4. Salvar tudo no Storage
     await Storage.saveCoachInfo(coachData);
     await Storage.setCurrentTeamFile(selectedTeam.file);
     await Storage.setCurrentFormation(formation);
-    await Storage.saveSquad(teamSquad.squad || teamSquad);
+    await Storage.saveSquad(userInitialSquad);
 
-    // 4. Inicialização da liga
+    // 5. Inicialização da liga (usando OVRs atualizados dos elencos do save)
+    progressUI?.update(96, "Gerando campeonato e copas...", "Quase pronto");
     dbgToast("🏆 Gerando campeonato...", "#333");
     await autoInitLeague();
 
     dbgToast("🔄 Reiniciando sistema...", "#333");
-    
-    // 5. Define flag para pular o menu e recarrega
+    progressUI?.close();
+
+    // 6. Define flag para pular o menu e recarrega
     localStorage.setItem("fut_jump_to_dash", "true");
     document.body.style.opacity = "0";
     document.body.style.transition = "opacity 0.5s";
@@ -661,6 +813,7 @@ export async function finalizeCareerSetup(selectedTeam) {
       window.location.reload();
     }, 500);
   } catch (e) {
+    progressUI?.close();
     _isCreatingCareer = false;
     dbgToast("❌ Erro ao salvar carreira: " + e.message, "#8b0000", 20000);
     console.error("Erro no finalizeCareerSetup:", e);

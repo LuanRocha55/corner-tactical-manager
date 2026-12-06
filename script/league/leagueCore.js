@@ -300,6 +300,15 @@ export async function autoInitLeague() {
   const userTeamInfo = availableTeams.find((t) => t.file === currentTeamFile);
   if (!userTeamInfo) return;
 
+  const customSquads = await Storage.getCustomSquads();
+  const getClubOvr = (file, fallback = 75) => {
+    const entry = customSquads?.[file];
+    const customOvr = Array.isArray(entry) ? null : Number(entry?.ovr);
+    return Number.isFinite(customOvr) && customOvr > 0
+      ? Math.round(customOvr)
+      : fallback || 75;
+  };
+
   const leagueName = userTeamInfo.league || "Desconhecida";
   const userTeamName = userTeamInfo.name;
   const isFemale = isFemaleTeamEntry(userTeamInfo);
@@ -312,13 +321,13 @@ export async function autoInitLeague() {
   let leagueTeams = filteredTeams.filter(
     (t) => t.league === leagueName && t.file !== currentTeamFile,
   );
-  leagueTeams.sort((a, b) => (b.ovr || 75) - (a.ovr || 75));
+  leagueTeams.sort((a, b) => getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr));
   if (leagueTeams.length > 19) leagueTeams = leagueTeams.slice(0, 19);
 
   const leagueTable = leagueTeams.map((t) => ({
     id: t.file,
     name: t.name,
-    ovr: t.ovr || 75,
+    ovr: getClubOvr(t.file, t.ovr),
     pts: 0,
     p: 0,
     w: 0,
@@ -332,7 +341,7 @@ export async function autoInitLeague() {
     id: currentTeamFile,
     name: userTeamName,
     isUser: true,
-    ovr: userTeamInfo.ovr || 80,
+    ovr: getClubOvr(currentTeamFile, userTeamInfo.ovr || 80),
     pts: 0,
     p: 0,
     w: 0,
@@ -403,12 +412,12 @@ export async function autoInitLeague() {
   cupPool.sort((a, b) => {
     if (a.league === leagueName && b.league !== leagueName) return -1;
     if (b.league === leagueName && a.league !== leagueName) return 1;
-    return (b.ovr || 75) - (a.ovr || 75);
+    return getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr);
   });
 
   const cupTeams = [
-    { id: currentTeamFile, name: userTeamName, ovr: userTeamInfo.ovr || 80 },
-    ...cupPool.slice(0, 31).map((t) => ({ id: t.file, name: t.name, ovr: t.ovr || 70 })),
+    { id: currentTeamFile, name: userTeamName, ovr: getClubOvr(currentTeamFile, userTeamInfo.ovr || 80) },
+    ...cupPool.slice(0, 31).map((t) => ({ id: t.file, name: t.name, ovr: getClubOvr(t.file, t.ovr || 70) })),
   ];
   const cupData = buildCupData(cupTeams);
 
@@ -439,18 +448,18 @@ export async function autoInitLeague() {
     const tl = normalizeStr(t.league || "");
     return contFilter.some((k) => tl.includes(k));
   });
-  contPool.sort((a, b) => (b.ovr || 75) - (a.ovr || 75));
+  contPool.sort((a, b) => getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr));
 
   let contTeamsInfo = contPool
     .slice(0, 32)
-    .map((t) => ({ id: t.file, name: t.name, ovr: t.ovr || 75 }));
+    .map((t) => ({ id: t.file, name: t.name, ovr: getClubOvr(t.file, t.ovr) }));
 
   // Garante o time do usuário e completa até 32 clubes com times do mesmo gênero se o pool regional for pequeno
   if (!contTeamsInfo.some((t) => t.id === currentTeamFile)) {
     const userEntry = {
       id: currentTeamFile,
       name: userTeamName,
-      ovr: userTeamInfo.ovr || 80,
+      ovr: getClubOvr(currentTeamFile, userTeamInfo.ovr || 80),
     };
     if (contTeamsInfo.length >= 32) {
       contTeamsInfo[contTeamsInfo.length - 1] = userEntry;
@@ -463,9 +472,9 @@ export async function autoInitLeague() {
     const usedCont = new Set(contTeamsInfo.map((t) => t.id));
     const extras = [...filteredTeams]
       .filter((t) => !usedCont.has(t.file))
-      .sort((a, b) => (b.ovr || 75) - (a.ovr || 75))
+      .sort((a, b) => getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr))
       .slice(0, 32 - contTeamsInfo.length)
-      .map((t) => ({ id: t.file, name: t.name, ovr: t.ovr || 75 }));
+      .map((t) => ({ id: t.file, name: t.name, ovr: getClubOvr(t.file, t.ovr) }));
     contTeamsInfo.push(...extras);
   }
 
@@ -532,6 +541,14 @@ export async function createNewLeague(
   }
 
   const allAvailableTeams = await Storage.getTeamsList();
+  const customSquads = await Storage.getCustomSquads();
+  const getClubOvr = (file, fallback = 75) => {
+    const entry = customSquads?.[file];
+    const customOvr = Array.isArray(entry) ? null : Number(entry?.ovr);
+    return Number.isFinite(customOvr) && customOvr > 0
+      ? Math.round(customOvr)
+      : fallback || 75;
+  };
   const genderFilteredAll = allAvailableTeams.filter((t) =>
     resolvedGender === "female" ? isFemaleTeamEntry(t) : !isFemaleTeamEntry(t),
   );
@@ -639,7 +656,7 @@ export async function createNewLeague(
     });
 
     if (leaguePool.length > 0) pool = leaguePool;
-    pool.sort((a, b) => (b.ovr || 75) - (a.ovr || 75));
+    pool.sort((a, b) => getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr));
 
     let level = 1;
     while (pool.length > 0 && level <= 3) {
@@ -647,7 +664,7 @@ export async function createNewLeague(
       if (pool.length < 10) break;
       let divTeams = pool
         .splice(0, size)
-        .map((t) => ({ id: t.file, name: t.name, ovr: t.ovr || 75 }));
+        .map((t) => ({ id: t.file, name: t.name, ovr: getClubOvr(t.file, t.ovr) }));
       divTeams = shuffleArray(divTeams);
 
       const table = [];
@@ -656,7 +673,7 @@ export async function createNewLeague(
           id: myTeamId,
           name: myTeamName,
           isUser: true,
-          ovr: 80,
+          ovr: getClubOvr(myTeamId, 80),
           pts: 0,
           p: 0,
           w: 0,
