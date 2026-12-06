@@ -1,4 +1,4 @@
-import { dbgToast } from "./uiUtils.js";
+import { dbgToast, showToast } from "./uiUtils.js";
 import { showScreen } from "./views.js";
 import { initCareerEvents } from "./uiEvents.js";
 import { loadTeams } from "./teams.js";
@@ -65,10 +65,10 @@ export async function main() {
       const coach = await Storage.getCoachInfo();
       
       showScreen("mainApp");
+      await setupEventListeners();
       switchMainView("dashboard");
       
       if (coach) await updateDashboardCoach(coach);
-      setupEventListeners();
       render();
       dbgToast("🚀 Carreira iniciada!", "#1a5c2a");
     } else {
@@ -77,6 +77,7 @@ export async function main() {
     }
   } catch (error) {
     logError("INIT", "Erro crítico no Main", { message: error?.message, stack: error?.stack });
+    showToast(`Erro crítico ao iniciar: ${error.message}`, "error", 6000);
     dbgToast("❌ ERRO CRÍTICO: " + error.message, "#8b0000", 30000);
     console.error("❌ Erro crítico no Main:", error);
   }

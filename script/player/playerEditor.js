@@ -89,14 +89,14 @@ export async function sellPlayer(id) {
     );
     await Storage.saveCoachInfo(latestCoach);
     removePlayer(id);
-    const { switchMainView } = await import("../ui/views.js");
-    switchMainView("dashboard");
+    const { goBackView } = await import("../ui/views.js");
     renderApp();
-    showCustomModal(
+    await showCustomModal(
       `Venda realizada! ${formatMoney(sellValue)} adicionados ao orçamento.`,
       "alert",
       "btn-primary",
     );
+    goBackView("dashboard");
   }
 }
 
@@ -127,14 +127,14 @@ export async function releasePlayer(id) {
       await Storage.saveCoachInfo(coach);
     }
     removePlayer(id);
-    const { switchMainView } = await import("../ui/views.js");
-    switchMainView("dashboard");
+    const { goBackView } = await import("../ui/views.js");
     renderApp();
-    showCustomModal(
+    await showCustomModal(
       `Contrato de <strong>${safeName}</strong> rescindido.`,
       "alert",
       "btn-secondary",
     );
+    goBackView("dashboard");
   }
 }
 
@@ -142,5 +142,5 @@ export async function releasePlayer(id) {
 export function setEditMode() {}
 export function initEditorEvents() {}
 export function closeMenu() {
-  import("../ui/views.js").then((m) => m.switchMainView("dashboard"));
+  import("../ui/views.js").then((m) => (m.goBackView || m.switchMainView)("dashboard"));
 }

@@ -27,7 +27,12 @@ export async function initTransferMarket() {
   if (!leagueSelect || !teamSelect || !searchBtn || !resultsList) return;
 
   teamsListCache = await Storage.getTeamsList();
-  if (!teamsListCache.length) return;
+  if (!teamsListCache.length) {
+    leagueSelect.innerHTML = '<option value="">Nenhuma liga disponível</option>';
+    teamSelect.disabled = true;
+    searchBtn.disabled = true;
+    return;
+  }
   _marketInitialized = true;
 
   const leagues = [
@@ -66,6 +71,15 @@ export async function initTransferMarket() {
   teamSelect.onchange = () => {
     searchBtn.disabled = !teamSelect.value;
   };
+
+  ["transferSearchInput", "transferMinOvr"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !searchBtn.disabled) {
+        e.preventDefault();
+        searchBtn.click();
+      }
+    });
+  });
 
   searchBtn.onclick = async () => {
     const file = teamSelect.value;
@@ -127,15 +141,15 @@ export async function initTransferMarket() {
 
         let matchPos = true;
         if (posFilter) {
-          const pPos = p.aptitude?.[0] || "";
+          const apts = Array.isArray(p.aptitude) ? p.aptitude : [];
           if (posFilter === "GL" || posFilter === "GOL")
-            matchPos = pPos === "GL" || pPos === "GOL";
+            matchPos = apts.some((pos) => pos === "GL" || pos === "GOL");
           else if (posFilter === "ZE")
-            matchPos = ["ZE", "ZD", "LE", "LD"].includes(pPos);
+            matchPos = apts.some((pos) => ["ZE", "ZD", "LE", "LD"].includes(pos));
           else if (posFilter === "VOL")
-            matchPos = ["VOL", "MC", "MEI", "ME", "MD"].includes(pPos);
+            matchPos = apts.some((pos) => ["VOL", "MC", "MEI", "ME", "MD"].includes(pos));
           else if (posFilter === "CA")
-            matchPos = ["CA", "SA", "PE", "PD"].includes(pPos);
+            matchPos = apts.some((pos) => ["CA", "SA", "PE", "PD"].includes(pos));
         }
 
         return matchName && matchOvr && matchPos;
@@ -156,6 +170,7 @@ export async function initTransferMarket() {
           p.marketValue = marketValue;
 
           const card = document.createElement("div");
+          card.dataset.playerKey = `${file}#${p.id}`;
           card.style.cssText =
             "background: #151515; border: 1px solid #222; border-radius: 12px; padding: 15px; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s; margin-bottom: 5px;";
 
@@ -221,6 +236,16 @@ export async function initTransferMarket() {
       searchBtn.innerText = "INICIAR BUSCA";
     }
   };
+}
+
+export function removeSignedPlayerFromResults(clubFile, playerId) {
+  const resultsList = document.getElementById("transferResultsList");
+  if (!resultsList || !clubFile) return;
+  const targetKey = `${clubFile}#${playerId}`;
+  const card = [...resultsList.children].find(
+    (el) => el.dataset?.playerKey === targetKey,
+  );
+  if (card) card.remove();
 }
 
 export async function renderMyTransferMarketHub() {

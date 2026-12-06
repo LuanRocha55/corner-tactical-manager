@@ -6,6 +6,27 @@ import {
 } from "../core/appCore.js";
 import { isGoalkeeper } from "../core/appUtils.js";
 
+export function toVisualPitchCoords(t, l) {
+  const safeTop = Math.max(0, Math.min(100, Number(t) ?? 50));
+  const safeLeft = Math.max(0, Math.min(100, Number(l) ?? 50));
+  return {
+    t: Number((11 + (safeTop / 100) * 78).toFixed(2)),
+    l: Number((8 + (safeLeft / 100) * 84).toFixed(2)),
+  };
+}
+
+export function fromVisualPitchCoords(visualTop, visualLeft) {
+  const logicalT = Math.max(
+    0,
+    Math.min(100, Math.round(((Number(visualTop) - 11) / 78) * 100)),
+  );
+  const logicalL = Math.max(
+    0,
+    Math.min(100, Math.round(((Number(visualLeft) - 8) / 84) * 100)),
+  );
+  return { t: logicalT, l: logicalL };
+}
+
 export function getEfootballPosition(top, left) {
   // Fatias de 14.28% (100 / 7 colunas)
   const slice = Math.floor(left / 14.28);
@@ -190,9 +211,10 @@ export function handlePlayerMove(playerId, dropX, dropY) {
   let left = ((dropX - rect.left) / rect.width) * 100;
   let top = ((dropY - rect.top) / rect.height) * 100;
 
-  // Snap para uma grade de 1%
-  left = Math.max(0, Math.min(100, Math.round(left)));
-  top = Math.max(0, Math.min(100, Math.round(top)));
+  // Converte posição visual no campo (margens internas seguras) para coordenadas lógicas
+  const logical = fromVisualPitchCoords(top, left);
+  left = logical.l;
+  top = logical.t;
 
   const pIndex = squad.slice(0, 11).findIndex((p) => p && p.id === playerId);
 

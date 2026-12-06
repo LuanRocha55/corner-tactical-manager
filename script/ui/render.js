@@ -14,6 +14,7 @@ import {
   getEfootballPosition,
   checkPositionFit,
   swapTitulares,
+  toVisualPitchCoords,
 } from "../tactics/pitchTactics.js";
 import {
   getRatingColor,
@@ -28,7 +29,12 @@ import { showCustomModal } from "./uiModal.js";
 import { openMenu } from "../player/playerEditor.js";
 import { isTableView, renderTable } from "./uiTableView.js";
 import { Storage } from "../core/appStorage.js";
-import { showOnlyFitPlayers } from "./state.js";
+import {
+  showOnlyFitPlayers,
+  isSwapMode,
+  swapSelectedPlayerId,
+  setSwapSelectedPlayer,
+} from "./state.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "./teams.js";
 import {
   formatMoney,
@@ -41,6 +47,7 @@ import {
   escapeHtml,
   isGoalkeeper,
   getEffectiveOvr,
+  normalizeStr,
 } from "../core/appUtils.js";
 import { getFIFAEvent, getSeasonWeek } from "../core/fifaCalendar.js";
 
@@ -213,6 +220,77 @@ export async function render() {
   }
 }
 
+function handleClickSwap(clickedPlayer) {
+  if (!clickedPlayer) return;
+  if (swapSelectedPlayerId === null) {
+    if (
+      clickedPlayer.status !== "titular" &&
+      (clickedPlayer.matchStatus === "red" || clickedPlayer.matchStatus === "injury")
+    ) {
+      showCustomModal(
+        "Jogadores suspensos ou machucados não podem ser escalados.",
+        "alert",
+        "btn-danger",
+      );
+      return;
+    }
+    setSwapSelectedPlayer(clickedPlayer.id);
+    render();
+    return;
+  }
+
+  if (swapSelectedPlayerId === clickedPlayer.id) {
+    setSwapSelectedPlayer(null);
+    render();
+    return;
+  }
+
+  const firstPlayer = squad.find((x) => x && x.id === swapSelectedPlayerId);
+  setSwapSelectedPlayer(null);
+  if (!firstPlayer) {
+    render();
+    return;
+  }
+
+  const firstIdx = squad.indexOf(firstPlayer);
+  const secondIdx = squad.indexOf(clickedPlayer);
+  const firstIsStarter = firstIdx !== -1 && firstIdx < 11;
+  const secondIsStarter = secondIdx !== -1 && secondIdx < 11;
+
+  if (firstIsStarter && secondIsStarter) {
+    swapTitulares(firstPlayer.id, clickedPlayer.id);
+    render();
+    return;
+  }
+
+  if (!firstIsStarter && !secondIsStarter) {
+    if (clickedPlayer.matchStatus === "red" || clickedPlayer.matchStatus === "injury") {
+      showCustomModal(
+        "Jogadores suspensos ou machucados não podem ser escalados.",
+        "alert",
+        "btn-danger",
+      );
+      return;
+    }
+    setSwapSelectedPlayer(clickedPlayer.id);
+    render();
+    return;
+  }
+
+  const starter = firstIsStarter ? firstPlayer : clickedPlayer;
+  const reserve = firstIsStarter ? clickedPlayer : firstPlayer;
+  if (reserve.matchStatus === "red" || reserve.matchStatus === "injury") {
+    showCustomModal(
+      "Jogadores suspensos ou machucados não podem ser escalados.",
+      "alert",
+      "btn-danger",
+    );
+    return;
+  }
+  performSwap(starter.id, reserve.id);
+  render();
+}
+
 export function renderBench(reservas, benchSortValue) {
   const bench = document.getElementById("benchList");
   if (!bench) return;
@@ -223,6 +301,19 @@ export function renderBench(reservas, benchSortValue) {
     reservasDisplay = reservasDisplay.filter(
       (p) => p.matchStatus !== "red" && p.matchStatus !== "injury",
     );
+  }
+
+  const benchSearchTerm = normalizeStr(
+    document.getElementById("benchSearchInput")?.value || "",
+  );
+  if (benchSearchTerm) {
+    reservasDisplay = reservasDisplay.filter((p) => {
+      const posStr = (p.aptitude || []).join(" ");
+      return (
+        normalizeStr(p.name).includes(benchSearchTerm) ||
+        normalizeStr(posStr).includes(benchSearchTerm)
+      );
+    });
   }
 
   const getOvrVal = (p) => getEffectiveOvr(p);
@@ -246,6 +337,11 @@ export function renderBench(reservas, benchSortValue) {
     return getPosIdx(a) - getPosIdx(b);
   });
 
+  if (reservasDisplay.length === 0) {
+    bench.innerHTML = `<div style="padding: 18px 24px; color: #888; font-size: 0.8rem; width: 100%; text-align: center;">Nenhum reserva corresponde aos filtros atuais.</div>`;
+    return;
+  }
+
   const benchFragment = document.createDocumentFragment();
   reservasDisplay.forEach((p) => {
     const res = document.createElement("div");
@@ -259,10 +355,28 @@ export function renderBench(reservas, benchSortValue) {
         : fitLevel > 40
           ? "var(--warning)"
           : "var(--danger)";
-    res.className = "reserve-item";
+    const swapSelClass =
+      isSwapMode && swapSelectedPlayerId === p.id ? "swap-selected" : "";
+    res.className = `reserve-item ${swapSelClass}`.trim();
     res.dataset.id = p.id;
+    res.setAttribute("tabindex", "0");
+    res.setAttribute("role", "button");
+    res.setAttribute(
+      "aria-label",
+      `${p.name}, ${p.aptitude?.[0] || "??"}, OVR ${pRating.toFixed(1)}`,
+    );
     res.innerHTML = `<div style="display: flex; justify-content: space-between; width: 100%; align-items: center; position: relative;">${mStatusHtml}<span style="font-size: 0.65rem; background: #222; padding: 2px 4px; border-radius: 4px; border: 1px solid #444; font-weight: 800; margin-left: ${mStatusHtml ? "12px" : "0"};">${escapeHtml(p.aptitude?.[0] || "??")}</span><div style="display: flex; align-items: center; gap: 4px;">${getFormHTML(p.form)} <span style="background: ${getRatingColor(pRating)}; color: #000; font-size: 0.7rem; font-weight: 900; padding: 2px 4px; border-radius: 4px;">${pRating.toFixed(1)}</span></div></div><svg class="player-silhouette" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><div style="margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; width: 100%;"><strong>${escapeHtml(p.name)}</strong></div><div style="width: 90%; height: 5px; background: rgba(0,0,0,0.6); border: 1px solid rgba(0,0,0,0.8); border-radius: 2px; overflow: hidden; margin: 6px auto;"><div style="height: 100%; width: ${fitLevel}%; background: ${fitColor}; transition: width 0.3s ease;"></div></div><div style="font-size: 0.6rem; color: #888; margin-top: 2px;">Nº ${p.number || "--"} | ${p.age || "--"}A | <span style="color:var(--accent); font-weight:bold;">${formatMoney(getPlayerMarketValue(p))}</span></div>`;
-    res.onclick = () => openMenu(p.id);
+    res.onclick = () => {
+      if (isSwapMode) handleClickSwap(p);
+      else openMenu(p.id);
+    };
+    res.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (isSwapMode) handleClickSwap(p);
+        else openMenu(p.id);
+      }
+    };
     benchFragment.appendChild(res);
   });
   bench.appendChild(benchFragment);
@@ -477,10 +591,19 @@ export function renderPitchPlayers(titulares, format, squad) {
       stats.playstylesCount[p.playstyle] =
         (stats.playstylesCount[p.playstyle] || 0) + 1;
 
+    const swapSelClass =
+      isSwapMode && swapSelectedPlayerId === p.id ? "swap-selected" : "";
+    const visualCoords = toVisualPitchCoords(topPos, leftPos);
     const el = document.createElement("div");
-    el.className = `player player-card ${fitClass} ${liveStatusClass}`;
+    el.className = `player player-card ${fitClass} ${liveStatusClass} ${swapSelClass}`.trim();
     el.dataset.id = p.id;
-    el.style.cssText = `top: ${topPos}%; left: ${leftPos}%;`;
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("role", "button");
+    el.setAttribute(
+      "aria-label",
+      `${p.name}, ${currentZone}, OVR ${displayRating.toFixed(1)}`,
+    );
+    el.style.cssText = `top: ${visualCoords.t}%; left: ${visualCoords.l}%;`;
 
     el.innerHTML = `
       <div class="player-card-header">
@@ -510,7 +633,15 @@ export function renderPitchPlayers(titulares, format, squad) {
     };
     el.ondragend = clearZones;
     el.onclick = () => {
-      if (!el.classList.contains("dragging")) openMenu(p.id);
+      if (isSwapMode) handleClickSwap(p);
+      else openMenu(p.id);
+    };
+    el.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (isSwapMode) handleClickSwap(p);
+        else openMenu(p.id);
+      }
     };
 
     // Drop zone logic for swapping
@@ -521,6 +652,7 @@ export function renderPitchPlayers(titulares, format, squad) {
     el.ondragleave = () => el.classList.remove("drag-over-player");
     el.ondrop = (e) => {
       e.preventDefault();
+      e.stopPropagation();
       el.classList.remove("drag-over-player");
       clearZones();
       const draggedId = e.dataTransfer.getData("playerId");
@@ -679,11 +811,13 @@ export function renderTeamChemistry(titulares, format, formatName) {
       op = "0.5";
     }
 
+    const v1 = toVisualPitchCoords(p1.t, p1.l);
+    const v2 = toVisualPitchCoords(p2.t, p2.l);
     const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    line.setAttribute("x1", p1.l + "%");
-    line.setAttribute("y1", p1.t + "%");
-    line.setAttribute("x2", p2.l + "%");
-    line.setAttribute("y2", p2.t + "%");
+    line.setAttribute("x1", v1.l + "%");
+    line.setAttribute("y1", v1.t + "%");
+    line.setAttribute("x2", v2.l + "%");
+    line.setAttribute("y2", v2.t + "%");
     line.setAttribute("stroke", stroke);
     line.setAttribute("stroke-width", width);
     line.setAttribute("stroke-dasharray", dash);
@@ -823,7 +957,9 @@ export async function getNewsList(info, includeArchived = false) {
       actionLabel: isTournament
         ? "SIMULAR COPA INTERNACIONAL"
         : "SIMULAR DATA FIFA",
-      actionView: "dashboard",
+      actionView: "simulation",
+      secondaryAction: () =>
+        import("../simulation/simMain.js").then((m) => m.openMatchSimulation()),
     });
   } else if (leagueData && !leagueData.finished) {
     const userDiv = getUserDivision(leagueData, info.teamFile);
@@ -848,7 +984,9 @@ export async function getNewsList(info, includeArchived = false) {
         desc: `Enfrentaremos o ${opponent} ${stadium} pela ${leagueName}.`,
         longDesc: `O clima no vestiário é de foco total para o próximo confronto contra o <strong>${opponent}</strong>, válido pela <strong>${leagueName}</strong> — Rodada ${leagueData.currentRound}.<br><br>Jogaremos <strong>${stadium}</strong>. Nossa equipe de análise já mapeou os pontos fortes e fracos do adversário. É essencial que a prancheta tática esteja definida e que os jogadores estejam em plenas condições físicas.<br><br>A torcida já está mobilizada para este importante duelo!`,
         actionLabel: "IR PARA O JOGO",
-        actionView: "dashboard",
+        actionView: "simulation",
+        secondaryAction: () =>
+          import("../simulation/simMain.js").then((m) => m.openMatchSimulation()),
       });
     }
   }
@@ -999,8 +1137,7 @@ async function renderNewsFeed(info) {
 
     msg.onclick = () => {
       import("./views.js").then((m) => {
-        m.switchMainView("inbox");
-        renderInbox(item.id);
+        m.switchMainView("inbox", { selectedId: item.id });
       });
     };
 
@@ -1159,6 +1296,10 @@ export async function renderInbox(selectedId = null, showArchived = false) {
   const actionBtn = document.getElementById("inboxActionBtn");
   if (actionBtn && selectedItem.actionView) {
     actionBtn.onclick = () => {
+      if (selectedItem.actionView === "simulation" && selectedItem.secondaryAction) {
+        selectedItem.secondaryAction();
+        return;
+      }
       window.switchMainView(selectedItem.actionView);
       if (selectedItem.secondaryAction) selectedItem.secondaryAction();
     };
@@ -1522,7 +1663,7 @@ export async function renderProposals(
       const coach = await Storage.getCoachInfo();
 
       const confirm = await showCustomModal(
-        `Deseja aceitar a proposta de <b>${formatMoney(prop.value)}</b> de <b>${prop.from}</b> por <b>${prop.playerName}</b>?`,
+        `Deseja aceitar a proposta de <b>${formatMoney(prop.value)}</b> de <b>${escapeHtml(prop.from)}</b> por <b>${escapeHtml(prop.playerName)}</b>?`,
         "confirm",
         "btn-primary",
       );
@@ -1595,14 +1736,14 @@ export async function renderPlayerDetail(playerId) {
             </div>
           </div>
         </div>
-        <button onclick="switchMainView('dashboard')" style="background: #222; border: 1px solid #333; color: #fff; width: 120px; height: 45px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s; flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 8px; margin-left: 20px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='#222'">
+        <button onclick="window.goBackView ? window.goBackView('dashboard') : window.switchMainView('dashboard')" style="background: #222; border: 1px solid #333; color: #fff; width: 120px; height: 45px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s; flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 8px; margin-left: 20px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='#222'">
           <i data-lucide="arrow-left" style="width: 1rem; height: 1rem;"></i>
           VOLTAR
         </button>
       </div>
 
       <!-- Main Content: Três Colunas Reorganizadas -->
-      <div style="flex: 1; display: grid; grid-template-columns: 380px 1fr 340px; gap: 20px; padding: 25px; overflow-y: auto; align-items: start;">
+      <div class="player-detail-grid">
         
         <!-- Coluna 1: Perfil e Radar -->
         <div style="display: flex; flex-direction: column; gap: 20px;">
@@ -1822,7 +1963,7 @@ export async function renderNegotiation(
       </div>
 
       <!-- Grid Principal -->
-      <div style="display: grid; grid-template-columns: 350px 1fr 380px; gap: 25px; flex: 1;">
+      <div class="negotiation-grid">
         
         <!-- Coluna 1: Perfil do Jogador -->
         <div style="display: flex; flex-direction: column; gap: 20px;">
@@ -1831,8 +1972,8 @@ export async function renderNegotiation(
                <div style="position: absolute; bottom: -20px; left: 20px; background: #000; padding: 10px; border-radius: 12px; border: 2px solid #222; font-size: 2rem; font-weight: 900; color: ${getRatingColor(ovr)};">${ovr.toFixed(0)}</div>
             </div>
             <div style="padding: 40px 20px 20px 20px;">
-              <h2 style="color: #fff; margin: 0; font-size: 1.4rem;">${player.name}</h2>
-              <div style="color: var(--accent); font-weight: 800; font-size: 0.8rem; margin-top: 5px; text-transform: uppercase;">${player.aptitude ? player.aptitude[0] : "---"} | ${player.nationality || "---"}</div>
+              <h2 style="color: #fff; margin: 0; font-size: 1.4rem;">${escapeHtml(player.name)}</h2>
+              <div style="color: var(--accent); font-weight: 800; font-size: 0.8rem; margin-top: 5px; text-transform: uppercase;">${escapeHtml(player.aptitude ? player.aptitude[0] : "---")} | ${escapeHtml(player.nationality || "---")}</div>
               
               <div style="margin-top: 25px; display: flex; flex-direction: column; gap: 12px;">
                 <div style="display: flex; justify-content: space-between; font-size: 0.8rem;">
@@ -1866,7 +2007,7 @@ export async function renderNegotiation(
                 <i data-lucide="users" style="width: 3.5rem; height: 3.5rem; color: var(--accent);"></i>
              </div>
              <h3 style="color: #fff; font-size: 1.2rem; font-weight: 800;">Os diretores estão reunidos</h3>
-             <p style="color: #555; max-width: 400px; line-height: 1.6;">${isBuying ? `Aguardando sua proposta oficial para ser apresentada ao <strong>${player.clubName || "clube detentor"}</strong>.` : `O <strong>${proposal ? proposal.from : "clube interessado"}</strong> apresentou os termos abaixo para a liberação imediata do atleta.`}</p>
+             <p style="color: #555; max-width: 400px; line-height: 1.6;">${isBuying ? `Aguardando sua proposta oficial para ser apresentada ao <strong>${escapeHtml(player.clubName || "clube detentor")}</strong>.` : `O <strong>${escapeHtml(proposal ? proposal.from : "clube interessado")}</strong> apresentou os termos abaixo para a liberação imediata do atleta.`}</p>
           </div>
           
           <div style="background: rgba(0,0,0,0.4); padding: 30px; border-top: 1px solid #222; text-align: center;">
@@ -1934,13 +2075,13 @@ export async function renderNegotiation(
   if (acceptBtn) {
     acceptBtn.onclick = async () => {
       const confirm = await showCustomModal(
-        `Confirmar venda de <strong>${player.name}</strong> para o <strong>${proposal.from}</strong> por <strong>${formatMoney(proposal.value)}</strong>?`,
+        `Confirmar venda de <strong>${escapeHtml(player.name)}</strong> para o <strong>${escapeHtml(proposal.from)}</strong> por <strong>${formatMoney(proposal.value)}</strong>?`,
         "confirm",
         "btn-primary",
       );
       if (confirm) {
         await completePlayerSale(coach, player.id, proposal.value, proposal.from);
-        showCustomModal(
+        await showCustomModal(
           `Venda concluída! O saldo do clube agora é ${formatMoney(coach.budget)}`,
           "alert",
           "btn-primary",
@@ -1955,8 +2096,8 @@ export async function renderNegotiation(
     rejectBtn.onclick = async () => {
       coach.proposals = coach.proposals.filter((p) => p.id !== propId);
       await Storage.saveCoachInfo(coach);
-      showCustomModal(
-        `Proposta recusada. Os negociadores do <strong>${proposal.from}</strong> deixaram a mesa.`,
+      await showCustomModal(
+        `Proposta recusada. Os negociadores do <strong>${escapeHtml(proposal.from)}</strong> deixaram a mesa.`,
         "alert",
         "btn-secondary",
       );
@@ -1970,7 +2111,7 @@ export async function renderNegotiation(
     counterBtn.onclick = async () => {
       const asked = parseInt(slider.value);
       if (asked <= proposal.value) {
-        showCustomModal(
+        await showCustomModal(
           `Sua contra-proposta é menor ou igual à oferta atual de ${formatMoney(proposal.value)}. Use "Aceitar proposta" ou aumente o valor.`,
           "alert",
           "btn-warning",
@@ -1985,8 +2126,8 @@ export async function renderNegotiation(
       if (roll < acceptChance) {
         proposal.value = asked;
         await Storage.saveCoachInfo(coach);
-        showCustomModal(
-          `O <strong>${proposal.from}</strong> aceitou pagar <strong>${formatMoney(asked)}</strong>! Confirme a venda para concluir.`,
+        await showCustomModal(
+          `O <strong>${escapeHtml(proposal.from)}</strong> aceitou pagar <strong>${formatMoney(asked)}</strong>! Confirme a venda para concluir.`,
           "alert",
           "btn-primary",
         );
@@ -1994,15 +2135,15 @@ export async function renderNegotiation(
       } else if (roll < acceptChance + walkAwayChance) {
         coach.proposals = (coach.proposals || []).filter((p) => p.id !== propId);
         await Storage.saveCoachInfo(coach);
-        showCustomModal(
-          `O <strong>${proposal.from}</strong> achou o valor alto demais e encerrou as negociações.`,
+        await showCustomModal(
+          `O <strong>${escapeHtml(proposal.from)}</strong> achou o valor alto demais e encerrou as negociações.`,
           "alert",
           "btn-danger",
         );
         window.switchMainView("inbox");
       } else {
-        showCustomModal(
-          `O <strong>${proposal.from}</strong> recusou ${formatMoney(asked)}, mas mantém a oferta de ${formatMoney(proposal.value)}.`,
+        await showCustomModal(
+          `O <strong>${escapeHtml(proposal.from)}</strong> recusou ${formatMoney(asked)}, mas mantém a oferta de ${formatMoney(proposal.value)}.`,
           "alert",
           "btn-warning",
         );
@@ -2015,7 +2156,7 @@ export async function renderNegotiation(
     submitBtn.onclick = async () => {
       const offerValue = parseInt(slider.value);
       if (offerValue > coach.budget) {
-        showCustomModal(
+        await showCustomModal(
           "Saldo insuficiente para realizar esta oferta.",
           "alert",
           "btn-danger",
@@ -2023,22 +2164,22 @@ export async function renderNegotiation(
         return;
       }
       const confirm = await showCustomModal(
-        `Deseja enviar oferta de <strong>${formatMoney(offerValue)}</strong> para contratar <strong>${player.name}</strong>?`,
+        `Deseja enviar oferta de <strong>${formatMoney(offerValue)}</strong> para contratar <strong>${escapeHtml(player.name)}</strong>?`,
         "confirm",
         "btn-primary",
       );
       if (confirm) {
         const signedKey = player.clubFile ? `${player.clubFile}#${player.id}` : null;
         if (signedKey && (coach.signedPlayers || []).includes(signedKey)) {
-          showCustomModal(
-            `${player.name} já foi contratado pelo seu clube.`,
+          await showCustomModal(
+            `${escapeHtml(player.name)} já foi contratado pelo seu clube.`,
             "alert",
             "btn-warning",
           );
           return;
         }
         if (!isTransferWindowOpen(coach.currentDate, coach.calendarType || "eu")) {
-          showCustomModal(
+          await showCustomModal(
             `<strong>Janela de Transferências Fechada!</strong><br><br>As negociações só são permitidas em ${getTransferWindowMonthsLabel(coach.calendarType || "eu")}.`,
             "alert",
             "btn-danger",
@@ -2092,16 +2233,20 @@ export async function renderNegotiation(
           };
           squad.push(newPlayer);
           const { saveToLocal } = await import("../core/appCore.js");
-          saveToLocal();
-          showCustomModal(
-            `<strong>OFERTA ACEITA!</strong><br><br>${player.name} já está integrado ao seu elenco.`,
+          await saveToLocal();
+          if (signedKey) {
+            const tm = await import("../core/transferMarket.js");
+            tm.removeSignedPlayerFromResults(player.clubFile, player.id);
+          }
+          await showCustomModal(
+            `<strong>OFERTA ACEITA!</strong><br><br>${escapeHtml(player.name)} já está integrado ao seu elenco.`,
             "alert",
             "btn-primary",
           );
-          window.switchMainView("table");
+          window.switchMainView("transfer");
         } else {
-          showCustomModal(
-            `<strong>PROPOSTA REJEITADA!</strong><br><br>O <strong>${player.clubName || "clube"}</strong> considerou a oferta muito baixa para liberar o atleta.`,
+          await showCustomModal(
+            `<strong>PROPOSTA REJEITADA!</strong><br><br>O <strong>${escapeHtml(player.clubName || "clube")}</strong> considerou a oferta muito baixa para liberar o atleta.`,
             "alert",
             "btn-danger",
           );
@@ -2118,6 +2263,14 @@ let trainingSlots = [
   { playerId: null, focus: "Fisico" },
   { playerId: null, focus: "Fisico" },
 ];
+
+export function resetTrainingSlots() {
+  trainingSlots = [
+    { playerId: null, focus: "Fisico" },
+    { playerId: null, focus: "Fisico" },
+    { playerId: null, focus: "Fisico" },
+  ];
+}
 
 export async function renderTraining() {
   const { getEvolutionPotential, runWeeklyTraining } =
@@ -2545,7 +2698,7 @@ export async function renderFinances() {
           </div>
           <div>
             <h1 style="margin:0; font-size:2rem; font-weight:900; color:#fff; letter-spacing:-0.5px;">Departamento Financeiro</h1>
-            <div style="font-size:0.85rem; color:#666; margin-top:4px; text-transform:uppercase; letter-spacing:1.5px; font-weight:700;">Balanço Anual • ${coachInfo.teamName || ""}</div>
+            <div style="font-size:0.85rem; color:#666; margin-top:4px; text-transform:uppercase; letter-spacing:1.5px; font-weight:700;">Balanço Anual • ${escapeHtml(coachInfo.teamName || "")}</div>
           </div>
         </div>
         <button onclick="window.switchMainView('dashboard')" style="background:#1a1a1a; border:1px solid #333; color:#888; padding:12px 24px; border-radius:10px; cursor:pointer; font-size:0.85rem; font-weight:800; display:flex; align-items:center; gap:8px; transition:all 0.2s;" onmouseover="this.style.color='#fff'; this.style.borderColor='#555'; this.style.background='#222'" onmouseout="this.style.color='#888'; this.style.borderColor='#333'; this.style.background='#1a1a1a'">
@@ -2554,7 +2707,7 @@ export async function renderFinances() {
       </div>
 
       <!-- KPI Cards -->
-      <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:16px;">
+      <div class="finance-kpi-grid">
         ${statCard("Orçamento Atual", formatVal(budget), "#22d3ee", "wallet")}
         ${statCard("Receitas (Entradas)", formatVal(totalRevenue), "var(--accent)", "trending-up")}
         ${statCard("Despesas (Saídas)", formatVal(totalExpense), "#ff4444", "trending-down")}

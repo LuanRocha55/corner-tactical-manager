@@ -68,6 +68,7 @@ export function initDragAndDrop() {
     res.ondragleave = () => (res.style.borderColor = "");
     res.ondrop = (e) => {
       e.preventDefault();
+      e.stopPropagation();
       res.style.borderColor = "";
       clearZones();
       const pId = e.dataTransfer.getData("playerId");
@@ -134,15 +135,35 @@ export function initDragAndDrop() {
       e.preventDefault();
       const pId = e.dataTransfer.getData("playerId");
       if (pId) {
-        const pIdx = squad.findIndex((x) => x && x.id === parseInt(pId, 10));
+        const parsedId = parseInt(pId, 10);
+        const pIdx = squad.findIndex((x) => x && x.id === parsedId);
         if (pIdx !== -1 && pIdx < 11) {
-          const p = squad[pIdx];
-          p.status = "reserva";
-          // Mantém o array compacto movendo o titular para o banco e puxando o 1º reserva apto se quiser
-          squad.splice(pIdx, 1);
-          squad.push(p);
-          if (squad[10]) squad[10].status = "titular";
-          saveToLocal();
+          const starter = squad[pIdx];
+          const isStarterGK =
+            starter.aptitude?.[0] === "GOL" || starter.aptitude?.[0] === "GL";
+          const fitReserves = squad
+            .slice(11)
+            .filter(
+              (r) =>
+                r && r.matchStatus !== "red" && r.matchStatus !== "injury",
+            );
+          const preferred = isStarterGK
+            ? fitReserves.find(
+                (r) => r.aptitude?.[0] === "GOL" || r.aptitude?.[0] === "GL",
+              ) || fitReserves[0]
+            : fitReserves.find(
+                (r) => r.aptitude?.[0] !== "GOL" && r.aptitude?.[0] !== "GL",
+              ) || fitReserves[0];
+
+          if (!preferred) {
+            showCustomModal(
+              "Não há reservas aptos disponíveis para substituir este titular.",
+              "alert",
+              "btn-warning",
+            );
+            return;
+          }
+          performSwap(starter.id, preferred.id);
           render();
         }
       }

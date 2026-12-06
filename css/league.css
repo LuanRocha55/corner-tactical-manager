@@ -1,9 +1,6 @@
 /* League specific styles (previously inline in league.js and leagueRenderer.js) */
 
 /* Shared */
-.text-center {
-  text-align: center;
-}
 .text-left {
   text-align: left;
 }

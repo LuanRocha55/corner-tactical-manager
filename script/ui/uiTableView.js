@@ -56,12 +56,21 @@ export function renderHighlights() {
     if (topPlayer) {
       const card = document.createElement("div");
       card.className = "highlight-card";
+      card.setAttribute("tabindex", "0");
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", `${stat.label}: ${topPlayer.name} (${maxVal})`);
       card.innerHTML = `
         <span class="highlight-card-title">${stat.label}</span>
         <strong class="highlight-card-name">${escapeHtml(topPlayer.name)}</strong>
         <span class="highlight-card-val">${maxVal}</span>
       `;
       card.onclick = () => openMenu(topPlayer.id);
+      card.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openMenu(topPlayer.id);
+        }
+      };
       container.appendChild(card);
     }
   });
@@ -78,6 +87,9 @@ export function renderTable() {
     th.classList.remove("asc", "desc");
     if (th.dataset.sort === tableSortCol) {
       th.classList.add(tableSortDesc ? "desc" : "asc");
+      th.setAttribute?.("aria-sort", tableSortDesc ? "descending" : "ascending");
+    } else {
+      th.setAttribute?.("aria-sort", "none");
     }
   });
 
@@ -108,8 +120,8 @@ export function renderTable() {
         valB = b.name || "";
         break;
       case "rating":
-        valA = Number(a.ovr ?? a.rating) || 0;
-        valB = Number(b.ovr ?? b.rating) || 0;
+        valA = getEffectiveOvr(a);
+        valB = getEffectiveOvr(b);
         break;
       case "goals":
         valA = a.goals || 0;
@@ -173,9 +185,16 @@ export function renderTable() {
     return tableSortDesc ? valB - valA : valA - valB;
   });
 
+  if (filteredPlayers.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="14" style="text-align: center; padding: 36px 15px; color: #888; font-size: 0.9rem;">Nenhum jogador encontrado com esses filtros.</td></tr>`;
+    return;
+  }
+
   const frag = document.createDocumentFragment();
   filteredPlayers.forEach((p) => {
     const tr = document.createElement("tr");
+    tr.setAttribute("tabindex", "0");
+    tr.setAttribute("aria-label", `${p.name}, ${mainPos}, OVR ${pRating.toFixed(1)}`);
     const mainPos = p.aptitude && p.aptitude.length > 0 ? p.aptitude[0] : "--";
     const isGK = isGoalkeeper(p);
     const pRating = getEffectiveOvr(p);
@@ -217,6 +236,12 @@ export function renderTable() {
       </td>
     `;
     tr.onclick = () => openMenu(p.id);
+    tr.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openMenu(p.id);
+      }
+    };
     frag.appendChild(tr);
   });
   tbody.appendChild(frag);
@@ -232,20 +257,28 @@ export function initTableEvents() {
   document
     .getElementById("tablePosFilter")
     ?.addEventListener("change", renderTable);
+  const triggerSort = (th) => {
+    const col = th.dataset.sort;
+    if (tableSortCol === col) {
+      tableSortDesc = !tableSortDesc;
+    } else {
+      tableSortCol = col;
+      const numericDesc = ["rating", "goals", "assists", "avgRating", "fitness", "marketValue", "form"];
+      const numericAsc = ["age", "pos"];
+      if (numericDesc.includes(col)) tableSortDesc = true;
+      else if (numericAsc.includes(col)) tableSortDesc = false;
+      else tableSortDesc = false;
+    }
+    renderTable();
+  };
   document.querySelectorAll(".sortable").forEach((th) => {
-    th.addEventListener("click", () => {
-      const col = th.dataset.sort;
-      if (tableSortCol === col) {
-        tableSortDesc = !tableSortDesc;
-      } else {
-        tableSortCol = col;
-        const numericDesc = ["rating", "goals", "assists", "avgRating", "fitness", "marketValue", "form"];
-        const numericAsc = ["age", "pos"];
-        if (numericDesc.includes(col)) tableSortDesc = true;
-        else if (numericAsc.includes(col)) tableSortDesc = false;
-        else tableSortDesc = false;
+    th.setAttribute?.("tabindex", "0");
+    th.addEventListener("click", () => triggerSort(th));
+    th.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        triggerSort(th);
       }
-      renderTable();
     });
   });
 }

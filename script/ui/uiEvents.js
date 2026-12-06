@@ -1,9 +1,10 @@
-import { dbgToast } from "./uiUtils.js";
+import { dbgToast, showToast } from "./uiUtils.js";
 import { switchMainView, showScreen } from "./views.js";
 import {
   renderApp,
   render,
   updateDashboardCoach,
+  resetTrainingSlots,
 } from "./render.js";
 import {
   squad,
@@ -28,7 +29,12 @@ import {
 import { initLeagueEvents } from "../league/leagueMain.js";
 import { renderLeagueData } from "../league/leagueRenderer.js";
 import { Storage } from "../core/appStorage.js";
-import { toggleFitFilter } from "./state.js";
+import {
+  toggleFitFilter,
+  toggleSwapMode,
+  resetFitFilter,
+  resetSwapState,
+} from "./state.js";
 import { initTransferMarket } from "../core/transferMarket.js";
 import { loadTeams, renderVisualTeams } from "./teams.js";
 import {
@@ -80,12 +86,142 @@ async function openDiagnosticsModal() {
   }
 }
 
+async function openSettingsModal() {
+  dbgToast("⚙️ Abrindo configurações...", "#333");
+  const currentKey = localStorage.getItem("FUT_API_KEY") || "";
+  const errCount = AppLogger.getErrorCount();
+  const choice = await showCustomModal(
+    `
+    <div style="text-align:center; min-width: 300px;">
+      <h3 style="color:#fff; margin-bottom: 25px; font-size: 1.5rem; letter-spacing: 1px;">CONFIGURAÇÕES</h3>
+      
+      <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px;">
+
+        <button id="editSquadsBtn" class="btn-primary" style="width:100%; padding: 15px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #00aaff15; border: 1px solid #00aaff44; color: #00aaff;">
+          <i data-lucide="key"></i> CONFIGURAR CHAVE API-FOOTBALL ${currentKey ? "(ATIVA)" : ""}
+        </button>
+
+        <button id="viewLogsBtn" class="btn-secondary" style="width:100%; padding: 15px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #ffffff0d; border: 1px solid #ffffff22; color: #e5e7eb;">
+          <i data-lucide="terminal"></i> LOGS DE DIAGNÓSTICO (${errCount} ${errCount === 1 ? "erro" : "erros"})
+        </button>
+
+        <button id="resetAllDataBtn" class="btn-danger" style="width:100%; padding: 15px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #ff444415; border: 1px solid #ff444444; color: #ff4444;">
+          <i data-lucide="trash-2"></i> RESETAR TUDO
+        </button>
+      </div>
+
+      <button id="modalBackBtn" style="background: transparent; border: 1px solid #333; color: #888; padding: 10px 20px; border-radius: 8px; cursor: pointer; width: 100%; font-weight: bold;">VOLTAR</button>
+    </div>
+  `,
+    "custom",
+  );
+
+  if (choice === "confirm_reset") {
+    const confirmReset = await showCustomModal(
+      `
+      <div style="text-align:center; padding: 10px;">
+        <div style="color: #ff4444; font-size: 3rem; margin-bottom: 15px;">⚠️</div>
+        <h2 style="color: #fff; margin-bottom: 10px;">TEM CERTEZA?</h2>
+        <p style="color: #aaa; margin-bottom: 20px; line-height: 1.5;">Esta ação apagará <strong>todos os seus saves</strong>, carreiras e configurações permanentemente. Não há como desfazer.</p>
+      </div>
+    `,
+      "confirm",
+      "btn-danger",
+    );
+
+    if (confirmReset) {
+      dbgToast("🧨 Resetando sistema...", "#8b0000");
+      localStorage.clear();
+      await Storage.clearAll();
+      window.location.reload();
+    } else {
+      await openSettingsModal();
+    }
+  } else if (choice === "edit_squads") {
+    const keyInput = await showCustomModal(
+      `Informe sua chave da <strong>API-Football</strong> para sincronização de elencos e escudos (deixe vazio e confirme para remover):`,
+      "prompt",
+      "btn-primary",
+    );
+    if (keyInput !== null) {
+      const trimmed = keyInput.trim();
+      if (trimmed) {
+        localStorage.setItem("FUT_API_KEY", trimmed);
+        await showCustomModal("Chave da API-Football salva com sucesso!", "alert", "btn-primary");
+      } else {
+        localStorage.removeItem("FUT_API_KEY");
+        await showCustomModal("Chave da API-Football removida.", "alert", "btn-secondary");
+      }
+    }
+  } else if (choice === "view_logs") {
+    await openDiagnosticsModal();
+  }
+}
+
 let isEditorInitialized = false;
 let isAppInitialized = false;
+let _builtInFormationOptionsHtml = null;
+let _isSyncingSquad = false;
+
+async function syncSaveUIState() {
+  const formationSelect = document.getElementById("formationSelect");
+  if (formationSelect) {
+    if (_builtInFormationOptionsHtml === null) {
+      _builtInFormationOptionsHtml = formationSelect.innerHTML;
+    } else {
+      formationSelect.innerHTML = _builtInFormationOptionsHtml;
+    }
+
+    Object.keys(formations || {}).forEach((fmtName) => {
+      if (![...formationSelect.options].some((o) => o.value === fmtName)) {
+        const opt = document.createElement("option");
+        opt.value = opt.innerText = fmtName;
+        formationSelect.appendChild(opt);
+      }
+    });
+
+    const savedFormation = await Storage.getCurrentFormation();
+    if (savedFormation && [...formationSelect.options].some((o) => o.value === savedFormation)) {
+      formationSelect.value = savedFormation;
+    } else {
+      formationSelect.value = "4-3-3";
+      await Storage.setCurrentFormation("4-3-3");
+    }
+  }
+
+  ["tableSearchInput", "tablePosFilter", "benchSearchInput", "transferSearchInput", "transferMinOvr"].forEach(
+    (id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    },
+  );
+  const transferResults = document.getElementById("transferResultsList");
+  if (transferResults) transferResults.innerHTML = "";
+
+  resetTrainingSlots();
+  resetFitFilter();
+  resetSwapState();
+
+  const fitFilterBtn = document.getElementById("toggleFitFilterBtn");
+  if (fitFilterBtn) {
+    fitFilterBtn.setAttribute("aria-pressed", "false");
+    fitFilterBtn.classList.remove("toggle-pill-active");
+    fitFilterBtn.style.background = "";
+    fitFilterBtn.style.color = "";
+  }
+  const swapModeBtn = document.getElementById("toggleSwapModeBtn");
+  if (swapModeBtn) {
+    swapModeBtn.setAttribute("aria-pressed", "false");
+    swapModeBtn.classList.remove("toggle-pill-swap-active");
+    swapModeBtn.style.background = "";
+    swapModeBtn.style.color = "";
+  }
+}
 
 export async function setupEventListeners() {
+  await syncSaveUIState();
+
   if (isAppInitialized) {
-    // Se já inicializou os globais, só garante as tabelas e mercado
     initTableEvents();
     initTransferMarket();
     return;
@@ -116,17 +252,43 @@ export async function setupEventListeners() {
     dashToLeagueBtn: "league",
     dashToTeamStatsBtn: "teamStats",
     dashToInboxBtn: "inbox",
+    navInboxDashboardBtn: "dashboard",
     navTeamStatsDashboardBtn: "dashboard",
     navLeagueDashboardBtn: "dashboard",
     navTransferDashboardBtn: "dashboard"
   };
 
   Object.entries(navLinks).forEach(([id, view]) => {
-    document.getElementById(id)?.addEventListener("click", () => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("click", () => {
       switchMainView(view);
       if (id === "dashToLeagueBtn") renderLeagueData();
     });
+    if (id === "dashToInboxBtn") {
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          switchMainView("inbox");
+        }
+      });
+    }
   });
+
+  document
+    .getElementById("headerBrandBtn")
+    ?.addEventListener("click", () => switchMainView("dashboard"));
+
+  document.querySelectorAll("#globalNavBar .global-nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.nav;
+      if (target) switchMainView(target);
+    });
+  });
+
+  document
+    .getElementById("headerSettingsBtn")
+    ?.addEventListener("click", () => openSettingsModal());
 
   document
     .getElementById("headerLogsBtn")
@@ -134,7 +296,14 @@ export async function setupEventListeners() {
 
   document
     .getElementById("headerHomeBtn")
-    ?.addEventListener("click", () => showScreen("mainMenuScreen"));
+    ?.addEventListener("click", async () => {
+      const leave = await showCustomModal(
+        "Voltar ao Menu Principal? Seu progresso já é salvo automaticamente.",
+        "confirm",
+        "btn-danger",
+      );
+      if (leave) showScreen("mainMenuScreen");
+    });
 
   // Eventos das Abas do Mercado
   document.getElementById("transferTabBuyBtn")?.addEventListener("click", () => {
@@ -190,7 +359,9 @@ export async function setupEventListeners() {
     .getElementById("sidebarSimulateMatchBtn")
     ?.addEventListener("click", openMatchSimulation);
 
-  document.getElementById("syncSquadBtn")?.addEventListener("click", async () => {
+  const syncBtn = document.getElementById("syncSquadBtn");
+  syncBtn?.addEventListener("click", async () => {
+    if (_isSyncingSquad) return;
     const currentTeam = document.getElementById("dashTeamName")?.innerText;
     const currentOvrText = document.getElementById("teamOverall")?.innerText;
     const currentOvr = parseFloat(currentOvrText) || 75;
@@ -210,7 +381,10 @@ export async function setupEventListeners() {
     );
 
     if (confirmSync) {
-      dbgToast("🔄 Sincronizando elenco...", "#00ff88");
+      _isSyncingSquad = true;
+      syncBtn.disabled = true;
+      syncBtn.style.opacity = "0.4";
+      showToast(`Sincronizando elenco de ${currentTeam}...`, "info");
       try {
         const newPlayers = await syncSquadWithAPI(currentTeam, currentOvr);
         if (newPlayers && newPlayers.length > 0) {
@@ -222,18 +396,24 @@ export async function setupEventListeners() {
           renderApp();
 
           const usedSource = escapeHtml(newPlayers.source || providerLabel);
-          showCustomModal(
+          showToast(`Elenco atualizado com ${newPlayers.length} jogadores!`, "success");
+          await showCustomModal(
             `Sucesso! O elenco do <strong>${safeTeam}</strong> foi atualizado com ${newPlayers.length} jogadores via <strong>${usedSource}</strong>.`,
             "alert",
             "btn-primary",
           );
         }
       } catch (error) {
-        showCustomModal(
+        showToast(`Falha na sincronização: ${error.message}`, "error", 5000);
+        await showCustomModal(
           `Erro na sincronização: ${escapeHtml(error.message)}`,
           "alert",
           "btn-danger",
         );
+      } finally {
+        _isSyncingSquad = false;
+        syncBtn.disabled = false;
+        syncBtn.style.opacity = "1";
       }
     }
   });
@@ -318,21 +498,6 @@ export async function setupEventListeners() {
 
   const formationSelect = document.getElementById("formationSelect");
   if (formationSelect) {
-    Object.keys(formations || {}).forEach((fmtName) => {
-      if (![...formationSelect.options].some((o) => o.value === fmtName)) {
-        const opt = document.createElement("option");
-        opt.value = opt.innerText = fmtName;
-        formationSelect.appendChild(opt);
-      }
-    });
-    const savedFormation = await Storage.getCurrentFormation();
-    if (savedFormation && [...formationSelect.options].some((o) => o.value === savedFormation)) {
-      formationSelect.value = savedFormation;
-    } else {
-      formationSelect.value = "4-3-3";
-      await Storage.setCurrentFormation("4-3-3");
-    }
-
     formationSelect.addEventListener("change", async (e) => {
       await Storage.setCurrentFormation(e.target.value);
       resetFormationAlignment(e.target.value);
@@ -346,12 +511,19 @@ export async function setupEventListeners() {
   if (fitFilterBtn) {
     fitFilterBtn.addEventListener("click", () => {
       const isFitOnly = toggleFitFilter();
-      if (isFitOnly) {
-        fitFilterBtn.style.background = "var(--accent)";
-        fitFilterBtn.style.color = "#000";
-      } else {
-        fitFilterBtn.style.background = "transparent";
-        fitFilterBtn.style.color = "var(--text)";
+      fitFilterBtn.setAttribute("aria-pressed", String(Boolean(isFitOnly)));
+      fitFilterBtn.classList.toggle("toggle-pill-active", Boolean(isFitOnly));
+      render();
+    });
+  }
+  const swapModeBtn = document.getElementById("toggleSwapModeBtn");
+  if (swapModeBtn) {
+    swapModeBtn.addEventListener("click", () => {
+      const active = toggleSwapMode();
+      swapModeBtn.setAttribute("aria-pressed", String(Boolean(active)));
+      swapModeBtn.classList.toggle("toggle-pill-swap-active", Boolean(active));
+      if (active) {
+        showToast("Modo troca ativo: clique em dois jogadores para trocar.", "info", 3000);
       }
       render();
     });
@@ -381,13 +553,8 @@ export async function setupEventListeners() {
       l.click();
     });
   });
-  document.getElementById("benchSearchInput").addEventListener("input", (e) => {
-    const term = normalizeStr(e.target.value);
-    document.querySelectorAll(".reserve-item").forEach((i) => {
-      i.style.display = normalizeStr(i.innerText).includes(term)
-        ? "flex"
-        : "none";
-    });
+  document.getElementById("benchSearchInput").addEventListener("input", () => {
+    render();
   });
   document.getElementById("benchList").addEventListener("wheel", function (e) {
     if (e.deltaY !== 0) {
@@ -486,13 +653,17 @@ export function initCareerEvents(teams) {
             }
             if (coachChanged) await Storage.saveCoachInfo(coachInfo);
             showScreen("mainApp");
+            await setupEventListeners();
             switchMainView("dashboard");
             updateDashboardCoach(coachInfo);
-            setupEventListeners();
             render();
           }
         } else {
-          alert("Erro ao inicializar save: " + initResult);
+          await showCustomModal(
+            `Erro ao inicializar save: ${escapeHtml(String(initResult))}`,
+            "alert",
+            "btn-danger",
+          );
         }
       }
     };
@@ -500,77 +671,7 @@ export function initCareerEvents(teams) {
   const settingsBtn = document.getElementById("menuSettingsBtn");
   if (settingsBtn) {
     settingsBtn.style.opacity = "1";
-    settingsBtn.onclick = async () => {
-      dbgToast("⚙️ Abrindo configurações...", "#333");
-      const currentKey = localStorage.getItem("FUT_API_KEY") || "";
-      const errCount = AppLogger.getErrorCount();
-      const choice = await showCustomModal(
-        `
-        <div style="text-align:center; min-width: 300px;">
-          <h3 style="color:#fff; margin-bottom: 25px; font-size: 1.5rem; letter-spacing: 1px;">CONFIGURAÇÕES</h3>
-          
-          <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px;">
-
-            <button id="editSquadsBtn" class="btn-primary" style="width:100%; padding: 15px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #00aaff15; border: 1px solid #00aaff44; color: #00aaff;">
-              <i data-lucide="key"></i> CONFIGURAR CHAVE API-FOOTBALL ${currentKey ? "(ATIVA)" : ""}
-            </button>
-
-            <button id="viewLogsBtn" class="btn-secondary" style="width:100%; padding: 15px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #ffffff0d; border: 1px solid #ffffff22; color: #e5e7eb;">
-              <i data-lucide="terminal"></i> LOGS DE DIAGNÓSTICO (${errCount} ${errCount === 1 ? "erro" : "erros"})
-            </button>
-
-            <button id="resetAllDataBtn" class="btn-danger" style="width:100%; padding: 15px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #ff444415; border: 1px solid #ff444444; color: #ff4444;">
-              <i data-lucide="trash-2"></i> RESETAR TUDO
-            </button>
-          </div>
-
-          <button id="modalBackBtn" style="background: transparent; border: 1px solid #333; color: #888; padding: 10px 20px; border-radius: 8px; cursor: pointer; width: 100%; font-weight: bold;">VOLTAR</button>
-        </div>
-      `,
-        "custom",
-      );
-
-      if (choice === "confirm_reset") {
-        const confirmReset = await showCustomModal(
-          `
-          <div style="text-align:center; padding: 10px;">
-            <div style="color: #ff4444; font-size: 3rem; margin-bottom: 15px;">⚠️</div>
-            <h2 style="color: #fff; margin-bottom: 10px;">TEM CERTEZA?</h2>
-            <p style="color: #aaa; margin-bottom: 20px; line-height: 1.5;">Esta ação apagará <strong>todos os seus saves</strong>, carreiras e configurações permanentemente. Não há como desfazer.</p>
-          </div>
-        `,
-          "confirm",
-          "btn-danger",
-        );
-
-        if (confirmReset) {
-          dbgToast("🧨 Resetando sistema...", "#8b0000");
-          localStorage.clear();
-          await Storage.clearAll();
-          window.location.reload();
-        } else {
-          settingsBtn.click();
-        }
-      } else if (choice === "edit_squads") {
-        const keyInput = await showCustomModal(
-          `Informe sua chave da <strong>API-Football</strong> para sincronização de elencos e escudos (deixe vazio e confirme para remover):`,
-          "prompt",
-          "btn-primary",
-        );
-        if (keyInput !== null) {
-          const trimmed = keyInput.trim();
-          if (trimmed) {
-            localStorage.setItem("FUT_API_KEY", trimmed);
-            await showCustomModal("Chave da API-Football salva com sucesso!", "alert", "btn-primary");
-          } else {
-            localStorage.removeItem("FUT_API_KEY");
-            await showCustomModal("Chave da API-Football removida.", "alert", "btn-secondary");
-          }
-        }
-      } else if (choice === "view_logs") {
-        await openDiagnosticsModal();
-      }
-    };
+    settingsBtn.onclick = () => openSettingsModal();
   }
 
   const backToMenuBtn = document.getElementById("backToMenuBtn");
@@ -591,8 +692,8 @@ export function initCareerEvents(teams) {
         return;
       }
       dbgToast("⚽ Indo para seleção de time...", "#1a3a5c");
-      const teams = await loadTeams();
-      renderVisualTeams(teams);
+      const loadedTeams = Array.isArray(teams) && teams.length > 0 ? teams : await loadTeams();
+      renderVisualTeams(loadedTeams);
       showScreen("teamSelectionScreen");
     };
 

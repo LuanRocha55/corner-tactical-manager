@@ -40,6 +40,14 @@
   image-rendering: -webkit-optimize-contrast; /* Evita logos embaçados */
 }
 
+input,
+textarea,
+pre,
+code,
+.modal-message {
+  user-select: text;
+}
+
 body {
   background: var(--bg);
   background-image:
@@ -79,6 +87,16 @@ input:focus {
   box-shadow: 0 0 15px var(--accent-glow);
 }
 
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 input:disabled,
 select:disabled {
   background: transparent;
@@ -108,21 +126,38 @@ select:disabled {
 
 /* Buttons - Premium Feel */
 button {
-  width: 100%;
+  width: auto;
   border: none;
-  padding: 14px;
+  padding: 10px 14px;
   border-radius: 10px;
   cursor: pointer;
   font-weight: 700;
-  margin-top: 15px;
+  margin-top: 0;
   transition: var(--transition);
   text-transform: uppercase;
   font-size: 0.75rem;
   letter-spacing: 0.05em;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+}
+
+.sidebar .control-group > button,
+.menu-btn-group button,
+.modal-buttons button {
+  width: 100%;
+  padding: 14px;
+}
+
+.sidebar .control-group > button {
+  margin-top: 12px;
+}
+
+.button-grid button,
+.dash-btn {
+  width: 100%;
+  margin-top: 0;
 }
 
 .button-grid {
@@ -203,4 +238,15 @@ button {
   position: relative;
   min-height: 0;
   overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

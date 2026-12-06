@@ -1,10 +1,12 @@
 /* Sidebar e Inputs */
 .sidebar {
-  width: 440px;
+  flex: 0 0 380px;
+  width: 380px;
+  height: 100vh;
   background: var(--sidebar);
   backdrop-filter: var(--glass-blur);
   border-right: 1px solid var(--glass-border);
-  padding: 24px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -48,6 +50,7 @@
 .info-item {
   display: flex;
   flex-direction: column;
+  gap: 5px;
   background: var(--glass);
   padding: 14px 16px;
   border-radius: 12px;
@@ -251,9 +254,40 @@ input[type="range"]::-webkit-slider-runnable-track {
   cursor: grabbing;
 }
 
-.player-silhouette {
-  width: 32px;
-  height: 32px;
-  fill: rgba(255, 255, 255, 0.1);
-  margin: 8px 0;
+@media (max-width: 1440px) {
+  .sidebar {
+    flex: 0 0 320px;
+    width: 320px;
+    padding: 16px;
+  }
+  .bottom-bench {
+    padding: 10px 16px;
+  }
+  .reserve-item {
+    min-width: 108px;
+    padding: 12px;
+  }
+}
+
+@media (max-width: 1150px) {
+  .sidebar {
+    flex: 0 0 270px;
+    width: 270px;
+    padding: 14px;
+  }
+}
+
+@media (max-width: 900px) {
+  .main-app-container {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .sidebar {
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    max-height: 44vh;
+    border-right: none;
+    border-bottom: 1px solid var(--glass-border);
+  }
 }

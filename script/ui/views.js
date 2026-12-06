@@ -4,13 +4,64 @@ import {
   renderTraining,
   renderFinances,
 } from "./render.js";
-import {
-  setTableView,
-} from "./uiTableView.js";
+import { setTableView } from "./uiTableView.js";
 
-export function switchMainView(viewName) {
-  window.switchMainView = switchMainView; // Garantir global para handlers inline
-  setTableView(viewName === "table");
+const KNOWN_VIEWS = new Set([
+  "dashboard",
+  "pitch",
+  "table",
+  "training",
+  "league",
+  "transfer",
+  "finance",
+  "teamStats",
+  "inbox",
+  "simulation",
+  "playerDetail",
+  "negotiation",
+]);
+
+let currentMainView = "dashboard";
+let previousMainView = "dashboard";
+const NON_RETURNABLE_VIEWS = new Set(["playerDetail", "negotiation", "simulation"]);
+
+export function getPreviousView() {
+  return previousMainView;
+}
+
+export function goBackView(fallback = "dashboard") {
+  const target =
+    previousMainView &&
+    previousMainView !== currentMainView &&
+    !NON_RETURNABLE_VIEWS.has(previousMainView)
+      ? previousMainView
+      : fallback;
+  switchMainView(target);
+}
+
+export function switchMainView(viewName, options = {}) {
+  const resolvedView = KNOWN_VIEWS.has(viewName) ? viewName : "dashboard";
+  if (typeof window !== "undefined") {
+    window.switchMainView = switchMainView;
+    window.goBackView = goBackView;
+  }
+
+  if (
+    resolvedView !== currentMainView &&
+    !NON_RETURNABLE_VIEWS.has(currentMainView)
+  ) {
+    previousMainView = currentMainView;
+  }
+  currentMainView = resolvedView;
+
+  setTableView(resolvedView === "table");
+
+  document.querySelectorAll("#globalNavBar .global-nav-btn").forEach((btn) => {
+    const isActive = btn.dataset.nav === resolvedView;
+    btn.classList.toggle("active", isActive);
+    if (isActive) btn.setAttribute("aria-current", "page");
+    else btn.removeAttribute("aria-current");
+  });
 
   const pitch = document.getElementById("pitch");
   const table = document.getElementById("tableView");
@@ -28,7 +79,6 @@ export function switchMainView(viewName) {
   const sidebar = document.getElementById("sidebar");
   const globalHeader = document.querySelector(".main-wrapper header");
   const mainContent = document.querySelector(".main-content");
-  const navDashboard = document.getElementById("navDashboardBtn");
 
   if (pitch) pitch.style.display = "none";
   if (table) table.style.display = "none";
@@ -48,15 +98,12 @@ export function switchMainView(viewName) {
     mainContent.style.padding = "25px";
   }
 
-  const navDash = document.getElementById("navDashboardBtn");
   const navPitch = document.getElementById("navPitchBtn");
   const navTable = document.getElementById("navTableBtn");
-  const navTransfer = document.getElementById("navTransferBtn");
   const navTraining = document.getElementById("navTrainingBtn");
 
   if (navPitch) navPitch.className = "btn-secondary";
   if (navTable) navTable.className = "btn-secondary";
-  if (navTransfer) navTransfer.className = "btn-secondary";
   if (navTraining) navTraining.className = "btn-secondary";
 
   if (viewName === "simulation") {
@@ -91,17 +138,17 @@ export function switchMainView(viewName) {
     if (league) league.style.display = "block";
     if (bench) bench.style.display = "none";
     renderApp();
+    import("../league/leagueRenderer.js").then((m) => m.renderLeagueData());
   } else if (viewName === "teamStats") {
     if (sidebar) sidebar.style.display = "none";
     if (teamStats) teamStats.style.display = "block";
     if (bench) bench.style.display = "none";
     renderTeamStats();
   } else if (viewName === "transfer") {
-    if (sidebar) sidebar.style.display = "flex";
+    if (sidebar) sidebar.style.display = "none";
     if (transfer) transfer.style.display = "block";
     if (bench) bench.style.display = "none";
-    if (navTransfer) navTransfer.className = "btn-primary";
-    
+
     // Resetar abas do Mercado para Comprar por padrão
     const buySec = document.getElementById("marketBuySection");
     const sellSec = document.getElementById("marketSellSection");
@@ -112,8 +159,7 @@ export function switchMainView(viewName) {
     if (buyBtn) buyBtn.className = "btn-primary";
     if (sellBtn) sellBtn.className = "btn-secondary";
 
-    // Inicializar Mercado (Ligas e Times)
-    import("../core/transferMarket.js").then(m => m.initTransferMarket());
+    import("../core/transferMarket.js").then((m) => m.initTransferMarket());
   } else if (viewName === "negotiation") {
     if (sidebar) sidebar.style.display = "none";
     if (negotiation) negotiation.style.display = "block";
@@ -122,8 +168,10 @@ export function switchMainView(viewName) {
     if (sidebar) sidebar.style.display = "none";
     if (inbox) inbox.style.display = "block";
     if (bench) bench.style.display = "none";
-    
-    import("./render.js").then(m => m.renderInbox());
+
+    import("./render.js").then((m) =>
+      m.renderInbox(options.selectedId ?? null, Boolean(options.showArchived)),
+    );
   } else if (viewName === "playerDetail") {
     if (sidebar) sidebar.style.display = "none";
     if (playerDetail) playerDetail.style.display = "block";
@@ -139,13 +187,12 @@ export function switchMainView(viewName) {
     if (bench) bench.style.display = "none";
     renderFinances();
   } else {
-    // dashboard
     if (sidebar) sidebar.style.display = "none";
     if (dashboard) dashboard.style.display = "block";
     if (bench) bench.style.display = "none";
     renderApp();
   }
-  if (window.lucide) window.lucide.createIcons();
+  if (typeof window !== "undefined" && window.lucide) window.lucide.createIcons();
 }
 
 export function showScreen(screenId) {
@@ -158,13 +205,12 @@ export function showScreen(screenId) {
   screens.forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
-    if (id === screenId) {
-      // mainApp e teamSelectionScreen precisam de flex para o layout funcionar
-      el.style.display =
-        id === "mainApp" || id === "teamSelectionScreen" ? "flex" : "flex";
-    } else {
-      el.style.display = "none";
-    }
+    el.style.display = id === screenId ? "flex" : "none";
   });
-  if (window.lucide) window.lucide.createIcons();
+  if (typeof window !== "undefined" && window.lucide) window.lucide.createIcons();
+}
+
+if (typeof window !== "undefined") {
+  window.switchMainView = switchMainView;
+  window.goBackView = goBackView;
 }

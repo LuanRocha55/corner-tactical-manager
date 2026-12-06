@@ -1,4 +1,4 @@
-import { dbgToast } from "./uiUtils.js";
+import { dbgToast, showToast } from "./uiUtils.js";
 import { highlightZones, clearZones } from "./zones.js";
 import { switchMainView, showScreen } from "./views.js";
 import { handleSubstitution, initDragAndDrop } from "./dragDrop.js";
@@ -480,6 +480,10 @@ export function renderVisualTeams(teams) {
         .filter((t) => t.name.toLowerCase().includes(filter.toLowerCase()))
         .sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
       grid.innerHTML = "";
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 40px 20px; color: #888; font-size: 0.9rem;">Nenhum clube encontrado para "<strong>${filter.replace(/</g, "&lt;")}</strong>".</div>`;
+        return;
+      }
       filtered.forEach((team) => {
         const tc = getColor(team.name);
         const ovr = team.ovr || 75;
@@ -534,7 +538,12 @@ export function renderVisualTeams(teams) {
   showGenderSelection();
 }
 
+let _isCreatingCareer = false;
+
 export async function finalizeCareerSetup(selectedTeam) {
+  if (_isCreatingCareer) return;
+  _isCreatingCareer = true;
+  showToast(`Criando carreira com ${selectedTeam.name}...`, "info", 4000);
   dbgToast(`🏟️ Selecionado: ${selectedTeam.name}`, "var(--accent)");
   dbgToast("💾 Criando novo save...", "#1a3a5c");
   try {
@@ -601,7 +610,13 @@ export async function finalizeCareerSetup(selectedTeam) {
       window.location.reload();
     }, 500);
   } catch (e) {
+    _isCreatingCareer = false;
     dbgToast("❌ Erro ao salvar carreira: " + e.message, "#8b0000", 20000);
     console.error("Erro no finalizeCareerSetup:", e);
+    await showCustomModal(
+      `Erro ao criar carreira: ${String(e.message || "Erro desconhecido").replace(/</g, "&lt;")}`,
+      "alert",
+      "btn-danger",
+    );
   }
 }

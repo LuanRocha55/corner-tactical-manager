@@ -528,7 +528,9 @@ export async function openMatchSimulation() {
     homeActivePlayers.forEach((p, slotIdx) => {
       if (!p || p.isExpelled) return;
       const slot = tacticalPos[slotIdx] || { x: 50, y: 50, pos: "MC" };
-      const coords = { x: slot.x, y: slot.y };
+      const safeX = Number((9 + (Math.max(0, Math.min(100, slot.x)) / 100) * 82).toFixed(2));
+      const safeY = Number((11 + (Math.max(0, Math.min(100, slot.y)) / 100) * 78).toFixed(2));
+      const coords = { x: safeX, y: safeY };
       const isSelected = slotIdx === selectedOutIdx ? "selected" : "";
       const fit = Math.floor(p.currentStamina);
       const fitColor =
@@ -569,8 +571,8 @@ export async function openMatchSimulation() {
         : "rgba(10, 10, 10, 0.85)";
       node.style.border = `1px solid ${isSelected ? "#00aaff" : isOutPos ? "#666" : fitColor}`;
       node.style.borderRadius = "8px";
-      node.style.padding = "6px";
-      node.style.width = "75px";
+      node.style.padding = "5px";
+      node.style.width = "clamp(62px, 13%, 76px)";
       node.style.boxShadow = isSelected
         ? `0 0 15px rgba(0, 170, 255, 0.4)`
         : "0 4px 6px rgba(0,0,0,0.6)";
