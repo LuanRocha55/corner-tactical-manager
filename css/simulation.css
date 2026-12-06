@@ -235,7 +235,7 @@
 
 .sim-layout-grid {
   display: grid;
-  grid-template-columns: minmax(290px, 340px) minmax(360px, 1fr) minmax(280px, 340px);
+  grid-template-columns: minmax(330px, 390px) minmax(340px, 1fr) minmax(270px, 330px);
   gap: 12px;
   align-items: stretch;
   min-height: 0;
@@ -257,14 +257,16 @@
   position: relative;
   width: 100%;
   flex: 1;
-  min-height: 240px;
-  max-height: 410px;
+  min-height: 320px;
+  max-height: 540px;
   background: #013220;
   border: 2px solid rgba(255, 255, 255, 0.15);
   border-radius: 8px;
   margin-bottom: 8px;
   overflow: hidden;
-  background-image: radial-gradient(circle at center, rgba(255, 255, 255, 0.1) 0%, transparent 100%);
+  background-image:
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 10%, transparent 10% 20%),
+    radial-gradient(circle at center, rgba(255, 255, 255, 0.08) 0%, transparent 100%);
 }
 
 .sim-sub-preview {
@@ -499,8 +501,8 @@
     min-height: 360px;
   }
   .sim-mini-pitch {
-    height: 330px;
-    min-height: 290px;
+    height: 410px;
+    min-height: 360px;
   }
   .sim-scoreboard {
     font-size: 1.15rem;
@@ -523,8 +525,8 @@
     min-height: 320px;
   }
   .sim-mini-pitch {
-    height: 300px;
-    min-height: 260px;
+    height: 380px;
+    min-height: 340px;
   }
   .sim-log-feed {
     min-height: 220px;

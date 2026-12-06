@@ -1,4 +1,5 @@
 import { dbgToast, showToast } from "./uiUtils.js";
+import { clearZones } from "./zones.js";
 import { switchMainView, showScreen } from "./views.js";
 import {
   renderApp,
@@ -520,6 +521,7 @@ export async function setupEventListeners() {
   if (swapModeBtn) {
     swapModeBtn.addEventListener("click", () => {
       const active = toggleSwapMode();
+      clearZones();
       swapModeBtn.setAttribute("aria-pressed", String(Boolean(active)));
       swapModeBtn.classList.toggle("toggle-pill-swap-active", Boolean(active));
       if (active) {

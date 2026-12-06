@@ -96,8 +96,12 @@ export function renderApp() {
   render();
 }
 
+let _renderToken = 0;
+
 export async function render() {
+  const token = ++_renderToken;
   const data = await Storage.getLeagueData();
+  if (token !== _renderToken) return;
   if (!squad || squad.length === 0) return;
 
   ensureCaptain();
@@ -188,10 +192,23 @@ export async function render() {
       </div>
       <svg id="chemistryLines" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1;"></svg>
     `;
+    clearZones();
+    pitch.classList.toggle("swap-mode-active", isSwapMode);
+  }
+  const benchListEl = document.getElementById("benchList");
+  if (benchListEl) {
+    benchListEl.classList.toggle("swap-mode-active", isSwapMode);
   }
 
   // 2. Renderiza Titulares
   const teamStats = renderPitchPlayers(titulares, format, squad);
+
+  if (isSwapMode && swapSelectedPlayerId !== null) {
+    const selectedSwapPlayer = squad.find(
+      (x) => x && x.id === swapSelectedPlayerId,
+    );
+    if (selectedSwapPlayer) highlightZones(selectedSwapPlayer);
+  }
 
   // 3. Atualiza UI de Estatísticas e Radar
   const activeTitularesCount = titulares.filter(Boolean).length;
@@ -627,12 +644,17 @@ export function renderPitchPlayers(titulares, format, squad) {
       </div>
     `;
 
-    el.draggable = true;
-    el.ondragstart = (e) => {
-      e.dataTransfer.setData("playerId", p.id);
-      highlightZones(p);
-    };
-    el.ondragend = clearZones;
+    el.draggable = !isSwapMode;
+    if (!isSwapMode) {
+      el.ondragstart = (e) => {
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("playerId", p.id);
+        }
+        highlightZones(p);
+      };
+      el.ondragend = clearZones;
+    }
     el.onclick = () => {
       if (isSwapMode) handleClickSwap(p);
       else openMenu(p.id);
@@ -645,42 +667,45 @@ export function renderPitchPlayers(titulares, format, squad) {
       }
     };
 
-    // Drop zone logic for swapping
-    el.ondragover = (e) => {
-      e.preventDefault();
-      el.classList.add("drag-over-player");
-    };
-    el.ondragleave = () => el.classList.remove("drag-over-player");
-    el.ondrop = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      el.classList.remove("drag-over-player");
-      clearZones();
-      const draggedId = e.dataTransfer.getData("playerId");
-      if (draggedId && draggedId !== p.id.toString()) {
-        swapTitulares(parseInt(draggedId, 10), p.id);
-        render();
-      } else {
-        const reserveId = e.dataTransfer.getData("reserveId");
-        if (reserveId) {
-          const resPlayer = squad.find((x) => x && x.id === parseInt(reserveId, 10));
-          if (
-            resPlayer &&
-            (resPlayer.matchStatus === "red" ||
-              resPlayer.matchStatus === "injury")
-          ) {
-            showCustomModal(
-              "Jogadores suspensos ou machucados não podem ser escalados.",
-              "alert",
-              "btn-danger",
-            );
-            return;
-          }
-          performSwap(p.id, parseInt(reserveId, 10));
+    if (!isSwapMode) {
+      // Drop zone logic for swapping
+      el.ondragover = (e) => {
+        e.preventDefault();
+        el.classList.add("drag-over-player");
+      };
+      el.ondragleave = () => el.classList.remove("drag-over-player");
+      el.ondrop = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        el.classList.remove("drag-over-player");
+        clearZones();
+        setSwapSelectedPlayer(null);
+        const draggedId = e.dataTransfer?.getData("playerId");
+        if (draggedId && draggedId !== p.id.toString()) {
+          swapTitulares(parseInt(draggedId, 10), p.id);
           render();
+        } else {
+          const reserveId = e.dataTransfer?.getData("reserveId");
+          if (reserveId) {
+            const resPlayer = squad.find((x) => x && x.id === parseInt(reserveId, 10));
+            if (
+              resPlayer &&
+              (resPlayer.matchStatus === "red" ||
+                resPlayer.matchStatus === "injury")
+            ) {
+              showCustomModal(
+                "Jogadores suspensos ou machucados não podem ser escalados.",
+                "alert",
+                "btn-danger",
+              );
+              return;
+            }
+            performSwap(p.id, parseInt(reserveId, 10));
+            render();
+          }
         }
-      }
-    };
+      };
+    }
 
     pitchFragment.appendChild(el);
   });

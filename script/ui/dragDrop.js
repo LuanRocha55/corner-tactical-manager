@@ -3,6 +3,7 @@ import { render } from "./render.js";
 import { squad, performSwap, saveToLocal } from "../core/appCore.js";
 import { handlePlayerMove } from "../tactics/pitchTactics.js";
 import { showCustomModal } from "./uiModal.js";
+import { isSwapMode, setSwapSelectedPlayer } from "./state.js";
 
 export function handleSubstitution(reserveId, dropX, dropY) {
   let closestTitularId = null;
@@ -53,10 +54,40 @@ export function handleSubstitution(reserveId, dropX, dropY) {
 }
 
 export function initDragAndDrop() {
+  const pitch = document.getElementById("pitch");
+  const benchList = document.getElementById("benchList");
+
+  if (isSwapMode) {
+    document.querySelectorAll(".reserve-item").forEach((res) => {
+      res.draggable = false;
+      res.ondragstart = null;
+      res.ondragend = null;
+      res.ondragover = null;
+      res.ondragleave = null;
+      res.ondrop = null;
+      res.style.borderColor = "";
+    });
+    if (pitch) {
+      pitch.ondragover = null;
+      pitch.ondragleave = null;
+      pitch.ondrop = null;
+      pitch.classList.remove("drag-over");
+    }
+    if (benchList) {
+      benchList.ondragover = null;
+      benchList.ondragleave = null;
+      benchList.ondrop = null;
+    }
+    return;
+  }
+
   document.querySelectorAll(".reserve-item").forEach((res) => {
     res.draggable = true;
     res.ondragstart = (e) => {
-      e.dataTransfer.setData("reserveId", res.dataset.id);
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("reserveId", res.dataset.id);
+      }
       const p = squad.find((x) => x && x.id === parseInt(res.dataset.id, 10));
       if (p) highlightZones(p);
     };
@@ -71,7 +102,8 @@ export function initDragAndDrop() {
       e.stopPropagation();
       res.style.borderColor = "";
       clearZones();
-      const pId = e.dataTransfer.getData("playerId");
+      setSwapSelectedPlayer(null);
+      const pId = e.dataTransfer?.getData("playerId");
       if (pId) {
         const resPlayer = squad.find(
           (x) => x && x.id === parseInt(res.dataset.id, 10),
@@ -94,17 +126,21 @@ export function initDragAndDrop() {
     };
   });
 
-  const pitch = document.getElementById("pitch");
   if (pitch) {
     pitch.ondragover = (e) => {
       e.preventDefault();
       pitch.classList.add("drag-over");
     };
-    pitch.ondragleave = () => pitch.classList.remove("drag-over");
+    pitch.ondragleave = (e) => {
+      if (!e?.relatedTarget || !pitch.contains?.(e.relatedTarget)) {
+        pitch.classList.remove("drag-over");
+      }
+    };
     pitch.ondrop = (e) => {
       e.preventDefault();
       clearZones();
-      const reserveId = e.dataTransfer.getData("reserveId");
+      setSwapSelectedPlayer(null);
+      const reserveId = e.dataTransfer?.getData("reserveId");
       if (reserveId) {
         const resPlayer = squad.find((x) => x && x.id === parseInt(reserveId, 10));
         if (
@@ -120,7 +156,7 @@ export function initDragAndDrop() {
         }
         return handleSubstitution(parseInt(reserveId, 10), e.clientX, e.clientY);
       }
-      const playerId = e.dataTransfer.getData("playerId");
+      const playerId = e.dataTransfer?.getData("playerId");
       if (playerId) {
         handlePlayerMove(parseInt(playerId, 10), e.clientX, e.clientY);
         render();
@@ -128,12 +164,14 @@ export function initDragAndDrop() {
     };
   }
 
-  const benchList = document.getElementById("benchList");
   if (benchList) {
     benchList.ondragover = (e) => e.preventDefault();
+    benchList.ondragleave = null;
     benchList.ondrop = (e) => {
       e.preventDefault();
-      const pId = e.dataTransfer.getData("playerId");
+      clearZones();
+      setSwapSelectedPlayer(null);
+      const pId = e.dataTransfer?.getData("playerId");
       if (pId) {
         const parsedId = parseInt(pId, 10);
         const pIdx = squad.findIndex((x) => x && x.id === parsedId);

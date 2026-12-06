@@ -431,6 +431,12 @@ option {
   background: rgba(0, 212, 255, 0.08) !important;
 }
 
+.swap-mode-active .player-card,
+.swap-mode-active .reserve-item {
+  cursor: pointer;
+  user-select: none;
+}
+
 .player-card-header {
   display: flex;
   justify-content: space-between;

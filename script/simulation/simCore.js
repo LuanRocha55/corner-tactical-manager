@@ -607,8 +607,10 @@ export async function openMatchSimulation() {
     homeActivePlayers.forEach((p, slotIdx) => {
       if (!p || p.isExpelled) return;
       const slot = tacticalPos[slotIdx] || { x: 50, y: 50, pos: "MC" };
-      const safeX = Number((9 + (Math.max(0, Math.min(100, slot.x)) / 100) * 82).toFixed(2));
-      const safeY = Number((11 + (Math.max(0, Math.min(100, slot.y)) / 100) * 78).toFixed(2));
+      const clampedDepth = Math.max(5, Math.min(92, Number(slot.x) || 50));
+      const clampedWidth = Math.max(12, Math.min(88, Number(slot.y) || 50));
+      const safeX = Number((11 + ((clampedWidth - 12) / 76) * 78).toFixed(2));
+      const safeY = Number((93 - ((clampedDepth - 5) / 87) * 85).toFixed(2));
       const coords = { x: safeX, y: safeY };
       const isSelected = slotIdx === selectedOutIdx ? "selected" : "";
       const fit = Math.floor(p.currentStamina);
@@ -649,9 +651,9 @@ export async function openMatchSimulation() {
         ? "rgba(0, 170, 255, 0.2)"
         : "rgba(10, 10, 10, 0.85)";
       node.style.border = `1px solid ${isSelected ? "#00aaff" : isOutPos ? "#666" : fitColor}`;
-      node.style.borderRadius = "8px";
-      node.style.padding = "5px";
-      node.style.width = "clamp(62px, 13%, 76px)";
+      node.style.borderRadius = "7px";
+      node.style.padding = "2px 4px";
+      node.style.width = "clamp(48px, 14.8%, 58px)";
       node.style.boxShadow = isSelected
         ? `0 0 15px rgba(0, 170, 255, 0.4)`
         : "0 4px 6px rgba(0,0,0,0.6)";
@@ -661,7 +663,7 @@ export async function openMatchSimulation() {
       node.style.display = "flex";
       node.style.flexDirection = "column";
       node.style.alignItems = "center";
-      node.style.gap = "4px";
+      node.style.gap = "2px";
       node.style.transition = "all 0.2s ease";
 
       const matchNote = p.matchRating || 6.0;
@@ -686,12 +688,12 @@ export async function openMatchSimulation() {
 
       node.innerHTML = `
         ${statusHtml}
-        <div style="display: flex; justify-content: space-between; width: 100%; align-items: center; margin-bottom: 2px;">
-          <span style="font-size: 0.7rem; font-weight: 900; color: ${isOutPos ? "#888" : "#fff"};">${escapeHtml(p.aptitude?.[0] || "?")}</span>
-          <span style="background: ${ovrColor}; color: #000; padding: 2px 4px; border-radius: 4px; font-size: 0.65rem; font-weight: 900;">${ovrLabel}</span>
+        <div style="display: flex; justify-content: space-between; width: 100%; align-items: center; margin-bottom: 1px;">
+          <span style="font-size: 0.62rem; font-weight: 900; color: ${isOutPos ? "#888" : "#fff"};">${escapeHtml(p.aptitude?.[0] || "?")}</span>
+          <span style="background: ${ovrColor}; color: #000; padding: 1px 3px; border-radius: 4px; font-size: 0.6rem; font-weight: 900;">${ovrLabel}</span>
         </div>
-        <div style="color: #fff; font-size: 0.75rem; font-weight: bold; white-space: nowrap; text-shadow: 1px 1px 2px #000; overflow: hidden; text-overflow: ellipsis; width: 100%; text-align: center;">${escapeHtml(firstNameInit)} ${escapeHtml(lastName)}</div>
-        <div style="width: 100%; height: 5px; background: #333; border-radius: 3px; margin-top: 2px; overflow: hidden;">
+        <div style="color: #fff; font-size: 0.68rem; font-weight: bold; white-space: nowrap; text-shadow: 1px 1px 2px #000; overflow: hidden; text-overflow: ellipsis; width: 100%; text-align: center;">${escapeHtml(firstNameInit)} ${escapeHtml(lastName)}</div>
+        <div style="width: 100%; height: 4px; background: #333; border-radius: 3px; margin-top: 1px; overflow: hidden;">
            <div style="width: ${fit}%; height: 100%; background: ${fitColor}; transition: 1s;"></div>
         </div>
       `;
