@@ -24,3 +24,5 @@ Thumbs.db
 # Temporários do Projeto
 scratch/
 .gemini/
+all_players.csv.bak
+all_players.csv.tmp

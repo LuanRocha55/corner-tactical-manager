@@ -1,0 +1,377 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const { pathToFileURL } = require("node:url");
+
+const {
+  CANONICAL_HEADERS,
+  mapEaPlayerToCsvRow,
+  fetchAllEaPlayers,
+  normalizeExternalCsvText,
+  serializeCanonicalCsv,
+} = require("./fetch_ea_ratings.js");
+const { parseCSVLine, buildColumnIndex } = require("./gerador.js");
+const { buildDbRow } = require("../database/migrate_db.js");
+const { runFullUpdate } = require("./update_all.js");
+
+function rowToRecord(row) {
+  const rec = {};
+  CANONICAL_HEADERS.forEach((h, i) => {
+    rec[h] = row[i];
+  });
+  return rec;
+}
+
+test("mapEaPlayerToCsvRow mapeia jogador de linha, goleiro e jogadora feminina", () => {
+  const outfieldRow = mapEaPlayerToCsvRow(
+    {
+      id: 231747,
+      rank: 1,
+      commonName: "Kylian Mbappé",
+      overallRating: 91,
+      position: { shortLabel: "ST" },
+      alternatePositions: [{ shortLabel: "LW" }, { shortLabel: "LM" }],
+      preferredFoot: 1,
+      weakFootAbility: 4,
+      skillMoves: 5,
+      height: 182,
+      weight: 75,
+      birthdate: "1998-12-20",
+      nationality: { label: "France" },
+      leagueName: "LALIGA EA SPORTS",
+      team: { label: "Real Madrid" },
+      gender: { id: 0, label: "Men" },
+      playerAbilities: [
+        { label: "Quick Step", type: { id: "playStylePlus", label: "PlayStyle+" } },
+        { label: "Finesse Shot", type: { id: "playStyle", label: "PlayStyle" } },
+      ],
+      stats: {
+        pac: { value: 97 },
+        sho: { value: 90 },
+        pas: { value: 80 },
+        dri: { value: 92 },
+        def: { value: 36 },
+        phy: { value: 78 },
+        acceleration: { value: 97 },
+        sprintSpeed: { value: 97 },
+        finishing: { value: 94 },
+        defensiveAwareness: { value: 26 },
+        freeKickAccuracy: { value: 69 },
+        stamina: { value: 88 },
+      },
+    },
+    0,
+  );
+
+  assert.equal(outfieldRow.length, CANONICAL_HEADERS.length);
+  const outfield = rowToRecord(outfieldRow);
+  assert.equal(outfield.Name, "Kylian Mbappé");
+  assert.equal(outfield.OVR, 91);
+  assert.equal(outfield.Position, "ST");
+  assert.equal(outfield["Alternative positions"], "LW, LM");
+  assert.equal(outfield["Preferred foot"], "Right");
+  assert.equal(outfield.Height, `182cm / 6'0"`);
+  assert.equal(outfield.Weight, "75kg / 165lb");
+  assert.ok(Number(outfield.Age) >= 26);
+  assert.equal(outfield["Def Awareness"], 26);
+  assert.equal(outfield["Free Kick Accuracy"], 69);
+  assert.equal(outfield["play style"], "Quick Step+, Finesse Shot");
+  assert.equal(outfield["GK Diving"], "");
+  assert.equal(outfield.Gender, "M");
+
+  const gkRow = mapEaPlayerToCsvRow(
+    {
+      id: 192119,
+      rank: 16,
+      firstName: "Thibaut",
+      lastName: "Courtois",
+      overallRating: 89,
+      position: { shortLabel: "GK" },
+      preferredFoot: "Left",
+      age: 34,
+      nationality: { label: "Belgium" },
+      leagueName: "LALIGA EA SPORTS",
+      team: { label: "Real Madrid" },
+      stats: [
+        { name: "gkDiving", value: 85 },
+        { name: "gkHandling", value: 89 },
+        { name: "gkKicking", value: 76 },
+        { name: "gkPositioning", value: 88 },
+        { name: "gkReflexes", value: 90 },
+        { name: "sprintSpeed", value: 52 },
+      ],
+    },
+    1,
+  );
+  const gk = rowToRecord(gkRow);
+  assert.equal(gk.Name, "Thibaut Courtois");
+  assert.equal(gk.Position, "GK");
+  assert.equal(gk["Preferred foot"], "Left");
+  assert.equal(gk["GK Diving"], 85);
+  assert.equal(gk["GK Handling"], 89);
+  assert.equal(gk["GK Kicking"], 76);
+  assert.equal(gk["GK Positioning"], 88);
+  assert.equal(gk["GK Reflexes"], 90);
+  assert.equal(gk.PAC, 85);
+  assert.equal(gk.PHY, 88);
+
+  const femaleRow = mapEaPlayerToCsvRow(
+    {
+      id: 264123,
+      commonName: "Aitana Bonmatí",
+      overallRating: 91,
+      position: { shortLabel: "CM" },
+      age: 28,
+      nationality: { label: "Spain" },
+      leagueName: "Liga F",
+      team: { label: "FC Barcelona" },
+      gender: { id: 1, label: "Women" },
+      stats: { pac: 81, sho: 86, pas: 91, dri: 91, def: 77, phy: 75 },
+    },
+    2,
+  );
+  const fem = rowToRecord(femaleRow);
+  assert.equal(fem.Gender, "F");
+  assert.equal(fem.Team, "FC Barcelona");
+});
+
+test("normalizeExternalCsvText converte SoFIFA/Kaggle com ';' para formato canônico compatível com migrate_db", () => {
+  const sofifaCsv = [
+    "short_name;overall;player_positions;age;nationality_name;league_name;club_name;preferred_foot;pace;shooting;passing;dribbling;defending;physic;power_stamina;gender",
+    '"Lamine, Yamal";89;"RW, RM";19;Spain;LALIGA EA SPORTS;FC Barcelona;Left;86;81;86;91;29;58;79;M',
+    '"Alisson";89;"GK";33;Brazil;Premier League;Liverpool;Right;;;;;;80;32;M',
+  ].join("\n");
+
+  const rows = normalizeExternalCsvText(sofifaCsv);
+  assert.equal(rows.length, 2);
+
+  const canonicalText = serializeCanonicalCsv(rows);
+  const lines = canonicalText.trim().split("\n");
+  assert.equal(lines.length, 3);
+
+  const headers = parseCSVLine(lines[0], ",");
+  const cols = buildColumnIndex(headers);
+  const firstParsed = parseCSVLine(lines[1], ",");
+  const { record } = buildDbRow(firstParsed, cols);
+
+  assert.equal(record.name, "Lamine, Yamal");
+  assert.equal(record.ovr, 89);
+  assert.equal(record.position, "RW");
+  assert.equal(record.alt_positions, "RM");
+  assert.equal(record.team, "FC Barcelona");
+  assert.equal(record.pac, 86);
+  assert.equal(record.stamina, 79);
+});
+
+test("fetchAllEaPlayers pagina, faz retry em HTTP 429, deduplica e explica erro TLS", async () => {
+  let calls = 0;
+  const mockFetch = async (url) => {
+    calls++;
+    if (calls === 1) {
+      return { ok: false, status: 429, json: async () => ({}) };
+    }
+    if (url.includes("offset=0")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          totalItems: 3,
+          items: [
+            { id: 10, commonName: "Player A", overallRating: 90, position: { shortLabel: "ST" }, team: { label: "Club A" } },
+            { id: 20, commonName: "Player B", overallRating: 88, position: { shortLabel: "CM" }, team: { label: "Club B" } },
+          ],
+        }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        totalItems: 3,
+        items: [
+          { id: 20, commonName: "Player B", overallRating: 88, position: { shortLabel: "CM" }, team: { label: "Club B" } },
+          { id: 30, commonName: "Player C", overallRating: 85, position: { shortLabel: "GK" }, team: { label: "Club C" } },
+        ],
+      }),
+    };
+  };
+
+  const items = await fetchAllEaPlayers({
+    limit: 2,
+    delayMs: 1,
+    retries: 2,
+    fetchImpl: mockFetch,
+  });
+
+  assert.equal(calls, 3);
+  assert.equal(items.length, 3);
+  assert.deepEqual(
+    items.map((p) => p.id),
+    [10, 20, 30],
+  );
+
+  await assert.rejects(
+    () =>
+      fetchAllEaPlayers({
+        delayMs: 1,
+        retries: 1,
+        fetchImpl: async () => {
+          const err = new Error("fetch failed");
+          err.cause = { code: "SELF_SIGNED_CERT_IN_CHAIN" };
+          throw err;
+        },
+      }),
+    /NODE_EXTRA_CA_CERTS|--use-system-ca/,
+  );
+});
+
+test("runFullUpdate executa pipeline ponta a ponta, limpa órfãos e respeita dryRun", async (t) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "corner-update-test-"));
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+
+  const csvPath = path.join(tmpDir, "all_players.csv");
+  const teamsDir = path.join(tmpDir, "teams");
+  const listPath = path.join(tmpDir, "teamsList.json");
+  const dbPath = path.join(tmpDir, "players.db");
+
+  fs.mkdirSync(teamsDir, { recursive: true });
+  fs.writeFileSync(path.join(teamsDir, "oldclub.json"), JSON.stringify({ squad: [] }));
+  fs.writeFileSync(
+    listPath,
+    JSON.stringify([{ name: "Old Club", file: "oldclub.json", league: "Old League", ovr: 70 }]),
+  );
+
+  const mockFetch = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      totalItems: 3,
+      items: [
+        {
+          id: 1,
+          commonName: "Alpha Striker",
+          overallRating: 90,
+          position: { shortLabel: "ST" },
+          age: 24,
+          nationality: { label: "Brazil" },
+          leagueName: "Premier League",
+          team: { label: "Nova FC" },
+          gender: { id: 0, label: "Men" },
+          stats: { pac: 91, sho: 90, pas: 80, dri: 89, def: 40, phy: 78 },
+        },
+        {
+          id: 2,
+          commonName: "Beta Keeper",
+          overallRating: 85,
+          position: { shortLabel: "GK" },
+          age: 28,
+          nationality: { label: "Spain" },
+          leagueName: "Premier League",
+          team: { label: "Nova FC" },
+          gender: { id: 0, label: "Men" },
+          stats: { gkDiving: 85, gkHandling: 86, gkKicking: 80, gkPositioning: 84, gkReflexes: 87 },
+        },
+        {
+          id: 3,
+          commonName: "Gamma Midfielder",
+          overallRating: 88,
+          position: { shortLabel: "CM" },
+          age: 26,
+          nationality: { label: "Spain" },
+          leagueName: "Liga F",
+          team: { label: "Nova FC" },
+          gender: { id: 1, label: "Women" },
+          stats: { pac: 80, sho: 82, pas: 89, dri: 88, def: 75, phy: 74 },
+        },
+      ],
+    }),
+  });
+
+  const drySummary = await runFullUpdate({
+    csvPath,
+    outDir: teamsDir,
+    listPath,
+    dbPath,
+    minPlayers: 1,
+    delayMs: 1,
+    dryRun: true,
+    skipSqlite: true,
+    fetchImpl: mockFetch,
+  });
+
+  assert.equal(drySummary.dryRun, true);
+  assert.equal(drySummary.nextPlayersCount, 3);
+  assert.equal(fs.existsSync(csvPath), false);
+  assert.equal(fs.existsSync(path.join(teamsDir, "oldclub.json")), true);
+
+  const summary = await runFullUpdate({
+    csvPath,
+    outDir: teamsDir,
+    listPath,
+    dbPath,
+    minPlayers: 1,
+    delayMs: 1,
+    dryRun: false,
+    skipSqlite: true,
+    fetchImpl: mockFetch,
+  });
+
+  assert.equal(summary.nextPlayersCount, 3);
+  assert.equal(summary.nextTeamsCount, 2);
+  assert.deepEqual(summary.orphansRemoved, ["oldclub.json"]);
+  assert.equal(fs.existsSync(csvPath), true);
+  assert.equal(fs.existsSync(path.join(teamsDir, "oldclub.json")), false);
+
+  const teamsList = JSON.parse(fs.readFileSync(listPath, "utf8"));
+  assert.deepEqual(
+    teamsList.map((entry) => entry.name),
+    ["Nova FC", "Nova FC (Fem)"],
+  );
+});
+
+test("nationalSquads.js mantém sintaxe ESM válida e suporta cabeçalhos EA, snake_case e Gender", async (t) => {
+  const modPath = path.resolve(__dirname, "../script/international/nationalSquads.js");
+  execFileSync(process.execPath, ["--check", modPath]);
+
+  const prevWindow = globalThis.window;
+  const prevFetch = globalThis.fetch;
+  globalThis.window = {
+    idbKeyval: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  };
+  globalThis.fetch = async () => ({
+    ok: true,
+    text: async () =>
+      [
+        "short_name;overall;player_positions;age;nationality_name;league_name;club_name;preferred_foot;pace;shooting;passing;dribbling;defending;physic;power_stamina;gender",
+        "Vini Test;90;LW, ST;26;Brazil;LALIGA EA SPORTS;Real Madrid;Right;95;84;81;91;29;69;84;M",
+        "Marta Test;88;CAM;40;Brazil;NWSL;Orlando Pride;Left;78;86;88;89;40;68;75;F",
+      ].join("\n"),
+  });
+
+  t.after(() => {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+    if (prevFetch === undefined) delete globalThis.fetch;
+    else globalThis.fetch = prevFetch;
+  });
+
+  const url = `${pathToFileURL(modPath).href}?t=${Date.now()}`;
+  const { loadGlobalPlayerPool } = await import(url);
+
+  const malePool = await loadGlobalPlayerPool(false);
+  const femalePool = await loadGlobalPlayerPool(true);
+
+  assert.equal(malePool.length, 1);
+  assert.equal(malePool[0].name, "Vini Test");
+  assert.equal(malePool[0].ovr, 90);
+  assert.deepEqual(malePool[0].aptitude, ["PE", "CA"]);
+
+  assert.equal(femalePool.length, 1);
+  assert.equal(femalePool[0].name, "Marta Test");
+  assert.equal(femalePool[0].foot, "Canhoto");
+});

@@ -94,6 +94,30 @@ Para rodar a migração da base SQLite quando necessário:
 npm run migrate
 ```
 
+### Atualização Automatizada da Base de Jogadores
+
+* **Via GitHub Actions (recomendado se a rede local bloquear `drop-api.ea.com`):**
+  1. No repositório do GitHub, acesse **Actions → Update Players Database → Run workflow** (também roda automaticamente todo dia 1º do mês).
+  2. O workflow atualiza `all_players.csv`, `data/teams/*.json`, `data/teamsList.json` e `database/players.db` e faz commit na `main`.
+  3. Depois, basta rodar `git pull` localmente.
+
+* **Atualização completa direto da EA Ratings API** (baixa/atualiza `all_players.csv`, regenera `data/teams/*.json` + `data/teamsList.json`, remove órfãos e migra para `database/players.db`):
+```bash
+npm run update:all
+```
+
+* **Importar e padronizar um CSV externo (Kaggle / SoFIFA / EA FC 26+)** e regenerar tudo:
+```bash
+npm run update:all -- --source=csv --input=./eafc26.csv
+```
+
+* **Apenas regenerar clubes e SQLite a partir do `all_players.csv` atual**:
+```bash
+npm run update:all -- --skip-fetch
+```
+
+> **Proxy corporativo / TLS:** Se a rede interceptar HTTPS com certificado próprio, execute usando o repositório de certificados do sistema (`node --use-system-ca build_tools/update_all.js`) ou informe o certificado via `NODE_EXTRA_CA_CERTS=<caminho.pem>`.
+
 ## Proteção Anti-Crash
 
 O `index.html` inclui um monitor de inicialização que detecta abertura incorreta via `file://`, captura erros de carregamento de módulos (404) e exibe alertas amigáveis com instruções de diagnóstico em caso de falha assíncrona.

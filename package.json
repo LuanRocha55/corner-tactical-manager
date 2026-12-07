@@ -8,7 +8,10 @@
     "dev": "electron . --inspect=5858",
     "migrate": "node database/migrate_db.js",
     "generate:teams": "node build_tools/gerador.js",
-    "update:squads": "node build_tools/update_squads.js"
+    "update:squads": "node build_tools/update_squads.js",
+    "fetch:csv": "node build_tools/fetch_ea_ratings.js",
+    "update:all": "node build_tools/update_all.js",
+    "test:tools": "node --test build_tools/test_pipeline.js"
   },
   "keywords": [],
   "author": "",

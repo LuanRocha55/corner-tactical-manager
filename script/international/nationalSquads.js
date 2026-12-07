@@ -27,7 +27,7 @@ const EA_TO_POS = {
   ST: "CA",
 };
 
-function parseCsvLine(line) {
+function parseCsvLine(line, sep = ",") {
   const out = [];
   let cur = "";
   let inQuotes = false;
@@ -40,7 +40,7 @@ function parseCsvLine(line) {
       } else {
         inQuotes = !inQuotes;
       }
-    } else if (ch === "," && !inQuotes) {
+    } else if (ch === sep && !inQuotes) {
       out.push(cur);
       cur = "";
     } else {
@@ -49,6 +49,21 @@ function parseCsvLine(line) {
   }
   out.push(cur);
   return out;
+}
+
+function buildCsvColResolver(headers) {
+  const map = new Map();
+  headers.forEach((h, i) => {
+    const key = String(h || "").trim().toLowerCase();
+    if (key && !map.has(key)) map.set(key, i);
+  });
+  return (...names) => {
+    for (const name of names) {
+      const idx = map.get(String(name).toLowerCase());
+      if (idx !== undefined) return idx;
+    }
+    return -1;
+  };
 }
 
 let _poolPromise = null;
@@ -77,77 +92,96 @@ export async function loadGlobalPlayerPool(isFemale = false) {
     return [];
   }
 
-  const lines = csvText.split(/\r?\n/);
+  const lines = String(csvText)
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .filter((l) => l.trim().length > 0);
   if (lines.length < 2) {
     _parsedPlayersByGender[genderKey] = [];
     return [];
   }
 
-  const headers = parseCsvLine(lines[0]);
-  const col = (name) => headers.indexOf(name);
-  const idxName = col("Name");
-  const idxOvr = col("OVR");
-  const idxPos = col("Position");
-  const idxAlt = col("Alternative positions");
+  const firstLine = lines[0];
+  const sep = firstLine.includes(";") ? ";" : firstLine.includes("\t") ? "\t" : ",";
+  const headers = parseCsvLine(firstLine, sep);
+  const col = buildCsvColResolver(headers);
+  const idxName = col("Name", "short_name", "player_name", "known_as", "long_name");
+  const idxOvr = col("OVR", "overall");
+  const idxPos = col("Position", "player_positions", "positions", "best_position");
+  const idxAlt = col("Alternative positions", "alternative_positions", "alt_positions", "secondary_position", "secondary_positions");
   const idxAge = col("Age");
-  const idxNation = col("Nation");
-  const idxLeague = col("League");
-  const idxTeam = col("Team");
-  const idxFoot = col("Preferred foot");
-  const idxPac = col("PAC");
-  const idxSho = col("SHO");
-  const idxPas = col("PAS");
-  const idxDri = col("DRI");
-  const idxDef = col("DEF");
-  const idxPhy = col("PHY");
-  const idxSta = col("Stamina");
-  const idxGkDiv = col("GK Diving");
-  const idxGkHan = col("GK Handling");
-  const idxGkPos = col("GK Positioning");
-  const idxGkRef = col("GK Reflexes");
+  const idxNation = col("Nation", "nationality_name", "nationality");
+  const idxLeague = col("League", "league_name");
+  const idxTeam = col("Team", "club_name", "club", "team_name");
+  const idxFoot = col("Preferred foot", "preferred_foot", "foot");
+  const idxGender = col("Gender", "sex");
+  const idxPac = col("PAC", "pace");
+  const idxSho = col("SHO", "shooting");
+  const idxPas = col("PAS", "passing");
+  const idxDri = col("DRI", "dribbling");
+  const idxDef = col("DEF", "defending");
+  const idxPhy = col("PHY", "physic");
+  const idxSta = col("Stamina", "power_stamina", "stm");
+  const idxGkDiv = col("GK Diving", "goalkeeping_diving", "gk_diving", "gk_div");
+  const idxGkHan = col("GK Handling", "goalkeeping_handling", "gk_handling", "gk_han");
+  const idxGkPos = col("GK Positioning", "goalkeeping_positioning", "gk_positioning", "gk_pos");
+  const idxGkRef = col("GK Reflexes", "goalkeeping_reflexes", "gk_reflexes", "gk_ref");
 
+  const readCol = (cols, idx) => (idx !== -1 && cols[idx] !== undefined ? cols[idx] : "");
   const maleList = [];
   const femaleList = [];
 
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i];
     if (!line) continue;
-    const cols = parseCsvLine(line);
-    const nationRaw = cols[idxNation] || "";
+    const cols = parseCsvLine(line, sep);
+    const nationRaw = readCol(cols, idxNation);
     const nationObj = resolveNation(nationRaw);
     if (!nationObj) continue;
 
-    const leagueName = cols[idxLeague] || "";
-    const female = isFemaleLeague(leagueName);
-    const ovr = parseInt(cols[idxOvr], 10) || 70;
-    const mainPos = EA_TO_POS[cols[idxPos]] || "MC";
-    const altApts = String(cols[idxAlt] || "")
+    const leagueName = readCol(cols, idxLeague);
+    const genderNorm = String(readCol(cols, idxGender)).trim().toLowerCase();
+    const female =
+      isFemaleLeague(leagueName) ||
+      ["f", "female", "fem", "women"].includes(genderNorm);
+    const ovr = parseInt(readCol(cols, idxOvr), 10) || 70;
+    const rawPosTokens = String(readCol(cols, idxPos))
       .split(",")
-      .map((s) => EA_TO_POS[s.trim()])
+      .map((s) => s.trim().toUpperCase())
       .filter(Boolean);
+    const mainPos = EA_TO_POS[rawPosTokens[0]] || "MC";
+    const altTokens = [
+      ...rawPosTokens.slice(1),
+      ...String(readCol(cols, idxAlt))
+        .split(",")
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean),
+    ];
+    const altApts = altTokens.map((t) => EA_TO_POS[t]).filter(Boolean);
     const aptitude = [mainPos, ...altApts.filter((a) => a !== mainPos)];
     const isGk = mainPos === "GOL";
     const stats = isGk
       ? {
-          alc: parseInt(cols[idxGkDiv], 10) || ovr,
-          seg: parseInt(cols[idxGkHan], 10) || ovr,
-          esp: parseInt(cols[idxGkRef], 10) || ovr,
-          ref: parseInt(cols[idxGkRef], 10) || ovr,
-          pos: parseInt(cols[idxGkPos], 10) || ovr,
-          vel: parseInt(cols[idxPac], 10) || 50,
-          sta: parseInt(cols[idxSta], 10) || 75,
+          alc: parseInt(readCol(cols, idxGkDiv), 10) || ovr,
+          seg: parseInt(readCol(cols, idxGkHan), 10) || ovr,
+          esp: parseInt(readCol(cols, idxGkRef), 10) || ovr,
+          ref: parseInt(readCol(cols, idxGkRef), 10) || ovr,
+          pos: parseInt(readCol(cols, idxGkPos), 10) || ovr,
+          vel: parseInt(readCol(cols, idxPac), 10) || 50,
+          sta: parseInt(readCol(cols, idxSta), 10) || 75,
         }
       : {
-          vel: parseInt(cols[idxPac], 10) || ovr,
-          fin: parseInt(cols[idxSho], 10) || ovr,
-          pas: parseInt(cols[idxPas], 10) || ovr,
-          dri: parseInt(cols[idxDri], 10) || ovr,
-          def: parseInt(cols[idxDef], 10) || ovr,
-          fis: parseInt(cols[idxPhy], 10) || ovr,
-          sta: parseInt(cols[idxSta], 10) || 78,
+          vel: parseInt(readCol(cols, idxPac), 10) || ovr,
+          fin: parseInt(readCol(cols, idxSho), 10) || ovr,
+          pas: parseInt(readCol(cols, idxPas), 10) || ovr,
+          dri: parseInt(readCol(cols, idxDri), 10) || ovr,
+          def: parseInt(readCol(cols, idxDef), 10) || ovr,
+          fis: parseInt(readCol(cols, idxPhy), 10) || ovr,
+          sta: parseInt(readCol(cols, idxSta), 10) || 78,
         };
 
-    const name = cols[idxName] || "Atleta";
+    const name = readCol(cols, idxName) || "Atleta";
+    const footRaw = String(readCol(cols, idxFoot)).trim().toLowerCase();
     const item = {
       id: `csv_${i}`,
       poolKey: `${nationObj.code}:${normalizeStr(name)}`,
@@ -155,11 +189,11 @@ export async function loadGlobalPlayerPool(isFemale = false) {
       ovr,
       baseOvr: ovr,
       rating: ovr,
-      age: parseInt(cols[idxAge], 10) || 25,
-      foot: cols[idxFoot] === "Left" ? "Canhoto" : "Destro",
+      age: parseInt(readCol(cols, idxAge), 10) || 25,
+      foot: footRaw === "left" || footRaw === "canhoto" ? "Canhoto" : "Destro",
       nationality: nationRaw,
       nationCode: nationObj.code,
-      clubName: cols[idxTeam] || "Clube",
+      clubName: readCol(cols, idxTeam) || "Clube",
       aptitude,
       stats,
       fitness: 100,

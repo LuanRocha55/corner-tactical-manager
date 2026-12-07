@@ -1,0 +1,103 @@
+name: Update Players Database
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Fonte dos dados (ea ou csv)"
+        required: true
+        type: choice
+        default: "ea"
+        options:
+          - ea
+          - csv
+      input_url:
+        description: "URL HTTP de CSV externo (obrigatório se source=csv)"
+        required: false
+        type: string
+        default: ""
+      keep_orphans:
+        description: "Manter arquivos JSON antigos em data/teams/ fora do novo CSV"
+        required: false
+        type: boolean
+        default: false
+      dry_run:
+        description: "Simular atualização sem commitar alterações"
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 6 1 * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-players-database
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install production dependencies (SQLite)
+        run: npm ci --omit=dev
+
+      - name: Run build tools tests
+        run: npm run test:tools
+
+      - name: Update CSV, teams and SQLite database
+        env:
+          INPUT_SOURCE: ${{ inputs.source }}
+          INPUT_URL: ${{ inputs.input_url }}
+          INPUT_KEEP_ORPHANS: ${{ inputs.keep_orphans }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          SOURCE="${INPUT_SOURCE:-ea}"
+          ARGS=(--no-backup "--source=${SOURCE}")
+
+          if [ "$SOURCE" = "csv" ]; then
+            if [ -z "${INPUT_URL:-}" ]; then
+              echo "::error::O campo input_url é obrigatório quando source=csv."
+              exit 1
+            fi
+            ARGS+=("--input=${INPUT_URL}")
+          fi
+
+          if [ "${INPUT_KEEP_ORPHANS:-false}" = "true" ]; then
+            ARGS+=(--keep-orphans)
+          fi
+
+          if [ "${INPUT_DRY_RUN:-false}" = "true" ]; then
+            ARGS+=(--dry-run)
+          else
+            ARGS+=(--strict-sqlite)
+          fi
+
+          node build_tools/update_all.js "${ARGS[@]}"
+
+      - name: Commit and push updated data
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A all_players.csv data/teams data/teamsList.json database/players.db
+
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteração detectada na base de jogadores."
+            exit 0
+          fi
+
+          COMMIT_DATE=$(date -u +'%Y-%m-%d')
+          git commit -m "chore(data): update players database (${COMMIT_DATE})"
+          git push origin HEAD:main

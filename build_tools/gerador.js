@@ -442,6 +442,7 @@ function generateFromCsv({
   csvPath = path.join(__dirname, "../all_players.csv"),
   outDir = path.join(__dirname, "../data/teams"),
   listPath = path.join(__dirname, "../data/teamsList.json"),
+  cleanOrphans = false,
   dryRun = false,
 } = {}) {
   if (!fs.existsSync(csvPath)) {
@@ -573,6 +574,19 @@ function generateFromCsv({
 
   finalTeamsList.sort((a, b) => a.name.localeCompare(b.name));
 
+  const orphansRemoved = [];
+  if (isAll && cleanOrphans && fs.existsSync(outDir)) {
+    const validFiles = new Set(finalTeamsList.map((e) => e.file));
+    for (const file of fs.readdirSync(outDir)) {
+      if (file.endsWith(".json") && !validFiles.has(file)) {
+        orphansRemoved.push(file);
+        if (!dryRun) {
+          fs.unlinkSync(path.join(outDir, file));
+        }
+      }
+    }
+  }
+
   if (!dryRun) {
     const listDir = path.dirname(listPath);
     if (!fs.existsSync(listDir)) fs.mkdirSync(listDir, { recursive: true });
@@ -583,6 +597,7 @@ function generateFromCsv({
     teamsGenerated: generatedEntries.length,
     totalTeamsInList: finalTeamsList.length,
     entries: generatedEntries,
+    orphansRemoved,
     dryRun,
   };
 }
@@ -639,10 +654,15 @@ if (require.main === module) {
       csvPath,
       outDir,
       listPath,
+      cleanOrphans: Boolean(opts["clean-orphans"]),
       dryRun: Boolean(opts["dry-run"]),
     });
+    const orphansMsg =
+      res.orphansRemoved.length > 0
+        ? ` | ${res.orphansRemoved.length} órfãos removidos`
+        : "";
     console.log(
-      `✅ ${res.teamsGenerated} times processados (${res.totalTeamsInList} no teamsList.json).${res.dryRun ? " [DRY-RUN]" : ""}`,
+      `✅ ${res.teamsGenerated} times processados (${res.totalTeamsInList} no teamsList.json${orphansMsg}).${res.dryRun ? " [DRY-RUN]" : ""}`,
     );
   } catch (err) {
     console.error("❌ ERRO:", err.message);
