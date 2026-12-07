@@ -221,6 +221,7 @@ globalThis.window = {
   localStorage: mockLs,
   addEventListener: () => {},
   removeEventListener: () => {},
+  dispatchEvent: () => {},
   lucide: null,
 };
 
@@ -254,6 +255,9 @@ const leagueRendererUrl = pathToFileURL(
 const leagueCatalogUrl = pathToFileURL(
   path.resolve(__dirname, "../script/core/leagueCatalog.js"),
 ).href;
+const squadSyncUrl = pathToFileURL(
+  path.resolve(__dirname, "../script/core/squadSync.js"),
+).href;
 
 // Wait-free top-level references resolved inside tests
 let StorageMod;
@@ -261,6 +265,7 @@ let ViewsMod;
 let LeagueCoreMod;
 let LeagueRendererMod;
 let LeagueCatalogMod;
+let SquadSyncMod;
 
 test.before(async () => {
   StorageMod = (await import(storageUrl)).Storage;
@@ -268,6 +273,7 @@ test.before(async () => {
   LeagueCoreMod = await import(leagueCoreUrl);
   LeagueRendererMod = await import(leagueRendererUrl);
   LeagueCatalogMod = await import(leagueCatalogUrl);
+  SquadSyncMod = await import(squadSyncUrl);
 });
 
 test("Storage: cria slots únicos mesmo no mesmo milissegundo e isola dados entre carreiras", async () => {
@@ -749,4 +755,139 @@ test("League: getStandingsZones gera faixas no padrão EA FC sem sobreposição"
     ["Acesso à Série A (G-4)", 1, 3],
     ["Zona de Rebaixamento (Série C)", 16, 19],
   ]);
+});
+
+test("SquadSync Zero-CSV: syncSquadWithAPI para liga fora do EA FC usa 100% API e nunca lê all_players.csv", async () => {
+  const prevFetch = globalThis.fetch;
+  let csvFetchCalls = 0;
+
+  const sampleAthletes = [
+    {
+      id: "1",
+      fullName: "Léo Jardim",
+      age: 31,
+      jersey: "1",
+      citizenship: "Brazil",
+      position: { displayName: "Goalkeeper", abbreviation: "G" },
+      statistics: { splits: { categories: [{ name: "general", stats: [{ name: "appearances", value: 25 }] }] } },
+    },
+    ...Array.from({ length: 13 }, (_, idx) => ({
+      id: String(idx + 2),
+      fullName: `Atleta Vasco ${idx + 1}`,
+      age: 22 + (idx % 6),
+      jersey: String(idx + 2),
+      citizenship: "Brazil",
+      position: { displayName: idx < 4 ? "Center Back" : idx < 9 ? "Central Midfielder" : "Striker", abbreviation: idx < 4 ? "D" : idx < 9 ? "M" : "F" },
+      statistics: { splits: { categories: [{ name: "general", stats: [{ name: "appearances", value: 18 }] }] } },
+    })),
+  ];
+
+  let failApis = false;
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes("all_players.csv")) {
+      csvFetchCalls++;
+      throw new Error("FORBIDDEN_EA_CSV_READ");
+    }
+    if (u.includes("teamsList.json")) {
+      return { ok: true, status: 200, json: async () => realTeamsList };
+    }
+    if (failApis) {
+      return { ok: false, status: 503, json: async () => ({}) };
+    }
+    if (u.includes("/bra.1/teams?limit=100")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          sports: [{ leagues: [{ teams: [{ team: { id: "3454", displayName: "Vasco da Gama" } }] }] }],
+        }),
+      };
+    }
+    if (u.includes("/bra.1/teams/3454/roster")) {
+      return { ok: true, status: 200, json: async () => ({ athletes: sampleAthletes }) };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+
+  try {
+    const resWithLeague = await SquadSyncMod.syncSquadWithAPI("Vasco da Gama", 75, {
+      forceFree: true,
+      league: "Brasileirão Série A",
+    });
+    assert.equal(resWithLeague.source, "ESPN (API Nativa)");
+    assert.equal(resWithLeague.length, 14);
+    assert.equal(csvFetchCalls, 0);
+
+    // Sem passar league explicitamente -> resolve automaticamente pelo teamsList
+    const resAutoLeague = await SquadSyncMod.syncSquadWithAPI("Vasco da Gama", 75, {
+      forceFree: true,
+    });
+    assert.equal(resAutoLeague.source, "ESPN (API Nativa)");
+    assert.equal(csvFetchCalls, 0);
+
+    // Falha nas APIs NÃO faz fallback para base global EA FC em ligas API-Native
+    failApis = true;
+    await assert.rejects(() =>
+      SquadSyncMod.syncSquadWithAPI("Vasco da Gama", 75, {
+        forceFree: true,
+        league: "Brasileirão Série A",
+      }),
+    );
+    assert.equal(csvFetchCalls, 0);
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
+});
+
+test("SquadSync Zero-CSV: buildGlobalSquadsFromDataset ignora ligas não-FIFA e preenche apenas clubes da base EA FC", async () => {
+  const prevFetch = globalThis.fetch;
+
+  const vascoMeta = realTeamsList.find(
+    (t) => t.name === "Vasco da Gama" && t.league === "Brasileirão Série A",
+  );
+  const fortMeta = realTeamsList.find(
+    (t) => t.name === "Fortaleza" && t.league === "Brasileirão Série B",
+  );
+  const livMeta = realTeamsList.find(
+    (t) => t.name === "Liverpool" && t.league === "Premier League",
+  );
+  assert.ok(vascoMeta && fortMeta && livMeta);
+
+  const makeCsvTeamRows = (teamName, leagueName, baseOvr) => {
+    const rows = [`${teamName} GK,GK,28,Brazil,${baseOvr},${teamName},${leagueName}`];
+    for (let i = 1; i <= 15; i++) {
+      rows.push(`${teamName} Player ${i},CM,24,Brazil,${baseOvr - 1},${teamName},${leagueName}`);
+    }
+    return rows;
+  };
+
+  const mockCsv = [
+    "Name,Position,Age,Nation,OVR,Team,League",
+    ...makeCsvTeamRows(vascoMeta.name, vascoMeta.league, 75),
+    ...makeCsvTeamRows(fortMeta.name, fortMeta.league, 72),
+    ...makeCsvTeamRows(livMeta.name, livMeta.league, 85),
+  ].join("\n");
+
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("all_players.csv")) {
+      return { ok: true, status: 200, text: async () => mockCsv };
+    }
+    return prevFetch(url);
+  };
+
+  try {
+    const res = await SquadSyncMod.buildGlobalSquadsFromDataset(
+      [vascoMeta, fortMeta, livMeta],
+      null,
+      "",
+    );
+    assert.ok(res.customSquads[livMeta.file], "Clube da Premier League deve vir da base EA FC");
+    assert.equal(res.customSquads[livMeta.file].source, "Base Global EA FC");
+    assert.equal(res.customSquads[vascoMeta.file], undefined);
+    assert.equal(res.customSquads[fortMeta.file], undefined);
+    assert.equal(res.updatedCount, 1);
+  } finally {
+    globalThis.fetch = prevFetch;
+  }
 });

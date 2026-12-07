@@ -51,6 +51,7 @@ import {
   computeSquadClubOvr,
 } from "../core/squadSync.js";
 import { AppLogger, logInfo, logError } from "../core/appLogger.js";
+import { isApiNativeLeague } from "../core/leagueCatalog.js";
 
 async function openDiagnosticsModal() {
   const logs = AppLogger.getLogs();
@@ -319,8 +320,13 @@ async function openSettingsModal() {
     const clubLeague = clubMeta?.league || "";
     const clubOvr = parseFloat(document.getElementById("teamOverall")?.innerText) || clubMeta?.ovr || 75;
 
+    const isNative = isApiNativeLeague(clubLeague);
+    const syncHint = isNative
+      ? `Seu clube pertence a uma liga fora do EA FC (${escapeHtml(clubLeague || "API Nativa")}): usa <strong>100% API ao vivo</strong> (sem comparativo com base global EA FC); demais ligas licenciadas usam a base global.`
+      : "Usa API ao vivo (API-Football / ESPN) com fallback automático para a Base Global EA FC local.";
+
     const ok = await showCustomModal(
-      `Deseja atualizar os elencos de <strong>todos os clubes</strong> deste save (incluindo <strong>${escapeHtml(clubName)}</strong>)?<br><br><small style="color:#888;">Usa API ao vivo (API-Football / ESPN) com fallback automático para a Base Global EA FC local.</small>`,
+      `Deseja atualizar os elencos de <strong>todos os clubes</strong> deste save (incluindo <strong>${escapeHtml(clubName)}</strong>)?<br><br><small style="color:var(--text-muted);">${syncHint}</small>`,
       "confirm",
       "btn-primary",
     );
@@ -589,14 +595,21 @@ export async function setupEventListeners() {
 
     if (!currentTeam || currentTeam === "--") return;
 
+    const activeTeamFile = await Storage.getCurrentTeamFile();
+    const teamsList = activeTeamFile ? await Storage.getTeamsList() : [];
+    const clubMeta = teamsList.find((t) => t.file === activeTeamFile);
+    const clubLeague = clubMeta?.league || "";
+    const isApiNative = isApiNativeLeague(clubLeague);
+
     const safeTeam = escapeHtml(currentTeam);
-    const providerLabel =
-      getActiveSyncSource() === "api-football"
+    const providerLabel = isApiNative
+      ? "API ao vivo (100% API — sem comparativo com base EA FC)"
+      : getActiveSyncSource() === "api-football"
         ? "API-Football (com chave configurada)"
-        : "TheSportsDB (gratuito) + base local";
+        : "TheSportsDB / ESPN (gratuito) + base EA FC";
 
     const confirmSync = await showCustomModal(
-      `Deseja sincronizar o elenco do <strong>${safeTeam}</strong>?<br><br><small style="color: #888;">Fonte: <strong>${providerLabel}</strong>. Isso substituirá os jogadores atuais pelos atletas retornados pela API.</small>`,
+      `Deseja sincronizar o elenco do <strong>${safeTeam}</strong>?<br><br><small style="color: var(--text-muted);">Fonte: <strong>${providerLabel}</strong>. Isso substituirá os jogadores atuais pelos atletas retornados pela API.</small>`,
       "confirm",
       "btn-primary",
     );
@@ -607,7 +620,9 @@ export async function setupEventListeners() {
       syncBtn.style.opacity = "0.4";
       showToast(`Sincronizando elenco de ${currentTeam}...`, "info");
       try {
-        const newPlayers = await syncSquadWithAPI(currentTeam, currentOvr);
+        const newPlayers = await syncSquadWithAPI(currentTeam, currentOvr, {
+          league: clubLeague,
+        });
         if (newPlayers && newPlayers.length > 0) {
           squad.length = 0;
           squad.push(...newPlayers);

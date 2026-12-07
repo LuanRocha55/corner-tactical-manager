@@ -528,55 +528,6 @@ function buildCsvRowFromValues(index, record) {
   return CANONICAL_HEADERS.map((h) => (full[h] !== undefined && full[h] !== null ? full[h] : ""));
 }
 
-function buildExistingPlayerLookup(existingRows, headers = CANONICAL_HEADERS) {
-  const idxName = headers.indexOf("Name");
-  const idxNation = headers.indexOf("Nation");
-  const idxLeague = headers.indexOf("League");
-  const idxPos = headers.indexOf("Position");
-  const idxAge = headers.indexOf("Age");
-  const byNameNation = new Map();
-
-  for (const row of existingRows || []) {
-    if (normalizeString(row[idxLeague]) === "brasileirao serie a") continue;
-    const name = String(row[idxName] || "").trim();
-    if (!name) continue;
-    const nameKey = normalizePlayerName(name);
-    if (nameKey.split(" ").filter(Boolean).length < 2) continue;
-    const nationKey = idxNation !== -1 ? normalizeString(row[idxNation]) : "";
-    if (!nationKey) continue;
-    const posStr = idxPos !== -1 ? String(row[idxPos] || "").trim().toUpperCase() : "";
-    const isGk = posStr === "GK";
-
-    const k = `${nameKey}|${nationKey}|${isGk ? "GK" : "OUT"}`;
-    if (!byNameNation.has(k)) byNameNation.set(k, []);
-    byNameNation.get(k).push(row);
-  }
-
-  return {
-    find(name, nation, isGk = false, targetAge = null) {
-      const nameKey = normalizePlayerName(name);
-      const nationKey = normalizeString(nation);
-      if (!nameKey || nameKey.split(" ").filter(Boolean).length < 2 || !nationKey) {
-        return null;
-      }
-      const roleKey = isGk ? "GK" : "OUT";
-      const list = byNameNation.get(`${nameKey}|${nationKey}|${roleKey}`);
-      if (!Array.isArray(list) || list.length === 0) return null;
-
-      const validTargetAge = Number.isFinite(Number(targetAge)) && Number(targetAge) >= 15;
-      const compatible = validTargetAge
-        ? list.filter((r) => {
-            const cAge = idxAge !== -1 ? parseInt(r[idxAge], 10) : NaN;
-            if (!Number.isFinite(cAge) || cAge < 15) return true;
-            return Math.abs(cAge - Number(targetAge)) <= 2;
-          })
-        : list;
-
-      return compatible.length === 1 ? compatible[0] : null;
-    },
-  };
-}
-
 async function fetchJsonBestEffort(url, { fetchImpl, retries = 1 }) {
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
@@ -604,17 +555,14 @@ async function fetchJsonBestEffort(url, { fetchImpl, retries = 1 }) {
 }
 
 /**
- * Coleta uma liga API-Native diretamente da ESPN (sem depender da base EA FC por padrão).
+ * Coleta uma liga API-Native 100% diretamente da ESPN (zero comparativo com base EA FC).
  */
 async function fetchApiNativeLeagueFromEspn(
   leagueDef,
   {
-    existingRows = [],
-    headers = CANONICAL_HEADERS,
     concurrency = 5,
     retries = 1,
     maxSquadSize = 30,
-    useEaCsvLookup = false,
     fetchImpl = globalThis.fetch,
   } = {},
 ) {
@@ -636,16 +584,6 @@ async function fetchApiNativeLeagueFromEspn(
       matchedFromCsv: 0,
     };
   }
-
-  const lookup = useEaCsvLookup
-    ? buildExistingPlayerLookup(existingRows, headers)
-    : null;
-  const idxTeam = headers.indexOf("Team");
-  const idxLeague = headers.indexOf("League");
-  const idxGender = headers.indexOf("Gender");
-  const idxNation = headers.indexOf("Nation");
-  const idxAge = headers.indexOf("Age");
-  const idxName = headers.indexOf("Name");
 
   const teamsList = rawTeams
     .map((entry) => entry?.team || entry)
@@ -694,21 +632,15 @@ async function fetchApiNativeLeagueFromEspn(
           const apps = getEspnStat(athlete, "general", "appearances");
           const nation = String(athlete?.citizenship || "Brazil").trim() || "Brazil";
           const posInfo = inferEaPositionFromEspn(athlete);
-          const matchedRow = lookup
-            ? lookup.find(fullName, nation, posInfo.pos === "GK", athlete?.age)
-            : null;
 
           const score =
-            (matchedRow ? 1000 : 0) +
-            apps * 10 +
-            (parseInt(athlete?.age, 10) >= 19 ? 5 : 0);
+            apps * 10 + (parseInt(athlete?.age, 10) >= 19 ? 5 : 0);
 
           const entry = {
             athlete,
             fullName,
             nation,
             posInfo,
-            matchedRow,
             score,
             isGK: posInfo.pos === "GK",
           };
@@ -732,27 +664,10 @@ async function fetchApiNativeLeagueFromEspn(
   const allTeamBuckets = workerResults.flat();
 
   const outRows = [];
-  let matchedFromCsv = 0;
 
   for (const { teamName, baseOvr, selected } of allTeamBuckets) {
     for (const item of selected) {
-      const { athlete, fullName, nation, posInfo, matchedRow } = item;
-
-      if (matchedRow) {
-        const cloned = [...matchedRow];
-        while (cloned.length < CANONICAL_HEADERS.length) cloned.push("");
-        cloned[idxName] = fullName;
-        cloned[idxTeam] = teamName;
-        cloned[idxLeague] = leagueDef.leagueName;
-        if (idxNation !== -1 && !cloned[idxNation]) cloned[idxNation] = nation;
-        if (idxAge !== -1 && Number.isFinite(Number(athlete?.age)) && Number(athlete.age) > 0) {
-          cloned[idxAge] = Number(athlete.age);
-        }
-        if (idxGender !== -1) cloned[idxGender] = "M";
-        outRows.push(cloned);
-        matchedFromCsv++;
-        continue;
-      }
+      const { athlete, fullName, nation, posInfo } = item;
 
       const ovr = estimateOvrFromEspn(baseOvr, athlete, {
         minOvr: leagueDef.minOvr ?? 56,
@@ -831,22 +746,19 @@ async function fetchApiNativeLeagueFromEspn(
     rows: outRows,
     teamsFetched: allTeamBuckets.length,
     playersGenerated: outRows.length,
-    matchedFromCsv,
+    matchedFromCsv: 0,
   };
 }
 
 /**
  * Coleta ligas brasileiras API-Native (Série A + Série B via ESPN),
- * sem depender de cruzamento com a base EA FC por padrão.
+ * 100% das APIs sem comparativo com a base EA FC.
  */
 async function fetchBrasileiraoRowsFromEspn({
   leagues = API_NATIVE_LEAGUES,
-  existingRows = [],
-  headers = CANONICAL_HEADERS,
   concurrency = 5,
   retries = 1,
   maxSquadSize = 30,
-  useEaCsvLookup = false,
   fetchImpl = globalThis.fetch,
 } = {}) {
   if (typeof fetchImpl !== "function") {
@@ -856,23 +768,18 @@ async function fetchBrasileiraoRowsFromEspn({
   const allRows = [];
   let teamsFetched = 0;
   let playersGenerated = 0;
-  let matchedFromCsv = 0;
   const byLeague = {};
 
   for (const leagueDef of leagues) {
     const res = await fetchApiNativeLeagueFromEspn(leagueDef, {
-      existingRows,
-      headers,
       concurrency,
       retries,
       maxSquadSize,
-      useEaCsvLookup,
       fetchImpl,
     });
     allRows.push(...res.rows);
     teamsFetched += res.teamsFetched;
     playersGenerated += res.playersGenerated;
-    matchedFromCsv += res.matchedFromCsv;
     byLeague[leagueDef.leagueName] = {
       teamsFetched: res.teamsFetched,
       playersGenerated: res.playersGenerated,
@@ -883,7 +790,7 @@ async function fetchBrasileiraoRowsFromEspn({
     rows: allRows,
     teamsFetched,
     playersGenerated,
-    matchedFromCsv,
+    matchedFromCsv: 0,
     byLeague,
   };
 }

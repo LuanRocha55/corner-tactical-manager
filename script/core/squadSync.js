@@ -8,6 +8,7 @@ import { API_KEYS_CONFIG } from "./apiConfig.js";
 import { expandAptitudes } from "./appCore.js";
 import { normalizePlayer } from "./appUtils.js";
 import { isFemaleLeague, isApiNativeLeague } from "./leagueCatalog.js";
+import { Storage } from "./appStorage.js";
 import { logInfo, logWarn } from "./appLogger.js";
 
 const API_FOOTBALL_BASE = "https://v3.football.api-sports.io";
@@ -1127,6 +1128,22 @@ function lookupInSqlite(db, playerName, context = {}) {
  */
 export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {}) {
   const apiKey = getApiFootballKey();
+  let resolvedLeague = options.league || "";
+  if (!resolvedLeague) {
+    try {
+      const list = await Storage.getTeamsList();
+      const targetCore = normalizeClubLookupKey(teamName, true);
+      const found = (list || []).find(
+        (t) =>
+          normText(t?.name) === normText(teamName) ||
+          normalizeClubLookupKey(t?.name || "", true) === targetCore,
+      );
+      if (found?.league) resolvedLeague = found.league;
+    } catch {}
+  }
+
+  const skipEaBase =
+    Boolean(options.skipEaCsv) || isApiNativeLeague(resolvedLeague);
   let rawPlayers = null;
   let usedSource = "ESPN Live API (Gratuito)";
   let lastFetchError = null;
@@ -1145,25 +1162,42 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
   }
 
   if (!rawPlayers) {
-    try {
-      dbgToast("🌐 Buscando elenco gratuito...", "#00aaff");
-      rawPlayers = await fetchSquadFromTheSportsDB(teamName);
-      usedSource = "TheSportsDB (Gratuito)";
-    } catch (tsdbErr) {
-      lastFetchError = tsdbErr;
+    if (skipEaBase) {
       try {
-        dbgToast("🌐 Conectando à base ao vivo da ESPN...", "#00aaff");
-        rawPlayers = await fetchSquadFromESPN(teamName, options.league || "");
+        dbgToast("🌐 Conectando à API nativa da ESPN...", "#00aaff");
+        rawPlayers = await fetchSquadFromESPN(teamName, resolvedLeague);
         usedSource = "ESPN Live API (Gratuito)";
       } catch (espnErr) {
         lastFetchError = espnErr;
+        try {
+          dbgToast("🌐 Tentando TheSportsDB...", "#00aaff");
+          rawPlayers = await fetchSquadFromTheSportsDB(teamName);
+          usedSource = "TheSportsDB (Gratuito)";
+        } catch (tsdbErr) {
+          lastFetchError = tsdbErr;
+        }
+      }
+    } else {
+      try {
+        dbgToast("🌐 Buscando elenco gratuito...", "#00aaff");
+        rawPlayers = await fetchSquadFromTheSportsDB(teamName);
+        usedSource = "TheSportsDB (Gratuito)";
+      } catch (tsdbErr) {
+        lastFetchError = tsdbErr;
+        try {
+          dbgToast("🌐 Conectando à base ao vivo da ESPN...", "#00aaff");
+          rawPlayers = await fetchSquadFromESPN(teamName, resolvedLeague);
+          usedSource = "ESPN Live API (Gratuito)";
+        } catch (espnErr) {
+          lastFetchError = espnErr;
+        }
       }
     }
   }
 
-  if (!rawPlayers && options.allowLocalFallback !== false) {
+  if (!rawPlayers && !skipEaBase && options.allowLocalFallback !== false) {
     const csvAll = await loadLocalCsvCandidates();
-    const isFem = isFemaleLeague(options.league || "");
+    const isFem = isFemaleLeague(resolvedLeague);
     const targetCore = normalizeClubLookupKey(teamName, true);
     const localMatched = csvAll.filter((row) => {
       const rTeam = getRowField(row, "Team", "club_name", "club", "team_name", "team");
@@ -1192,9 +1226,6 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
   if (!rawPlayers) {
     throw lastFetchError || new Error(`Não foi possível obter o elenco de "${teamName}".`);
   }
-
-  const skipEaBase =
-    Boolean(options.skipEaCsv) || isApiNativeLeague(options.league || "");
 
   const estimateApiNativePlayerOvr = (p, safeTeamOvr) => {
     const realRating = Number(p.rating);
@@ -1268,7 +1299,7 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
     let matchedCount = 0;
     const unmatchedLogs = [];
 
-    const isFem = isFemaleLeague(options.league || "");
+    const isFem = isFemaleLeague(resolvedLeague);
     const enriched = rawPlayers.map((p, index) => {
       const matchMeta = {
         nationality: p.nationality,
@@ -1677,6 +1708,17 @@ export async function buildGlobalSquadsFromDataset(
   let updatedCount = 0;
   for (let i = 0; i < list.length; i++) {
     const team = list[i];
+    if (!trimmed && isApiNativeLeague(team.league || "")) {
+      if (onProgress && (i % 25 === 0 || i === list.length - 1)) {
+        onProgress({
+          current: i + 1,
+          total: list.length,
+          updatedCount,
+          teamName: team.name,
+        });
+      }
+      continue;
+    }
     const g = isFemaleLeague(team.league || "") ? "F" : "M";
     const exactKey = `${g}:${normalizeClubLookupKey(team.name, false)}`;
     const cleanKey = `${g}:${normalizeClubLookupKey(team.name, true)}`;
@@ -1717,7 +1759,7 @@ export async function buildGlobalSquadsFromDataset(
   return { customSquads, updatedCount, totalTeams: list.length };
 }
 
-const API_CLUB_CACHE_KEY = "fut_club_api_sync_v1";
+const API_CLUB_CACHE_KEY = "fut_club_api_sync_v2";
 const API_CLUB_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function readClubApiCache() {
@@ -1800,6 +1842,7 @@ export async function syncLeagueClubsWithAPI(
         try {
           const players = await syncSquadWithAPI(team.name, team.ovr || 75, {
             league: team.league || "",
+            skipEaCsv: isApiNativeLeague(team.league || ""),
             allowLocalFallback: false,
           });
           if (Array.isArray(players) && players.length >= 11) {

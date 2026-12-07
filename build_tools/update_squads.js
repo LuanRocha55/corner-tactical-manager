@@ -8,6 +8,15 @@ const {
   calculateMarketValue,
   posMap,
 } = require("./gerador.js");
+const { API_NATIVE_LEAGUES } = require("./organize_south_america.js");
+
+const API_NATIVE_LEAGUE_SET = new Set(
+  API_NATIVE_LEAGUES.map((l) => normalizeString(l.leagueName)),
+);
+
+function isApiNativeLeagueName(leagueName) {
+  return API_NATIVE_LEAGUE_SET.has(normalizeString(leagueName || ""));
+}
 
 const THESPORTSDB_BASE = "https://www.thesportsdb.com/api/v1/json/3";
 const API_FOOTBALL_BASE = "https://v3.football.api-sports.io";
@@ -632,11 +641,12 @@ async function runLiveSync({
         ? await fetchLiveApiFootball(entry.name, apiKey, season)
         : await fetchLiveTheSportsDB(entry.name);
 
+    const useCsvIndex = isApiNativeLeagueName(entry.league) ? null : csvIndex;
     const nextSquad = enrichPlayersFromCsv(
       livePlayers,
       entry.name,
       entry.ovr || 75,
-      csvIndex,
+      useCsvIndex,
     );
     const nextOvr = calcTeamOvr(nextSquad);
     const nextJson = {
