@@ -1,0 +1,757 @@
+const { normalizeString } = require("./gerador.js");
+const {
+  CANONICAL_HEADERS,
+  formatHeight,
+  formatWeight,
+} = require("./fetch_ea_ratings.js");
+const {
+  ESPN_SITE_BASE,
+  normalizePlayerName,
+} = require("./backfill_espn_teams.js");
+
+const CONMEBOL_NATION_TO_LEAGUE = {
+  argentina: "LPF",
+  brazil: "Brasileirão Série A",
+  brasil: "Brasileirão Série A",
+  chile: "Liga Chile",
+  colombia: "Liga Colombia",
+  uruguay: "Liga Uruguay",
+  peru: "Liga Peru",
+  ecuador: "Liga Ecuador",
+  paraguay: "Liga Paraguay",
+  bolivia: "Liga Bolivia",
+  venezuela: "Liga Venezuela",
+};
+
+// Chaves normalizadas (sem acento, minúsculas) -> liga nacional
+const CONMEBOL_CLUB_LEAGUES = {
+  // Chile
+  "colo colo": "Liga Chile",
+  "colo-colo": "Liga Chile",
+  "u. de chile": "Liga Chile",
+  "universidad de chile": "Liga Chile",
+  "uni. catolica": "Liga Chile",
+  "universidad catolica": "Liga Chile",
+  palestino: "Liga Chile",
+  "deportes iquique": "Liga Chile",
+  "union espanola": "Liga Chile",
+  "audax italiano": "Liga Chile",
+  "everton de vina": "Liga Chile",
+  "huachipato": "Liga Chile",
+  "cobresal": "Liga Chile",
+  "coquimbo unido": "Liga Chile",
+  "o'higgins": "Liga Chile",
+  // Colômbia
+  "atl. nacional": "Liga Colombia",
+  "atletico nacional": "Liga Colombia",
+  "america de cali": "Liga Colombia",
+  bucaramanga: "Liga Colombia",
+  "once caldas": "Liga Colombia",
+  millonarios: "Liga Colombia",
+  junior: "Liga Colombia",
+  "independiente santa fe": "Liga Colombia",
+  "santa fe": "Liga Colombia",
+  "deportivo cali": "Liga Colombia",
+  "ind. medellin": "Liga Colombia",
+  "deportes tolima": "Liga Colombia",
+  // Uruguai
+  nacional: "Liga Uruguay",
+  penarol: "Liga Uruguay",
+  "boston river": "Liga Uruguay",
+  "cerro largo": "Liga Uruguay",
+  "racing de montevideo": "Liga Uruguay",
+  "racing club": "Liga Uruguay",
+  "defensor sporting": "Liga Uruguay",
+  danubio: "Liga Uruguay",
+  "liverpool fc": "Liga Uruguay",
+  "wanderers": "Liga Uruguay",
+  // Peru
+  "alianza lima": "Liga Peru",
+  "sporting cristal": "Liga Peru",
+  universitario: "Liga Peru",
+  "fbc melgar": "Liga Peru",
+  cienciano: "Liga Peru",
+  "atletico grau": "Liga Peru",
+  "sport boys": "Liga Peru",
+  "cusco fc": "Liga Peru",
+  // Equador
+  "barcelona sc": "Liga Ecuador",
+  idv: "Liga Ecuador",
+  "independiente del valle": "Liga Ecuador",
+  "ldu quito": "Liga Ecuador",
+  "mushuc runa": "Liga Ecuador",
+  "u. catolica": "Liga Ecuador",
+  emelec: "Liga Ecuador",
+  "el nacional": "Liga Ecuador",
+  "aucas": "Liga Ecuador",
+  // Paraguai
+  "cerro porteno": "Liga Paraguay",
+  libertad: "Liga Paraguay",
+  olimpia: "Liga Paraguay",
+  guarani: "Liga Paraguay",
+  "sportivo luqueno": "Liga Paraguay",
+  "nacional asuncion": "Liga Paraguay",
+  // Bolívia
+  bolivar: "Liga Bolivia",
+  "san antonio": "Liga Bolivia",
+  "gv san jose": "Liga Bolivia",
+  "nacional potosi": "Liga Bolivia",
+  "the strongest": "Liga Bolivia",
+  "always ready": "Liga Bolivia",
+  "jorge wilstermann": "Liga Bolivia",
+  // Venezuela
+  "carabobo fc": "Liga Venezuela",
+  "caracas fc": "Liga Venezuela",
+  "dep. tachira": "Liga Venezuela",
+  "puerto cabello": "Liga Venezuela",
+  "monagas sc": "Liga Venezuela",
+  "deportivo la guaira": "Liga Venezuela",
+};
+
+const BRASILEIRAO_CLUB_BASE_OVR = {
+  flamengo: 77,
+  palmeiras: 77,
+  botafogo: 76,
+  "atletico-mg": 75,
+  "atletico mg": 75,
+  "sao paulo": 75,
+  internacional: 75,
+  cruzeiro: 75,
+  corinthians: 75,
+  bahia: 74,
+  fluminense: 74,
+  gremio: 74,
+  "red bull bragantino": 73,
+  santos: 73,
+  "vasco da gama": 73,
+  "athletico-pr": 73,
+  "athletico pr": 73,
+  vitoria: 71,
+  mirassol: 71,
+  coritiba: 70,
+  chapecoense: 69,
+  remo: 68,
+};
+
+const SOURCE_CONMEBOL_LEAGUES = new Set([
+  "libertadores",
+  "sudamericana",
+  "liga chile",
+]);
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function clampStat(val, min = 35, max = 92) {
+  return Math.max(min, Math.min(max, Math.round(Number(val) || 65)));
+}
+
+/**
+ * Organiza ligas sul-americanas em `rows` in-place:
+ * - Mescla Deportivo Riestra -> Dep. Riestra na LPF
+ * - Desambigua Racing Club (Sudamericana/Libertadores -> Racing de Montevideo)
+ * - Reclassifica clubes de Libertadores/Sudamericana/Liga Chile para suas ligas nacionais
+ */
+function organizeSouthAmericanLeagues(rows, headers = CANONICAL_HEADERS) {
+  const idxTeam = headers.indexOf("Team");
+  const idxLeague = headers.indexOf("League");
+  const idxNation = headers.indexOf("Nation");
+
+  if (!Array.isArray(rows) || idxTeam === -1 || idxLeague === -1) {
+    return {
+      clubsReclassified: 0,
+      playersUpdated: 0,
+      byLeague: {},
+      riestraMerged: 0,
+      racingDisambiguated: 0,
+    };
+  }
+
+  let riestraMerged = 0;
+  let racingDisambiguated = 0;
+
+  // Passo 1: normalizar nomes conflitantes antes de agrupar
+  for (const row of rows) {
+    const team = String(row[idxTeam] || "").trim();
+    const leagueNorm = normalizeString(row[idxLeague]);
+    const teamNorm = normalizeString(team);
+
+    if (leagueNorm === "lpf" && teamNorm === "deportivo riestra") {
+      row[idxTeam] = "Dep. Riestra";
+      riestraMerged++;
+    } else if (
+      (leagueNorm === "sudamericana" || leagueNorm === "libertadores") &&
+      teamNorm === "racing club"
+    ) {
+      row[idxTeam] = "Racing de Montevideo";
+      racingDisambiguated++;
+    }
+  }
+
+  // Passo 2: agrupar linhas dos clubes de Libertadores / Sudamericana / Liga Chile
+  const clubsMap = new Map();
+  for (const row of rows) {
+    const team = String(row[idxTeam] || "").trim();
+    const league = String(row[idxLeague] || "").trim();
+    const leagueNorm = normalizeString(league);
+    if (!team || !SOURCE_CONMEBOL_LEAGUES.has(leagueNorm)) continue;
+
+    const key = `${leagueNorm}::${normalizeString(team)}`;
+    if (!clubsMap.has(key)) {
+      clubsMap.set(key, { team, league, rows: [], nations: new Map() });
+    }
+    const bucket = clubsMap.get(key);
+    bucket.rows.push(row);
+    if (idxNation !== -1) {
+      const natNorm = normalizeString(row[idxNation]);
+      if (natNorm) {
+        bucket.nations.set(natNorm, (bucket.nations.get(natNorm) || 0) + 1);
+      }
+    }
+  }
+
+  let clubsReclassified = 0;
+  let playersUpdated = 0;
+  const byLeague = {};
+
+  for (const bucket of clubsMap.values()) {
+    const teamNorm = normalizeString(bucket.team);
+    let targetLeague = CONMEBOL_CLUB_LEAGUES[teamNorm] || "";
+
+    if (!targetLeague && bucket.nations.size > 0) {
+      let bestNation = "";
+      let bestCount = 0;
+      for (const [nat, count] of bucket.nations.entries()) {
+        if (count > bestCount) {
+          bestCount = count;
+          bestNation = nat;
+        }
+      }
+      const share = bestCount / bucket.rows.length;
+      if (share >= 0.45 && CONMEBOL_NATION_TO_LEAGUE[bestNation]) {
+        targetLeague = CONMEBOL_NATION_TO_LEAGUE[bestNation];
+      }
+    }
+
+    if (!targetLeague) continue;
+
+    let changedClub = false;
+    for (const row of bucket.rows) {
+      if (row[idxLeague] !== targetLeague) {
+        row[idxLeague] = targetLeague;
+        playersUpdated++;
+        changedClub = true;
+      }
+    }
+    if (changedClub) clubsReclassified++;
+    byLeague[targetLeague] = (byLeague[targetLeague] || 0) + 1;
+  }
+
+  return {
+    clubsReclassified,
+    playersUpdated,
+    byLeague,
+    riestraMerged,
+    racingDisambiguated,
+  };
+}
+
+function getEspnStat(athlete, categoryName, statName) {
+  const categories = athlete?.statistics?.splits?.categories;
+  if (!Array.isArray(categories)) return 0;
+  const cat = categories.find((c) => c?.name === categoryName);
+  const stat = cat?.stats?.find((s) => s?.name === statName);
+  const val = Number(stat?.value);
+  return Number.isFinite(val) ? val : 0;
+}
+
+function inferEaPositionFromEspn(athlete) {
+  const abbr = String(
+    athlete?.position?.abbreviation || athlete?.position?.name || "",
+  )
+    .trim()
+    .toUpperCase();
+  const jersey = parseInt(athlete?.jersey, 10) || 0;
+  const goals = getEspnStat(athlete, "offensive", "totalGoals");
+  const assists = getEspnStat(athlete, "offensive", "goalAssists");
+
+  if (abbr === "G" || abbr === "GK") return { pos: "GK", alt: "" };
+  if (abbr === "D" || abbr === "DF") {
+    if (jersey === 2 || jersey === 12 || jersey === 22) return { pos: "RB", alt: "CB" };
+    if (jersey === 3 || jersey === 6 || jersey === 16 || jersey === 26) return { pos: "LB", alt: "CB" };
+    return { pos: "CB", alt: "" };
+  }
+  if (abbr === "M" || abbr === "MF") {
+    if (jersey === 5 || jersey === 8 || jersey === 15) return { pos: "CDM", alt: "CM" };
+    if (jersey === 10 || jersey === 20 || goals + assists >= 5) return { pos: "CAM", alt: "CM" };
+    return { pos: "CM", alt: "CDM" };
+  }
+  if (abbr === "F" || abbr === "FW") {
+    if (jersey === 7 || jersey === 11 || assists >= 4) {
+      return jersey === 7 ? { pos: "RW", alt: "ST" } : { pos: "LW", alt: "ST" };
+    }
+    return { pos: "ST", alt: "LW" };
+  }
+  return { pos: "CM", alt: "" };
+}
+
+function estimateOvrFromEspn(baseOvr, athlete) {
+  const apps = getEspnStat(athlete, "general", "appearances");
+  const goals = getEspnStat(athlete, "offensive", "totalGoals");
+  const assists = getEspnStat(athlete, "offensive", "goalAssists");
+  const age = parseInt(athlete?.age, 10) || 25;
+
+  let delta = 0;
+  if (apps >= 24) delta += 1;
+  else if (apps >= 12) delta += 0;
+  else if (apps >= 1) delta -= 1;
+  else delta -= 4;
+
+  if (goals + assists >= 12) delta += 1;
+
+  if (age <= 20) delta -= 2;
+  else if (age <= 23) delta -= 1;
+  else if (age >= 34) delta -= 2;
+
+  return clampStat(baseOvr + delta, 58, 80);
+}
+
+function buildSynthesizedStats(pos, ovr) {
+  const isGK = pos === "GK";
+  const isDef = ["CB", "RB", "LB"].includes(pos);
+  const isMid = ["CDM", "CM", "CAM"].includes(pos);
+  const isWing = ["RW", "LW"].includes(pos);
+
+  if (isGK) {
+    const div = clampStat(ovr);
+    const han = clampStat(ovr - 1);
+    const kic = clampStat(ovr - 4);
+    const posGk = clampStat(ovr);
+    const ref = clampStat(ovr + 1);
+    return {
+      pac: div,
+      sho: han,
+      pas: kic,
+      dri: ref,
+      def: 46,
+      phy: posGk,
+      gkDiv: div,
+      gkHan: han,
+      gkKic: kic,
+      gkPos: posGk,
+      gkRef: ref,
+      acc: 45,
+      spr: 46,
+      posit: 15,
+      fin: 14,
+      shotP: kic,
+      longS: 15,
+      vol: 14,
+      pen: 22,
+      vis: 52,
+      cro: 16,
+      fk: 15,
+      shortP: 45,
+      longP: kic - 5,
+      cur: 16,
+      driDet: 20,
+      agi: 54,
+      bal: 48,
+      rea: clampStat(ovr - 2),
+      ballC: 28,
+      comp: clampStat(ovr - 6),
+      inter: 20,
+      head: 16,
+      defAw: 20,
+      standT: 18,
+      slideT: 16,
+      jump: clampStat(ovr - 4),
+      sta: 42,
+      str: clampStat(ovr - 3),
+      agg: 34,
+    };
+  }
+
+  const pac = clampStat(ovr + (isWing ? 6 : pos === "RB" || pos === "LB" ? 4 : isDef ? -6 : -1));
+  const sho = clampStat(ovr + (pos === "ST" ? 3 : isWing ? 0 : isDef ? -18 : -4));
+  const pas = clampStat(ovr + (isMid ? 2 : isWing ? -1 : isDef ? -8 : -5));
+  const dri = clampStat(ovr + (isWing || pos === "CAM" ? 3 : isDef ? -10 : -1));
+  const def = clampStat(ovr + (isDef ? 3 : pos === "CDM" ? 1 : isMid ? -10 : -28));
+  const phy = clampStat(ovr + (isDef || pos === "CDM" ? 3 : pos === "ST" ? 1 : -5));
+
+  return {
+    pac,
+    sho,
+    pas,
+    dri,
+    def,
+    phy,
+    gkDiv: "",
+    gkHan: "",
+    gkKic: "",
+    gkPos: "",
+    gkRef: "",
+    acc: clampStat(pac + (isWing ? 1 : -1)),
+    spr: pac,
+    posit: clampStat(sho + 1),
+    fin: clampStat(sho + (pos === "ST" ? 2 : -2)),
+    shotP: clampStat(sho + 2),
+    longS: clampStat(sho - 2),
+    vol: clampStat(sho - 3),
+    pen: clampStat(sho - 2),
+    vis: clampStat(pas + (pos === "CAM" ? 3 : -2)),
+    cro: clampStat(pas + (pos === "RB" || pos === "LB" || isWing ? 3 : -6)),
+    fk: clampStat(pas - 8),
+    shortP: clampStat(pas + 3),
+    longP: clampStat(pas),
+    cur: clampStat(pas - 3),
+    driDet: dri,
+    agi: clampStat(dri + (isWing ? 2 : -2)),
+    bal: clampStat(dri),
+    rea: clampStat(ovr),
+    ballC: clampStat(dri + 2),
+    comp: clampStat(ovr - 2),
+    inter: clampStat(def),
+    head: clampStat(pos === "CB" || pos === "ST" ? ovr : def - 2),
+    defAw: clampStat(def + 1),
+    standT: clampStat(def + 2),
+    slideT: clampStat(def - 1),
+    jump: clampStat(phy + 1),
+    sta: clampStat(ovr + 2, 55, 88),
+    str: clampStat(phy + (pos === "CB" ? 4 : -2)),
+    agg: clampStat(phy),
+  };
+}
+
+function buildCsvRowFromValues(index, record) {
+  const full = {
+    "": index,
+    "Unnamed: 0": index,
+    ...record,
+  };
+  return CANONICAL_HEADERS.map((h) => (full[h] !== undefined && full[h] !== null ? full[h] : ""));
+}
+
+function buildExistingPlayerLookup(existingRows, headers = CANONICAL_HEADERS) {
+  const idxName = headers.indexOf("Name");
+  const idxNation = headers.indexOf("Nation");
+  const idxOvr = headers.indexOf("OVR");
+  const idxLeague = headers.indexOf("League");
+  const idxPos = headers.indexOf("Position");
+  const byNameNation = new Map();
+  const byNameOnly = new Map();
+
+  for (const row of existingRows || []) {
+    if (normalizeString(row[idxLeague]) === "brasileirao serie a") continue;
+    const name = String(row[idxName] || "").trim();
+    if (!name) continue;
+    const nameKey = normalizePlayerName(name);
+    const nationKey = idxNation !== -1 ? normalizeString(row[idxNation]) : "";
+    const posStr = idxPos !== -1 ? String(row[idxPos] || "").trim().toUpperCase() : "";
+    const isGk = posStr === "GK";
+    const ovr = parseInt(row[idxOvr], 10) || 0;
+
+    if (nationKey) {
+      const k = `${nameKey}|${nationKey}|${isGk ? "GK" : "OUT"}`;
+      const prev = byNameNation.get(k);
+      if (!prev || ovr > (parseInt(prev[idxOvr], 10) || 0)) {
+        byNameNation.set(k, row);
+      }
+    }
+
+    const gkKey = `${nameKey}|${isGk ? "GK" : "OUT"}`;
+    if (!byNameOnly.has(gkKey)) {
+      byNameOnly.set(gkKey, [row]);
+    } else {
+      byNameOnly.get(gkKey).push(row);
+    }
+  }
+
+  return {
+    find(name, nation, isGk = false) {
+      const nameKey = normalizePlayerName(name);
+      const nationKey = normalizeString(nation);
+      const roleKey = isGk ? "GK" : "OUT";
+      if (!nameKey) return null;
+      if (nationKey) {
+        return byNameNation.get(`${nameKey}|${nationKey}|${roleKey}`) || null;
+      }
+      const list = byNameOnly.get(`${nameKey}|${roleKey}`);
+      if (list && list.length === 1) return list[0];
+      return null;
+    },
+  };
+}
+
+async function fetchJsonBestEffort(url, { fetchImpl, retries = 1 }) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetchImpl(url, {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "CornerTacticalManager/1.0",
+        },
+      });
+      if (res.ok) return await res.json();
+      if ((res.status === 429 || res.status >= 500) && attempt < retries) {
+        await sleep(300 * (attempt + 1));
+        continue;
+      }
+      return null;
+    } catch {
+      if (attempt < retries) {
+        await sleep(300 * (attempt + 1));
+        continue;
+      }
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Coleta os clubes do Brasileirão Série A da ESPN (`bra.1`),
+ * enriquece atletas presentes no CSV quando encontrados e gera atributos coerentes para os demais.
+ */
+async function fetchBrasileiraoRowsFromEspn({
+  existingRows = [],
+  headers = CANONICAL_HEADERS,
+  concurrency = 5,
+  retries = 1,
+  maxSquadSize = 30,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  if (typeof fetchImpl !== "function") {
+    throw new Error("fetch indisponível para coletar Brasileirão Série A.");
+  }
+
+  const teamsPayload = await fetchJsonBestEffort(
+    `${ESPN_SITE_BASE}/bra.1/teams?limit=100`,
+    { fetchImpl, retries },
+  );
+  const rawTeams = teamsPayload?.sports?.[0]?.leagues?.[0]?.teams || [];
+  if (!Array.isArray(rawTeams) || rawTeams.length === 0) {
+    return {
+      rows: [],
+      teamsFetched: 0,
+      playersGenerated: 0,
+      matchedFromCsv: 0,
+    };
+  }
+
+  const lookup = buildExistingPlayerLookup(existingRows, headers);
+  const idxTeam = headers.indexOf("Team");
+  const idxLeague = headers.indexOf("League");
+  const idxGender = headers.indexOf("Gender");
+  const idxNation = headers.indexOf("Nation");
+  const idxAge = headers.indexOf("Age");
+  const idxName = headers.indexOf("Name");
+
+  const teamsList = rawTeams
+    .map((entry) => entry?.team || entry)
+    .filter((t) => t && t.id);
+
+  let idxCursor = 0;
+  const workers = Array.from(
+    { length: Math.min(concurrency, teamsList.length) },
+    async () => {
+      const batchOut = [];
+      while (idxCursor < teamsList.length) {
+        const team = teamsList[idxCursor++];
+        const teamName = String(team.displayName || team.name || "").trim();
+        if (!teamName) continue;
+
+        const rosterPayload = await fetchJsonBestEffort(
+          `${ESPN_SITE_BASE}/bra.1/teams/${encodeURIComponent(team.id)}/roster`,
+          { fetchImpl, retries },
+        );
+        const rawAthletes = rosterPayload?.athletes;
+        if (!Array.isArray(rawAthletes) || rawAthletes.length === 0) continue;
+
+        const athletes = [];
+        for (const a of rawAthletes) {
+          if (Array.isArray(a?.items)) athletes.push(...a.items);
+          else if (a) athletes.push(a);
+        }
+
+        const baseOvr = BRASILEIRAO_CLUB_BASE_OVR[normalizeString(teamName)] || 72;
+        const gks = [];
+        const outfield = [];
+        const seenNames = new Set();
+
+        for (const athlete of athletes) {
+          const fullName = String(
+            athlete?.fullName || athlete?.displayName || athlete?.name || "",
+          ).trim();
+          if (!fullName) continue;
+          const dedupeKey = normalizePlayerName(fullName);
+          if (seenNames.has(dedupeKey)) continue;
+          seenNames.add(dedupeKey);
+
+          const apps = getEspnStat(athlete, "general", "appearances");
+          const nation = String(athlete?.citizenship || "Brazil").trim() || "Brazil";
+          const posInfo = inferEaPositionFromEspn(athlete);
+          const matchedRow = lookup.find(fullName, nation, posInfo.pos === "GK");
+
+          const score =
+            (matchedRow ? 1000 : 0) +
+            apps * 10 +
+            (parseInt(athlete?.age, 10) >= 19 ? 5 : 0);
+
+          const entry = {
+            athlete,
+            fullName,
+            nation,
+            posInfo,
+            matchedRow,
+            score,
+            isGK: posInfo.pos === "GK",
+          };
+          if (entry.isGK) gks.push(entry);
+          else outfield.push(entry);
+        }
+
+        gks.sort((a, b) => b.score - a.score);
+        outfield.sort((a, b) => b.score - a.score);
+        const selectedGks = gks.slice(0, 3);
+        const selectedOutfield = outfield.slice(0, Math.max(0, maxSquadSize - selectedGks.length));
+        const selected = [...selectedGks, ...selectedOutfield];
+
+        batchOut.push({ teamName, baseOvr, selected });
+      }
+      return batchOut;
+    },
+  );
+
+  const workerResults = await Promise.all(workers);
+  const allTeamBuckets = workerResults.flat();
+
+  const brRows = [];
+  let matchedFromCsv = 0;
+
+  for (const { teamName, baseOvr, selected } of allTeamBuckets) {
+    for (const item of selected) {
+      const { athlete, fullName, nation, posInfo, matchedRow } = item;
+
+      if (matchedRow) {
+        const cloned = [...matchedRow];
+        while (cloned.length < CANONICAL_HEADERS.length) cloned.push("");
+        cloned[idxName] = fullName;
+        cloned[idxTeam] = teamName;
+        cloned[idxLeague] = "Brasileirão Série A";
+        if (idxNation !== -1 && !cloned[idxNation]) cloned[idxNation] = nation;
+        if (idxAge !== -1 && Number.isFinite(Number(athlete?.age)) && Number(athlete.age) > 0) {
+          cloned[idxAge] = Number(athlete.age);
+        }
+        if (idxGender !== -1) cloned[idxGender] = "M";
+        brRows.push(cloned);
+        matchedFromCsv++;
+        continue;
+      }
+
+      const ovr = estimateOvrFromEspn(baseOvr, athlete);
+      const st = buildSynthesizedStats(posInfo.pos, ovr);
+      const heightCm = Number(athlete?.height) > 0 ? Math.round(Number(athlete.height) * 2.54) : "";
+      const weightKg = Number(athlete?.weight) > 0 ? Math.round(Number(athlete.weight) * 0.453592) : "";
+
+      brRows.push(
+        buildCsvRowFromValues(brRows.length, {
+          Rank: brRows.length + 1,
+          Name: fullName,
+          OVR: ovr,
+          PAC: st.pac,
+          SHO: st.sho,
+          PAS: st.pas,
+          DRI: st.dri,
+          DEF: st.def,
+          PHY: st.phy,
+          Acceleration: st.acc,
+          "Sprint Speed": st.spr,
+          Positioning: st.posit,
+          Finishing: st.fin,
+          "Shot Power": st.shotP,
+          "Long Shots": st.longS,
+          Volleys: st.vol,
+          Penalties: st.pen,
+          Vision: st.vis,
+          Crossing: st.cro,
+          "Free Kick Accuracy": st.fk,
+          "Short Passing": st.shortP,
+          "Long Passing": st.longP,
+          Curve: st.cur,
+          Dribbling: st.driDet,
+          Agility: st.agi,
+          Balance: st.bal,
+          Reactions: st.rea,
+          "Ball Control": st.ballC,
+          Composure: st.comp,
+          Interceptions: st.inter,
+          "Heading Accuracy": st.head,
+          "Def Awareness": st.defAw,
+          "Standing Tackle": st.standT,
+          "Sliding Tackle": st.slideT,
+          Jumping: st.jump,
+          Stamina: st.sta,
+          Strength: st.str,
+          Aggression: st.agg,
+          Position: posInfo.pos,
+          "Weak foot": 3,
+          "Skill moves": posInfo.pos === "GK" ? 1 : 3,
+          "Preferred foot": "Right",
+          Height: heightCm ? formatHeight(heightCm) : "",
+          Weight: weightKg ? formatWeight(weightKg) : "",
+          "Alternative positions": posInfo.alt,
+          Age: Number.isFinite(Number(athlete?.age)) && Number(athlete.age) > 0 ? Number(athlete.age) : 25,
+          Nation: nation,
+          League: "Brasileirão Série A",
+          Team: teamName,
+          "play style": "",
+          url: athlete?.links?.[0]?.href || "",
+          "GK Diving": st.gkDiv,
+          "GK Handling": st.gkHan,
+          "GK Kicking": st.gkKic,
+          "GK Positioning": st.gkPos,
+          "GK Reflexes": st.gkRef,
+          Gender: "M",
+        }),
+      );
+    }
+  }
+
+  return {
+    rows: brRows,
+    teamsFetched: allTeamBuckets.length,
+    playersGenerated: brRows.length,
+    matchedFromCsv,
+  };
+}
+
+/**
+ * Remove linhas antigas de "Brasileirão Série A" e anexa as novas (idempotente),
+ * renumerando os índices iniciais.
+ */
+function mergeBrasileiraoIntoRows(rows, brRows, headers = CANONICAL_HEADERS) {
+  const idxLeague = headers.indexOf("League");
+  const idxBlank = headers.indexOf("");
+  const idxUnnamed = headers.indexOf("Unnamed: 0");
+
+  const filtered = (rows || []).filter(
+    (r) => normalizeString(r[idxLeague]) !== "brasileirao serie a",
+  );
+  const merged = [...filtered, ...(brRows || [])];
+
+  merged.forEach((row, idx) => {
+    if (idxBlank !== -1) row[idxBlank] = idx;
+    if (idxUnnamed !== -1) row[idxUnnamed] = idx;
+  });
+
+  return merged;
+}
+
+module.exports = {
+  CONMEBOL_NATION_TO_LEAGUE,
+  CONMEBOL_CLUB_LEAGUES,
+  BRASILEIRAO_CLUB_BASE_OVR,
+  organizeSouthAmericanLeagues,
+  fetchBrasileiraoRowsFromEspn,
+  mergeBrasileiraoIntoRows,
+};

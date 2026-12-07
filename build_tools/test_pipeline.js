@@ -23,6 +23,11 @@ const {
   resolveCanonicalTeamName,
   backfillMissingTeamsFromEspn,
 } = require("./backfill_espn_teams.js");
+const {
+  organizeSouthAmericanLeagues,
+  fetchBrasileiraoRowsFromEspn,
+  mergeBrasileiraoIntoRows,
+} = require("./organize_south_america.js");
 
 function rowToRecord(row) {
   const rec = {};
@@ -680,4 +685,173 @@ test("runFullUpdate integra backfill ESPN quando API da EA retorna team: null", 
   assert.equal(summary.nextTeamsCount, 1);
   const teamsList = JSON.parse(fs.readFileSync(listPath, "utf8"));
   assert.equal(teamsList[0].name, "PSV");
+});
+
+test("organizeSouthAmericanLeagues separa clubes por país, mescla Riestra e desambigua Racing", () => {
+  const headers = ["Name", "Team", "League", "Nation"];
+  const rows = [
+    ["J1", "Deportivo Riestra", "LPF", "Argentina"],
+    ["J2", "Dep. Riestra", "LPF", "Argentina"],
+    ["J3", "Racing Club", "LPF", "Argentina"],
+    ["J4", "Racing Club", "Sudamericana", "Uruguay"],
+    ["J5", "U. Católica", "Sudamericana", "Ecuador"],
+    ["J6", "Uni. Católica", "Liga Chile", "Chile"],
+    ["J7", "Clube Novo Bolivia", "Libertadores", "Bolivia"],
+    ["J8", "Clube Novo Bolivia", "Libertadores", "Bolivia"],
+  ];
+
+  const stats = organizeSouthAmericanLeagues(rows, headers);
+
+  assert.equal(stats.riestraMerged, 1);
+  assert.equal(stats.racingDisambiguated, 1);
+  assert.equal(rows[0][1], "Dep. Riestra");
+  assert.equal(rows[2][1], "Racing Club");
+  assert.equal(rows[2][2], "LPF");
+  assert.equal(rows[3][1], "Racing de Montevideo");
+  assert.equal(rows[3][2], "Liga Uruguay");
+  assert.equal(rows[4][2], "Liga Ecuador");
+  assert.equal(rows[5][2], "Liga Chile");
+  assert.equal(rows[6][2], "Liga Bolivia");
+});
+
+test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBrasileiraoIntoRows é idempotente", async () => {
+  const existingRow = CANONICAL_HEADERS.map(() => "");
+  existingRow[CANONICAL_HEADERS.indexOf("Name")] = "Danilo";
+  existingRow[CANONICAL_HEADERS.indexOf("OVR")] = "81";
+  existingRow[CANONICAL_HEADERS.indexOf("PAC")] = "70";
+  existingRow[CANONICAL_HEADERS.indexOf("Position")] = "CB";
+  existingRow[CANONICAL_HEADERS.indexOf("Nation")] = "Brazil";
+  existingRow[CANONICAL_HEADERS.indexOf("Team")] = "Juventus";
+  existingRow[CANONICAL_HEADERS.indexOf("League")] = "Serie A Enilive";
+
+  const emiGkRow = CANONICAL_HEADERS.map(() => "");
+  emiGkRow[CANONICAL_HEADERS.indexOf("Name")] = "Emiliano Martínez";
+  emiGkRow[CANONICAL_HEADERS.indexOf("OVR")] = "85";
+  emiGkRow[CANONICAL_HEADERS.indexOf("Position")] = "GK";
+  emiGkRow[CANONICAL_HEADERS.indexOf("Nation")] = "Argentina";
+  emiGkRow[CANONICAL_HEADERS.indexOf("Team")] = "Aston Villa";
+  emiGkRow[CANONICAL_HEADERS.indexOf("League")] = "Premier League";
+
+  const mockFetch = async (url) => {
+    if (url.includes("/bra.1/teams?limit=100")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          sports: [{ leagues: [{ teams: [{ team: { id: "819", displayName: "Flamengo" } }] }] }],
+        }),
+      };
+    }
+    if (url.includes("/bra.1/teams/819/roster")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          athletes: [
+            {
+              fullName: "Agustín Rossi",
+              age: 31,
+              jersey: "1",
+              citizenship: "Argentina",
+              position: { abbreviation: "G" },
+              statistics: { splits: { categories: [{ name: "general", stats: [{ name: "appearances", value: 30 }] }] } },
+            },
+            {
+              fullName: "Danilo",
+              age: 35,
+              jersey: "13",
+              citizenship: "Brazil",
+              position: { abbreviation: "D" },
+            },
+            {
+              fullName: "Emiliano Martínez",
+              age: 26,
+              jersey: "32",
+              citizenship: "Uruguay",
+              position: { abbreviation: "M" },
+            },
+            {
+              fullName: "Pedro",
+              age: 29,
+              jersey: "9",
+              citizenship: "Brazil",
+              position: { abbreviation: "F" },
+              statistics: {
+                splits: {
+                  categories: [
+                    { name: "general", stats: [{ name: "appearances", value: 28 }] },
+                    { name: "offensive", stats: [{ name: "totalGoals", value: 15 }, { name: "goalAssists", value: 3 }] },
+                  ],
+                },
+              },
+            },
+          ],
+        }),
+      };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+
+  const br = await fetchBrasileiraoRowsFromEspn({
+    existingRows: [existingRow, emiGkRow],
+    fetchImpl: mockFetch,
+  });
+
+  assert.equal(br.teamsFetched, 1);
+  assert.equal(br.playersGenerated, 4);
+  assert.equal(br.matchedFromCsv, 1);
+
+  const idxName = CANONICAL_HEADERS.indexOf("Name");
+  const idxTeam = CANONICAL_HEADERS.indexOf("Team");
+  const idxLeague = CANONICAL_HEADERS.indexOf("League");
+  const idxPos = CANONICAL_HEADERS.indexOf("Position");
+  const idxGkDiv = CANONICAL_HEADERS.indexOf("GK Diving");
+  const idxOvr = CANONICAL_HEADERS.indexOf("OVR");
+
+  const danilo = br.rows.find((r) => r[idxName] === "Danilo");
+  const emiMid = br.rows.find((r) => r[idxName] === "Emiliano Martínez");
+  const rossi = br.rows.find((r) => r[idxName] === "Agustín Rossi");
+  const pedro = br.rows.find((r) => r[idxName] === "Pedro");
+
+  assert.equal(danilo[idxTeam], "Flamengo");
+  assert.equal(danilo[idxLeague], "Brasileirão Série A");
+  assert.equal(danilo[idxOvr], "81");
+  assert.equal(existingRow[idxTeam], "Juventus");
+
+  // Uruguayan CM Emiliano Martínez must NOT match Argentine GK Emiliano Martínez (OVR 85)
+  assert.equal(emiMid[idxPos], "CM");
+  assert.notEqual(emiMid[idxOvr], "85");
+
+  assert.equal(rossi[idxPos], "GK");
+  assert.ok(Number(rossi[idxGkDiv]) >= 72);
+  assert.equal(pedro[idxPos], "ST");
+  assert.equal(pedro[idxGkDiv], "");
+
+  const once = mergeBrasileiraoIntoRows([existingRow, emiGkRow], br.rows);
+  const twice = mergeBrasileiraoIntoRows(once, br.rows);
+  assert.equal(once.length, 6);
+  assert.equal(twice.length, 6);
+});
+
+test("leagueCatalog.js resolve todas as novas ligas sul-americanas e leagueCore.js mantém sintaxe válida", async () => {
+  const catalogPath = path.resolve(__dirname, "../script/core/leagueCatalog.js");
+  const corePath = path.resolve(__dirname, "../script/league/leagueCore.js");
+  execFileSync(process.execPath, ["--check", catalogPath]);
+  execFileSync(process.execPath, ["--check", corePath]);
+
+  const { getLeagueInfo } = await import(`${pathToFileURL(catalogPath).href}?t=${Date.now()}`);
+  const expected = [
+    ["Liga Uruguay", "uy", "Uruguai"],
+    ["Liga Peru", "pe", "Peru"],
+    ["Liga Ecuador", "ec", "Equador"],
+    ["Liga Paraguay", "py", "Paraguai"],
+    ["Liga Bolivia", "bo", "Bolívia"],
+    ["Liga Venezuela", "ve", "Venezuela"],
+  ];
+  for (const [key, iso, country] of expected) {
+    const info = getLeagueInfo(key);
+    assert.equal(info.iso, iso);
+    assert.equal(info.country, country);
+    assert.equal(info.gender, "male");
+  }
 });

@@ -362,6 +362,66 @@
     },
     {
       "id": 7,
+      "number": 21,
+      "name": "Nicolás Watson",
+      "ovr": 65,
+      "rating": 65,
+      "marketValue": 2961961,
+      "status": "titular",
+      "aptitude": [
+        "VOL",
+        "MC",
+        "ME"
+      ],
+      "age": 28,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 61,
+        "fin": 45,
+        "pas": 61,
+        "dri": 62,
+        "def": 63,
+        "fis": 62,
+        "sta": 63
+      },
+      "detailedStats": {
+        "acceleration": 55,
+        "sprintSpeed": 65,
+        "positioning": 58,
+        "finishing": 37,
+        "shotPower": 60,
+        "longShots": 50,
+        "volleys": 34,
+        "penalties": 34,
+        "vision": 64,
+        "crossing": 56,
+        "freeKickAccuracy": 37,
+        "shortPassing": 67,
+        "longPassing": 60,
+        "curve": 46,
+        "agility": 60,
+        "balance": 78,
+        "reactions": 55,
+        "ballControl": 64,
+        "composure": 55,
+        "interceptions": 63,
+        "headingAccuracy": 41,
+        "defAwareness": 67,
+        "standingTackle": 66,
+        "slidingTackle": 60,
+        "jumping": 50,
+        "strength": 60,
+        "aggression": 71,
+        "stamina": 63
+      }
+    },
+    {
+      "id": 8,
       "number": 14,
       "name": "Cristian Paz",
       "ovr": 65,
@@ -421,7 +481,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 25,
       "name": "Nicolás Caro Torres",
       "ovr": 65,
@@ -480,7 +540,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 11,
       "name": "Yeison Murillo",
       "ovr": 65,
@@ -541,7 +601,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 3,
       "name": "Rodrigo Sayavedra",
       "ovr": 64,
@@ -600,13 +660,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 7,
       "name": "Braian Guille",
       "ovr": 64,
       "rating": 64,
       "marketValue": 2678011,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "PE",
         "MEI",
@@ -661,7 +721,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 2,
       "name": "Nicolás Sansotre",
       "ovr": 64,
@@ -723,7 +783,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 8,
       "name": "Milton Céliz",
       "ovr": 63,
@@ -782,7 +842,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 18,
       "name": "Pablo Monje",
       "ovr": 63,
@@ -841,7 +901,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 13,
       "name": "Mariano Bracamonte",
       "ovr": 63,
@@ -901,8 +961,8 @@
       }
     },
     {
-      "id": 16,
-      "number": 16,
+      "id": 17,
+      "number": 17,
       "name": "Eric Tovo",
       "ovr": 63,
       "rating": 63,
@@ -960,7 +1020,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 24,
       "name": "Pedro David Ramírez",
       "ovr": 62,
@@ -1021,7 +1081,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 20,
       "name": "Gabriel Obredor",
       "ovr": 62,
@@ -1079,8 +1139,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 21,
+      "id": 20,
+      "number": 22,
       "name": "Juan Cruz Randazzo",
       "ovr": 62,
       "rating": 62,
@@ -1138,7 +1198,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 23,
       "name": "Ariel Muñoz",
       "ovr": 61,
@@ -1197,8 +1257,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 22,
+      "id": 22,
+      "number": 26,
       "name": "Leonardo Landriel",
       "ovr": 61,
       "rating": 61,
@@ -1257,7 +1317,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 12,
       "name": "Jaime Barceló",
       "ovr": 61,
@@ -1315,8 +1375,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 26,
+      "id": 24,
+      "number": 27,
       "name": "Antony Alonso",
       "ovr": 61,
       "rating": 61,
@@ -1373,8 +1433,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 27,
+      "id": 25,
+      "number": 28,
       "name": "Facundo Mino",
       "ovr": 61,
       "rating": 61,
@@ -1433,8 +1493,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 28,
+      "id": 26,
+      "number": 29,
       "name": "Mateo Ramírez",
       "ovr": 60,
       "rating": 60,
@@ -1491,8 +1551,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 29,
+      "id": 27,
+      "number": 30,
       "name": "Nahuel Manganelli",
       "ovr": 60,
       "rating": 60,
@@ -1549,8 +1609,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 30,
+      "id": 28,
+      "number": 31,
       "name": "Franco Fagúndez",
       "ovr": 60,
       "rating": 60,

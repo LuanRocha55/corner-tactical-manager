@@ -17,6 +17,11 @@ const {
   backfillMissingTeamsFromEspn,
   loadKnownTeamsByLeague,
 } = require("./backfill_espn_teams.js");
+const {
+  organizeSouthAmericanLeagues,
+  fetchBrasileiraoRowsFromEspn,
+  mergeBrasileiraoIntoRows,
+} = require("./organize_south_america.js");
 
 function readCsvMetrics(csvPath) {
   if (!csvPath || !fs.existsSync(csvPath)) {
@@ -102,6 +107,8 @@ async function runFullUpdate({
   skipSqlite = false,
   strictSqlite = false,
   backfillEspn = undefined,
+  organizeSouthAmerica = undefined,
+  syncBrasileirao = undefined,
   fetchImpl = globalThis.fetch,
   onProgress = null,
 } = {}) {
@@ -109,12 +116,18 @@ async function runFullUpdate({
   const prevTeamsCount = readTeamsListCount(listPath);
   const useEspnBackfill =
     backfillEspn !== undefined ? Boolean(backfillEspn) : !skipFetch;
+  const useOrganizeSa =
+    organizeSouthAmerica !== undefined ? Boolean(organizeSouthAmerica) : !skipFetch;
+  const useSyncBrasileirao =
+    syncBrasileirao !== undefined ? Boolean(syncBrasileirao) : !skipFetch;
 
   let fetchResult = null;
   let fetchedRows = null;
   let emptyTeamCount = 0;
   let emptyTeamSamples = [];
   let espnBackfillResult = null;
+  let southAmericaResult = null;
+  let brasileiraoResult = null;
 
   if (!skipFetch) {
     const src = String(source || "ea").toLowerCase();
@@ -195,6 +208,26 @@ async function runFullUpdate({
       });
     }
 
+    if (useOrganizeSa) {
+      southAmericaResult = organizeSouthAmericanLeagues(fetchedRows, CANONICAL_HEADERS);
+    }
+
+    if (useSyncBrasileirao) {
+      const br = await fetchBrasileiraoRowsFromEspn({
+        existingRows: fetchedRows,
+        headers: CANONICAL_HEADERS,
+        fetchImpl,
+      });
+      brasileiraoResult = {
+        teamsFetched: br.teamsFetched,
+        playersGenerated: br.playersGenerated,
+        matchedFromCsv: br.matchedFromCsv,
+      };
+      if (br.rows.length > 0) {
+        fetchedRows = mergeBrasileiraoIntoRows(fetchedRows, br.rows, CANONICAL_HEADERS);
+      }
+    }
+
     fetchResult = writeCanonicalCsv({
       rows: fetchedRows,
       outPath: csvPath,
@@ -202,34 +235,66 @@ async function runFullUpdate({
       dryRun,
       minPlayers,
     });
-  } else if (useEspnBackfill) {
+  } else if (useEspnBackfill || useOrganizeSa || useSyncBrasileirao) {
     if (!fs.existsSync(csvPath)) {
-      throw new Error(`CSV não encontrado para backfill ESPN: ${csvPath}`);
+      throw new Error(`CSV não encontrado para pós-processamento: ${csvPath}`);
     }
     fetchedRows = normalizeExternalCsvText(fs.readFileSync(csvPath, "utf8"));
     const idxTeam = CANONICAL_HEADERS.indexOf("Team");
     const idxName = CANONICAL_HEADERS.indexOf("Name");
     const idxLeague = CANONICAL_HEADERS.indexOf("League");
-    espnBackfillResult = await backfillMissingTeamsFromEspn({
-      rows: fetchedRows,
-      headers: CANONICAL_HEADERS,
-      knownTeamsByLeague: loadKnownTeamsByLeague(outDir),
-      fetchImpl,
-    });
-    emptyTeamCount = 0;
-    emptyTeamSamples = [];
-    for (const row of fetchedRows) {
-      if (!String(row[idxTeam] || "").trim()) {
-        emptyTeamCount++;
-        if (emptyTeamSamples.length < 3) {
-          emptyTeamSamples.push({
-            name: row[idxName],
-            leagueName: row[idxLeague],
-          });
+
+    if (useEspnBackfill) {
+      espnBackfillResult = await backfillMissingTeamsFromEspn({
+        rows: fetchedRows,
+        headers: CANONICAL_HEADERS,
+        knownTeamsByLeague: loadKnownTeamsByLeague(outDir),
+        fetchImpl,
+      });
+      emptyTeamCount = 0;
+      emptyTeamSamples = [];
+      for (const row of fetchedRows) {
+        if (!String(row[idxTeam] || "").trim()) {
+          emptyTeamCount++;
+          if (emptyTeamSamples.length < 3) {
+            emptyTeamSamples.push({
+              name: row[idxName],
+              leagueName: row[idxLeague],
+            });
+          }
         }
       }
     }
-    if (espnBackfillResult.filledCount > 0) {
+
+    if (useOrganizeSa) {
+      southAmericaResult = organizeSouthAmericanLeagues(fetchedRows, CANONICAL_HEADERS);
+    }
+
+    if (useSyncBrasileirao) {
+      const br = await fetchBrasileiraoRowsFromEspn({
+        existingRows: fetchedRows,
+        headers: CANONICAL_HEADERS,
+        fetchImpl,
+      });
+      brasileiraoResult = {
+        teamsFetched: br.teamsFetched,
+        playersGenerated: br.playersGenerated,
+        matchedFromCsv: br.matchedFromCsv,
+      };
+      if (br.rows.length > 0) {
+        fetchedRows = mergeBrasileiraoIntoRows(fetchedRows, br.rows, CANONICAL_HEADERS);
+      }
+    }
+
+    const didChangeCsv =
+      (espnBackfillResult && espnBackfillResult.filledCount > 0) ||
+      (southAmericaResult &&
+        (southAmericaResult.playersUpdated > 0 ||
+          southAmericaResult.riestraMerged > 0 ||
+          southAmericaResult.racingDisambiguated > 0)) ||
+      (brasileiraoResult && brasileiraoResult.playersGenerated > 0);
+
+    if (didChangeCsv) {
       fetchResult = writeCanonicalCsv({
         rows: fetchedRows,
         outPath: csvPath,
@@ -306,6 +371,8 @@ async function runFullUpdate({
     emptyTeamCount,
     emptyTeamSamples,
     espnBackfillResult,
+    southAmericaResult,
+    brasileiraoResult,
     fetchResult,
     sqliteResult,
     topPlayers: nextCsv.topPlayers,
@@ -332,6 +399,10 @@ Opções de pipeline:
   --skip-fetch           Pula a coleta e regenera times + SQLite usando o CSV atual
   --backfill-espn        Preenche clubes vazios via API da ESPN (mesmo com --skip-fetch)
   --no-espn-backfill     Desativa o preenchimento automático de clubes vazios via ESPN
+  --organize-sa          Organiza ligas sul-americanas por país e limpa duplicatas (--skip-fetch)
+  --no-organize-sa       Desativa a organização automática das ligas sul-americanas
+  --sync-brasileirao     Sincroniza Brasileirão Série A via ESPN (--skip-fetch)
+  --no-brasileirao       Desativa a sincronização automática do Brasileirão Série A
   --keep-orphans         Mantém arquivos JSON antigos em data/teams/ fora do novo CSV
   --skip-sqlite          Pula a migração para database/players.db
   --strict-sqlite        Falha se better-sqlite3 não estiver instalado
@@ -354,6 +425,16 @@ function printReport(summary) {
   if (summary.espnBackfillResult) {
     console.log(
       `• Backfill ESPN: +${summary.espnBackfillResult.filledCount} jogadores recuperados (${summary.espnBackfillResult.teamsRecovered} clubes em ${summary.espnBackfillResult.leaguesProcessed} ligas)`,
+    );
+  }
+  if (summary.southAmericaResult) {
+    console.log(
+      `• Ligas Sul-Americanas: ${summary.southAmericaResult.clubsReclassified} clubes organizados por país (${summary.southAmericaResult.playersUpdated} jogadores), Riestra mesclado: ${summary.southAmericaResult.riestraMerged}, Racing UY desambiguado: ${summary.southAmericaResult.racingDisambiguated}`,
+    );
+  }
+  if (summary.brasileiraoResult) {
+    console.log(
+      `• Brasileirão Série A (ESPN): ${summary.brasileiraoResult.teamsFetched} clubes, ${summary.brasileiraoResult.playersGenerated} jogadores (${summary.brasileiraoResult.matchedFromCsv} enriquecidos da base EA)`,
     );
   }
   if (summary.emptyTeamCount > 0) {
@@ -413,6 +494,16 @@ if (require.main === module) {
       ? false
       : opts["backfill-espn"] !== undefined
         ? Boolean(opts["backfill-espn"])
+        : undefined,
+    organizeSouthAmerica: opts["no-organize-sa"]
+      ? false
+      : opts["organize-sa"] !== undefined
+        ? Boolean(opts["organize-sa"])
+        : undefined,
+    syncBrasileirao: opts["no-brasileirao"]
+      ? false
+      : opts["sync-brasileirao"] !== undefined
+        ? Boolean(opts["sync-brasileirao"])
         : undefined,
     onProgress: ({ page, fetched, totalItems }) => {
       const totalLabel = totalItems ? `/${totalItems}` : "";

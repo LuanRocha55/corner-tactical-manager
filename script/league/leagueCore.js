@@ -68,7 +68,10 @@ const EURO_KEYWORDS = [
 
 const SOUTH_AM_KEYWORDS = [
   "brazil",
+  "brasil",
+  "brasileir",
   "argentina",
+  "lpf",
   "libertadores",
   "sudamericana",
   "primera division",
@@ -76,7 +79,13 @@ const SOUTH_AM_KEYWORDS = [
   "uruguay",
   "chile",
   "colombia",
-  "brasil",
+  "peru",
+  "ecuador",
+  "equador",
+  "paraguay",
+  "paraguai",
+  "bolivia",
+  "venezuela",
   "conmebol",
 ];
 
@@ -384,7 +393,15 @@ export async function autoInitLeague() {
     brazil: "southam",
     brasil: "southam",
     argentina: "southam",
+    lpf: "southam",
     colombia: "southam",
+    chile: "southam",
+    uruguay: "southam",
+    peru: "southam",
+    ecuador: "southam",
+    paraguay: "southam",
+    bolivia: "southam",
+    venezuela: "southam",
     "primera division": "southam",
   };
 
@@ -598,7 +615,15 @@ export async function createNewLeague(
           ln.includes("libertadores") ||
           ln.includes("sudamericana") ||
           ln.includes("primera division") ||
+          ln.includes("lpf") ||
           ln.includes("colombia") ||
+          ln.includes("chile") ||
+          ln.includes("uruguay") ||
+          ln.includes("peru") ||
+          ln.includes("ecuador") ||
+          ln.includes("paraguay") ||
+          ln.includes("bolivia") ||
+          ln.includes("venezuela") ||
           ln.includes("argentina"))
       ) {
         return true;
@@ -656,7 +681,14 @@ export async function createNewLeague(
     });
 
     if (leaguePool.length > 0) pool = leaguePool;
-    pool.sort((a, b) => getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr));
+    pool.sort((a, b) => {
+      if (normType === "br") {
+        const aBr = /brasileir|brazil/i.test(a.league || "");
+        const bBr = /brasileir|brazil/i.test(b.league || "");
+        if (aBr !== bBr) return aBr ? -1 : 1;
+      }
+      return getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr);
+    });
 
     let level = 1;
     while (pool.length > 0 && level <= 3) {

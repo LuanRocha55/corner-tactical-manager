@@ -236,7 +236,7 @@
   {
     "name": "Alianza Lima",
     "file": "alianzalima.json",
-    "league": "Libertadores",
+    "league": "Liga Peru",
     "ovr": 71
   },
   {
@@ -248,7 +248,7 @@
   {
     "name": "América de Cali",
     "file": "amricadecali.json",
-    "league": "Sudamericana",
+    "league": "Liga Colombia",
     "ovr": 71
   },
   {
@@ -360,9 +360,15 @@
     "ovr": 78
   },
   {
+    "name": "Athletico-PR",
+    "file": "athleticopr.json",
+    "league": "Brasileirão Série A",
+    "ovr": 74
+  },
+  {
     "name": "Atl. Nacional",
     "file": "atlnacional.json",
-    "league": "Libertadores",
+    "league": "Liga Colombia",
     "ovr": 73
   },
   {
@@ -386,7 +392,7 @@
   {
     "name": "Atlético Grau",
     "file": "atlticograu.json",
-    "league": "Sudamericana",
+    "league": "Liga Peru",
     "ovr": 67
   },
   {
@@ -394,6 +400,12 @@
     "file": "atlticotucumn.json",
     "league": "LPF",
     "ovr": 71
+  },
+  {
+    "name": "Atlético-MG",
+    "file": "atlticomg.json",
+    "league": "Brasileirão Série A",
+    "ovr": 76
   },
   {
     "name": "Auckland FC",
@@ -426,6 +438,12 @@
     "ovr": 75
   },
   {
+    "name": "Bahia",
+    "file": "bahia.json",
+    "league": "Brasileirão Série A",
+    "ovr": 75
+  },
+  {
     "name": "Banfield",
     "file": "banfield.json",
     "league": "LPF",
@@ -434,7 +452,7 @@
   {
     "name": "Barcelona SC",
     "file": "barcelonasc.json",
-    "league": "Libertadores",
+    "league": "Liga Ecuador",
     "ovr": 70
   },
   {
@@ -548,7 +566,7 @@
   {
     "name": "Bolívar",
     "file": "bolvar.json",
-    "league": "Libertadores",
+    "league": "Liga Bolivia",
     "ovr": 70
   },
   {
@@ -572,8 +590,14 @@
   {
     "name": "Boston River",
     "file": "bostonriver.json",
-    "league": "Sudamericana",
+    "league": "Liga Uruguay",
     "ovr": 65
+  },
+  {
+    "name": "Botafogo",
+    "file": "botafogo.json",
+    "league": "Brasileirão Série A",
+    "ovr": 76
   },
   {
     "name": "Bradford City",
@@ -650,7 +674,7 @@
   {
     "name": "Bucaramanga",
     "file": "bucaramanga.json",
-    "league": "Libertadores",
+    "league": "Liga Colombia",
     "ovr": 70
   },
   {
@@ -704,13 +728,13 @@
   {
     "name": "Carabobo FC",
     "file": "carabobofc.json",
-    "league": "Libertadores",
+    "league": "Liga Venezuela",
     "ovr": 67
   },
   {
     "name": "Caracas FC",
     "file": "caracasfc.json",
-    "league": "Sudamericana",
+    "league": "Liga Venezuela",
     "ovr": 65
   },
   {
@@ -800,13 +824,13 @@
   {
     "name": "Cerro Largo",
     "file": "cerrolargo.json",
-    "league": "Sudamericana",
+    "league": "Liga Uruguay",
     "ovr": 66
   },
   {
     "name": "Cerro Porteño",
     "file": "cerroporteo.json",
-    "league": "Libertadores",
+    "league": "Liga Paraguay",
     "ovr": 71
   },
   {
@@ -832,6 +856,12 @@
     "file": "changchunyatai.json",
     "league": "CSL",
     "ovr": 64
+  },
+  {
+    "name": "Chapecoense",
+    "file": "chapecoense.json",
+    "league": "Brasileirão Série A",
+    "ovr": 70
   },
   {
     "name": "Charlotte FC",
@@ -896,7 +926,7 @@
   {
     "name": "Cienciano",
     "file": "cienciano.json",
-    "league": "Sudamericana",
+    "league": "Liga Peru",
     "ovr": 67
   },
   {
@@ -920,7 +950,7 @@
   {
     "name": "Colo-Colo",
     "file": "colocolo.json",
-    "league": "Libertadores",
+    "league": "Liga Chile",
     "ovr": 72
   },
   {
@@ -946,6 +976,18 @@
     "file": "crdobacf.json",
     "league": "LALIGA HYPERMOTION",
     "ovr": 70
+  },
+  {
+    "name": "Corinthians",
+    "file": "corinthians.json",
+    "league": "Brasileirão Série A",
+    "ovr": 77
+  },
+  {
+    "name": "Coritiba",
+    "file": "coritiba.json",
+    "league": "Brasileirão Série A",
+    "ovr": 73
   },
   {
     "name": "Cork City",
@@ -982,6 +1024,12 @@
     "file": "crewealexandra.json",
     "league": "EFL League Two",
     "ovr": 62
+  },
+  {
+    "name": "Cruzeiro",
+    "file": "cruzeiro.json",
+    "league": "Brasileirão Série A",
+    "ovr": 77
   },
   {
     "name": "Crystal Palace",
@@ -1040,20 +1088,14 @@
   {
     "name": "Dep. Táchira",
     "file": "deptchira.json",
-    "league": "Libertadores",
+    "league": "Liga Venezuela",
     "ovr": 66
   },
   {
     "name": "Deportes Iquique",
     "file": "deportesiquique.json",
-    "league": "Sudamericana",
+    "league": "Liga Chile",
     "ovr": 67
-  },
-  {
-    "name": "Deportivo Riestra",
-    "file": "deportivoriestra.json",
-    "league": "LPF",
-    "ovr": 65
   },
   {
     "name": "Derby County",
@@ -1250,7 +1292,7 @@
   {
     "name": "FBC Melgar",
     "file": "fbcmelgar.json",
-    "league": "Sudamericana",
+    "league": "Liga Peru",
     "ovr": 70
   },
   {
@@ -1572,10 +1614,22 @@
     "ovr": 63
   },
   {
+    "name": "Flamengo",
+    "file": "flamengo.json",
+    "league": "Brasileirão Série A",
+    "ovr": 78
+  },
+  {
     "name": "Fleetwood Town",
     "file": "fleetwoodtown.json",
     "league": "EFL League Two",
     "ovr": 63
+  },
+  {
+    "name": "Fluminense",
+    "file": "fluminense.json",
+    "league": "Brasileirão Série A",
+    "ovr": 75
   },
   {
     "name": "Fortuna Sittard",
@@ -1758,6 +1812,12 @@
     "ovr": 65
   },
   {
+    "name": "Grêmio",
+    "file": "grmio.json",
+    "league": "Brasileirão Série A",
+    "ovr": 75
+  },
+  {
     "name": "Grenoble Foot 38",
     "file": "grenoblefoot38.json",
     "league": "Ligue 2 BKT",
@@ -1772,13 +1832,13 @@
   {
     "name": "Guaraní",
     "file": "guaran.json",
-    "league": "Sudamericana",
+    "league": "Liga Paraguay",
     "ovr": 67
   },
   {
     "name": "GV San José",
     "file": "gvsanjos.json",
-    "league": "Sudamericana",
+    "league": "Liga Bolivia",
     "ovr": 63
   },
   {
@@ -1934,7 +1994,7 @@
   {
     "name": "IDV",
     "file": "idv.json",
-    "league": "Libertadores",
+    "league": "Liga Ecuador",
     "ovr": 70
   },
   {
@@ -1978,6 +2038,12 @@
     "file": "intermiamicf.json",
     "league": "MLS",
     "ovr": 75
+  },
+  {
+    "name": "Internacional",
+    "file": "internacional.json",
+    "league": "Brasileirão Série A",
+    "ovr": 76
   },
   {
     "name": "Ipswich",
@@ -2168,7 +2234,7 @@
   {
     "name": "LDU Quito",
     "file": "lduquito.json",
-    "league": "Libertadores",
+    "league": "Liga Ecuador",
     "ovr": 70
   },
   {
@@ -2240,7 +2306,7 @@
   {
     "name": "Libertad",
     "file": "libertad.json",
-    "league": "Libertadores",
+    "league": "Liga Paraguay",
     "ovr": 72
   },
   {
@@ -2424,6 +2490,12 @@
     "ovr": 71
   },
   {
+    "name": "Mirassol",
+    "file": "mirassol.json",
+    "league": "Brasileirão Série A",
+    "ovr": 73
+  },
+  {
     "name": "Mjällby AIF",
     "file": "mjllbyaif.json",
     "league": "Allsvenskan",
@@ -2510,19 +2582,19 @@
   {
     "name": "Mushuc Runa",
     "file": "mushucruna.json",
-    "league": "Sudamericana",
+    "league": "Liga Ecuador",
     "ovr": 66
   },
   {
     "name": "Nacional",
     "file": "nacional.json",
-    "league": "Libertadores",
+    "league": "Liga Uruguay",
     "ovr": 73
   },
   {
     "name": "Nacional Potosí",
     "file": "nacionalpotos.json",
-    "league": "Sudamericana",
+    "league": "Liga Bolivia",
     "ovr": 65
   },
   {
@@ -2654,7 +2726,7 @@
   {
     "name": "Olimpia",
     "file": "olimpia.json",
-    "league": "Libertadores",
+    "league": "Liga Paraguay",
     "ovr": 69
   },
   {
@@ -2672,7 +2744,7 @@
   {
     "name": "Once Caldas",
     "file": "oncecaldas.json",
-    "league": "Sudamericana",
+    "league": "Liga Colombia",
     "ovr": 68
   },
   {
@@ -2708,8 +2780,14 @@
   {
     "name": "Palestino",
     "file": "palestino.json",
-    "league": "Sudamericana",
+    "league": "Liga Chile",
     "ovr": 70
+  },
+  {
+    "name": "Palmeiras",
+    "file": "palmeiras.json",
+    "league": "Brasileirão Série A",
+    "ovr": 78
   },
   {
     "name": "Panathinaikos",
@@ -2768,7 +2846,7 @@
   {
     "name": "Peñarol",
     "file": "pearol.json",
-    "league": "Libertadores",
+    "league": "Liga Uruguay",
     "ovr": 72
   },
   {
@@ -2870,7 +2948,7 @@
   {
     "name": "Puerto Cabello",
     "file": "puertocabello.json",
-    "league": "Sudamericana",
+    "league": "Liga Venezuela",
     "ovr": 66
   },
   {
@@ -2950,6 +3028,12 @@
     "file": "racingclub.json",
     "league": "LPF",
     "ovr": 75
+  },
+  {
+    "name": "Racing de Montevideo",
+    "file": "racingdemontevideo.json",
+    "league": "Liga Uruguay",
+    "ovr": 66
   },
   {
     "name": "Radomiak Radom",
@@ -3096,6 +3180,12 @@
     "ovr": 63
   },
   {
+    "name": "Red Bull Bragantino",
+    "file": "redbullbragantino.json",
+    "league": "Brasileirão Série A",
+    "ovr": 77
+  },
+  {
     "name": "Red Bulls",
     "file": "redbulls.json",
     "league": "MLS",
@@ -3106,6 +3196,12 @@
     "file": "redstarfc.json",
     "league": "Ligue 2 BKT",
     "ovr": 68
+  },
+  {
+    "name": "Remo",
+    "file": "remo.json",
+    "league": "Brasileirão Série A",
+    "ovr": 69
   },
   {
     "name": "Rio Ave FC",
@@ -3206,7 +3302,7 @@
   {
     "name": "San Antonio",
     "file": "sanantonio.json",
-    "league": "Libertadores",
+    "league": "Liga Bolivia",
     "ovr": 65
   },
   {
@@ -3238,6 +3334,18 @@
     "file": "santaclara.json",
     "league": "Liga Portugal",
     "ovr": 71
+  },
+  {
+    "name": "Santos",
+    "file": "santos.json",
+    "league": "Brasileirão Série A",
+    "ovr": 74
+  },
+  {
+    "name": "São Paulo",
+    "file": "sopaulo.json",
+    "league": "Brasileirão Série A",
+    "ovr": 76
   },
   {
     "name": "Sarmiento",
@@ -3512,7 +3620,7 @@
   {
     "name": "Sporting Cristal",
     "file": "sportingcristal.json",
-    "league": "Libertadores",
+    "league": "Liga Peru",
     "ovr": 70
   },
   {
@@ -3524,7 +3632,7 @@
   {
     "name": "Sportivo Luqueño",
     "file": "sportivoluqueo.json",
-    "league": "Sudamericana",
+    "league": "Liga Paraguay",
     "ovr": 66
   },
   {
@@ -3818,13 +3926,13 @@
   {
     "name": "U. Católica",
     "file": "ucatlica.json",
-    "league": "Sudamericana",
+    "league": "Liga Ecuador",
     "ovr": 68
   },
   {
     "name": "U. de Chile",
     "file": "udechile.json",
-    "league": "Libertadores",
+    "league": "Liga Chile",
     "ovr": 72
   },
   {
@@ -3878,7 +3986,7 @@
   {
     "name": "Unión Española",
     "file": "uninespaola.json",
-    "league": "Sudamericana",
+    "league": "Liga Chile",
     "ovr": 67
   },
   {
@@ -3896,7 +4004,7 @@
   {
     "name": "Universitario",
     "file": "universitario.json",
-    "league": "Libertadores",
+    "league": "Liga Peru",
     "ovr": 72
   },
   {
@@ -3940,6 +4048,12 @@
     "file": "vlerengafotball.json",
     "league": "Eliteserien",
     "ovr": 67
+  },
+  {
+    "name": "Vasco da Gama",
+    "file": "vascodagama.json",
+    "league": "Brasileirão Série A",
+    "ovr": 74
   },
   {
     "name": "Västerås SK",
@@ -4030,6 +4144,12 @@
     "file": "villarrealcf.json",
     "league": "LALIGA EA SPORTS",
     "ovr": 80
+  },
+  {
+    "name": "Vitória",
+    "file": "vitria.json",
+    "league": "Brasileirão Série A",
+    "ovr": 72
   },
   {
     "name": "Vitória SC",
