@@ -1,13 +1,388 @@
 import { Storage } from "../core/appStorage.js";
 import { getMatchDate, formatMatchDate, updateMonthUI } from "./leagueMain.js";
-import { escapeHtml } from "../core/appUtils.js";
+import {
+  repairNationalCupIfNeeded,
+  resolveLeagueCountry,
+  isSouthAmericanLeague,
+  isEuropeanLeague,
+  getNationalCupName,
+} from "./leagueCore.js";
+import { escapeHtml, normalizeStr } from "../core/appUtils.js";
 import {
   getTeamLogoHTML,
   normalizeTeamName,
   getCompetitionLogoHTML,
 } from "../ui/uiGraphics.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "../ui/teams.js";
-import { getLeagueDisplayName } from "../core/leagueCatalog.js";
+import { getLeagueDisplayName, isFemaleLeague } from "../core/leagueCatalog.js";
+
+function finalizeZones(rawZones, tableLen) {
+  if (!tableLen || tableLen <= 0) return [];
+  const valid = rawZones
+    .filter(
+      (z) =>
+        z &&
+        Number.isInteger(z.startIdx) &&
+        Number.isInteger(z.endIdx) &&
+        z.startIdx < tableLen &&
+        z.endIdx >= 0,
+    )
+    .map((z) => ({
+      ...z,
+      startIdx: Math.max(0, z.startIdx),
+      endIdx: Math.min(tableLen - 1, z.endIdx),
+    }))
+    .filter((z) => z.startIdx <= z.endIdx)
+    .sort((a, b) => a.startIdx - b.startIdx);
+
+  const nonOverlapping = [];
+  for (const z of valid) {
+    if (nonOverlapping.length === 0) {
+      nonOverlapping.push(z);
+      continue;
+    }
+    const prev = nonOverlapping[nonOverlapping.length - 1];
+    if (z.startIdx <= prev.endIdx) {
+      const adjustedStart = prev.endIdx + 1;
+      if (adjustedStart <= z.endIdx) {
+        nonOverlapping.push({ ...z, startIdx: adjustedStart });
+      }
+    } else {
+      nonOverlapping.push(z);
+    }
+  }
+  return nonOverlapping;
+}
+
+export function getStandingsZones(
+  leagueName,
+  tableLen,
+  divLevel = 1,
+  isFemale = false,
+) {
+  if (!tableLen || tableLen <= 0) return [];
+  if (tableLen < 4) {
+    return [{ startIdx: 0, endIdx: 0, label: "Campeão", tone: "champion" }];
+  }
+
+  const norm = normalizeStr(leagueName || "");
+  const country = resolveLeagueCountry(leagueName || "");
+  const isLowerDiv =
+    divLevel > 1 ||
+    /championship|league one|league two|hypermotion|serie b|bundesliga 2|3\. liga|ligue 2|2a divisao|3a divisao|2ª divis/i.test(
+      norm,
+    );
+
+  const zones = [];
+
+  if (isLowerDiv) {
+    zones.push({
+      startIdx: 0,
+      endIdx: 0,
+      label: "Campeão · Acesso Direto",
+      tone: "champion",
+    });
+
+    const isEflTop = /championship|league one/i.test(norm);
+    const isGerFra2 = /bundesliga 2|ligue 2/i.test(norm) && tableLen <= 18;
+    const promoEnd = isEflTop || isGerFra2 ? 1 : tableLen >= 20 ? 2 : 1;
+    zones.push({
+      startIdx: 1,
+      endIdx: promoEnd,
+      label: "Acesso Direto",
+      tone: "promotion",
+    });
+
+    if (tableLen >= 16) {
+      const poStart = promoEnd + 1;
+      const poEnd = isGerFra2 ? poStart : poStart + 3;
+      zones.push({
+        startIdx: poStart,
+        endIdx: poEnd,
+        label: "Playoffs de Acesso",
+        tone: "playoff",
+      });
+    }
+
+    if (tableLen >= 12) {
+      const relegCount = /league two/i.test(norm)
+        ? 2
+        : tableLen >= 18
+          ? 3
+          : 2;
+      zones.push({
+        startIdx: tableLen - relegCount,
+        endIdx: tableLen - 1,
+        label: "Zona de Rebaixamento",
+        tone: "relegation",
+      });
+    }
+
+    return finalizeZones(zones, tableLen);
+  }
+
+  if (country === "brasil" && tableLen >= 16) {
+    zones.push(
+      {
+        startIdx: 0,
+        endIdx: 0,
+        label: "Campeão · Copa Libertadores",
+        tone: "champion",
+      },
+      {
+        startIdx: 1,
+        endIdx: 3,
+        label: "Copa Libertadores (Fase de Grupos)",
+        tone: "libertadores",
+      },
+      { startIdx: 4, endIdx: 5, label: "Pré-Libertadores", tone: "pre-lib" },
+      { startIdx: 6, endIdx: 11, label: "Copa Sul-Americana", tone: "sula" },
+      {
+        startIdx: tableLen - 4,
+        endIdx: tableLen - 1,
+        label: "Zona de Rebaixamento (Série B)",
+        tone: "relegation",
+      },
+    );
+    return finalizeZones(zones, tableLen);
+  }
+
+  if (isSouthAmericanLeague(leagueName)) {
+    if (tableLen >= 16) {
+      const relegCount = tableLen >= 20 ? 4 : 3;
+      zones.push(
+        {
+          startIdx: 0,
+          endIdx: 0,
+          label: "Campeão · Copa Libertadores",
+          tone: "champion",
+        },
+        {
+          startIdx: 1,
+          endIdx: 3,
+          label: "Copa Libertadores",
+          tone: "libertadores",
+        },
+        {
+          startIdx: 4,
+          endIdx: 7,
+          label: "Copa Sul-Americana",
+          tone: "sula",
+        },
+        {
+          startIdx: tableLen - relegCount,
+          endIdx: tableLen - 1,
+          label: "Zona de Rebaixamento",
+          tone: "relegation",
+        },
+      );
+    } else if (tableLen >= 8) {
+      zones.push(
+        {
+          startIdx: 0,
+          endIdx: 0,
+          label: "Campeão · Copa Libertadores",
+          tone: "champion",
+        },
+        {
+          startIdx: 1,
+          endIdx: 2,
+          label: "Copa Libertadores",
+          tone: "libertadores",
+        },
+        { startIdx: 3, endIdx: 4, label: "Copa Sul-Americana", tone: "sula" },
+        {
+          startIdx: tableLen - 2,
+          endIdx: tableLen - 1,
+          label: "Zona de Rebaixamento",
+          tone: "relegation",
+        },
+      );
+    } else {
+      zones.push(
+        {
+          startIdx: 0,
+          endIdx: 0,
+          label: "Campeão · Copa Libertadores",
+          tone: "champion",
+        },
+        {
+          startIdx: 1,
+          endIdx: 1,
+          label: "Copa Libertadores",
+          tone: "libertadores",
+        },
+        { startIdx: 2, endIdx: 2, label: "Copa Sul-Americana", tone: "sula" },
+      );
+      if (tableLen >= 5) {
+        zones.push({
+          startIdx: tableLen - 1,
+          endIdx: tableLen - 1,
+          label: "Zona de Rebaixamento",
+          tone: "relegation",
+        });
+      }
+    }
+    return finalizeZones(zones, tableLen);
+  }
+
+  if (isFemale && isEuropeanLeague(leagueName)) {
+    zones.push({
+      startIdx: 0,
+      endIdx: 0,
+      label: "Campeão · UEFA Women's Champions League",
+      tone: "champion",
+    });
+    if (tableLen >= 8) {
+      zones.push({
+        startIdx: 1,
+        endIdx: 2,
+        label: "UEFA Women's Champions League",
+        tone: "ucl",
+      });
+    }
+    const femReleg = tableLen >= 12 ? 2 : tableLen >= 6 ? 1 : 0;
+    if (femReleg > 0) {
+      zones.push({
+        startIdx: tableLen - femReleg,
+        endIdx: tableLen - 1,
+        label: "Zona de Rebaixamento",
+        tone: "relegation",
+      });
+    }
+    return finalizeZones(zones, tableLen);
+  }
+
+  const top5EuroCountries = new Set([
+    "inglaterra",
+    "espanha",
+    "italia",
+    "alemanha",
+    "franca",
+  ]);
+  if (top5EuroCountries.has(country) && !isFemale) {
+    zones.push(
+      { startIdx: 0, endIdx: 0, label: "Campeão", tone: "champion" },
+      {
+        startIdx: 1,
+        endIdx: 3,
+        label: "UEFA Champions League",
+        tone: "ucl",
+      },
+      { startIdx: 4, endIdx: 4, label: "UEFA Europa League", tone: "uel" },
+      {
+        startIdx: 5,
+        endIdx: 5,
+        label: "UEFA Conference League",
+        tone: "uecl",
+      },
+    );
+    if (country === "alemanha" && tableLen === 18) {
+      zones.push(
+        {
+          startIdx: 15,
+          endIdx: 15,
+          label: "Playoff de Rebaixamento",
+          tone: "playoff",
+        },
+        {
+          startIdx: 16,
+          endIdx: 17,
+          label: "Zona de Rebaixamento",
+          tone: "relegation",
+        },
+      );
+    } else if (tableLen >= 10) {
+      zones.push({
+        startIdx: tableLen - 3,
+        endIdx: tableLen - 1,
+        label: "Zona de Rebaixamento",
+        tone: "relegation",
+      });
+    }
+    return finalizeZones(zones, tableLen);
+  }
+
+  if (isEuropeanLeague(leagueName)) {
+    const uclEnd = tableLen >= 16 ? 2 : 1;
+    const uelIdx = uclEnd + 1;
+    const ueclIdx = uelIdx + 1;
+    zones.push(
+      { startIdx: 0, endIdx: 0, label: "Campeão", tone: "champion" },
+      {
+        startIdx: 1,
+        endIdx: uclEnd,
+        label: "UEFA Champions League",
+        tone: "ucl",
+      },
+    );
+    if (uelIdx < tableLen - 2) {
+      zones.push({
+        startIdx: uelIdx,
+        endIdx: uelIdx,
+        label: "UEFA Europa League",
+        tone: "uel",
+      });
+    }
+    if (tableLen >= 12 && ueclIdx < tableLen - 2) {
+      zones.push({
+        startIdx: ueclIdx,
+        endIdx: ueclIdx,
+        label: "UEFA Conference League",
+        tone: "uecl",
+      });
+    }
+    const euroReleg = tableLen >= 16 ? 3 : tableLen >= 10 ? 2 : 0;
+    if (euroReleg > 0) {
+      zones.push({
+        startIdx: tableLen - euroReleg,
+        endIdx: tableLen - 1,
+        label: "Zona de Rebaixamento",
+        tone: "relegation",
+      });
+    }
+    return finalizeZones(zones, tableLen);
+  }
+
+  if (/\bmls\b|\bnwsl\b/i.test(norm)) {
+    const poEnd = Math.min(7, Math.max(3, Math.floor(tableLen / 2) - 1));
+    zones.push(
+      {
+        startIdx: 0,
+        endIdx: 0,
+        label: "Campeão · Fase Regular",
+        tone: "champion",
+      },
+      {
+        startIdx: 1,
+        endIdx: poEnd,
+        label: "Classificação aos Playoffs",
+        tone: "playoff",
+      },
+    );
+    return finalizeZones(zones, tableLen);
+  }
+
+  zones.push({ startIdx: 0, endIdx: 0, label: "Campeão", tone: "champion" });
+  if (tableLen >= 8) {
+    zones.push({
+      startIdx: 1,
+      endIdx: 2,
+      label: "Copa Continental",
+      tone: "ucl",
+    });
+  }
+  const otherReleg = tableLen >= 14 ? 3 : tableLen >= 10 ? 2 : 0;
+  if (otherReleg > 0) {
+    zones.push({
+      startIdx: tableLen - otherReleg,
+      endIdx: tableLen - 1,
+      label: "Zona de Rebaixamento",
+      tone: "relegation",
+    });
+  }
+  return finalizeZones(zones, tableLen);
+}
 
 function getUserTeamId(data) {
   if (!data) return "meu_time";
@@ -37,6 +412,7 @@ export function updateLeagueState(updates) {
 
 export async function renderLeagueData() {
   const data = await Storage.getLeagueData();
+  await repairNationalCupIfNeeded(data);
   const tbody = document.getElementById("leagueTableBody");
   const currentRoundEl = document.getElementById("leagueCurrentRound");
   const totalRoundsEl = document.getElementById("leagueTotalRounds");
@@ -118,23 +494,36 @@ export async function renderLeagueData() {
     return b.gf - a.gf;
   });
 
-  const tableLen = currentDiv.table.length;
-  const relegCount = tableLen >= 18 ? 4 : tableLen >= 10 ? 2 : 0;
-  const relegStartIdx = tableLen - relegCount;
+  const zones = getStandingsZones(
+    currentDiv.name,
+    currentDiv.table.length,
+    currentDiv.level || 1,
+    data.gender === "female" || isFemaleLeague(currentDiv.name),
+  );
+  const getZoneForIndex = (idx) =>
+    zones.find((z) => idx >= z.startIdx && idx <= z.endIdx) || null;
 
   tbody.innerHTML = "";
   const frag = document.createDocumentFragment();
   currentDiv.table.forEach((t, i) => {
+    const zone = getZoneForIndex(i);
+    if (zone && zone.startIdx === i) {
+      const zoneRow = document.createElement("tr");
+      zoneRow.className = `standings-zone-row standings-zone--${zone.tone}`;
+      zoneRow.innerHTML = `<td colspan="10"><div class="standings-zone-bar"><span>${escapeHtml(zone.label)}</span></div></td>`;
+      frag.appendChild(zoneRow);
+    } else if (!zone && i > 0 && getZoneForIndex(i - 1)) {
+      const midRow = document.createElement("tr");
+      midRow.className = "standings-zone-row standings-zone--neutral";
+      midRow.innerHTML = `<td colspan="10"><div class="standings-zone-divider"><span>Meio de Tabela</span></div></td>`;
+      frag.appendChild(midRow);
+    }
+
     const tr = document.createElement("tr");
-    if (t.isUser) tr.style.background = "rgba(0, 255, 136, 0.1)";
-    const posColor =
-      i < 4
-        ? "var(--rating-top)"
-        : relegCount > 0 && i >= relegStartIdx
-          ? "var(--danger)"
-          : "#aaa";
+    tr.className = `standings-team-row${t.isUser ? " standings-user-row" : ""}`;
+    const posToneClass = `standings-pos--${zone ? zone.tone : "neutral"}`;
     tr.innerHTML = `
-            <td style="font-weight: bold; color: ${posColor};">${i + 1}º</td>
+            <td class="standings-pos-cell ${posToneClass}">${i + 1}º</td>
             <td style="text-align: left;">
                 <div style="display: flex; align-items: center; gap: 8px; font-weight: ${t.isUser ? "bold" : "normal"}; color: ${t.isUser ? "var(--accent)" : "#fff"};">
                     ${getTeamLogoHTML(t.name, currentDiv.name)}
@@ -697,12 +1086,21 @@ export async function renderSeasonHistory() {
 
 export async function renderCup() {
   const data = await Storage.getLeagueData();
+  await repairNationalCupIfNeeded(data);
   const container = document.getElementById("cupBracket");
+  const cupTitleEl = document.querySelector("#leagueCupContent h3");
   if (!container) return;
   if (!data || !data.cup) {
+    if (cupTitleEl) cupTitleEl.textContent = "🏆 Chaveamento da Copa";
     container.innerHTML =
       "<div style='text-align:center; color:#888; padding:20px;'>Crie uma nova Liga para gerar a Copa Nacional!</div>";
     return;
+  }
+  if (cupTitleEl) {
+    const fallbackName = data.divisions?.[0]?.name
+      ? getNationalCupName(data.divisions[0].name)
+      : "Chaveamento da Copa";
+    cupTitleEl.textContent = `🏆 ${data.cup.name || fallbackName}`;
   }
   container.innerHTML = "";
   const flatTeams = (data.divisions || []).flatMap((d) => d.table);
@@ -716,7 +1114,7 @@ export async function renderCup() {
 
   if (data.cup.finished) {
     const winnerName = getTeamName(data.cup.winner);
-    container.innerHTML = `<h3 style='color:var(--warning); text-align:center; margin-bottom:20px;'>🏆 O ${escapeHtml(normalizeTeamName(winnerName))} é o Campeão da Copa!</h3>`;
+    container.innerHTML = `<h3 style='color:var(--warning); text-align:center; margin-bottom:20px;'>🏆 O ${escapeHtml(normalizeTeamName(winnerName))} é o Campeão da ${escapeHtml(data.cup.name || "Copa")}!</h3>`;
   }
 
   const userTeamId = getUserTeamId(data);
@@ -726,7 +1124,7 @@ export async function renderCup() {
 
     const phaseDiv = document.createElement("div");
     phaseDiv.style.marginBottom = "15px";
-    const rowsHtml = [`<h4 style="color:var(--accent); margin-bottom: 10px; border-bottom: 1px solid #333; padding-bottom: 5px;">${getCompetitionLogoHTML("Copa")} ${escapeHtml(phaseName)}</h4>`];
+    const rowsHtml = [`<h4 style="color:var(--accent); margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 5px;">${getCompetitionLogoHTML(data.cup.name || "Copa")} ${escapeHtml(phaseName)}</h4>`];
 
     phaseMatches.forEach((m) => {
       const hName = getTeamName(m.home);
@@ -740,19 +1138,19 @@ export async function renderCup() {
       }
 
       const isUserMatch = m.home === userTeamId || m.away === userTeamId;
-      const bg = isUserMatch ? "rgba(0, 255, 136, 0.1)" : "#1a1a1a";
-      const border = isUserMatch ? "var(--accent)" : "#333";
+      const bg = isUserMatch ? "rgba(16, 229, 140, 0.1)" : "var(--surface-2)";
+      const border = isUserMatch ? "var(--accent)" : "var(--border)";
 
       rowsHtml.push(`
-            <div style="display:flex; justify-content:space-between; align-items:center; background:${bg}; border: 1px solid ${border}; padding: 10px; border-radius: 8px; margin-bottom: 5px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; background:${bg}; border: 1px solid ${border}; padding: 10px 14px; border-radius: 10px; margin-bottom: 6px;">
                 <div style="flex:1; text-align:right; display:flex; align-items:center; justify-content:flex-end; gap:8px;">
-                    <span style="font-weight:${isUserMatch ? "bold" : "normal"}; color:${isUserMatch ? "var(--accent)" : "#fff"}">${escapeHtml(normalizeTeamName(hName))}</span>
+                    <span style="font-weight:${isUserMatch ? "bold" : "normal"}; color:${isUserMatch ? "var(--accent)" : "var(--text)"}">${escapeHtml(normalizeTeamName(hName))}</span>
                     ${getTeamLogoHTML(hName)}
                 </div>
                 <div style="margin: 0 20px; color:var(--warning); font-size:1rem; min-width: 90px; text-align:center;">${scoreText}</div>
                 <div style="flex:1; text-align:left; display:flex; align-items:center; justify-content:flex-start; gap:8px;">
                     ${getTeamLogoHTML(aName)}
-                    <span style="font-weight:${isUserMatch ? "bold" : "normal"}; color:${isUserMatch ? "var(--accent)" : "#fff"}">${escapeHtml(normalizeTeamName(aName))}</span>
+                    <span style="font-weight:${isUserMatch ? "bold" : "normal"}; color:${isUserMatch ? "var(--accent)" : "var(--text)"}">${escapeHtml(normalizeTeamName(aName))}</span>
                 </div>
             </div>`);
     });

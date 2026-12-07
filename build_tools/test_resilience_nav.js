@@ -224,20 +224,45 @@ globalThis.window = {
   lucide: null,
 };
 
+const realTeamsList = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, "../data/teamsList.json"), "utf8"),
+);
+globalThis.fetch = async (url) => {
+  if (String(url).includes("teamsList.json")) {
+    return {
+      ok: true,
+      async json() {
+        return realTeamsList;
+      },
+    };
+  }
+  return { ok: false, status: 404, async json() { return null; } };
+};
+
 const storageUrl = pathToFileURL(
   path.resolve(__dirname, "../script/core/appStorage.js"),
 ).href;
 const viewsUrl = pathToFileURL(
   path.resolve(__dirname, "../script/ui/views.js"),
 ).href;
+const leagueCoreUrl = pathToFileURL(
+  path.resolve(__dirname, "../script/league/leagueCore.js"),
+).href;
+const leagueRendererUrl = pathToFileURL(
+  path.resolve(__dirname, "../script/league/leagueRenderer.js"),
+).href;
 
 // Wait-free top-level references resolved inside tests
 let StorageMod;
 let ViewsMod;
+let LeagueCoreMod;
+let LeagueRendererMod;
 
 test.before(async () => {
   StorageMod = (await import(storageUrl)).Storage;
   ViewsMod = await import(viewsUrl);
+  LeagueCoreMod = await import(leagueCoreUrl);
+  LeagueRendererMod = await import(leagueRendererUrl);
 });
 
 test("Storage: cria slots únicos mesmo no mesmo milissegundo e isola dados entre carreiras", async () => {
@@ -501,4 +526,175 @@ test("Navigation: goBackView ignora views não retornáveis e showScreen alterna
   ViewsMod.showScreen("telaDesconhecida");
   assert.equal(mockDom.byId.get("mainMenuScreen").style.display, "flex");
   assert.equal(ViewsMod.getCurrentView(), "dashboard");
+});
+
+test("League: resolveLeagueCountry distingue Brasileirão Série A da Serie A italiana e nomeia copas", () => {
+  assert.equal(LeagueCoreMod.resolveLeagueCountry("Brasileirão Série A"), "brasil");
+  assert.equal(LeagueCoreMod.resolveLeagueCountry("Serie A Enilive"), "italia");
+  assert.equal(LeagueCoreMod.isSouthAmericanLeague("Brasileirão Série A"), true);
+  assert.equal(LeagueCoreMod.isEuropeanLeague("Brasileirão Série A"), false);
+  assert.equal(LeagueCoreMod.isSouthAmericanLeague("Serie A Enilive"), false);
+  assert.equal(LeagueCoreMod.isEuropeanLeague("Serie A Enilive"), true);
+  assert.equal(LeagueCoreMod.getNationalCupName("Brasileirão Série A"), "Copa do Brasil");
+  assert.equal(LeagueCoreMod.getNationalCupName("Premier League"), "FA Cup");
+  assert.equal(LeagueCoreMod.getNationalCupName("Serie A Enilive"), "Coppa Italia");
+});
+
+test("League: autoInitLeague para Vasco da Gama gera Copa do Brasil 100% nacional sem times italianos", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  StorageMod.invalidateTeamsListCache();
+
+  const vascoMeta = realTeamsList.find(
+    (t) => t.name.toLowerCase().includes("vasco") && t.league === "Brasileirão Série A",
+  );
+  assert.ok(vascoMeta, "Vasco precisa existir em data/teamsList.json");
+
+  await StorageMod.createSlot("Vasco Test", vascoMeta.file, vascoMeta.name);
+  await StorageMod.setCurrentTeamFile(vascoMeta.file);
+
+  assert.equal(await LeagueCoreMod.getAutoLeagueType(), "br");
+  await LeagueCoreMod.autoInitLeague();
+
+  const leagueData = await StorageMod.getLeagueData();
+  assert.ok(leagueData);
+  assert.equal(leagueData.type, "br");
+  assert.equal(leagueData.startMonth, 0);
+  assert.equal(leagueData.continentalCup.name, "Copa Libertadores");
+  assert.equal(leagueData.cup.name, "Copa do Brasil");
+  assert.equal(leagueData.cup.teams.length, 16);
+
+  const byFile = new Map(realTeamsList.map((t) => [t.file, t]));
+  const foreignInCup = leagueData.cup.teams.filter(
+    (ct) => byFile.get(ct.id)?.league !== "Brasileirão Série A",
+  );
+  assert.equal(foreignInCup.length, 0);
+});
+
+test("League: repairNationalCupIfNeeded corrige save do Vasco contaminado com clubes italianos", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  StorageMod.invalidateTeamsListCache();
+
+  const vascoMeta = realTeamsList.find(
+    (t) => t.name.toLowerCase().includes("vasco") && t.league === "Brasileirão Série A",
+  );
+  const napoliMeta = realTeamsList.find((t) => t.name.includes("Napoli"));
+  const bolognaMeta = realTeamsList.find((t) => t.name.includes("Bologna"));
+  const interMeta = realTeamsList.find((t) => t.name === "Inter Milan" || t.name.includes("Inter"));
+  assert.ok(vascoMeta && napoliMeta && bolognaMeta && interMeta);
+
+  await StorageMod.createSlot("Broken Vasco", vascoMeta.file, vascoMeta.name);
+  await StorageMod.setCurrentTeamFile(vascoMeta.file);
+
+  const brokenData = {
+    currentRound: 1,
+    type: "it",
+    startMonth: 7,
+    baseYear: 2025,
+    seasonName: "2025/26",
+    gender: "male",
+    divisions: [
+      {
+        level: 1,
+        name: "Brasileirão Série A",
+        table: [{ id: vascoMeta.file, name: vascoMeta.name, isUser: true, pts: 0, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0 }],
+        rounds: [],
+      },
+    ],
+    cup: {
+      currentPhaseIndex: 0,
+      phaseNames: ["16 avos (Ida)", "Final"],
+      teams: [
+        { id: vascoMeta.file, name: vascoMeta.name, ovr: 74 },
+        { id: napoliMeta.file, name: napoliMeta.name, ovr: 82 },
+        { id: bolognaMeta.file, name: bolognaMeta.name, ovr: 79 },
+        { id: interMeta.file, name: interMeta.name, ovr: 85 },
+      ],
+      phases: [[{ home: bolognaMeta.file, away: vascoMeta.file, played: false, homeScore: null, awayScore: null }]],
+      finished: false,
+      winner: null,
+    },
+  };
+  await StorageMod.saveLeagueData(brokenData);
+
+  const repaired = await LeagueCoreMod.repairNationalCupIfNeeded(brokenData);
+  assert.equal(repaired, true);
+
+  const fixed = await StorageMod.getLeagueData();
+  assert.equal(fixed.type, "br");
+  assert.equal(fixed.startMonth, 0);
+  assert.equal(fixed.seasonName, "2026");
+  assert.equal(fixed.cup.name, "Copa do Brasil");
+  assert.equal(fixed.cup.teams.length, 16);
+
+  const byFile = new Map(realTeamsList.map((t) => [t.file, t]));
+  assert.equal(
+    fixed.cup.teams.some((ct) => LeagueCoreMod.resolveLeagueCountry(byFile.get(ct.id)?.league) !== "brasil"),
+    false,
+  );
+});
+
+test("League: getStandingsZones gera faixas no padrão EA FC sem sobreposição", () => {
+  const assertNoOverlap = (zones, len) => {
+    for (let i = 0; i < zones.length; i++) {
+      assert.ok(zones[i].startIdx >= 0 && zones[i].endIdx < len);
+      assert.ok(zones[i].startIdx <= zones[i].endIdx);
+      if (i > 0) assert.ok(zones[i].startIdx > zones[i - 1].endIdx);
+    }
+  };
+
+  // LaLiga EA Sports (20 clubes)
+  const laliga = LeagueRendererMod.getStandingsZones("LALIGA EA SPORTS", 20, 1, false);
+  assertNoOverlap(laliga, 20);
+  assert.deepEqual(laliga.map((z) => [z.label, z.startIdx, z.endIdx]), [
+    ["Campeão", 0, 0],
+    ["UEFA Champions League", 1, 3],
+    ["UEFA Europa League", 4, 4],
+    ["UEFA Conference League", 5, 5],
+    ["Zona de Rebaixamento", 17, 19],
+  ]);
+
+  // Brasileirão Série A (20 clubes)
+  const br = LeagueRendererMod.getStandingsZones("Brasileirão Série A", 20, 1, false);
+  assertNoOverlap(br, 20);
+  assert.deepEqual(br.map((z) => [z.label, z.startIdx, z.endIdx]), [
+    ["Campeão · Copa Libertadores", 0, 0],
+    ["Copa Libertadores (Fase de Grupos)", 1, 3],
+    ["Pré-Libertadores", 4, 5],
+    ["Copa Sul-Americana", 6, 11],
+    ["Zona de Rebaixamento (Série B)", 16, 19],
+  ]);
+
+  // EFL Championship (24 clubes)
+  const champ = LeagueRendererMod.getStandingsZones("EFL Championship", 24, 1, false);
+  assertNoOverlap(champ, 24);
+  assert.deepEqual(champ.map((z) => [z.label, z.startIdx, z.endIdx]), [
+    ["Campeão · Acesso Direto", 0, 0],
+    ["Acesso Direto", 1, 1],
+    ["Playoffs de Acesso", 2, 5],
+    ["Zona de Rebaixamento", 21, 23],
+  ]);
+
+  // Bundesliga (18 clubes)
+  const bundes = LeagueRendererMod.getStandingsZones("Bundesliga", 18, 1, false);
+  assertNoOverlap(bundes, 18);
+  assert.deepEqual(bundes.map((z) => [z.label, z.startIdx, z.endIdx]), [
+    ["Campeão", 0, 0],
+    ["UEFA Champions League", 1, 3],
+    ["UEFA Europa League", 4, 4],
+    ["UEFA Conference League", 5, 5],
+    ["Playoff de Rebaixamento", 15, 15],
+    ["Zona de Rebaixamento", 16, 17],
+  ]);
+
+  // Liga Peru (6 clubes)
+  const peru = LeagueRendererMod.getStandingsZones("Liga Peru", 6, 1, false);
+  assertNoOverlap(peru, 6);
+  assert.deepEqual(peru.map((z) => [z.label, z.startIdx, z.endIdx]), [
+    ["Campeão · Copa Libertadores", 0, 0],
+    ["Copa Libertadores", 1, 1],
+    ["Copa Sul-Americana", 2, 2],
+    ["Zona de Rebaixamento", 5, 5],
+  ]);
 });

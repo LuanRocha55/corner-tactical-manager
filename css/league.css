@@ -62,3 +62,169 @@
   padding: 8px 5px;
   border-bottom: 1px solid rgba(148, 163, 184, 0.1);
 }
+
+/* ========================================================= */
+/* EA FC-Style Standings Qualification & Relegation Zones    */
+/* ========================================================= */
+.roster-table tr.standings-zone-row,
+.roster-table tr.standings-zone-row:hover {
+  background: transparent !important;
+  cursor: default;
+}
+
+.roster-table tr.standings-zone-row td {
+  padding: 0;
+  border-bottom: none;
+}
+
+.standings-zone-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--text-muted);
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.standings-zone--champion .standings-zone-bar {
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.06), rgba(245, 158, 11, 0.2), rgba(245, 158, 11, 0.06));
+  color: #fbbf24;
+  border-top-color: rgba(245, 158, 11, 0.5);
+  border-bottom-color: rgba(245, 158, 11, 0.25);
+}
+
+.standings-zone--ucl .standings-zone-bar {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.05), rgba(56, 189, 248, 0.18), rgba(56, 189, 248, 0.05));
+  color: #7dd3fc;
+  border-top-color: rgba(56, 189, 248, 0.48);
+  border-bottom-color: rgba(56, 189, 248, 0.22);
+}
+
+.standings-zone--libertadores .standings-zone-bar,
+.standings-zone--promotion .standings-zone-bar {
+  background: linear-gradient(90deg, rgba(16, 229, 140, 0.05), rgba(16, 229, 140, 0.18), rgba(16, 229, 140, 0.05));
+  color: var(--accent);
+  border-top-color: rgba(16, 229, 140, 0.48);
+  border-bottom-color: rgba(16, 229, 140, 0.22);
+}
+
+.standings-zone--pre-lib .standings-zone-bar,
+.standings-zone--playoff .standings-zone-bar {
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.05), rgba(34, 211, 238, 0.16), rgba(34, 211, 238, 0.05));
+  color: #67e8f9;
+  border-top-color: rgba(34, 211, 238, 0.42);
+  border-bottom-color: rgba(34, 211, 238, 0.2);
+}
+
+.standings-zone--uel .standings-zone-bar {
+  background: linear-gradient(90deg, rgba(251, 146, 60, 0.05), rgba(251, 146, 60, 0.18), rgba(251, 146, 60, 0.05));
+  color: #fdba74;
+  border-top-color: rgba(251, 146, 60, 0.48);
+  border-bottom-color: rgba(251, 146, 60, 0.22);
+}
+
+.standings-zone--uecl .standings-zone-bar {
+  background: linear-gradient(90deg, rgba(20, 184, 166, 0.05), rgba(20, 184, 166, 0.18), rgba(20, 184, 166, 0.05));
+  color: #5eead4;
+  border-top-color: rgba(20, 184, 166, 0.46);
+  border-bottom-color: rgba(20, 184, 166, 0.2);
+}
+
+.standings-zone--sula .standings-zone-bar {
+  background: linear-gradient(90deg, rgba(168, 85, 247, 0.05), rgba(168, 85, 247, 0.18), rgba(168, 85, 247, 0.05));
+  color: #d8b4fe;
+  border-top-color: rgba(168, 85, 247, 0.46);
+  border-bottom-color: rgba(168, 85, 247, 0.2);
+}
+
+.standings-zone--relegation .standings-zone-bar {
+  background: linear-gradient(90deg, rgba(244, 63, 94, 0.06), rgba(244, 63, 94, 0.2), rgba(244, 63, 94, 0.06));
+  color: #fda4af;
+  border-top-color: rgba(244, 63, 94, 0.5);
+  border-bottom-color: rgba(244, 63, 94, 0.24);
+}
+
+.standings-zone-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  color: var(--text-dim);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.standings-zone-divider::before,
+.standings-zone-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.16);
+}
+
+.roster-table tr.standings-user-row {
+  background: rgba(16, 229, 140, 0.09);
+}
+
+.roster-table td.standings-pos-cell {
+  --zone-color: rgba(148, 163, 184, 0.28);
+  font-weight: 800;
+  color: var(--text-muted);
+  box-shadow: inset 3px 0 0 var(--zone-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.roster-table td.standings-pos--champion {
+  --zone-color: #f59e0b;
+  color: #fbbf24;
+}
+
+.roster-table td.standings-pos--ucl {
+  --zone-color: #38bdf8;
+  color: #7dd3fc;
+}
+
+.roster-table td.standings-pos--libertadores,
+.roster-table td.standings-pos--promotion {
+  --zone-color: var(--accent);
+  color: var(--accent);
+}
+
+.roster-table td.standings-pos--pre-lib,
+.roster-table td.standings-pos--playoff {
+  --zone-color: #22d3ee;
+  color: #67e8f9;
+}
+
+.roster-table td.standings-pos--uel {
+  --zone-color: #fb923c;
+  color: #fdba74;
+}
+
+.roster-table td.standings-pos--uecl {
+  --zone-color: #14b8a6;
+  color: #5eead4;
+}
+
+.roster-table td.standings-pos--sula {
+  --zone-color: #a855f7;
+  color: #d8b4fe;
+}
+
+.roster-table td.standings-pos--relegation {
+  --zone-color: #f43f5e;
+  color: #fda4af;
+}
+
+.roster-table td.standings-pos--neutral {
+  --zone-color: transparent;
+}

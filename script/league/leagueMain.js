@@ -6,4 +6,9 @@ export {
   getAutoLeagueType,
   formatMatchDate,
   getMatchDate,
+  repairNationalCupIfNeeded,
+  resolveLeagueCountry,
+  isSouthAmericanLeague,
+  isEuropeanLeague,
+  getNationalCupName,
 } from "./leagueCore.js";

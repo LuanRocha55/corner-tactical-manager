@@ -3,6 +3,7 @@ import { renderLeagueData, updateLeagueState } from "./leagueRenderer.js";
 import { LEAGUES } from "./leagueConfig.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import { normalizeStr } from "../core/appUtils.js";
+import { getLeagueInfo } from "../core/leagueCatalog.js";
 
 const FEM_KEYWORDS = [
   "Vrouwen",
@@ -278,6 +279,178 @@ export function formatMatchDate(dateNumber, startMonth = 0, baseYear = 2026) {
   return `${day.toString().padStart(2, "0")} ${months[absoluteMonth]} ${year}`;
 }
 
+const GENERIC_REGIONS = new Set([
+  "internacional",
+  "resto do mundo",
+  "europa",
+  "america do sul",
+]);
+
+const SOUTH_AM_COUNTRIES = new Set([
+  "brasil",
+  "argentina",
+  "colombia",
+  "chile",
+  "uruguai",
+  "peru",
+  "equador",
+  "paraguai",
+  "bolivia",
+  "venezuela",
+]);
+
+const EURO_COUNTRIES = new Set([
+  "inglaterra",
+  "espanha",
+  "alemanha",
+  "italia",
+  "franca",
+  "holanda",
+  "paises baixos",
+  "portugal",
+  "escocia",
+  "belgica",
+  "turquia",
+  "austria",
+  "suica",
+  "dinamarca",
+  "noruega",
+  "suecia",
+  "polonia",
+  "republica tcheca",
+  "grecia",
+  "croacia",
+  "ucrania",
+  "irlanda",
+  "finlandia",
+  "hungria",
+  "romenia",
+  "chipre",
+  "azerbaijao",
+]);
+
+export function resolveLeagueCountry(leagueName) {
+  if (!leagueName) return "other";
+  const info = getLeagueInfo(leagueName);
+  if (info?.country) {
+    const cNorm = normalizeStr(info.country);
+    if (cNorm && !GENERIC_REGIONS.has(cNorm)) {
+      if (cNorm === "eua / canada") return "estados unidos";
+      return cNorm;
+    }
+  }
+
+  const ln = normalizeStr(leagueName);
+  // América do Sul ANTES da Itália ("Brasileirão Série A" contém "serie a")
+  if (ln.includes("brasil") || ln.includes("brazil") || ln.includes("brasileir")) return "brasil";
+  if (ln.includes("argentina") || ln.includes("lpf")) return "argentina";
+  if (ln.includes("colombia") || ln.includes("dimayor")) return "colombia";
+  if (ln.includes("chile")) return "chile";
+  if (ln.includes("uruguay") || ln.includes("uruguai")) return "uruguai";
+  if (ln.includes("peru")) return "peru";
+  if (ln.includes("ecuador") || ln.includes("equador")) return "equador";
+  if (ln.includes("paraguay") || ln.includes("paraguai")) return "paraguai";
+  if (ln.includes("bolivia")) return "bolivia";
+  if (ln.includes("venezuela")) return "venezuela";
+
+  if (ln.includes("serie a") || ln.includes("serie b") || ln.includes("italy") || ln.includes("italia") || ln.includes("calcio")) return "italia";
+  if (ln.includes("premier") || ln.includes("efl") || ln.includes("championship") || ln.includes("league one") || ln.includes("league two") || ln.includes("wsl") || ln.includes("england") || ln.includes("inglaterra")) return "inglaterra";
+  if (ln.includes("laliga") || ln.includes("la liga") || ln.includes("hypermotion") || ln.includes("liga f") || ln.includes("spain") || ln.includes("espanha")) return "espanha";
+  if (ln.includes("bundesliga") || ln.includes("3. liga") || ln.includes("gpfbl") || ln.includes("damen") || ln.includes("germany") || ln.includes("alemanha")) return "alemanha";
+  if (ln.includes("ligue 1") || ln.includes("ligue 2") || ln.includes("arkema") || ln.includes("france") || ln.includes("franca")) return "franca";
+  if (ln.includes("eredivisie") || ln.includes("nederland") || ln.includes("vrouwen liga") || ln.includes("holanda") || ln.includes("paises baixos")) return "holanda";
+  if (ln.includes("liga portugal") || ln.includes("portugal")) return "portugal";
+  if (ln.includes("mls") || ln.includes("nwsl") || ln.includes("estados unidos")) return "estados unidos";
+  if (ln.includes("scottish") || ln.includes("scotland") || ln.includes("escocia")) return "escocia";
+  if (ln.includes("pro league") || ln.includes("belgium") || ln.includes("belgica")) return "belgica";
+  if (ln.includes("super lig") || ln.includes("turk") || ln.includes("turquia")) return "turquia";
+
+  return "other";
+}
+
+export function isSouthAmericanLeague(leagueName) {
+  if (!leagueName) return false;
+  const country = resolveLeagueCountry(leagueName);
+  if (SOUTH_AM_COUNTRIES.has(country)) return true;
+  const ln = normalizeStr(leagueName);
+  return SOUTH_AM_KEYWORDS.some((k) => ln.includes(k));
+}
+
+export function isEuropeanLeague(leagueName) {
+  if (!leagueName) return false;
+  if (isSouthAmericanLeague(leagueName)) return false;
+  const country = resolveLeagueCountry(leagueName);
+  if (EURO_COUNTRIES.has(country)) return true;
+  const ln = normalizeStr(leagueName);
+  return EURO_KEYWORDS.some((k) => ln.includes(k));
+}
+
+const CUP_NAMES_BY_COUNTRY = {
+  brasil: "Copa do Brasil",
+  inglaterra: "FA Cup",
+  espanha: "Copa del Rey",
+  alemanha: "DFB-Pokal",
+  italia: "Coppa Italia",
+  franca: "Coupe de France",
+  holanda: "KNVB Beker",
+  "paises baixos": "KNVB Beker",
+  portugal: "Taça de Portugal",
+  argentina: "Copa Argentina",
+  "estados unidos": "US Open Cup",
+  escocia: "Scottish Cup",
+  belgica: "Belgian Cup",
+  turquia: "Türkiye Kupası",
+};
+
+export function getNationalCupName(countryOrLeague) {
+  if (!countryOrLeague) return "Copa Nacional";
+  const norm = normalizeStr(countryOrLeague);
+  if (CUP_NAMES_BY_COUNTRY[norm]) return CUP_NAMES_BY_COUNTRY[norm];
+  const resolved = resolveLeagueCountry(countryOrLeague);
+  return CUP_NAMES_BY_COUNTRY[resolved] || "Copa Nacional";
+}
+
+function buildNationalCup(userEntry, leagueName, filteredTeams, getClubOvr) {
+  const userCountry = resolveLeagueCountry(leagueName);
+  let sameCountryPool = filteredTeams.filter((t) => {
+    if (t.file === userEntry.id) return false;
+    return resolveLeagueCountry(t.league || "") === userCountry;
+  });
+
+  sameCountryPool.sort((a, b) => {
+    if (a.league === leagueName && b.league !== leagueName) return -1;
+    if (b.league === leagueName && a.league !== leagueName) return 1;
+    return getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr);
+  });
+
+  // Só completa com times externos caso o país tenha menos de 4 clubes no total
+  if (sameCountryPool.length + 1 < 4) {
+    const existingIds = new Set(sameCountryPool.map((t) => t.file));
+    existingIds.add(userEntry.id);
+    const extras = filteredTeams
+      .filter((t) => !existingIds.has(t.file))
+      .sort((a, b) => getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr));
+    sameCountryPool = sameCountryPool.concat(extras.slice(0, 3 - sameCountryPool.length));
+  }
+
+  const totalDomestic = sameCountryPool.length + 1;
+  const bracketSize = [32, 16, 8, 4].find((s) => totalDomestic >= s) || 4;
+  const cupTeams = [
+    userEntry,
+    ...sameCountryPool.slice(0, bracketSize - 1).map((t) => ({
+      id: t.file,
+      name: t.name,
+      ovr: getClubOvr(t.file, t.ovr || 70),
+    })),
+  ];
+
+  const cupData = buildCupData(cupTeams);
+  if (cupData) {
+    cupData.name = getNationalCupName(userCountry);
+  }
+  return cupData;
+}
+
 export const getAutoLeagueType = async () => {
   const currentTeamFile = await Storage.getCurrentTeamFile();
   if (!currentTeamFile) return "br";
@@ -288,14 +461,14 @@ export const getAutoLeagueType = async () => {
   if (!userTeamInfo || !userTeamInfo.league) return "br";
 
   const ln = normalizeStr(userTeamInfo.league);
+  if (isSouthAmericanLeague(userTeamInfo.league)) return "br";
   if (ln.includes("premier") || ln.includes("england")) return "en";
   // "Bundesliga" contém "liga": precisa ser testada antes da LaLiga
   if (ln.includes("bundesliga") || ln.includes("germany")) return "de";
   if (ln.includes("serie a") || ln.includes("italy")) return "it";
   if (ln.includes("laliga") || ln.includes("la liga") || ln.includes("spain")) return "es";
   if (ln.includes("ligue 1") || ln.includes("france")) return "fr";
-  if (SOUTH_AM_KEYWORDS.some((k) => ln.includes(k))) return "br";
-  if (EURO_KEYWORDS.some((k) => ln.includes(k))) return "euro";
+  if (isEuropeanLeague(userTeamInfo.league)) return "euro";
   return "br";
 };
 
@@ -371,76 +544,22 @@ export async function autoInitLeague() {
     },
   ];
 
-  // 2. FILTRAR COPA NACIONAL (até 32 times da mesma nação/região)
-  const leagueToCountry = {
-    premier: "england",
-    efl: "england",
-    wsl: "england",
-    laliga: "spain",
-    "liga f": "spain",
-    bundesliga: "germany",
-    "3. liga": "germany",
-    gpfbl: "germany",
-    "serie a": "italy",
-    "serie b": "italy",
-    "ligue 1": "france",
-    "ligue 2": "france",
-    arkema: "france",
-    eredivisie: "netherlands",
-    "liga portugal": "portugal",
-    libertadores: "southam",
-    sudamericana: "southam",
-    brazil: "southam",
-    brasil: "southam",
-    argentina: "southam",
-    lpf: "southam",
-    colombia: "southam",
-    chile: "southam",
-    uruguay: "southam",
-    peru: "southam",
-    ecuador: "southam",
-    paraguay: "southam",
-    bolivia: "southam",
-    venezuela: "southam",
-    "primera division": "southam",
+  // 2. FILTRAR COPA NACIONAL (100% doméstica quando o país possui >= 4 clubes)
+  const userCupEntry = {
+    id: currentTeamFile,
+    name: userTeamName,
+    ovr: getClubOvr(currentTeamFile, userTeamInfo.ovr || 80),
   };
-
-  const getUserCountry = (lName) => {
-    const ln = normalizeStr(lName);
-    for (const [key, country] of Object.entries(leagueToCountry)) {
-      if (ln.includes(key)) return country;
-    }
-    return "other";
-  };
-
-  const userCountry = getUserCountry(leagueName);
-  let cupPool = filteredTeams.filter((t) => {
-    if (t.file === currentTeamFile) return false;
-    return getUserCountry(t.league || "") === userCountry;
-  });
-
-  if (cupPool.length < 31) {
-    const existingIds = new Set(cupPool.map((t) => t.file));
-    existingIds.add(currentTeamFile);
-    const extras = filteredTeams.filter((t) => !existingIds.has(t.file));
-    cupPool = cupPool.concat(extras);
-  }
-
-  cupPool.sort((a, b) => {
-    if (a.league === leagueName && b.league !== leagueName) return -1;
-    if (b.league === leagueName && a.league !== leagueName) return 1;
-    return getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr);
-  });
-
-  const cupTeams = [
-    { id: currentTeamFile, name: userTeamName, ovr: getClubOvr(currentTeamFile, userTeamInfo.ovr || 80) },
-    ...cupPool.slice(0, 31).map((t) => ({ id: t.file, name: t.name, ovr: getClubOvr(t.file, t.ovr || 70) })),
-  ];
-  const cupData = buildCupData(cupTeams);
+  const cupData = buildNationalCup(
+    userCupEntry,
+    leagueName,
+    filteredTeams,
+    getClubOvr,
+  );
 
   const normLeagueName = normalizeStr(leagueName);
-  const isEuro = EURO_KEYWORDS.some((k) => normLeagueName.includes(k));
-  const isSouthAm = SOUTH_AM_KEYWORDS.some((k) => normLeagueName.includes(k));
+  const isSouthAm = isSouthAmericanLeague(leagueName);
+  const isEuro = isEuropeanLeague(leagueName);
 
   let startMonth = 0; // Jan
   let baseYear = 2026;
@@ -452,18 +571,16 @@ export async function autoInitLeague() {
   }
 
   let contName = "Champions League";
-  let contFilter = EURO_KEYWORDS;
   if (isSouthAm) {
     contName = "Copa Libertadores";
-    contFilter = SOUTH_AM_KEYWORDS;
   } else if (!isEuro) {
     contName = "Copa Continental";
-    contFilter = [normLeagueName];
   }
 
   const contPool = filteredTeams.filter((t) => {
-    const tl = normalizeStr(t.league || "");
-    return contFilter.some((k) => tl.includes(k));
+    if (isSouthAm) return isSouthAmericanLeague(t.league || "");
+    if (isEuro) return isEuropeanLeague(t.league || "");
+    return normalizeStr(t.league || "") === normLeagueName;
   });
   contPool.sort((a, b) => getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr));
 
@@ -518,6 +635,99 @@ export async function autoInitLeague() {
   console.log(
     `[League] Auto-inicializada: ${leagueName}, ${cupData?.phaseNames?.[0] || "Sem Copa"} e ${contName}.`,
   );
+}
+
+export async function repairNationalCupIfNeeded(data) {
+  if (
+    !data ||
+    !Array.isArray(data.divisions) ||
+    data.divisions.length === 0 ||
+    !data.cup ||
+    data.cup.finished ||
+    data.cup.currentPhaseIndex !== 0 ||
+    !Array.isArray(data.cup.phases?.[0]) ||
+    data.cup.phases[0].some((m) => m.played)
+  ) {
+    return false;
+  }
+
+  const availableTeams = await Storage.getTeamsList();
+  if (!availableTeams.length) return false;
+
+  const teamById = new Map(availableTeams.map((t) => [t.file, t]));
+  const flatDivTeams = data.divisions.flatMap((d) => d.table || []);
+  const userDivEntry = flatDivTeams.find((t) => t.isUser);
+  const userTeamId = userDivEntry?.id || (await Storage.getCurrentTeamFile());
+  const userTeamMeta = userTeamId ? teamById.get(userTeamId) : null;
+  if (!userTeamMeta?.league) return false;
+
+  const userLeague = userTeamMeta.league;
+  const userCountry = resolveLeagueCountry(userLeague);
+  if (!userCountry || userCountry === "other") return false;
+
+  const isFemale =
+    data.gender === "female" || isFemaleTeamEntry(userTeamMeta);
+  const filteredTeams = availableTeams.filter((t) =>
+    isFemale ? isFemaleTeamEntry(t) : !isFemaleTeamEntry(t),
+  );
+  const sameCountryCount = filteredTeams.filter(
+    (t) => resolveLeagueCountry(t.league || "") === userCountry,
+  ).length;
+  if (sameCountryCount < 4) return false;
+
+  const hasForeignCupClub = (data.cup.teams || []).some((ct) => {
+    const meta = teamById.get(ct.id);
+    if (!meta?.league) return true;
+    return resolveLeagueCountry(meta.league) !== userCountry;
+  });
+
+  let changed = false;
+  const customSquads = await Storage.getCustomSquads();
+  const getClubOvr = (file, fallback = 75) => {
+    const entry = customSquads?.[file];
+    const customOvr = Array.isArray(entry) ? null : Number(entry?.ovr);
+    return Number.isFinite(customOvr) && customOvr > 0
+      ? Math.round(customOvr)
+      : fallback || 75;
+  };
+
+  if (hasForeignCupClub) {
+    const userCupEntry = {
+      id: userTeamMeta.file,
+      name: userDivEntry?.name || userTeamMeta.name,
+      ovr: getClubOvr(userTeamMeta.file, userTeamMeta.ovr || 80),
+    };
+    const rebuiltCup = buildNationalCup(
+      userCupEntry,
+      userLeague,
+      filteredTeams,
+      getClubOvr,
+    );
+    if (rebuiltCup) {
+      data.cup = rebuiltCup;
+      changed = true;
+    }
+  } else if (!data.cup.name) {
+    data.cup.name = getNationalCupName(userCountry);
+    changed = true;
+  }
+
+  if (
+    isSouthAmericanLeague(userLeague) &&
+    data.currentRound === 1 &&
+    (data.type === "it" || data.startMonth === 7)
+  ) {
+    data.type = "br";
+    data.startMonth = 0;
+    data.baseYear = 2026;
+    data.seasonName = "2026";
+    changed = true;
+  }
+
+  if (changed) {
+    await Storage.saveLeagueData(data);
+  }
+  return changed;
 }
 
 export async function createNewLeague(
@@ -651,6 +861,7 @@ export async function createNewLeague(
       }
       if (
         normType === "it" &&
+        !isSouthAmericanLeague(t.league || "") &&
         (ln.includes("serie a") ||
           ln.includes("italy") ||
           ln.includes("serie bkt") ||
@@ -789,32 +1000,72 @@ export async function createNewLeague(
     }
   }
 
-  // Gera os times da Copa (completa com times externos se divisões tiverem < 32)
+  // Gera os times da Copa Nacional (prioriza apenas times do mesmo país)
+  const myTeamMeta = genderFilteredAll.find((t) => t.file === myTeamId);
+  const cupCountry =
+    myTeamMeta?.league
+      ? resolveLeagueCountry(myTeamMeta.league)
+      : normType === "br"
+        ? "brasil"
+        : normType === "en"
+          ? "inglaterra"
+          : normType === "es"
+            ? "espanha"
+            : normType === "it"
+              ? "italia"
+              : normType === "de"
+                ? "alemanha"
+                : normType === "fr"
+                  ? "franca"
+                  : "other";
+
   let cupPool = [];
+  const usedCupIds = new Set([myTeamId]);
   divisions.forEach((d) => {
-    cupPool = cupPool.concat(
-      d.table
-        .filter((t) => !t.isUser && t.id !== myTeamId)
-        .map((t) => ({ id: t.id, name: t.name, ovr: t.ovr })),
-    );
+    d.table.forEach((t) => {
+      if (!t.isUser && !usedCupIds.has(t.id)) {
+        usedCupIds.add(t.id);
+        cupPool.push({ id: t.id, name: t.name, ovr: t.ovr || 75 });
+      }
+    });
   });
 
-  if (cupPool.length < 31) {
-    const usedIds = new Set(cupPool.map((t) => t.id));
-    usedIds.add(myTeamId);
+  if (cupCountry !== "other") {
+    const domesticExtras = genderFilteredAll
+      .filter(
+        (t) =>
+          !usedCupIds.has(t.file) &&
+          resolveLeagueCountry(t.league || "") === cupCountry,
+      )
+      .sort((a, b) => getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr))
+      .map((t) => {
+        usedCupIds.add(t.file);
+        return { id: t.file, name: t.name, ovr: getClubOvr(t.file, t.ovr || 75) };
+      });
+    cupPool = cupPool.concat(domesticExtras);
+  }
+
+  // Só completa com times externos se houver menos de 4 clubes no país
+  if (cupPool.length + 1 < 4) {
     const extraCup = genderFilteredAll
-      .filter((t) => !usedIds.has(t.file))
-      .slice(0, 31 - cupPool.length)
-      .map((t) => ({ id: t.file, name: t.name, ovr: t.ovr || 75 }));
+      .filter((t) => !usedCupIds.has(t.file))
+      .sort((a, b) => getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr))
+      .slice(0, 3 - cupPool.length)
+      .map((t) => ({ id: t.file, name: t.name, ovr: getClubOvr(t.file, t.ovr || 75) }));
     cupPool = cupPool.concat(extraCup);
   }
 
+  const cupBracketSize =
+    [32, 16, 8, 4].find((s) => cupPool.length + 1 >= s) || 4;
   cupPool = shuffleArray(cupPool);
   const cupTeams = [
-    { id: myTeamId, name: myTeamName, ovr: 80 },
-    ...cupPool.slice(0, 31),
+    { id: myTeamId, name: myTeamName, ovr: getClubOvr(myTeamId, 80) },
+    ...cupPool.slice(0, cupBracketSize - 1),
   ];
   const cupData = buildCupData(cupTeams);
+  if (cupData) {
+    cupData.name = getNationalCupName(cupCountry);
+  }
 
   const continentalName =
     normType === "br" ? "Copa Libertadores" : "Champions League";
