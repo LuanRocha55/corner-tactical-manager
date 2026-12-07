@@ -29,7 +29,12 @@ import {
   degradeStamina,
 } from "../match/matchEngine.js";
 import { getRatingColor, getTeamLogoHTML } from "../ui/uiGraphics.js";
-import { renderPosPill, renderOvrBadge, renderStaminaBar } from "../ui/cardComponents.js";
+import {
+  renderPosPill,
+  renderOvrBadge,
+  renderMatchNoteBadge,
+  renderStaminaBar,
+} from "../ui/cardComponents.js";
 import { playSound, soundGoal, soundMiss, soundWhistle } from "./audio.js";
 import {
   getTacticalPositions,
@@ -453,6 +458,7 @@ export async function openMatchSimulation() {
   let homeActivePlayers = hasPranchetaSlots
     ? [...titularesBase]
     : smartAssignToSlots(titularesBase, currentFormation, formations);
+  ensureCaptain(homeActivePlayers);
 
   const slotsDiag = getTacticalPositions(currentFormation, formations);
   const compLabel = isLeagueMatch
@@ -488,6 +494,7 @@ export async function openMatchSimulation() {
         baseOvr: Number(p.baseOvr ?? p.ovr ?? effOvr),
         form: Number(p.form) || 0,
         ovr: effOvr,
+        captain: false,
         currentStamina: fit,
         substitutedOut: false,
         matchRating: 6.0,
@@ -626,15 +633,76 @@ export async function openMatchSimulation() {
 
     const tacticalPos = getTacticalPositions(currentFormation, formations);
 
-    // Iteramos pelos 11 slots reais sem reindexar após expulsões
+    // Iteramos pelos 11 slots reais mantendo vagas abertas clicáveis após expulsões
     homeActivePlayers.forEach((p, slotIdx) => {
-      if (!p || p.isExpelled) return;
+      if (!p) return;
       const slot = tacticalPos[slotIdx] || { x: 50, y: 50, pos: "MC" };
       const clampedDepth = Math.max(5, Math.min(92, Number(slot.x) || 50));
       const clampedWidth = Math.max(12, Math.min(88, Number(slot.y) || 50));
       const safeX = Number((11 + ((clampedWidth - 12) / 76) * 78).toFixed(2));
       const safeY = Number((93 - ((clampedDepth - 5) / 87) * 85).toFixed(2));
       const coords = { x: safeX, y: safeY };
+
+      if (p.isExpelled) {
+        const slotNode = document.createElement("div");
+        slotNode.className = "mini-player-node mini-player-expelled";
+        slotNode.style.position = "absolute";
+        slotNode.style.transform = "translate(-50%, -50%)";
+        slotNode.style.left = `${coords.x}%`;
+        slotNode.style.top = `${coords.y}%`;
+        slotNode.style.background = "rgba(38, 10, 10, 0.86)";
+        slotNode.style.border = "1px dashed rgba(255, 68, 68, 0.8)";
+        slotNode.style.borderRadius = "7px";
+        slotNode.style.padding = "3px 4px";
+        slotNode.style.width = "clamp(48px, 14.8%, 58px)";
+        slotNode.style.boxShadow = "0 4px 6px rgba(0,0,0,0.5)";
+        slotNode.style.zIndex = "1";
+        slotNode.style.cursor = "pointer";
+        slotNode.style.display = "flex";
+        slotNode.style.flexDirection = "column";
+        slotNode.style.alignItems = "center";
+        slotNode.style.gap = "2px";
+        slotNode.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:2px;">
+            <span class="pc-pos" style="background:rgba(255,68,68,0.2);color:#ff8888;border-color:rgba(255,68,68,0.45);">${escapeHtml(slot.pos)}</span>
+            <span style="font-size:0.65rem;" title="Expulso">🟥</span>
+          </div>
+          <div style="color:#fca5a5;font-size:0.56rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;text-align:center;">VAGA ABERTA</div>
+        `;
+        slotNode.title = `Posição vaga (${slot.pos}) após expulsão de ${p.name}. Toque em um titular ativo e depois aqui para cobrir esta vaga.`;
+        slotNode.onclick = () => {
+          if (
+            selectedOutIdx !== -1 &&
+            homeActivePlayers[selectedOutIdx] &&
+            !homeActivePlayers[selectedOutIdx].isExpelled &&
+            selectedInIdx === -1
+          ) {
+            const movedPlayer = homeActivePlayers[selectedOutIdx];
+            homeActivePlayers[selectedOutIdx] = homeActivePlayers[slotIdx];
+            homeActivePlayers[slotIdx] = movedPlayer;
+            selectedOutIdx = -1;
+            addLog(
+              `📋 REORGANIZAÇÃO TÁTICA: <strong>${escapeHtml(movedPlayer.name)}</strong> foi deslocado para cobrir a posição de <strong>${escapeHtml(slot.pos)}</strong>!`,
+              "log-neutral",
+            );
+            renderMiniPitch();
+            checkSubButton();
+          } else {
+            const preview = document.getElementById("simSubPreview");
+            if (preview) {
+              preview.classList.add("ready");
+              if (selectedInIdx !== -1) {
+                preview.innerHTML = `🟥 Posição vaga (<strong>${escapeHtml(slot.pos)}</strong>): toque primeiro em 1 jogador ativo no campo que vai sair; o reserva assumirá a vaga aberta se for compatível.`;
+              } else {
+                preview.innerHTML = `🟥 Vaga aberta em <strong>${escapeHtml(slot.pos)}</strong> (${escapeHtml(p.name)} expulso). Toque em 1 jogador ativo no campo e depois aqui para cobrir a posição, ou selecione 1 titular + 1 reserva no Banco.`;
+              }
+            }
+          }
+        };
+        pitch.appendChild(slotNode);
+        return;
+      }
+
       const isSelected = slotIdx === selectedOutIdx ? "selected" : "";
       const fit = Math.floor(p.currentStamina);
       const fitColor =
@@ -691,29 +759,36 @@ export async function openMatchSimulation() {
 
       const matchNote = p.matchRating || 6.0;
       const ovrLabel = matchNote.toFixed(1);
-      const ovrColor = getRatingColor(matchNote * 10);
 
-      let statusHtml = "";
+      let bottomLeftHtml = "";
       const isYellow = homeCards.some(
         (c) => c.id === p.id && c.type === "yellow",
       );
       const isInjured = homeInjuriesList.some((inj) => inj.id === p.id);
-      if (isYellow)
-        statusHtml += `<div style="position: absolute; top: -6px; right: -6px; width: 14px; height: 18px; background: #ffcc00; border-radius: 3px; border: 1px solid #000;" title="Cartão Amarelo"></div>`;
-      if (isInjured)
-        statusHtml += `<div style="position: absolute; top: -6px; left: -6px; width: 18px; height: 18px; background: #ff4444; color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid #000;" title="Lesionado">✚</div>`;
-      if (p.captain)
-        statusHtml += `<div style="position: absolute; bottom: -6px; right: -6px; width: 16px; height: 16px; background: var(--warning); color: #000; font-size: 10px; font-weight: bold; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid #000;" title="Capitão">C</div>`;
+      if (isYellow || isInjured) {
+        const yBadge = isYellow
+          ? `<span style="width:8px;height:11px;background:#ffd600;border-radius:2px;border:1px solid #000;box-shadow:0 1px 3px rgba(0,0,0,0.85);display:inline-block;" title="Cartão Amarelo"></span>`
+          : "";
+        const injBadge = isInjured
+          ? `<span style="width:13px;height:13px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid #000;" title="Lesionado">✚</span>`
+          : "";
+        bottomLeftHtml = `<div style="position:absolute;bottom:-6px;left:-4px;display:flex;align-items:center;gap:2px;z-index:3;pointer-events:none;">${yBadge}${injBadge}</div>`;
+      }
+
+      const capHtml = p.captain
+        ? `<div style="position:absolute;bottom:-6px;right:-4px;width:14px;height:14px;background:var(--warning);color:#000;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid #000;z-index:3;pointer-events:none;" title="Capitão">C</div>`
+        : "";
 
       const lastName = p.name.split(" ").pop();
       const firstNameInit =
         p.name.split(" ").length > 1 ? p.name.charAt(0) + "." : "";
 
       node.innerHTML = `
-        ${statusHtml}
+        ${bottomLeftHtml}
+        ${capHtml}
         <div style="display: flex; justify-content: space-between; width: 100%; align-items: center; margin-bottom: 1px; gap: 2px;">
           ${renderPosPill(p.aptitude?.[0] || "?", isOutPos)}
-          ${renderOvrBadge(matchNote, 1)}
+          ${renderMatchNoteBadge(matchNote)}
         </div>
         <div style="color: #fff; font-size: 0.68rem; font-weight: bold; white-space: nowrap; text-shadow: 1px 1px 2px #000; overflow: hidden; text-overflow: ellipsis; width: 100%; text-align: center;">${escapeHtml(firstNameInit)} ${escapeHtml(lastName)}</div>
         ${renderStaminaBar(fit)}
@@ -880,7 +955,7 @@ export async function openMatchSimulation() {
               <span class="sub-name" title="${safeName}">${isSubbedOut ? "❌ " : ""}${safeName}</span>
               <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
                 ${renderPosPill(p.aptitude?.[0] || "?")}
-                ${renderOvrBadge(realOvr, 1)}
+                <span style="font-size: 0.58rem; color: #888; font-weight: 800; letter-spacing: 0.3px;">OVR</span>${renderOvrBadge(realOvr, 0)}
               </div>
           </div>
           ${renderStaminaBar(fit)}
@@ -1015,6 +1090,32 @@ export async function openMatchSimulation() {
 
   pauseSimBtn.onclick = togglePause;
 
+  const triggerMatchAlertPause = (bannerHtml, autoSelectSlotIdx = -1) => {
+    if (!isSimulationActive || minute >= 90 || startBtn?.style?.display !== "none") return;
+    isPaused = true;
+    clearInterval(simInterval);
+    if (pauseSimBtn) {
+      pauseSimBtn.innerText = "▶ Retomar";
+      pauseSimBtn.style.background = "var(--accent)";
+      pauseSimBtn.style.color = "#000";
+    }
+    setSideTab("bench");
+    if (
+      autoSelectSlotIdx >= 0 &&
+      homeActivePlayers[autoSelectSlotIdx] &&
+      !homeActivePlayers[autoSelectSlotIdx].isExpelled
+    ) {
+      selectedOutIdx = autoSelectSlotIdx;
+    }
+    renderMiniPitch();
+    checkSubButton();
+    const preview = document.getElementById("simSubPreview");
+    if (preview && bannerHtml) {
+      preview.classList.add("ready");
+      preview.innerHTML = bannerHtml;
+    }
+  };
+
   const updateSubListsStamina = () => {
     if (!subOutList) return;
     const outItems = subOutList.querySelectorAll(".sub-list-item");
@@ -1086,7 +1187,13 @@ export async function openMatchSimulation() {
         const inPlayer = homeBench[inIdx];
         if (!outPlayer || outPlayer.isExpelled || !inPlayer || inPlayer.substitutedOut) return;
 
-        // Validação Tática (apenas jogadores ativos, excluindo expulsos)
+        // Validação Tática (apenas jogadores ativos, considerando desfalques já sofridos por expulsão)
+        const activeBefore = homeActivePlayers.filter((p) => p && !p.isExpelled);
+        const currentGks = activeBefore.filter((p) => isGoalkeeper(p)).length;
+        const currentDefs = activeBefore.filter((p) =>
+          ["ZE", "ZD", "LE", "LD"].some((pos) => p.aptitude?.includes(pos)),
+        ).length;
+
         const previewActive = [...homeActivePlayers];
         previewActive.splice(outIdx, 1, inPlayer);
         const activePreview = previewActive.filter((p) => p && !p.isExpelled);
@@ -1095,16 +1202,21 @@ export async function openMatchSimulation() {
         const defenders = activePreview.filter((p) =>
           ["ZE", "ZD", "LE", "LD"].some((pos) => p.aptitude?.includes(pos)),
         ).length;
+        const hasBenchGk = homeBench.some((p) => p && !p.substitutedOut && isGoalkeeper(p));
+        const restoringMissingGk = currentGks === 0 && isGoalkeeper(inPlayer);
 
-        if (gks < 1) {
+        if (gks < 1 && (currentGks > 0 || hasBenchGk)) {
           showCustomModal(
-            "<strong>REGRA TÁTICA:</strong> Você não pode retirar seu único goleiro sem colocar outro no lugar!",
+            currentGks === 0
+              ? "<strong>GOLEIRO AUSENTE:</strong> Seu goleiro foi expulso e você tem um goleiro no banco. Selecione o goleiro reserva para repor a meta!"
+              : "<strong>REGRA TÁTICA:</strong> Você não pode retirar seu único goleiro sem colocar outro no lugar!",
             "alert",
             "btn-danger",
           );
           return;
         }
-        if (defenders < 3) {
+        const minDefendersRequired = Math.min(3, currentDefs);
+        if (!restoringMissingGk && defenders < minDefendersRequired) {
           showCustomModal(
             "<strong>ESTRUTURA INVÁLIDA:</strong> A equipe precisa manter no mínimo 3 defensores (Zagueiros ou Laterais) para garantir a integridade da linha defensiva!",
             "alert",
@@ -1114,32 +1226,61 @@ export async function openMatchSimulation() {
         }
 
         homeBench.splice(inIdx, 1);
-        const wasCaptain = outPlayer.captain;
+        const wasCaptain = Boolean(outPlayer.captain);
+        outPlayer.captain = false;
         outPlayer.substitutedOut = true;
+        inPlayer.captain = false;
         homeBench.push(outPlayer);
 
         inPlayer.matchRating = inPlayer.matchRating || 6.0;
-        homeActivePlayers.splice(outIdx, 1, inPlayer);
+
+        // Se houver uma vaga aberta por expulsão compatível (especialmente GOL expulso),
+        // o reserva entra direto nessa vaga e a vaga expulsa desloca-se para o lugar de quem saiu.
+        const tacticalPos = getTacticalPositions(currentFormation, formations);
+        let targetExpIdx = -1;
+        if (isGoalkeeper(inPlayer)) {
+          targetExpIdx = homeActivePlayers.findIndex(
+            (px, idx) => px && px.isExpelled && ["GOL", "GL"].includes(tacticalPos[idx]?.pos),
+          );
+        } else if (!inPlayer.aptitude?.includes(tacticalPos[outIdx]?.pos)) {
+          targetExpIdx = homeActivePlayers.findIndex(
+            (px, idx) => px && px.isExpelled && inPlayer.aptitude?.includes(tacticalPos[idx]?.pos),
+          );
+        }
+
+        if (targetExpIdx !== -1) {
+          const vacatedToken = homeActivePlayers[targetExpIdx];
+          homeActivePlayers[targetExpIdx] = inPlayer;
+          homeActivePlayers[outIdx] = vacatedToken;
+          addLog(
+            `🔄 ALTERAÇÃO TÁTICA: Sai ${escapeHtml(outPlayer.name)}, entra ${escapeHtml(inPlayer.name)} assumindo a posição vaga de ${escapeHtml(tacticalPos[targetExpIdx]?.pos || "GOL")}!`,
+            "log-neutral",
+          );
+        } else {
+          homeActivePlayers.splice(outIdx, 1, inPlayer);
+          addLog(
+            `🔄 ALTERAÇÃO NA EQUIPE: Sai ${escapeHtml(outPlayer.name)}, entra ${escapeHtml(inPlayer.name)} com gás total!`,
+            "log-neutral",
+          );
+        }
 
         homeFitnessTracker[outPlayer.id] = outPlayer.currentStamina;
         homeFitnessTracker[inPlayer.id] = inPlayer.currentStamina;
         homePlayedIds.add(inPlayer.id);
         homeSubs++;
-        addLog(
-          `🔄 ALTERAÇÃO NA EQUIPE: Sai ${escapeHtml(outPlayer.name)}, entra ${escapeHtml(inPlayer.name)} com gás total!`,
-          "log-neutral",
-        );
+        let newCap = null;
+        if (wasCaptain) {
+          newCap = ensureCaptain(homeActivePlayers);
+        }
         selectedOutIdx = -1;
         selectedInIdx = -1;
         populateSubSelects();
         renderMiniPitch();
-        if (wasCaptain) {
-          const newCap = ensureCaptain(homeActivePlayers);
-          if (newCap)
-            addLog(
-              `©️ A braçadeira de capitão é repassada para ${escapeHtml(newCap.name)}.`,
-              "log-neutral",
-            );
+        if (newCap) {
+          addLog(
+            `©️ A braçadeira de capitão é repassada para ${escapeHtml(newCap.name)}.`,
+            "log-neutral",
+          );
         }
         const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
         if (homeSubs >= 5 || !hasAvailableSubs) {
@@ -1900,10 +2041,12 @@ export async function openMatchSimulation() {
               "log-card-red",
             );
             p.matchRating = Math.max(2.0, (p.matchRating || 6.0) - 1.0);
+            const wasCaptain = Boolean(p.captain);
+            p.captain = false;
             p.isExpelled = true;
             homeRedCards++;
             homeCards.push({ id: p.id, name: p.name, type: "red" });
-            if (p.captain) {
+            if (wasCaptain) {
               const newCap = ensureCaptain(homeActivePlayers);
               if (newCap)
                 addLog(
@@ -1912,6 +2055,11 @@ export async function openMatchSimulation() {
                 );
             }
             renderSubLists();
+            triggerMatchAlertPause(
+              isGoalkeeper(p)
+                ? `🚨 <strong>GOLEIRO EXPULSO (${escapeHtml(p.name)})!</strong> Jogo pausado: escolha 1 jogador de linha no campo e seu goleiro reserva no Banco (ele entrará direto no GOL).`
+                : `🟥 <strong>EXPULSÃO (${escapeHtml(p.name)})!</strong> Jogo pausado para reorganizar o time no campinho ou fazer substituições.`,
+            );
             cardRand = 1; // evento já tratado
           }
           if (cardRand < 0.025) {
@@ -1933,18 +2081,22 @@ export async function openMatchSimulation() {
 
               await delay(getEventDelayMs(3000));
               if (!isSimulationActive) return;
+              let expelledByVar = false;
               if (Math.random() < currentReferee.cardCancelRate) {
                 homeCards.push({ id: p.id, name: p.name, type: "yellow" });
                 if (hasYellow) {
                   p.matchRating = Math.max(2.0, (p.matchRating || 6.0) - 1.0);
+                  const wasCaptain = Boolean(p.captain);
+                  p.captain = false;
                   p.isExpelled = true;
+                  expelledByVar = true;
                   homeRedCards++;
                   homeCards.push({ id: p.id, name: p.name, type: "red" });
                   addLog(
                     `🟨🟥 VAR retira o vermelho direto, mas como ${p.name} já tinha amarelo, leva o 2º amarelo e é expulso!`,
                     "log-card-red",
                   );
-                  if (p.captain) {
+                  if (wasCaptain) {
                     const newCap = ensureCaptain(homeActivePlayers);
                     if (newCap)
                       addLog(`©️ ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`, "log-neutral");
@@ -1963,8 +2115,10 @@ export async function openMatchSimulation() {
                   "log-card-red",
                 );
                 p.matchRating = Math.max(2.0, (p.matchRating || 6.0) - 1.5);
-                const wasCaptain = p.captain;
+                const wasCaptain = Boolean(p.captain);
+                p.captain = false;
                 p.isExpelled = true;
+                expelledByVar = true;
                 homeRedCards++;
                 homeCards.push({ id: p.id, name: p.name, type: "red" });
                 if (wasCaptain) {
@@ -1975,24 +2129,29 @@ export async function openMatchSimulation() {
                       "log-neutral",
                     );
                 }
+                renderSubLists();
               }
 
               setSimControlsDisabled(false);
-              if (!isPaused && isSimulationActive) {
+              if (expelledByVar) {
+                triggerMatchAlertPause(
+                  isGoalkeeper(p)
+                    ? `🚨 <strong>GOLEIRO EXPULSO (${escapeHtml(p.name)})!</strong> Jogo pausado: escolha 1 jogador de linha no campo e seu goleiro reserva no Banco (ele entrará direto no GOL).`
+                    : `🟥 <strong>EXPULSÃO (${escapeHtml(p.name)})!</strong> Jogo pausado para reorganizar o time no campinho ou fazer substituições.`,
+                );
+              } else if (!isPaused && isSimulationActive) {
                 scheduleSimInterval();
               }
             } else {
               addLog(`O time fica com um a menos!`, "log-card-red");
               p.matchRating = Math.max(2.0, (p.matchRating || 6.0) - 1.5);
-              const wasCaptain = p.captain;
+              const wasCaptain = Boolean(p.captain);
+              p.captain = false;
               p.isExpelled = true;
               homeRedCards++;
               homeCards.push({ id: p.id, name: p.name, type: "red" });
               if (wasCaptain) {
-                const onPitch = homeActivePlayers.filter(
-                  (px) => px && !px.isExpelled,
-                );
-                const newCap = ensureCaptain(onPitch);
+                const newCap = ensureCaptain(homeActivePlayers);
                 if (newCap)
                   addLog(
                     `©️ ${p.name} era o capitão. A braçadeira é repassada para ${newCap.name}.`,
@@ -2000,6 +2159,11 @@ export async function openMatchSimulation() {
                   );
               }
               renderSubLists();
+              triggerMatchAlertPause(
+                isGoalkeeper(p)
+                  ? `🚨 <strong>GOLEIRO EXPULSO (${escapeHtml(p.name)})!</strong> Jogo pausado: escolha 1 jogador de linha no campo e seu goleiro reserva no Banco (ele entrará direto no GOL).`
+                  : `🟥 <strong>EXPULSÃO (${escapeHtml(p.name)})!</strong> Jogo pausado para reorganizar o time no campinho ou fazer substituições.`,
+              );
             }
           } else if (cardRand < 0.30) {
             p.matchRating = Math.max(3.0, (p.matchRating || 6.0) - 0.5);
@@ -2119,7 +2283,7 @@ export async function openMatchSimulation() {
           if (p.currentStamina < 30) riskFactor = 4;
           if (p.currentStamina < 15) riskFactor = 6;
 
-          if (Math.random() * 10 < riskFactor) {
+          if (minute >= 5 && Math.random() * 10 < riskFactor) {
             if (isGoalkeeper(p)) return;
 
             p.currentStamina = Math.max(5, p.currentStamina - 10);
@@ -2127,9 +2291,17 @@ export async function openMatchSimulation() {
             if (isHome) {
               homeInjuriesList.push({ id: p.id, name: p.name });
               homeFitnessTracker[p.id] = p.currentStamina;
+              playSound(soundWhistle);
               addLog(
                 `🚑 LESÃO MUSCULAR! O esforço pesou. ${p.name} sente uma fisgada e desaba no gramado!`,
                 "log-injury",
+              );
+              const injSlotIdx = homeActivePlayers.indexOf(p);
+              triggerMatchAlertPause(
+                homeSubs < 5
+                  ? `🚑 <strong>JOGO PAUSADO — LESÃO!</strong> ${escapeHtml(p.name)} se machucou e já está selecionado no campo. Escolha um reserva no Banco para substituí-lo ou clique em ▶ Retomar.`
+                  : `🚑 <strong>JOGO PAUSADO — LESÃO!</strong> ${escapeHtml(p.name)} se machucou (5 substituições já utilizadas). Ajuste o time ou clique em ▶ Retomar.`,
+                homeSubs < 5 ? injSlotIdx : -1,
               );
             } else {
               addLog(

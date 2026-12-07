@@ -9,14 +9,14 @@
         content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://*.api-sports.io https://*.api-football.com https://flagcdn.com https://*.thesportsdb.com https://*.espncdn.com; connect-src 'self' https://v3.football.api-sports.io https://www.thesportsdb.com https://site.api.espn.com https://site.web.api.espn.com https://sports.core.api.espn.com; font-src 'self' https://fonts.gstatic.com;">
     <title>Corner Tactical Manager</title>
     <!-- CSS do Sistema -->
-    <link rel="stylesheet" href="css/base.css?v=2.6.0">
-    <link rel="stylesheet" href="css/sidebar.css?v=2.6.0">
-    <link rel="stylesheet" href="css/pitch.css?v=2.6.0">
-    <link rel="stylesheet" href="css/views.css?v=2.6.0">
-    <link rel="stylesheet" href="css/components.css?v=2.6.0">
-    <link rel="stylesheet" href="css/ui.css?v=2.6.0">
-    <link rel="stylesheet" href="css/league.css?v=2.6.0">
-    <link rel="stylesheet" href="css/simulation.css?v=2.6.0">
+    <link rel="stylesheet" href="css/base.css?v=2.6.1">
+    <link rel="stylesheet" href="css/sidebar.css?v=2.6.1">
+    <link rel="stylesheet" href="css/pitch.css?v=2.6.1">
+    <link rel="stylesheet" href="css/views.css?v=2.6.1">
+    <link rel="stylesheet" href="css/components.css?v=2.6.1">
+    <link rel="stylesheet" href="css/ui.css?v=2.6.1">
+    <link rel="stylesheet" href="css/league.css?v=2.6.1">
+    <link rel="stylesheet" href="css/simulation.css?v=2.6.1">
 
     <!-- SUPER ALARME ANTI-CRASH -->
     <script>
@@ -75,7 +75,7 @@
                     <i data-lucide="log-out"></i> SAIR
                 </button>
             </div>
-            <p class="footer-version">Corner Tactical Manager &bull; Versão 2.6 Pro</p>
+            <p class="footer-version">Corner Tactical Manager &bull; Versão 2.6.1 Pro</p>
         </div>
     </div>
 
@@ -1519,6 +1519,11 @@
                             </div>
                         </div>
 
+                        <!-- Plano Coletivo da Semana + Auto-Escalar -->
+                        <div id="trainingTeamPlanBar"
+                            style="background: #111; border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; flex-shrink: 0;">
+                        </div>
+
                         <!-- Slots de Treinamento (3 Slots) -->
                         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; flex-shrink: 0;">
                             <!-- Slots 1, 2, 3 preenchidos via JS -->
@@ -1546,8 +1551,11 @@
                         <!-- Tabela de Roster do Centro de Treino -->
                         <div
                             style="background: #111; border: 1px solid var(--border); border-radius: 16px; padding: 20px; flex: 1; display: flex; flex-direction: column; min-height: 0;">
-                            <h3 style="color: #fff; margin: 0 0 15px 0; font-size: 1.1rem; font-weight: 800;">
-                                Aproveitamento e Potencial do Elenco</h3>
+                            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px;">
+                                <h3 style="color: #fff; margin: 0; font-size: 1.1rem; font-weight: 800;">
+                                    Aproveitamento e Potencial do Elenco</h3>
+                                <div id="trainingRosterFilters" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+                            </div>
                             <div style="flex: 1; overflow-y: auto; min-height: 0; padding-right: 5px;">
                                 <table class="roster-table"
                                     style="width: 100%; text-align: center; border-collapse: collapse;">
@@ -1557,6 +1565,7 @@
                                             <th>Posição</th>
                                             <th>Idade</th>
                                             <th>OVR</th>
+                                            <th>Energia</th>
                                             <th>Jogos (Ritmo)</th>
                                             <th>Nota Média</th>
                                             <th>Desenvolvimento</th>
@@ -1625,12 +1634,12 @@
 
     <!-- DEPENDÊNCIAS EXTERNAS -->
     <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js" onload="lucide.createIcons()"></script>
-    <script src="script/core/idbKeyval.js?v=2.6.0"></script>
+    <script src="script/core/idbKeyval.js?v=2.6.1"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <!-- PONTO DE ENTRADA DO SISTEMA -->
     <script type="module">
-        import { main } from "./script/ui/uiMain.js?v=2.6.0";
+        import { main } from "./script/ui/uiMain.js?v=2.6.1";
         main();
     </script>
 </body>

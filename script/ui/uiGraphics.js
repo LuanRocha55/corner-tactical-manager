@@ -13,6 +13,19 @@ export function getRatingColor(rating) {
   return "var(--rating-bad)";
 }
 
+/**
+ * Escala de cores específica para Nota de Desempenho em partida (0.0 a 10.0),
+ * independente da escala de OVR (40 a 99) que mede qualidade do atleta.
+ */
+export function getMatchNoteColor(note) {
+  const n = Number(note) || 0;
+  if (n >= 8.0) return "var(--rating-top)";
+  if (n >= 7.0) return "var(--rating-high)";
+  if (n >= 6.0) return "var(--rating-mid)";
+  if (n >= 5.0) return "var(--rating-low)";
+  return "var(--rating-bad)";
+}
+
 export function getStarsHTML(rating) {
   if (rating >= 85) return "★★★★★";
   if (rating >= 78) return "★★★★☆";

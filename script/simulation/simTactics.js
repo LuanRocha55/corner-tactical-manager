@@ -485,6 +485,7 @@ export function calculateMatchPowers(
     const clampedStamina = Math.max(5, Math.min(100, p.currentStamina ?? 100));
     const staminaFactor = 0.5 + clampedStamina / 200;
     const formFactor = getFormMatchFactor(p.form);
+    const injuryFactor = p.isInjured ? 0.72 : 1.0;
     const isLeftDef = normSlot === "ZE" || normSlot === "LE";
     const isRightDef = normSlot === "ZD" || normSlot === "LD";
     const footMatchesDef =
@@ -493,14 +494,15 @@ export function calculateMatchPowers(
     const footDefBonus = footMatchesDef ? 1.015 : 1.0;
     const footCtrlBonus = footMatchesDef ? 1.02 : 1.0;
 
-    const pAtk = (baseFin * 0.55 + baseVel * 0.25 + baseDri * 0.2) * staminaFactor * formFactor * efficiency;
+    const pAtk = (baseFin * 0.55 + baseVel * 0.25 + baseDri * 0.2) * staminaFactor * formFactor * efficiency * injuryFactor;
     const pDef =
       (slotRole === "gk" ? gkDef : baseDef * 0.72 + baseFis * 0.28) *
       staminaFactor *
       formFactor *
       efficiency *
+      injuryFactor *
       footDefBonus;
-    const pCtrl = (basePas * 0.65 + baseDri * 0.35) * staminaFactor * formFactor * efficiency * footCtrlBonus;
+    const pCtrl = (basePas * 0.65 + baseDri * 0.35) * staminaFactor * formFactor * efficiency * injuryFactor * footCtrlBonus;
 
     if (slotRole === "gk") {
       defSum += pDef * 1.15;

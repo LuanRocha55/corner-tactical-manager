@@ -633,6 +633,7 @@ export function performSwap(id1, id2) {
     squad[idx1].status = idx2 < 11 ? "titular" : "reserva";
     squad[idx2].status = idx1 < 11 ? "titular" : "reserva";
     [squad[idx1], squad[idx2]] = [squad[idx2], squad[idx1]];
+    ensureCaptain();
     saveToLocal();
   }
 }
@@ -828,13 +829,38 @@ export async function advanceSeason({ showModal = true } = {}) {
 export function ensureCaptain(players = null) {
   if (!players) {
     const valid = squad.filter(Boolean);
-    if (valid.length > 0 && !valid.some((p) => p.captain)) {
-      valid[0].captain = true;
+    if (valid.length === 0) return null;
+    valid.forEach((p) => {
+      if (p.status !== "titular") p.captain = false;
+    });
+    const starters = valid.filter((p) => p.status === "titular");
+    const pool = starters.length > 0 ? starters : valid;
+    const currentCaps = pool.filter((p) => p.captain);
+    if (currentCaps.length > 1) {
+      currentCaps.slice(1).forEach((p) => {
+        p.captain = false;
+      });
     }
-    return null;
+    if (currentCaps.length >= 1) return currentCaps[0];
+    const newCap = [...pool].sort(
+      (a, b) => (b.ovr ?? b.rating ?? 0) - (a.ovr ?? a.rating ?? 0),
+    )[0];
+    if (newCap) newCap.captain = true;
+    return newCap || null;
   }
+
+  players.forEach((p) => {
+    if (p && (p.isExpelled || p.substitutedOut)) p.captain = false;
+  });
   const onPitch = players.filter((p) => p && !p.isExpelled && !p.substitutedOut);
-  if (onPitch.length === 0 || onPitch.some((p) => p.captain)) return null;
+  if (onPitch.length === 0) return null;
+  const activeCaps = onPitch.filter((p) => p.captain);
+  if (activeCaps.length > 1) {
+    activeCaps.slice(1).forEach((p) => {
+      p.captain = false;
+    });
+  }
+  if (activeCaps.length >= 1) return null;
   const newCap = [...onPitch].sort(
     (a, b) => (b.ovr || b.rating || 0) - (a.ovr || a.rating || 0),
   )[0];

@@ -1,6 +1,6 @@
 import { Storage } from "../core/appStorage.js";
 import { showCustomModal } from "../ui/uiModal.js";
-import { getRatingColor } from "../ui/uiGraphics.js";
+import { getRatingColor, getMatchNoteColor } from "../ui/uiGraphics.js";
 import { renderApp, switchMainView } from "../ui/uiMain.js";
 import { simulateCurrentRound } from "../league/leagueMain.js";
 import { renderLeagueData } from "../league/leagueRenderer.js";
@@ -195,7 +195,7 @@ export const handleMatchPostGame = async ({
   playersReport.forEach((p) => {
     reportHTML += `<div style="display: flex; justify-content: space-between; padding: 8px 5px; border-bottom: 1px solid #333;">
       <span>${escapeHtml(p.name)}</span>
-      <strong style="color: ${getRatingColor(p.rating)}">${((p.rating || 60) / 10).toFixed(1)}</strong>
+      <strong style="color: ${getMatchNoteColor((p.rating || 60) / 10)}">${((p.rating || 60) / 10).toFixed(1)}</strong>
   </div>`;
   });
   reportHTML += `</div>`;

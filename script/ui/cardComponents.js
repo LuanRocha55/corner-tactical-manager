@@ -1,5 +1,6 @@
 import {
   getRatingColor,
+  getMatchNoteColor,
   getFormHTML,
   getMatchStatusHTML,
 } from "./uiGraphics.js";
@@ -23,13 +24,23 @@ export function renderPosPill(pos, muted = false) {
 }
 
 /**
- * Badge sólido padronizado de OVR / nota de partida.
+ * Badge sólido padronizado de OVR (qualidade do atleta: 40-99).
  */
 export function renderOvrBadge(ovr, decimals = 1, extraClass = "") {
   const val = Number(ovr) || 0;
   const color = getRatingColor(val);
   const cls = extraClass ? `pc-ovr ${extraClass}` : "pc-ovr";
-  return `<span class="${cls}" style="background: ${color};">${val.toFixed(decimals)}</span>`;
+  return `<span class="${cls}" style="background: ${color};" title="OVR: ${val.toFixed(decimals)}">${val.toFixed(decimals)}</span>`;
+}
+
+/**
+ * Badge sólido padronizado de Nota de Desempenho em partida (0.0-10.0).
+ */
+export function renderMatchNoteBadge(note, extraClass = "") {
+  const val = Number(note) || 6.0;
+  const color = getMatchNoteColor(val);
+  const cls = extraClass ? `pc-ovr pc-note ${extraClass}` : "pc-ovr pc-note";
+  return `<span class="${cls}" style="background: ${color}; color: #000;" title="Nota na Partida: ${val.toFixed(1)}">${val.toFixed(1)}</span>`;
 }
 
 /**

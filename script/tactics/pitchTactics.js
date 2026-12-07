@@ -1,6 +1,7 @@
 import {
   squad,
   formations,
+  ensureCaptain,
   saveToLocal,
   saveTacticsToLocal,
 } from "../core/appCore.js";
@@ -195,6 +196,7 @@ export function autoFillTeam() {
 
   squad.length = 0;
   squad.push(...finalSquad);
+  ensureCaptain();
   saveToLocal();
 }
 
