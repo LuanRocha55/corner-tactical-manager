@@ -251,18 +251,23 @@ const leagueCoreUrl = pathToFileURL(
 const leagueRendererUrl = pathToFileURL(
   path.resolve(__dirname, "../script/league/leagueRenderer.js"),
 ).href;
+const leagueCatalogUrl = pathToFileURL(
+  path.resolve(__dirname, "../script/core/leagueCatalog.js"),
+).href;
 
 // Wait-free top-level references resolved inside tests
 let StorageMod;
 let ViewsMod;
 let LeagueCoreMod;
 let LeagueRendererMod;
+let LeagueCatalogMod;
 
 test.before(async () => {
   StorageMod = (await import(storageUrl)).Storage;
   ViewsMod = await import(viewsUrl);
   LeagueCoreMod = await import(leagueCoreUrl);
   LeagueRendererMod = await import(leagueRendererUrl);
+  LeagueCatalogMod = await import(leagueCatalogUrl);
 });
 
 test("Storage: cria slots únicos mesmo no mesmo milissegundo e isola dados entre carreiras", async () => {
@@ -540,7 +545,7 @@ test("League: resolveLeagueCountry distingue Brasileirão Série A da Serie A it
   assert.equal(LeagueCoreMod.getNationalCupName("Serie A Enilive"), "Coppa Italia");
 });
 
-test("League: autoInitLeague para Vasco da Gama gera Copa do Brasil 100% nacional sem times italianos", async () => {
+test("League: autoInitLeague para Vasco da Gama conecta Série A + Série B e gera Copa do Brasil 32 clubes 100% brasileira", async () => {
   mockIdb.setFail(false);
   await StorageMod.clearAll();
   StorageMod.invalidateTeamsListCache();
@@ -560,15 +565,51 @@ test("League: autoInitLeague para Vasco da Gama gera Copa do Brasil 100% naciona
   assert.ok(leagueData);
   assert.equal(leagueData.type, "br");
   assert.equal(leagueData.startMonth, 0);
+  assert.equal(leagueData.divisions.length, 2);
+  assert.equal(leagueData.divisions[0].name, "Brasileirão Série A");
+  assert.equal(leagueData.divisions[1].name, "Brasileirão Série B");
+  assert.equal(leagueData.divisions[0].table.length, 20);
+  assert.equal(leagueData.divisions[1].table.length, 20);
   assert.equal(leagueData.continentalCup.name, "Copa Libertadores");
   assert.equal(leagueData.cup.name, "Copa do Brasil");
-  assert.equal(leagueData.cup.teams.length, 16);
+  assert.equal(leagueData.cup.teams.length, 32);
 
   const byFile = new Map(realTeamsList.map((t) => [t.file, t]));
-  const foreignInCup = leagueData.cup.teams.filter(
-    (ct) => byFile.get(ct.id)?.league !== "Brasileirão Série A",
-  );
+  const foreignInCup = leagueData.cup.teams.filter((ct) => {
+    const l = byFile.get(ct.id)?.league;
+    return l !== "Brasileirão Série A" && l !== "Brasileirão Série B";
+  });
   assert.equal(foreignInCup.length, 0);
+});
+
+test("League: carreira na Brasileirão Série B conecta 2 divisões e abre direto na Série B", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  StorageMod.invalidateTeamsListCache();
+
+  const fortMeta = realTeamsList.find(
+    (t) => t.name === "Fortaleza" && t.league === "Brasileirão Série B",
+  );
+  assert.ok(fortMeta, "Fortaleza precisa existir na Brasileirão Série B em data/teamsList.json");
+
+  await StorageMod.createSlot("Fortaleza Test", fortMeta.file, fortMeta.name);
+  await StorageMod.setCurrentTeamFile(fortMeta.file);
+
+  assert.equal(await LeagueCoreMod.getAutoLeagueType(), "br");
+  await LeagueCoreMod.autoInitLeague();
+
+  const leagueData = await StorageMod.getLeagueData();
+  assert.equal(leagueData.divisions.length, 2);
+  assert.equal(leagueData.divisions[0].name, "Brasileirão Série A");
+  assert.equal(leagueData.divisions[1].name, "Brasileirão Série B");
+  assert.equal(leagueData.divisions[1].table.some((t) => t.isUser && t.id === fortMeta.file), true);
+  assert.equal(LeagueRendererMod.currentViewDivision, 1);
+  assert.equal(leagueData.cup.name, "Copa do Brasil");
+  assert.equal(leagueData.cup.teams.length, 32);
+
+  assert.equal(LeagueCatalogMod.isApiNativeLeague("Brasileirão Série A"), true);
+  assert.equal(LeagueCatalogMod.isApiNativeLeague("Brasileirão Série B"), true);
+  assert.equal(LeagueCatalogMod.isApiNativeLeague("Premier League"), false);
 });
 
 test("League: repairNationalCupIfNeeded corrige save do Vasco contaminado com clubes italianos", async () => {
@@ -625,8 +666,10 @@ test("League: repairNationalCupIfNeeded corrige save do Vasco contaminado com cl
   assert.equal(fixed.type, "br");
   assert.equal(fixed.startMonth, 0);
   assert.equal(fixed.seasonName, "2026");
+  assert.equal(fixed.divisions.length, 2);
+  assert.equal(fixed.divisions[1].name, "Brasileirão Série B");
   assert.equal(fixed.cup.name, "Copa do Brasil");
-  assert.equal(fixed.cup.teams.length, 16);
+  assert.equal(fixed.cup.teams.length, 32);
 
   const byFile = new Map(realTeamsList.map((t) => [t.file, t]));
   assert.equal(
@@ -696,5 +739,14 @@ test("League: getStandingsZones gera faixas no padrão EA FC sem sobreposição"
     ["Copa Libertadores", 1, 1],
     ["Copa Sul-Americana", 2, 2],
     ["Zona de Rebaixamento", 5, 5],
+  ]);
+
+  // Brasileirão Série B (20 clubes - G4 e Z4 sem playoffs)
+  const brB = LeagueRendererMod.getStandingsZones("Brasileirão Série B", 20, 2, false);
+  assertNoOverlap(brB, 20);
+  assert.deepEqual(brB.map((z) => [z.label, z.startIdx, z.endIdx]), [
+    ["Campeão · Acesso à Série A", 0, 0],
+    ["Acesso à Série A (G-4)", 1, 3],
+    ["Zona de Rebaixamento (Série C)", 16, 19],
   ]);
 });

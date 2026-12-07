@@ -499,50 +499,79 @@ export async function autoInitLeague() {
     isFemale ? isFemaleTeamEntry(t) : !isFemaleTeamEntry(t),
   );
 
-  // 1. FILTRAR LIGA (Apenas times da mesma liga)
-  let leagueTeams = filteredTeams.filter(
-    (t) => t.league === leagueName && t.file !== currentTeamFile,
-  );
-  leagueTeams.sort((a, b) => getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr));
-  if (leagueTeams.length > 19) leagueTeams = leagueTeams.slice(0, 19);
+  const buildDivisionFromLeagueName = (targetLeagueName, level) => {
+    const includesUser = targetLeagueName === leagueName;
+    let leagueTeams = filteredTeams.filter(
+      (t) => t.league === targetLeagueName && (!includesUser || t.file !== currentTeamFile),
+    );
+    leagueTeams.sort((a, b) => getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr));
+    const maxNonUser = includesUser ? 19 : 20;
+    if (leagueTeams.length > maxNonUser) leagueTeams = leagueTeams.slice(0, maxNonUser);
 
-  const leagueTable = leagueTeams.map((t) => ({
-    id: t.file,
-    name: t.name,
-    ovr: getClubOvr(t.file, t.ovr),
-    pts: 0,
-    p: 0,
-    w: 0,
-    d: 0,
-    l: 0,
-    gf: 0,
-    ga: 0,
-    gd: 0,
-  }));
-  leagueTable.push({
-    id: currentTeamFile,
-    name: userTeamName,
-    isUser: true,
-    ovr: getClubOvr(currentTeamFile, userTeamInfo.ovr || 80),
-    pts: 0,
-    p: 0,
-    w: 0,
-    d: 0,
-    l: 0,
-    gf: 0,
-    ga: 0,
-    gd: 0,
-  });
+    const table = leagueTeams.map((t) => ({
+      id: t.file,
+      name: t.name,
+      ovr: getClubOvr(t.file, t.ovr),
+      pts: 0,
+      p: 0,
+      w: 0,
+      d: 0,
+      l: 0,
+      gf: 0,
+      ga: 0,
+      gd: 0,
+    }));
 
-  const shuffledLeagueTable = shuffleArray(leagueTable);
-  const divisions = [
-    {
-      level: 1,
-      name: leagueName,
-      table: shuffledLeagueTable,
-      rounds: generateFixtures(shuffledLeagueTable),
-    },
+    if (includesUser) {
+      table.push({
+        id: currentTeamFile,
+        name: userTeamName,
+        isUser: true,
+        ovr: getClubOvr(currentTeamFile, userTeamInfo.ovr || 80),
+        pts: 0,
+        p: 0,
+        w: 0,
+        d: 0,
+        l: 0,
+        gf: 0,
+        ga: 0,
+        gd: 0,
+      });
+    }
+
+    const shuffledTable = shuffleArray(table);
+    return {
+      level,
+      name: targetLeagueName,
+      table: shuffledTable,
+      rounds: generateFixtures(shuffledTable),
+    };
+  };
+
+  const CONNECTED_LEAGUE_PYRAMIDS = [
+    ["Brasileirão Série A", "Brasileirão Série B"],
   ];
+
+  const matchedPyramid = CONNECTED_LEAGUE_PYRAMIDS.find((tiers) =>
+    tiers.includes(leagueName),
+  );
+  const canUsePyramid =
+    matchedPyramid &&
+    matchedPyramid.every(
+      (tierName) =>
+        filteredTeams.filter((t) => t.league === tierName).length >= 10,
+    );
+
+  const divisions = canUsePyramid
+    ? matchedPyramid.map((tierName, idx) =>
+        buildDivisionFromLeagueName(tierName, idx + 1),
+      )
+    : [buildDivisionFromLeagueName(leagueName, 1)];
+
+  const userDivIdx = divisions.findIndex((d) =>
+    d.table.some((t) => t.isUser),
+  );
+  updateLeagueState({ currentViewDivision: userDivIdx !== -1 ? userDivIdx : 0 });
 
   // 2. FILTRAR COPA NACIONAL (100% doméstica quando o país possui >= 4 clubes)
   const userCupEntry = {
@@ -691,7 +720,45 @@ export async function repairNationalCupIfNeeded(data) {
       : fallback || 75;
   };
 
-  if (hasForeignCupClub) {
+  if (
+    userLeague === "Brasileirão Série A" &&
+    data.divisions.length === 1 &&
+    data.currentRound === 1
+  ) {
+    const serieBTeams = filteredTeams
+      .filter((t) => t.league === "Brasileirão Série B")
+      .sort((a, b) => getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr))
+      .slice(0, 20);
+    if (serieBTeams.length >= 10) {
+      const serieBTable = shuffleArray(
+        serieBTeams.map((t) => ({
+          id: t.file,
+          name: t.name,
+          ovr: getClubOvr(t.file, t.ovr),
+          pts: 0,
+          p: 0,
+          w: 0,
+          d: 0,
+          l: 0,
+          gf: 0,
+          ga: 0,
+          gd: 0,
+        })),
+      );
+      data.divisions.push({
+        level: 2,
+        name: "Brasileirão Série B",
+        table: serieBTable,
+        rounds: generateFixtures(serieBTable),
+      });
+      changed = true;
+    }
+  }
+
+  const needsFullCupUpgrade =
+    sameCountryCount >= 32 && (data.cup.teams?.length || 0) < 32;
+
+  if (hasForeignCupClub || needsFullCupUpgrade) {
     const userCupEntry = {
       id: userTeamMeta.file,
       name: userDivEntry?.name || userTeamMeta.name,
@@ -793,7 +860,8 @@ export async function createNewLeague(
         (a, b) => b.pts - a.pts || b.w - a.w || b.gd - a.gd || b.gf - a.gf,
       );
 
-      const relegCount = Math.min(3, Math.floor(higherDiv.table.length / 4), lowerDiv.table.length);
+      const maxReleg = resolveLeagueCountry(higherDiv.name) === "brasil" ? 4 : 3;
+      const relegCount = Math.min(maxReleg, Math.floor(higherDiv.table.length / 4), lowerDiv.table.length);
       const relegated = higherDiv.table.splice(-relegCount, relegCount);
       const promoted = lowerDiv.table.splice(0, relegCount);
 

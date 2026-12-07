@@ -76,6 +76,30 @@ export function getStandingsZones(
   const zones = [];
 
   if (isLowerDiv) {
+    if (country === "brasil" && tableLen >= 16) {
+      zones.push(
+        {
+          startIdx: 0,
+          endIdx: 0,
+          label: "Campeão · Acesso à Série A",
+          tone: "champion",
+        },
+        {
+          startIdx: 1,
+          endIdx: 3,
+          label: "Acesso à Série A (G-4)",
+          tone: "promotion",
+        },
+        {
+          startIdx: tableLen - 4,
+          endIdx: tableLen - 1,
+          label: "Zona de Rebaixamento (Série C)",
+          tone: "relegation",
+        },
+      );
+      return finalizeZones(zones, tableLen);
+    }
+
     zones.push({
       startIdx: 0,
       endIdx: 0,
@@ -398,6 +422,7 @@ export let fixtureViewMode = "month";
 export let selectedRoundIndex = 0;
 export let selectedMonth = 0;
 export let currentViewDivision = 0;
+let _divisionManuallySelected = false;
 
 export function updateLeagueState(updates) {
   if (updates.fixtureViewMode !== undefined)
@@ -406,13 +431,21 @@ export function updateLeagueState(updates) {
     selectedRoundIndex = updates.selectedRoundIndex;
   if (updates.selectedMonth !== undefined)
     selectedMonth = updates.selectedMonth;
-  if (updates.currentViewDivision !== undefined)
+  if (updates.currentViewDivision !== undefined) {
     currentViewDivision = updates.currentViewDivision;
+    _divisionManuallySelected = true;
+  }
 }
 
 export async function renderLeagueData() {
   const data = await Storage.getLeagueData();
   await repairNationalCupIfNeeded(data);
+  if (data && !_divisionManuallySelected && Array.isArray(data.divisions) && data.divisions.length > 1) {
+    const userDivIdx = data.divisions.findIndex((d) =>
+      (d.table || []).some((t) => t.isUser),
+    );
+    if (userDivIdx !== -1) currentViewDivision = userDivIdx;
+  }
   const tbody = document.getElementById("leagueTableBody");
   const currentRoundEl = document.getElementById("leagueCurrentRound");
   const totalRoundsEl = document.getElementById("leagueTotalRounds");

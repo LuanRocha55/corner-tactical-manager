@@ -222,6 +222,7 @@ async function runFullUpdate({
         teamsFetched: br.teamsFetched,
         playersGenerated: br.playersGenerated,
         matchedFromCsv: br.matchedFromCsv,
+        byLeague: br.byLeague,
       };
       if (br.rows.length > 0) {
         fetchedRows = mergeBrasileiraoIntoRows(fetchedRows, br.rows, CANONICAL_HEADERS);
@@ -280,6 +281,7 @@ async function runFullUpdate({
         teamsFetched: br.teamsFetched,
         playersGenerated: br.playersGenerated,
         matchedFromCsv: br.matchedFromCsv,
+        byLeague: br.byLeague,
       };
       if (br.rows.length > 0) {
         fetchedRows = mergeBrasileiraoIntoRows(fetchedRows, br.rows, CANONICAL_HEADERS);
@@ -433,8 +435,14 @@ function printReport(summary) {
     );
   }
   if (summary.brasileiraoResult) {
+    const byL = summary.brasileiraoResult.byLeague
+      ? Object.entries(summary.brasileiraoResult.byLeague)
+          .map(([k, v]) => `${k}: ${v.teamsFetched}`)
+          .join(", ")
+      : "";
+    const detail = byL ? ` — ${byL}` : "";
     console.log(
-      `• Brasileirão Série A (ESPN): ${summary.brasileiraoResult.teamsFetched} clubes, ${summary.brasileiraoResult.playersGenerated} jogadores (${summary.brasileiraoResult.matchedFromCsv} enriquecidos da base EA)`,
+      `• Ligas API-Native Brasil (ESPN): ${summary.brasileiraoResult.teamsFetched} clubes, ${summary.brasileiraoResult.playersGenerated} jogadores${detail} (sem cruzamento EA FC)`,
     );
   }
   if (summary.emptyTeamCount > 0) {

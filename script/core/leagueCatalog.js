@@ -794,10 +794,25 @@ export const LEAGUE_CATALOG = {
     iso: "br",
     gender: "male",
     color: "#009c3b",
-    aliases: ["brasil", "brasileirao", "serie a"],
+    aliases: ["brasil", "brasileirao", "serie a", "1 divisao brasil"],
     apiSportsId: 71,
     sportsDbId: 4351,
     sportsDbName: "Brazilian Serie A",
+    dataSource: "api-native",
+    espnSlug: "bra.1",
+  },
+  "Brasileirão Série B": {
+    displayName: "Brasileirão Série B (2ª Div.)",
+    country: "Brasil",
+    iso: "br",
+    gender: "male",
+    color: "#eab308",
+    aliases: ["brasil", "brasileirao", "serie b", "segunda divisao brasil", "2 divisao brasil"],
+    apiSportsId: 72,
+    sportsDbId: 4404,
+    sportsDbName: "Brazilian Serie B",
+    dataSource: "api-native",
+    espnSlug: "bra.2",
   },
 };
 
@@ -853,6 +868,10 @@ export function getLeagueDisplayName(rawName) {
 
 export function isFemaleLeague(rawName) {
   return getLeagueInfo(rawName).gender === "female";
+}
+
+export function isApiNativeLeague(rawName) {
+  return getLeagueInfo(rawName).dataSource === "api-native";
 }
 
 export function matchesLeagueSearch(rawName, query) {

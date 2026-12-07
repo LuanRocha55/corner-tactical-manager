@@ -133,6 +133,54 @@ const BRASILEIRAO_CLUB_BASE_OVR = {
   remo: 68,
 };
 
+const BRASILEIRAO_SERIE_B_CLUB_BASE_OVR = {
+  fortaleza: 71,
+  ceara: 70,
+  sport: 69,
+  "sport recife": 69,
+  juventude: 69,
+  criciuma: 69,
+  goias: 68,
+  cuiaba: 68,
+  "america mineiro": 68,
+  "america-mg": 68,
+  "atletico goianiense": 68,
+  "atletico-go": 68,
+  avai: 67,
+  crb: 67,
+  novorizontino: 67,
+  "vila nova": 67,
+  "ponte preta": 66,
+  "operario pr": 66,
+  "operario-pr": 66,
+  nautico: 65,
+  londrina: 65,
+  "botafogo-sp": 65,
+  "botafogo sp": 65,
+  athletic: 64,
+  "athletic club": 64,
+  "sao bernardo": 64,
+};
+
+const API_NATIVE_LEAGUES = [
+  {
+    leagueName: "Brasileirão Série A",
+    espnSlug: "bra.1",
+    defaultBaseOvr: 72,
+    minOvr: 60,
+    maxOvr: 80,
+    clubBaseOvr: BRASILEIRAO_CLUB_BASE_OVR,
+  },
+  {
+    leagueName: "Brasileirão Série B",
+    espnSlug: "bra.2",
+    defaultBaseOvr: 66,
+    minOvr: 55,
+    maxOvr: 73,
+    clubBaseOvr: BRASILEIRAO_SERIE_B_CLUB_BASE_OVR,
+  },
+];
+
 const SOURCE_CONMEBOL_LEAGUES = new Set([
   "libertadores",
   "sudamericana",
@@ -265,6 +313,37 @@ function getEspnStat(athlete, categoryName, statName) {
 }
 
 function inferEaPositionFromEspn(athlete) {
+  const fullPos = normalizeString(
+    athlete?.position?.displayName || athlete?.position?.name || "",
+  );
+  if (fullPos.includes("goalkeeper") || fullPos.includes("keeper")) {
+    return { pos: "GK", alt: "" };
+  }
+  if (fullPos.includes("left back") || fullPos.includes("left wing back") || fullPos.includes("left wing-back")) {
+    return { pos: "LB", alt: "CB" };
+  }
+  if (fullPos.includes("right back") || fullPos.includes("right wing back") || fullPos.includes("right wing-back")) {
+    return { pos: "RB", alt: "CB" };
+  }
+  if (fullPos.includes("center back") || fullPos.includes("centre back") || fullPos.includes("central defender")) {
+    return { pos: "CB", alt: "" };
+  }
+  if (fullPos.includes("defensive midfielder")) {
+    return { pos: "CDM", alt: "CM" };
+  }
+  if (fullPos.includes("attacking midfielder")) {
+    return { pos: "CAM", alt: "CM" };
+  }
+  if (fullPos.includes("left winger") || fullPos.includes("left midfielder")) {
+    return { pos: "LW", alt: "ST" };
+  }
+  if (fullPos.includes("right winger") || fullPos.includes("right midfielder")) {
+    return { pos: "RW", alt: "ST" };
+  }
+  if (fullPos.includes("striker") || fullPos.includes("center forward") || fullPos.includes("centre forward")) {
+    return { pos: "ST", alt: "LW" };
+  }
+
   const abbr = String(
     athlete?.position?.abbreviation || athlete?.position?.name || "",
   )
@@ -294,25 +373,43 @@ function inferEaPositionFromEspn(athlete) {
   return { pos: "CM", alt: "" };
 }
 
-function estimateOvrFromEspn(baseOvr, athlete) {
+function estimateOvrFromEspn(baseOvr, athlete, { minOvr = 56, maxOvr = 80 } = {}) {
   const apps = getEspnStat(athlete, "general", "appearances");
+  const subIns = getEspnStat(athlete, "general", "subIns");
+  const starts = Math.max(0, apps - subIns);
   const goals = getEspnStat(athlete, "offensive", "totalGoals");
   const assists = getEspnStat(athlete, "offensive", "goalAssists");
+  const saves = getEspnStat(athlete, "goalKeeping", "saves");
+  const jersey = parseInt(athlete?.jersey, 10) || 0;
   const age = parseInt(athlete?.age, 10) || 25;
 
   let delta = 0;
-  if (apps >= 24) delta += 1;
-  else if (apps >= 12) delta += 0;
+  if (starts >= 12) delta += 2;
+  else if (apps >= 20) delta += 1;
+  else if (apps >= 8) delta += 0;
   else if (apps >= 1) delta -= 1;
   else delta -= 4;
 
-  if (goals + assists >= 12) delta += 1;
+  if (goals + assists >= 10) delta += 2;
+  else if (goals + assists >= 5) delta += 1;
+  if (saves >= 25) delta += 1;
+  if (jersey >= 1 && jersey <= 11 && apps >= 1) delta += 1;
 
-  if (age <= 20) delta -= 2;
+  if (age <= 19) delta -= 3;
+  else if (age <= 21) delta -= 2;
   else if (age <= 23) delta -= 1;
   else if (age >= 34) delta -= 2;
 
-  return clampStat(baseOvr + delta, 58, 80);
+  const nameStr = String(
+    athlete?.fullName || athlete?.displayName || athlete?.name || "",
+  );
+  const nameHash = Array.from(nameStr).reduce(
+    (acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 997,
+    0,
+  );
+  delta += (nameHash % 3) - 1;
+
+  return clampStat(baseOvr + delta, minOvr, maxOvr);
 }
 
 function buildSynthesizedStats(pos, ovr) {
@@ -507,28 +604,32 @@ async function fetchJsonBestEffort(url, { fetchImpl, retries = 1 }) {
 }
 
 /**
- * Coleta os clubes do Brasileirão Série A da ESPN (`bra.1`),
- * enriquece atletas presentes no CSV quando encontrados e gera atributos coerentes para os demais.
+ * Coleta uma liga API-Native diretamente da ESPN (sem depender da base EA FC por padrão).
  */
-async function fetchBrasileiraoRowsFromEspn({
-  existingRows = [],
-  headers = CANONICAL_HEADERS,
-  concurrency = 5,
-  retries = 1,
-  maxSquadSize = 30,
-  fetchImpl = globalThis.fetch,
-} = {}) {
+async function fetchApiNativeLeagueFromEspn(
+  leagueDef,
+  {
+    existingRows = [],
+    headers = CANONICAL_HEADERS,
+    concurrency = 5,
+    retries = 1,
+    maxSquadSize = 30,
+    useEaCsvLookup = false,
+    fetchImpl = globalThis.fetch,
+  } = {},
+) {
   if (typeof fetchImpl !== "function") {
-    throw new Error("fetch indisponível para coletar Brasileirão Série A.");
+    throw new Error(`fetch indisponível para coletar ${leagueDef.leagueName}.`);
   }
 
   const teamsPayload = await fetchJsonBestEffort(
-    `${ESPN_SITE_BASE}/bra.1/teams?limit=100`,
+    `${ESPN_SITE_BASE}/${encodeURIComponent(leagueDef.espnSlug)}/teams?limit=100`,
     { fetchImpl, retries },
   );
   const rawTeams = teamsPayload?.sports?.[0]?.leagues?.[0]?.teams || [];
   if (!Array.isArray(rawTeams) || rawTeams.length === 0) {
     return {
+      leagueName: leagueDef.leagueName,
       rows: [],
       teamsFetched: 0,
       playersGenerated: 0,
@@ -536,7 +637,9 @@ async function fetchBrasileiraoRowsFromEspn({
     };
   }
 
-  const lookup = buildExistingPlayerLookup(existingRows, headers);
+  const lookup = useEaCsvLookup
+    ? buildExistingPlayerLookup(existingRows, headers)
+    : null;
   const idxTeam = headers.indexOf("Team");
   const idxLeague = headers.indexOf("League");
   const idxGender = headers.indexOf("Gender");
@@ -559,7 +662,7 @@ async function fetchBrasileiraoRowsFromEspn({
         if (!teamName) continue;
 
         const rosterPayload = await fetchJsonBestEffort(
-          `${ESPN_SITE_BASE}/bra.1/teams/${encodeURIComponent(team.id)}/roster`,
+          `${ESPN_SITE_BASE}/${encodeURIComponent(leagueDef.espnSlug)}/teams/${encodeURIComponent(team.id)}/roster`,
           { fetchImpl, retries },
         );
         const rawAthletes = rosterPayload?.athletes;
@@ -571,7 +674,10 @@ async function fetchBrasileiraoRowsFromEspn({
           else if (a) athletes.push(a);
         }
 
-        const baseOvr = BRASILEIRAO_CLUB_BASE_OVR[normalizeString(teamName)] || 72;
+        const baseOvr =
+          leagueDef.clubBaseOvr?.[normalizeString(teamName)] ||
+          leagueDef.defaultBaseOvr ||
+          70;
         const gks = [];
         const outfield = [];
         const seenNames = new Set();
@@ -588,7 +694,9 @@ async function fetchBrasileiraoRowsFromEspn({
           const apps = getEspnStat(athlete, "general", "appearances");
           const nation = String(athlete?.citizenship || "Brazil").trim() || "Brazil";
           const posInfo = inferEaPositionFromEspn(athlete);
-          const matchedRow = lookup.find(fullName, nation, posInfo.pos === "GK", athlete?.age);
+          const matchedRow = lookup
+            ? lookup.find(fullName, nation, posInfo.pos === "GK", athlete?.age)
+            : null;
 
           const score =
             (matchedRow ? 1000 : 0) +
@@ -623,7 +731,7 @@ async function fetchBrasileiraoRowsFromEspn({
   const workerResults = await Promise.all(workers);
   const allTeamBuckets = workerResults.flat();
 
-  const brRows = [];
+  const outRows = [];
   let matchedFromCsv = 0;
 
   for (const { teamName, baseOvr, selected } of allTeamBuckets) {
@@ -635,25 +743,28 @@ async function fetchBrasileiraoRowsFromEspn({
         while (cloned.length < CANONICAL_HEADERS.length) cloned.push("");
         cloned[idxName] = fullName;
         cloned[idxTeam] = teamName;
-        cloned[idxLeague] = "Brasileirão Série A";
+        cloned[idxLeague] = leagueDef.leagueName;
         if (idxNation !== -1 && !cloned[idxNation]) cloned[idxNation] = nation;
         if (idxAge !== -1 && Number.isFinite(Number(athlete?.age)) && Number(athlete.age) > 0) {
           cloned[idxAge] = Number(athlete.age);
         }
         if (idxGender !== -1) cloned[idxGender] = "M";
-        brRows.push(cloned);
+        outRows.push(cloned);
         matchedFromCsv++;
         continue;
       }
 
-      const ovr = estimateOvrFromEspn(baseOvr, athlete);
+      const ovr = estimateOvrFromEspn(baseOvr, athlete, {
+        minOvr: leagueDef.minOvr ?? 56,
+        maxOvr: leagueDef.maxOvr ?? 80,
+      });
       const st = buildSynthesizedStats(posInfo.pos, ovr);
       const heightCm = Number(athlete?.height) > 0 ? Math.round(Number(athlete.height) * 2.54) : "";
       const weightKg = Number(athlete?.weight) > 0 ? Math.round(Number(athlete.weight) * 0.453592) : "";
 
-      brRows.push(
-        buildCsvRowFromValues(brRows.length, {
-          Rank: brRows.length + 1,
+      outRows.push(
+        buildCsvRowFromValues(outRows.length, {
+          Rank: outRows.length + 1,
           Name: fullName,
           OVR: ovr,
           PAC: st.pac,
@@ -700,7 +811,7 @@ async function fetchBrasileiraoRowsFromEspn({
           "Alternative positions": posInfo.alt,
           Age: Number.isFinite(Number(athlete?.age)) && Number(athlete.age) > 0 ? Number(athlete.age) : 25,
           Nation: nation,
-          League: "Brasileirão Série A",
+          League: leagueDef.leagueName,
           Team: teamName,
           "play style": "",
           url: athlete?.links?.[0]?.href || "",
@@ -716,15 +827,69 @@ async function fetchBrasileiraoRowsFromEspn({
   }
 
   return {
-    rows: brRows,
+    leagueName: leagueDef.leagueName,
+    rows: outRows,
     teamsFetched: allTeamBuckets.length,
-    playersGenerated: brRows.length,
+    playersGenerated: outRows.length,
     matchedFromCsv,
   };
 }
 
 /**
- * Remove linhas antigas de "Brasileirão Série A" e anexa as novas (idempotente),
+ * Coleta ligas brasileiras API-Native (Série A + Série B via ESPN),
+ * sem depender de cruzamento com a base EA FC por padrão.
+ */
+async function fetchBrasileiraoRowsFromEspn({
+  leagues = API_NATIVE_LEAGUES,
+  existingRows = [],
+  headers = CANONICAL_HEADERS,
+  concurrency = 5,
+  retries = 1,
+  maxSquadSize = 30,
+  useEaCsvLookup = false,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  if (typeof fetchImpl !== "function") {
+    throw new Error("fetch indisponível para coletar ligas do Brasil.");
+  }
+
+  const allRows = [];
+  let teamsFetched = 0;
+  let playersGenerated = 0;
+  let matchedFromCsv = 0;
+  const byLeague = {};
+
+  for (const leagueDef of leagues) {
+    const res = await fetchApiNativeLeagueFromEspn(leagueDef, {
+      existingRows,
+      headers,
+      concurrency,
+      retries,
+      maxSquadSize,
+      useEaCsvLookup,
+      fetchImpl,
+    });
+    allRows.push(...res.rows);
+    teamsFetched += res.teamsFetched;
+    playersGenerated += res.playersGenerated;
+    matchedFromCsv += res.matchedFromCsv;
+    byLeague[leagueDef.leagueName] = {
+      teamsFetched: res.teamsFetched,
+      playersGenerated: res.playersGenerated,
+    };
+  }
+
+  return {
+    rows: allRows,
+    teamsFetched,
+    playersGenerated,
+    matchedFromCsv,
+    byLeague,
+  };
+}
+
+/**
+ * Remove linhas antigas das ligas API-Native (Série A e Série B) e anexa as novas (idempotente),
  * renumerando os índices iniciais.
  */
 function mergeBrasileiraoIntoRows(rows, brRows, headers = CANONICAL_HEADERS) {
@@ -732,8 +897,17 @@ function mergeBrasileiraoIntoRows(rows, brRows, headers = CANONICAL_HEADERS) {
   const idxBlank = headers.indexOf("");
   const idxUnnamed = headers.indexOf("Unnamed: 0");
 
+  const replacedLeagues = new Set([
+    "brasileirao serie a",
+    "brasileirao serie b",
+  ]);
+  for (const row of brRows || []) {
+    const ln = normalizeString(row?.[idxLeague]);
+    if (ln) replacedLeagues.add(ln);
+  }
+
   const filtered = (rows || []).filter(
-    (r) => normalizeString(r[idxLeague]) !== "brasileirao serie a",
+    (r) => !replacedLeagues.has(normalizeString(r[idxLeague])),
   );
   const merged = [...filtered, ...(brRows || [])];
 
@@ -749,7 +923,10 @@ module.exports = {
   CONMEBOL_NATION_TO_LEAGUE,
   CONMEBOL_CLUB_LEAGUES,
   BRASILEIRAO_CLUB_BASE_OVR,
+  BRASILEIRAO_SERIE_B_CLUB_BASE_OVR,
+  API_NATIVE_LEAGUES,
   organizeSouthAmericanLeagues,
+  fetchApiNativeLeagueFromEspn,
   fetchBrasileiraoRowsFromEspn,
   mergeBrasileiraoIntoRows,
 };

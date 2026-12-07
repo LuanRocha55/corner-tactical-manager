@@ -815,6 +815,48 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
         }),
       };
     }
+    if (url.includes("/bra.2/teams?limit=100")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          sports: [{ leagues: [{ teams: [{ team: { id: "9001", displayName: "Fortaleza" } }] }] }],
+        }),
+      };
+    }
+    if (url.includes("/bra.2/teams/9001/roster")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          athletes: [
+            {
+              fullName: "João Ricardo",
+              age: 34,
+              jersey: "1",
+              citizenship: "Brazil",
+              position: { displayName: "Goalkeeper", abbreviation: "G" },
+              statistics: { splits: { categories: [{ name: "general", stats: [{ name: "appearances", value: 25 }] }] } },
+            },
+            {
+              fullName: "Moisés Vieira",
+              age: 27,
+              jersey: "11",
+              citizenship: "Brazil",
+              position: { displayName: "Left Winger", abbreviation: "F" },
+              statistics: {
+                splits: {
+                  categories: [
+                    { name: "general", stats: [{ name: "appearances", value: 22 }] },
+                    { name: "offensive", stats: [{ name: "totalGoals", value: 8 }, { name: "goalAssists", value: 5 }] },
+                  ],
+                },
+              },
+            },
+          ],
+        }),
+      };
+    }
     return { ok: false, status: 404, json: async () => ({}) };
   };
 
@@ -823,9 +865,12 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
     fetchImpl: mockFetch,
   });
 
-  assert.equal(br.teamsFetched, 1);
-  assert.equal(br.playersGenerated, 5);
-  assert.equal(br.matchedFromCsv, 1);
+  assert.equal(br.teamsFetched, 2);
+  assert.equal(br.playersGenerated, 7);
+  // Modo API-Native não cruza com a base EA FC por padrão
+  assert.equal(br.matchedFromCsv, 0);
+  assert.equal(br.byLeague["Brasileirão Série A"].teamsFetched, 1);
+  assert.equal(br.byLeague["Brasileirão Série B"].teamsFetched, 1);
 
   const idxName = CANONICAL_HEADERS.indexOf("Name");
   const idxTeam = CANONICAL_HEADERS.indexOf("Team");
@@ -834,18 +879,20 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
   const idxGkDiv = CANONICAL_HEADERS.indexOf("GK Diving");
   const idxOvr = CANONICAL_HEADERS.indexOf("OVR");
 
-  const danilo = br.rows.find((r) => r[idxName] === "Danilo Silva");
+  const danilo = br.rows.find((r) => r[idxName] === "Danilo Silva" && r[idxTeam] === "Flamengo");
   const emiMid = br.rows.find((r) => r[idxName] === "Emiliano Martínez");
   const sosaYoung = br.rows.find((r) => r[idxName] === "Santiago Sosa");
   const rossi = br.rows.find((r) => r[idxName] === "Agustín Rossi");
   const pedro = br.rows.find((r) => r[idxName] === "Pedro");
+  const joaoRicardo = br.rows.find((r) => r[idxName] === "João Ricardo");
+  const moises = br.rows.find((r) => r[idxName] === "Moisés Vieira");
 
   assert.equal(danilo[idxTeam], "Flamengo");
   assert.equal(danilo[idxLeague], "Brasileirão Série A");
-  assert.equal(danilo[idxOvr], "81");
+  assert.notEqual(danilo[idxOvr], "81");
   assert.equal(existingRow[idxTeam], "Juventus");
 
-  // Monônimo ("Pedro") de outro clube NÃO deve cruzar e deve gerar OVR próprio
+  // Monônimo ("Pedro") deve gerar OVR próprio via API sem herdar OVR 84 do CSV EA
   assert.notEqual(pedro[idxOvr], "84");
 
   // Uruguayan CM Emiliano Martínez must NOT match Argentine GK Emiliano Martínez (OVR 85)
@@ -861,10 +908,17 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
   assert.equal(pedro[idxPos], "ST");
   assert.equal(pedro[idxGkDiv], "");
 
+  // Série B (bra.2)
+  assert.equal(joaoRicardo[idxLeague], "Brasileirão Série B");
+  assert.equal(joaoRicardo[idxPos], "GK");
+  assert.equal(moises[idxLeague], "Brasileirão Série B");
+  assert.equal(moises[idxPos], "LW");
+  assert.ok(Number(moises[idxOvr]) >= 68 && Number(moises[idxOvr]) <= 73);
+
   const once = mergeBrasileiraoIntoRows([existingRow, mononymRow, emiGkRow, sosaOlderRow], br.rows);
   const twice = mergeBrasileiraoIntoRows(once, br.rows);
-  assert.equal(once.length, 9);
-  assert.equal(twice.length, 9);
+  assert.equal(once.length, 11);
+  assert.equal(twice.length, 11);
 });
 
 test("leagueCatalog.js resolve todas as novas ligas sul-americanas e leagueCore.js mantém sintaxe válida", async () => {

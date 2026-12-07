@@ -7,7 +7,7 @@
 import { API_KEYS_CONFIG } from "./apiConfig.js";
 import { expandAptitudes } from "./appCore.js";
 import { normalizePlayer } from "./appUtils.js";
-import { isFemaleLeague } from "./leagueCatalog.js";
+import { isFemaleLeague, isApiNativeLeague } from "./leagueCatalog.js";
 import { logInfo, logWarn } from "./appLogger.js";
 
 const API_FOOTBALL_BASE = "https://v3.football.api-sports.io";
@@ -730,6 +730,7 @@ function resolveEspnLeagueSlugs(leagueHint = "") {
     "ger.1",
     "fra.1",
     "bra.1",
+    "bra.2",
     "por.1",
     "ned.1",
     "arg.1",
@@ -869,6 +870,15 @@ export async function fetchSquadFromESPN(teamName, leagueHint = "") {
     throw new Error(`Nenhum jogador encontrado para "${matchedTeam.name}" na ESPN.`);
   }
 
+  const readEspnStat = (athlete, categoryName, statName) => {
+    const cats = athlete?.statistics?.splits?.categories;
+    if (!Array.isArray(cats)) return 0;
+    const cat = cats.find((c) => c?.name === categoryName);
+    const st = cat?.stats?.find((s) => s?.name === statName);
+    const val = Number(st?.value);
+    return Number.isFinite(val) ? val : 0;
+  };
+
   return flatAthletes
     .filter((a) => a && (a.fullName || a.displayName || a.shortName))
     .map((a) => {
@@ -884,6 +894,11 @@ export async function fetchSquadFromESPN(teamName, leagueHint = "") {
         nationality: a.citizenship || a.citizenshipCountry?.abbreviation || a.flag?.alt || "INT",
         foot: null,
         rating: null,
+        appearances: readEspnStat(a, "general", "appearances"),
+        subIns: readEspnStat(a, "general", "subIns"),
+        goals: readEspnStat(a, "offensive", "totalGoals"),
+        assists: readEspnStat(a, "offensive", "goalAssists"),
+        saves: readEspnStat(a, "goalKeeping", "saves"),
       };
     });
 }
@@ -1178,26 +1193,75 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
     throw lastFetchError || new Error(`Não foi possível obter o elenco de "${teamName}".`);
   }
 
+  const skipEaBase =
+    Boolean(options.skipEaCsv) || isApiNativeLeague(options.league || "");
+
+  const estimateApiNativePlayerOvr = (p, safeTeamOvr) => {
+    const realRating = Number(p.rating);
+    if (Number.isFinite(realRating) && realRating > 0) {
+      return Math.max(
+        55,
+        Math.min(84, Math.round(safeTeamOvr - 4 + (realRating - 6.8) * 8)),
+      );
+    }
+    const apps = Number(p.appearances) || 0;
+    const subIns = Number(p.subIns) || 0;
+    const starts = Math.max(0, apps - subIns);
+    const goals = Number(p.goals) || 0;
+    const assists = Number(p.assists) || 0;
+    const saves = Number(p.saves) || 0;
+    const jersey = parseInt(p.number, 10) || 0;
+    const ageNum = parseInt(p.age, 10) || 24;
+
+    let delta = 0;
+    if (starts >= 12) delta += 2;
+    else if (apps >= 20) delta += 1;
+    else if (apps >= 8) delta += 0;
+    else if (apps >= 1) delta -= 1;
+    else delta -= 4;
+
+    if (goals + assists >= 10) delta += 2;
+    else if (goals + assists >= 5) delta += 1;
+    if (saves >= 25) delta += 1;
+    if (jersey >= 1 && jersey <= 11 && apps >= 1) delta += 1;
+
+    if (ageNum <= 19) delta -= 3;
+    else if (ageNum <= 21) delta -= 2;
+    else if (ageNum <= 23) delta -= 1;
+    else if (ageNum >= 34) delta -= 2;
+
+    const nameHash = Array.from(String(p.name || "")).reduce(
+      (acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 997,
+      0,
+    );
+    delta += (nameHash % 3) - 1;
+
+    const maxCap = Math.min(84, safeTeamOvr + 6);
+    return Math.max(55, Math.min(maxCap, Math.round(safeTeamOvr + delta)));
+  };
+
   let db = null;
   let csvPlayers = [];
 
   try {
-    const isElectron =
-      typeof process !== "undefined" && process.versions && process.versions.electron;
-    if (isElectron && typeof require === "function") {
-      try {
-        const Database = require("better-sqlite3");
-        const path = require("path");
-        const dbPath = path.join(process.cwd(), "database", "players.db");
-        db = new Database(dbPath, { readonly: true });
-        dbgToast("📂 Conectado ao Banco de Dados SQLite", "#00ff88");
-      } catch (dbErr) {
-        console.warn("Erro ao abrir SQLite, tentando fallback CSV:", dbErr);
+    if (!skipEaBase) {
+      const isElectron =
+        typeof process !== "undefined" && process.versions && process.versions.electron;
+      if (isElectron && typeof require === "function") {
+        try {
+          const Database = require("better-sqlite3");
+          const path = require("path");
+          const dbPath = path.join(process.cwd(), "database", "players.db");
+          db = new Database(dbPath, { readonly: true });
+          dbgToast("📂 Conectado ao Banco de Dados SQLite", "#00ff88");
+        } catch (dbErr) {
+          console.warn("Erro ao abrir SQLite, tentando fallback CSV:", dbErr);
+        }
       }
-    }
 
-    if (!db) {
-      csvPlayers = await loadLocalCsvCandidates();
+      if (!db) {
+        csvPlayers = await loadLocalCsvCandidates();
+      }
     }
 
     const safeTeamOvr = Math.max(60, Math.min(90, Number(baseTeamOvr) || 75));
@@ -1213,9 +1277,11 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
         teamName,
         preferredPos: p.position,
       };
-      const csvP = db
-        ? lookupInSqlite(db, p.name, matchMeta)
-        : matchPlayerRecord(p.name, csvPlayers, teamName, p.position, matchMeta);
+      const csvP = skipEaBase
+        ? null
+        : db
+          ? lookupInSqlite(db, p.name, matchMeta)
+          : matchPlayerRecord(p.name, csvPlayers, teamName, p.position, matchMeta);
 
       const realRating = Number(p.rating);
       const csvOvr = csvP
@@ -1224,7 +1290,9 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
 
       let baseOvr;
       const ageNum = parseInt(p.age, 10) || 22;
-      if (csvOvr !== null && csvOvr > 0) {
+      if (skipEaBase) {
+        baseOvr = estimateApiNativePlayerOvr(p, safeTeamOvr);
+      } else if (csvOvr !== null && csvOvr > 0) {
         matchedCount++;
         baseOvr =
           Number.isFinite(realRating) && realRating > 0
@@ -1334,11 +1402,17 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
     });
 
     const result = finalizeSquadOrdering(enriched);
-    result.source = usedSource;
+    result.source = skipEaBase
+      ? usedSource.includes("ESPN")
+        ? "ESPN (API Nativa)"
+        : `${usedSource} (API Nativa)`
+      : usedSource;
 
     logInfo(
       "SYNC",
-      `Sincronizado "${teamName}" via ${usedSource}: ${rawPlayers.length} atletas (${matchedCount} casados no CSV [${csvPlayers.length} linhas], ${unmatchedLogs.length} em fallback)`,
+      skipEaBase
+        ? `Sincronizado "${teamName}" em modo API Nativa via ${result.source}: ${rawPlayers.length} atletas (sem cruzamento EA FC)`
+        : `Sincronizado "${teamName}" via ${usedSource}: ${rawPlayers.length} atletas (${matchedCount} casados no CSV [${csvPlayers.length} linhas], ${unmatchedLogs.length} em fallback)`,
     );
     if (unmatchedLogs.length > 0) {
       logWarn(
