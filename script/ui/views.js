@@ -5,6 +5,7 @@ import {
   renderFinances,
 } from "./render.js";
 import { setTableView } from "./uiTableView.js";
+import { showToast } from "./uiUtils.js";
 
 const KNOWN_VIEWS = new Set([
   "dashboard",
@@ -26,8 +27,17 @@ let currentMainView = "dashboard";
 let previousMainView = "dashboard";
 const NON_RETURNABLE_VIEWS = new Set(["playerDetail", "negotiation", "simulation"]);
 
+export function getCurrentView() {
+  return currentMainView;
+}
+
 export function getPreviousView() {
   return previousMainView;
+}
+
+export function resetViewState() {
+  currentMainView = "dashboard";
+  previousMainView = "dashboard";
 }
 
 export function goBackView(fallback = "dashboard") {
@@ -99,6 +109,7 @@ export function switchMainView(viewName, options = {}) {
   if (mainContent) {
     mainContent.style.overflowY = "auto";
     mainContent.style.padding = "25px";
+    mainContent.scrollTop = 0;
   }
 
   const navPitch = document.getElementById("navPitchBtn");
@@ -109,7 +120,16 @@ export function switchMainView(viewName, options = {}) {
   if (navTable) navTable.className = "btn-secondary";
   if (navTraining) navTraining.className = "btn-secondary";
 
-  if (viewName === "simulation") {
+  const handleDynamicViewError = (err) => {
+    console.error(`[Nav] Falha ao abrir ${resolvedView}:`, err);
+    showToast(
+      `Erro ao carregar tela: ${err?.message || "falha de rede"}`,
+      "error",
+      4500,
+    );
+  };
+
+  if (resolvedView === "simulation") {
     if (sidebar) sidebar.style.display = "none";
     if (sim) sim.style.display = "block";
     if (bench) bench.style.display = "none";
@@ -118,41 +138,45 @@ export function switchMainView(viewName, options = {}) {
       mainContent.style.overflowY = "hidden";
       mainContent.style.padding = "0";
     }
-  } else if (viewName === "table") {
+  } else if (resolvedView === "table") {
     if (sidebar) sidebar.style.display = "flex";
     if (table) table.style.display = "block";
     if (bench) bench.style.display = "none";
     if (navTable) navTable.className = "btn-primary";
     renderApp();
-  } else if (viewName === "pitch") {
+  } else if (resolvedView === "pitch") {
     if (sidebar) sidebar.style.display = "flex";
     if (pitch) pitch.style.display = "block";
     if (bench) bench.style.display = "flex";
     if (navPitch) navPitch.className = "btn-primary";
     renderApp();
-  } else if (viewName === "training") {
+  } else if (resolvedView === "training") {
     if (sidebar) sidebar.style.display = "flex";
     if (training) training.style.display = "block";
     if (bench) bench.style.display = "none";
     if (navTraining) navTraining.className = "btn-primary";
     renderTraining();
-  } else if (viewName === "league") {
+  } else if (resolvedView === "league") {
     if (sidebar) sidebar.style.display = "none";
     if (league) league.style.display = "block";
     if (bench) bench.style.display = "none";
     renderApp();
-    import("../league/leagueRenderer.js").then((m) => m.renderLeagueData());
-  } else if (viewName === "international") {
+    import("../league/leagueRenderer.js")
+      .then((m) => m.renderLeagueData())
+      .catch(handleDynamicViewError);
+  } else if (resolvedView === "international") {
     if (sidebar) sidebar.style.display = "none";
     if (international) international.style.display = "block";
     if (bench) bench.style.display = "none";
-    import("../international/internationalUI.js").then((m) => m.renderInternationalHub());
-  } else if (viewName === "teamStats") {
+    import("../international/internationalUI.js")
+      .then((m) => m.renderInternationalHub())
+      .catch(handleDynamicViewError);
+  } else if (resolvedView === "teamStats") {
     if (sidebar) sidebar.style.display = "none";
     if (teamStats) teamStats.style.display = "block";
     if (bench) bench.style.display = "none";
     renderTeamStats();
-  } else if (viewName === "transfer") {
+  } else if (resolvedView === "transfer") {
     if (sidebar) sidebar.style.display = "none";
     if (transfer) transfer.style.display = "block";
     if (bench) bench.style.display = "none";
@@ -167,20 +191,24 @@ export function switchMainView(viewName, options = {}) {
     if (buyBtn) buyBtn.className = "btn-primary";
     if (sellBtn) sellBtn.className = "btn-secondary";
 
-    import("../core/transferMarket.js").then((m) => m.initTransferMarket());
-  } else if (viewName === "negotiation") {
+    import("../core/transferMarket.js")
+      .then((m) => m.initTransferMarket())
+      .catch(handleDynamicViewError);
+  } else if (resolvedView === "negotiation") {
     if (sidebar) sidebar.style.display = "none";
     if (negotiation) negotiation.style.display = "block";
     if (bench) bench.style.display = "none";
-  } else if (viewName === "inbox") {
+  } else if (resolvedView === "inbox") {
     if (sidebar) sidebar.style.display = "none";
     if (inbox) inbox.style.display = "block";
     if (bench) bench.style.display = "none";
 
-    import("./render.js").then((m) =>
-      m.renderInbox(options.selectedId ?? null, Boolean(options.showArchived)),
-    );
-  } else if (viewName === "playerDetail") {
+    import("./render.js")
+      .then((m) =>
+        m.renderInbox(options.selectedId ?? null, Boolean(options.showArchived)),
+      )
+      .catch(handleDynamicViewError);
+  } else if (resolvedView === "playerDetail") {
     if (sidebar) sidebar.style.display = "none";
     if (playerDetail) playerDetail.style.display = "block";
     if (bench) bench.style.display = "none";
@@ -189,7 +217,7 @@ export function switchMainView(viewName, options = {}) {
       mainContent.style.overflowY = "auto";
       mainContent.style.padding = "0";
     }
-  } else if (viewName === "finance") {
+  } else if (resolvedView === "finance") {
     if (sidebar) sidebar.style.display = "none";
     if (finance) finance.style.display = "block";
     if (bench) bench.style.display = "none";
@@ -210,10 +238,14 @@ export function showScreen(screenId) {
     "teamSelectionScreen",
     "mainApp",
   ];
+  const resolvedScreen = screens.includes(screenId) ? screenId : "mainMenuScreen";
+  if (resolvedScreen === "mainMenuScreen") {
+    resetViewState();
+  }
   screens.forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.style.display = id === screenId ? "flex" : "none";
+    el.style.display = id === resolvedScreen ? "flex" : "none";
   });
   if (typeof window !== "undefined" && window.lucide) window.lucide.createIcons();
 }

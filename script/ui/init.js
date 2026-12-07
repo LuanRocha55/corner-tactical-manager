@@ -17,6 +17,7 @@ export async function main() {
   logInfo("INIT", "Sistema inicializado");
   dbgToast("⚙️ Iniciando sistema...", "#333");
   try {
+    Storage.requestPersistence().catch(() => {});
     // 0. Inicialização de Slots (MIGRAÇÃO)
     const activeSlot = await Storage.getActiveSlot();
     const slots = await Storage.getSlots();

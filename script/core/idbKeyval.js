@@ -22,6 +22,11 @@
 
     function openDB() {
       if (dbPromise) return dbPromise;
+      if (typeof indexedDB === "undefined") {
+        return Promise.reject(
+          new Error("IndexedDB indisponível neste ambiente"),
+        );
+      }
       const dbp = indexedDB.open(dbName);
       dbp.onupgradeneeded = () => {
         if (!dbp.result.objectStoreNames.contains(storeName)) {
@@ -51,10 +56,20 @@
         callback = txMode;
         txMode = "readwrite";
       }
-      return openDB().then((db) => {
-        const tx = db.transaction(storeName, txMode);
-        return callback(tx.objectStore(storeName), tx);
-      });
+      const runTx = (allowRetry) =>
+        openDB().then((db) => {
+          try {
+            const tx = db.transaction(storeName, txMode);
+            return callback(tx.objectStore(storeName), tx);
+          } catch (err) {
+            if (allowRetry && err && err.name === "InvalidStateError") {
+              dbPromise = null;
+              return runTx(false);
+            }
+            throw err;
+          }
+        });
+      return runTx(true);
     };
   }
 

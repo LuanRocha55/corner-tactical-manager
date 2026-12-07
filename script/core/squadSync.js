@@ -975,7 +975,7 @@ async function loadLocalCsvCandidates() {
   if (!_csvCachePromise) {
     _csvCachePromise = (async () => {
       try {
-        const csvRes = await fetch("./all_players.csv");
+        const csvRes = await fetch("./all_players.csv", { cache: "no-store" });
         if (!csvRes.ok) return [];
         const csvText = await csvRes.text();
         return parseCSVText(csvText);

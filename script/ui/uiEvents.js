@@ -1,6 +1,11 @@
 import { dbgToast, showToast } from "./uiUtils.js";
 import { clearZones } from "./zones.js";
-import { switchMainView, showScreen } from "./views.js";
+import {
+  switchMainView,
+  showScreen,
+  goBackView,
+  getCurrentView,
+} from "./views.js";
 import {
   renderApp,
   render,
@@ -89,46 +94,185 @@ async function openDiagnosticsModal() {
   }
 }
 
+function downloadBackupObject(payload, filename) {
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  Storage.markBackupTimestamp();
+}
+
+function triggerJsonFileImport() {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.style.display = "none";
+    document.body.appendChild(input);
+
+    let settled = false;
+    const cleanup = () => {
+      window.removeEventListener("focus", onWindowFocus);
+      input.remove();
+    };
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(val);
+    };
+    const onWindowFocus = () => {
+      setTimeout(() => {
+        if (!settled && (!input.files || input.files.length === 0)) {
+          finish({ imported: false, cancelled: true });
+        }
+      }, 400);
+    };
+
+    input.addEventListener("cancel", () =>
+      finish({ imported: false, cancelled: true }),
+    );
+    window.addEventListener("focus", onWindowFocus);
+
+    input.addEventListener("change", async () => {
+      const file = input.files?.[0];
+      if (!file) {
+        finish({ imported: false, cancelled: true });
+        return;
+      }
+      try {
+        const text = await file.text();
+        const res = await Storage.importSaveBundle(text);
+        showToast(
+          res.type === "full"
+            ? `${res.count} carreira(s) restaurada(s) do backup!`
+            : "Carreira restaurada do backup!",
+          "success",
+          4000,
+        );
+        await showCustomModal(
+          res.type === "full"
+            ? `Backup completo restaurado com sucesso! <strong>${res.count} carreira(s)</strong> importada(s).`
+            : `Carreira <strong>${escapeHtml(res.importedSlots?.[0]?.teamName || "Backup")}</strong> restaurada com sucesso${res.playerCount ? ` (${res.playerCount} jogadores)` : ""}!`,
+          "alert",
+          "btn-primary",
+        );
+        finish({ imported: true, res });
+      } catch (err) {
+        logError("BACKUP", "Falha ao importar backup", err);
+        showToast(`Erro ao importar backup: ${err.message}`, "error", 5000);
+        await showCustomModal(
+          `Não foi possível restaurar o backup: ${escapeHtml(err.message)}`,
+          "alert",
+          "btn-danger",
+        );
+        finish({ imported: false, error: err });
+      }
+    });
+
+    input.click();
+  });
+}
+
 async function openSettingsModal() {
   dbgToast("⚙️ Abrindo configurações...", "#333");
   const currentKey = localStorage.getItem("FUT_API_KEY") || "";
   const errCount = AppLogger.getErrorCount();
   const activeTeamFile = await Storage.getCurrentTeamFile();
+  const health = await Storage.getPersistenceStatus();
+  const backendLabel = health.idbHealthy
+    ? health.mirrorAvailable
+      ? "IndexedDB + Espelho Local"
+      : "IndexedDB"
+    : health.mirrorAvailable
+      ? "Espelho Local (Fallback)"
+      : "Memória da Sessão";
+  const lastBackupLabel = health.lastBackupAt
+    ? new Date(health.lastBackupAt).toLocaleString("pt-BR")
+    : "Ainda não realizado";
+
   const choice = await showCustomModal(
     `
-    <div style="text-align:center; min-width: 300px;">
-      <h3 style="color:#fff; margin-bottom: 25px; font-size: 1.5rem; letter-spacing: 1px;">CONFIGURAÇÕES</h3>
-      
-      <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px;">
+    <div class="settings-modal-panel">
+      <h3 style="color:var(--text); margin: 0 0 18px 0; font-size: 1.45rem; letter-spacing: 1px;">CONFIGURAÇÕES</h3>
+
+      <div class="storage-health-card">
+        <div class="storage-health-row">
+          <span>Proteção de Dados</span>
+          <span class="storage-health-badge ${health.persisted ? "storage-health-badge--ok" : "storage-health-badge--warn"}">
+            ${health.persisted ? "Protegido pelo Navegador" : "Padrão"}
+          </span>
+        </div>
+        <div class="storage-health-row">
+          <span>Motor Ativo</span>
+          <strong style="color:var(--text);">${escapeHtml(backendLabel)}</strong>
+        </div>
+        <div class="storage-health-row">
+          <span>Carreiras Salvas</span>
+          <strong style="color:var(--accent);">${health.slotCount}</strong>
+        </div>
+        <div class="storage-health-row">
+          <span>Último Backup (.JSON)</span>
+          <strong style="color:var(--text);">${escapeHtml(lastBackupLabel)}</strong>
+        </div>
+      </div>
+
+      <div class="settings-action-list">
 
         ${
           activeTeamFile
-            ? `<button id="syncSaveClubsBtn" class="btn-primary" style="width:100%; padding: 15px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #00ff8815; border: 1px solid #00ff8844; color: var(--accent);">
+            ? `<button id="syncSaveClubsBtn" class="settings-action-btn settings-action-btn--accent">
                 <i data-lucide="refresh-cw"></i> ATUALIZAR ELENCOS DO SAVE ATUAL
               </button>`
             : ""
         }
 
-        <button id="editSquadsBtn" class="btn-primary" style="width:100%; padding: 15px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #00aaff15; border: 1px solid #00aaff44; color: #00aaff;">
+        <button id="exportFullBackupBtn" class="settings-action-btn settings-action-btn--accent">
+          <i data-lucide="download"></i> EXPORTAR BACKUP COMPLETO (.JSON)
+        </button>
+
+        <button id="importSaveBackupBtn" class="settings-action-btn settings-action-btn--info">
+          <i data-lucide="upload"></i> IMPORTAR SAVE / BACKUP (.JSON)
+        </button>
+
+        <button id="editSquadsBtn" class="settings-action-btn settings-action-btn--info">
           <i data-lucide="key"></i> CONFIGURAR CHAVE API-FOOTBALL ${currentKey ? "(ATIVA)" : ""}
         </button>
 
-        <button id="viewLogsBtn" class="btn-secondary" style="width:100%; padding: 15px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #ffffff0d; border: 1px solid #ffffff22; color: #e5e7eb;">
+        <button id="viewLogsBtn" class="settings-action-btn settings-action-btn--neutral">
           <i data-lucide="terminal"></i> LOGS DE DIAGNÓSTICO (${errCount} ${errCount === 1 ? "erro" : "erros"})
         </button>
 
-        <button id="resetAllDataBtn" class="btn-danger" style="width:100%; padding: 15px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #ff444415; border: 1px solid #ff444444; color: #ff4444;">
+        <button id="resetAllDataBtn" class="settings-action-btn settings-action-btn--danger">
           <i data-lucide="trash-2"></i> RESETAR TUDO
         </button>
       </div>
 
-      <button id="modalBackBtn" style="background: transparent; border: 1px solid #333; color: #888; padding: 10px 20px; border-radius: 8px; cursor: pointer; width: 100%; font-weight: bold;">VOLTAR</button>
+      <button id="modalBackBtn" class="btn-secondary" style="padding: 10px 20px; width: 100%; margin: 0;">VOLTAR</button>
     </div>
   `,
     "custom",
   );
 
-  if (choice === "confirm_reset") {
+  if (choice === "export_full_backup") {
+    const bundle = await Storage.exportFullBackup();
+    downloadBackupObject(bundle, `ctm_backup_completo_${Date.now()}.json`);
+    showToast(
+      `Backup completo exportado (${bundle.slots.length} carreira(s)).`,
+      "success",
+    );
+    await openSettingsModal();
+    return;
+  } else if (choice === "import_backup") {
+    await triggerJsonFileImport();
+    await openSettingsModal();
+    return;
+  } else if (choice === "confirm_reset") {
     const confirmReset = await showCustomModal(
       `
       <div style="text-align:center; padding: 10px;">
@@ -224,6 +368,7 @@ async function openSettingsModal() {
 
 let isEditorInitialized = false;
 let isAppInitialized = false;
+let _globalNavShortcutsBound = false;
 let _builtInFormationOptionsHtml = null;
 let _isSyncingSquad = false;
 
@@ -327,7 +472,6 @@ export async function setupEventListeners() {
     if (!el) return;
     el.addEventListener("click", () => {
       switchMainView(view);
-      if (id === "dashToLeagueBtn") renderLeagueData();
     });
     if (id === "dashToInboxBtn") {
       el.addEventListener("keydown", (e) => {
@@ -338,6 +482,19 @@ export async function setupEventListeners() {
       });
     }
   });
+
+  if (!_globalNavShortcutsBound) {
+    _globalNavShortcutsBound = true;
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      const openModal = document.querySelector("#customModal.show");
+      if (openModal) return;
+      if (getCurrentView() === "playerDetail") {
+        e.preventDefault();
+        goBackView("table");
+      }
+    });
+  }
 
   document
     .getElementById("headerBrandBtn")
@@ -417,7 +574,7 @@ export async function setupEventListeners() {
 
   document
     .getElementById("simulateMatchBtn")
-    .addEventListener("click", openMatchSimulation);
+    ?.addEventListener("click", openMatchSimulation);
 
   document
     .getElementById("sidebarSimulateMatchBtn")
@@ -593,12 +750,20 @@ export async function setupEventListeners() {
       render();
     });
   }
-  document.getElementById("benchSortSelect").onchange = render;
-  document.getElementById("autoFillBtn").onclick = () => {
-    autoFillTeam();
-    render();
-  };
-  document.getElementById("exportJsonBtn").onclick = downloadJSON;
+  const benchSortSelect = document.getElementById("benchSortSelect");
+  if (benchSortSelect) benchSortSelect.onchange = render;
+
+  const autoFillBtn = document.getElementById("autoFillBtn");
+  if (autoFillBtn) {
+    autoFillBtn.onclick = () => {
+      autoFillTeam();
+      render();
+    };
+  }
+
+  const exportJsonBtn = document.getElementById("exportJsonBtn");
+  if (exportJsonBtn) exportJsonBtn.onclick = downloadJSON;
+
   document.getElementById("exportImageBtn")?.addEventListener("click", () => {
     if (typeof html2canvas === "undefined") {
       showCustomModal(
@@ -618,15 +783,21 @@ export async function setupEventListeners() {
       l.click();
     });
   });
-  document.getElementById("benchSearchInput").addEventListener("input", () => {
-    render();
-  });
-  document.getElementById("benchList").addEventListener("wheel", function (e) {
-    if (e.deltaY !== 0) {
-      e.preventDefault();
-      this.scrollLeft += e.deltaY;
-    }
-  });
+
+  document
+    .getElementById("benchSearchInput")
+    ?.addEventListener("input", () => {
+      render();
+    });
+
+  document
+    .getElementById("benchList")
+    ?.addEventListener("wheel", function (e) {
+      if (e.deltaY !== 0) {
+        e.preventDefault();
+        this.scrollLeft += e.deltaY;
+      }
+    });
 }
 
 export function initCareerEvents(teams) {
@@ -645,26 +816,27 @@ export function initCareerEvents(teams) {
       const slots = await Storage.getSlots();
       dbgToast(`💾 Encontrados ${slots.length} slots`, "#333");
       let slotsHtml = `
-      <div style="max-height: 400px; overflow-y: auto; padding-right: 10px;">
-        <h3 style="color:#fff; margin-bottom: 20px; text-align: center;">Carregar Carreira</h3>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
+      <div style="max-height: 440px; overflow-y: auto; padding-right: 6px;">
+        <h3 style="color:var(--text); margin: 0 0 18px 0; text-align: center;">Carregar Carreira</h3>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
     `;
 
       if (slots.length === 0) {
-        slotsHtml += `<p style="color:#666; text-align:center; padding: 20px;">Nenhuma carreira encontrada.</p>`;
+        slotsHtml += `<p style="color:var(--text-muted); text-align:center; padding: 20px;">Nenhuma carreira encontrada no navegador. Você pode iniciar um Novo Jogo ou importar um backup (.JSON).</p>`;
       } else {
         slots
-          .sort((a, b) => b.lastPlayed - a.lastPlayed)
+          .sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0))
           .forEach((s) => {
             slotsHtml += `
-          <div class="save-slot-card" data-id="${escapeHtml(s.id)}" style="background: #1a1a1a; border: 1px solid #333; border-radius: 12px; padding: 15px; cursor: pointer; transition: all 0.2s; display: flex; justify-content: space-between; align-items: center;">
-            <div style="pointer-events: none;">
-              <div style="font-weight: bold; color: var(--accent); font-size: 1.1rem;">${escapeHtml(s.name)}</div>
-              <div style="font-size: 0.85rem; color: #aaa; margin-top: 4px;">${escapeHtml(s.teamName)} • ${escapeHtml(s.date)}</div>
+          <div class="save-slot-card" data-id="${escapeHtml(s.id)}">
+            <div class="save-slot-info">
+              <div class="save-slot-name">${escapeHtml(s.name)}</div>
+              <div class="save-slot-meta">${escapeHtml(s.teamName)} • ${escapeHtml(s.date)}</div>
             </div>
-            <div style="display: flex; gap: 10px;">
-              <button class="select-save-btn" data-id="${escapeHtml(s.id)}" style="background: var(--accent); color: #000; border: none; padding: 8px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer;">JOGAR</button>
-              <button class="delete-save-btn" data-id="${escapeHtml(s.id)}" style="background: #ff444422; color: #ff4444; border: 1px solid #ff444444; padding: 8px 12px; border-radius: 6px; font-size: 0.8rem; cursor: pointer;">Excluir</button>
+            <div class="save-slot-actions">
+              <button class="select-save-btn save-slot-btn-play" data-id="${escapeHtml(s.id)}">JOGAR</button>
+              <button class="export-save-btn save-slot-btn-export" data-id="${escapeHtml(s.id)}" title="Exportar backup desta carreira">BACKUP</button>
+              <button class="delete-save-btn save-slot-btn-delete" data-id="${escapeHtml(s.id)}">Excluir</button>
             </div>
           </div>
         `;
@@ -673,10 +845,33 @@ export function initCareerEvents(teams) {
 
       slotsHtml += `
         </div>
-        <button id="modalBackBtn" style="background: transparent; border: 1px solid #333; color: #888; padding: 12px; border-radius: 8px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 20px;">VOLTAR AO MENU</button>
+        <div style="display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap;">
+          <button id="importSaveBackupBtn" class="settings-action-btn settings-action-btn--info" style="flex: 1; margin: 0; padding: 11px 14px;">
+            <i data-lucide="upload"></i> IMPORTAR BACKUP (.JSON)
+          </button>
+          <button id="modalBackBtn" class="btn-secondary" style="flex: 1; margin: 0; padding: 11px 14px;">VOLTAR AO MENU</button>
+        </div>
       </div>`;
 
       const result = await showCustomModal(slotsHtml, "custom");
+      if (result === "import_backup") {
+        await triggerJsonFileImport();
+        loadGameBtn.click();
+        return;
+      }
+
+      if (result && result.startsWith("export:")) {
+        const slotId = result.split(":")[1];
+        const bundle = await Storage.exportSlot(slotId);
+        const safeTeam = (bundle.slotMeta?.teamName || bundle.coach?.teamName || "carreira")
+          .replace(/[^a-z0-9]/gi, "_")
+          .toLowerCase();
+        downloadBackupObject(bundle, `ctm_save_${safeTeam}_${Date.now()}.json`);
+        showToast("Backup da carreira exportado!", "success");
+        loadGameBtn.click();
+        return;
+      }
+
       if (result && result.startsWith("delete:")) {
         const slotId = result.split(":")[1];
         const confirmDel = await showCustomModal(
@@ -758,6 +953,14 @@ export function initCareerEvents(teams) {
       }
       dbgToast("⚽ Indo para seleção de time...", "#1a3a5c");
       const loadedTeams = Array.isArray(teams) && teams.length > 0 ? teams : await loadTeams();
+      if (!loadedTeams || loadedTeams.length === 0) {
+        await showCustomModal(
+          "Não foi possível carregar a lista de clubes (<code>data/teamsList.json</code>). Verifique se o servidor local está rodando e recarregue a página.",
+          "alert",
+          "btn-danger",
+        );
+        return;
+      }
       renderVisualTeams(loadedTeams);
       showScreen("teamSelectionScreen");
     };

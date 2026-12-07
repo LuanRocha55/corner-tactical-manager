@@ -288,37 +288,75 @@ export function renderVisualTeams(teams) {
   });
   const leagueNames = Object.keys(leagues);
 
+  const maleLeaguesCount = leagueNames.filter((l) => !isFemaleLeague(l)).length;
+  const femaleLeaguesCount = leagueNames.filter((l) => isFemaleLeague(l)).length;
+  const maleTeamsCount = leagueNames
+    .filter((l) => !isFemaleLeague(l))
+    .reduce((sum, l) => sum + leagues[l].length, 0);
+  const femaleTeamsCount = leagueNames
+    .filter((l) => isFemaleLeague(l))
+    .reduce((sum, l) => sum + leagues[l].length, 0);
+
+  function renderStepper(activeStep) {
+    const steps = [
+      { id: 1, label: "1. Modalidade" },
+      { id: 2, label: "2. Campeonato" },
+      { id: 3, label: "3. Clube" },
+    ];
+    return `
+      <div class="ts-stepper" aria-label="Etapas de seleção">
+        ${steps
+          .map((s, idx) => {
+            const cls =
+              s.id < activeStep ? "done" : s.id === activeStep ? "active" : "";
+            const sep = idx < steps.length - 1 ? '<span class="ts-step-sep">›</span>' : "";
+            return `<span class="ts-step ${cls}">${s.label}</span>${sep}`;
+          })
+          .join("")}
+      </div>
+    `;
+  }
+
   function showGenderSelection() {
     container.innerHTML = `
-      <div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#050505;gap:40px;padding:20px;position:relative;z-index:100;">
-        <div style="text-align:center;margin-bottom:20px;">
-          <h1 style="color:#fff;margin:0;font-size:3rem;font-weight:900;letter-spacing:-1px;">SELECIONE A <span style="color:var(--accent);">MODALIDADE</span></h1>
-          <p style="color:#666;margin-top:10px;font-size:1.1rem;">Escolha o universo do futebol que deseja gerenciar</p>
-        </div>
-        
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));gap:30px;max-width:800px;width:100%;">
-          <div id="selectMaleBtn" style="cursor:pointer;background:#0f0f0f;border:1px solid #222;border-radius:24px;padding:40px;text-align:center;transition:all 0.3s;display:flex;flex-direction:column;align-items:center;gap:20px;pointer-events:auto;">
-            <div style="width:80px;height:80px;background:var(--accent)18;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--accent)44;pointer-events:none;">
-              <i data-lucide="users" style="width:40px;height:40px;color:var(--accent);"></i>
+      <div class="ts-screen-wrap">
+        <div class="ts-gender-wrap">
+          ${renderStepper(1)}
+          <div class="ts-gender-header">
+            <h1 class="ts-title">SELECIONE A <span class="text-accent">MODALIDADE</span></h1>
+            <p class="ts-subtitle">Escolha o universo do futebol que deseja comandar nesta carreira</p>
+          </div>
+
+          <div class="ts-gender-grid">
+            <div id="selectMaleBtn" class="ts-gender-card ts-gender-card--male" role="button" tabindex="0">
+              <div class="ts-gender-icon-ring">
+                <i data-lucide="users" style="width:38px;height:38px;"></i>
+              </div>
+              <div style="pointer-events:none;">
+                <h2 class="ts-gender-card-title">MASCULINO</h2>
+                <p class="ts-gender-card-desc">Ligas tradicionais, Champions, Libertadores e Brasileirão</p>
+              </div>
+              <div class="ts-gender-meta">${maleLeaguesCount} ligas • ${maleTeamsCount} clubes</div>
+              <span class="ts-gender-cta">Explorar Ligas →</span>
             </div>
-            <div style="pointer-events:none;">
-              <h2 style="color:#fff;margin:0;font-size:1.8rem;">MASCULINO</h2>
-              <p style="color:#555;margin-top:5px;font-size:0.9rem;">Ligas tradicionais, Champions e Brasileirão</p>
+
+            <div id="selectFemaleBtn" class="ts-gender-card ts-gender-card--female" role="button" tabindex="0">
+              <div class="ts-gender-icon-ring">
+                <i data-lucide="star" style="width:38px;height:38px;"></i>
+              </div>
+              <div style="pointer-events:none;">
+                <h2 class="ts-gender-card-title">FEMININO</h2>
+                <p class="ts-gender-card-desc">NWSL, Barclays WSL, Liga F e estrelas mundiais</p>
+              </div>
+              <div class="ts-gender-meta">${femaleLeaguesCount} ligas • ${femaleTeamsCount} clubes</div>
+              <span class="ts-gender-cta">Explorar Ligas →</span>
             </div>
           </div>
-          
-          <div id="selectFemaleBtn" style="cursor:pointer;background:#0f0f0f;border:1px solid #222;border-radius:24px;padding:40px;text-align:center;transition:all 0.3s;display:flex;flex-direction:column;align-items:center;gap:20px;pointer-events:auto;">
-            <div style="width:80px;height:80px;background:#ff006618;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #ff006644;pointer-events:none;">
-              <i data-lucide="star" style="width:40px;height:40px;color:#ff0066;"></i>
-            </div>
-            <div style="pointer-events:none;">
-              <h2 style="color:#fff;margin:0;font-size:1.8rem;">FEMININO</h2>
-              <p style="color:#555;margin-top:5px;font-size:0.9rem;">NWSL, WSL, Liga F e craques mundiais</p>
-            </div>
-          </div>
+
+          <button id="backToCoachBtnSelect" type="button" class="ts-back-btn">
+            <i data-lucide="arrow-left" style="width:16px;height:16px;"></i> VOLTAR AO PERFIL
+          </button>
         </div>
-        
-        <button id="backToCoachBtnSelect" style="background:transparent;border:1px solid #333;color:#666;padding:12px 24px;border-radius:12px;cursor:pointer;font-size:0.9rem;margin-top:20px;">← VOLTAR AO PERFIL</button>
       </div>
     `;
 
@@ -339,36 +377,52 @@ export function renderVisualTeams(teams) {
     const femaleBtn = document.getElementById("selectFemaleBtn");
     femaleBtn.onclick = (e) => {
       e.preventDefault();
-      dbgToast("💖 Abrindo Universo Feminino...", "#ff0066");
+      dbgToast("💖 Abrindo Universo Feminino...", "#f43f5e");
       showLeagueGrid("female");
     };
   }
 
   // ── TELA 1: Seleção de Campeonato ─────────────────────────────────────
   function showLeagueGrid(gender = "male") {
+    const accentHex = gender === "female" ? "#f43f5e" : "var(--accent)";
     container.innerHTML = `
-            <div style="width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;background:#050505;">
-                <div style="padding:30px 40px 20px;flex-shrink:0;display:flex;justify-content:space-between;align-items:center;">
-                    <div>
-                        <h1 style="color:#fff;margin:0;font-size:2.2rem;font-weight:900;">ESCOLHA O <span style="color:${gender === "female" ? "#ff0066" : "var(--accent)"};">CAMPEONATO</span></h1>
-                        <p style="color:#555;margin-top:5px;font-size:0.85rem;">Selecione uma liga para ver os times disponíveis</p>
-                    </div>
-                    <button id="backToGenderBtn" style="background:transparent;border:1px solid #333;color:#666;padding:10px 20px;border-radius:8px;cursor:pointer;font-size:0.85rem;">← MODALIDADE</button>
-                </div>
-
-                <input type="text" id="leagueSearchInput" placeholder="🔍 Buscar campeonato ou país (ex: Inglaterra, Suíça, 2ª Div...)"
-                    style="margin:0 40px 15px;padding:10px 16px;background:#111;border:1px solid #222;color:#fff;border-radius:8px;font-size:0.9rem;outline:none;flex-shrink:0;width:calc(100% - 80px);">
-
-                <div id="leagueGrid" style="flex:1;overflow-y:auto;padding:0 30px 30px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;align-content:start;">
-                </div>
+      <div class="ts-screen-wrap">
+        <div class="ts-topbar">
+          <div class="ts-topbar-left">
+            <button id="backToGenderBtn" type="button" class="ts-back-btn">
+              <i data-lucide="arrow-left" style="width:15px;height:15px;"></i> MODALIDADE
+            </button>
+            <div>
+              <h1 class="ts-title ts-title-sm">ESCOLHA O <span style="color:${accentHex};">CAMPEONATO</span></h1>
+              <p class="ts-subtitle" style="margin-top:3px;font-size:0.84rem;">Selecione uma liga para ver os clubes disponíveis</p>
             </div>
-        `;
+          </div>
+          <div class="ts-topbar-right">
+            ${renderStepper(2)}
+          </div>
+        </div>
+
+        <div class="ts-toolbar">
+          <div class="ts-search-wrap">
+            <i data-lucide="search" class="ts-search-icon"></i>
+            <input type="text" id="leagueSearchInput" class="ts-search-input"
+              placeholder="Buscar campeonato ou país (ex: Brasil, Inglaterra, 2ª Div...)">
+          </div>
+          <span id="leagueCountPill" class="ts-count-pill">0 ligas</span>
+        </div>
+
+        <div id="leagueGrid" class="ts-league-grid"></div>
+      </div>
+    `;
+
+    if (window.lucide) window.lucide.createIcons();
 
     document.getElementById("backToGenderBtn").onclick = () =>
       showGenderSelection();
 
     const leagueGrid = document.getElementById("leagueGrid");
     const leagueSearch = document.getElementById("leagueSearchInput");
+    const leagueCountPill = document.getElementById("leagueCountPill");
 
     function renderLeagueCards(filter = "") {
       leagueGrid.innerHTML = "";
@@ -388,10 +442,14 @@ export function renderVisualTeams(teams) {
           return avgB - avgA;
         });
 
+      if (leagueCountPill) {
+        leagueCountPill.textContent = `${sortedLeagueNames.length} ${sortedLeagueNames.length === 1 ? "liga" : "ligas"}`;
+      }
+
       if (sortedLeagueNames.length === 0) {
         leagueGrid.innerHTML = `
-          <div style="grid-column: 1 / -1; text-align: center; padding: 50px; color: #666;">
-            <p>Nenhum campeonato encontrado para esta modalidade.</p>
+          <div class="ts-empty-state">
+            Nenhum campeonato encontrado para esta busca/modalidade.
           </div>
         `;
       }
@@ -405,17 +463,17 @@ export function renderVisualTeams(teams) {
         const color =
           info.color ||
           LEAGUE_COLORS[l] ||
-          (gender === "female" ? "#ff0066" : "#00ff88");
+          (gender === "female" ? "#f43f5e" : "#10e58c");
         const displayName = info.displayName || l;
         const showRawSub = displayName !== l;
         const flagHtml = info.iso
           ? `<img src="https://flagcdn.com/${encodeURIComponent(info.iso)}.svg" width="14" height="10" style="border-radius:2px;object-fit:cover;flex-shrink:0;" alt="${escapeHtml(info.country)}">`
           : "";
         const countryHtml = info.country
-          ? `<div style="display:flex;align-items:center;justify-content:center;gap:5px;font-size:0.68rem;color:#9ca3af;margin-top:4px;">${flagHtml}<span>${escapeHtml(info.country)}</span></div>`
+          ? `<div class="ts-league-country">${flagHtml}<span>${escapeHtml(info.country)}</span></div>`
           : "";
         const rawSubHtml = showRawSub
-          ? `<div style="font-size:0.62rem;color:#555;margin-top:2px;">${escapeHtml(l)}</div>`
+          ? `<div class="ts-league-raw">${escapeHtml(l)}</div>`
           : "";
         const initials = l
           .split(" ")
@@ -430,45 +488,27 @@ export function renderVisualTeams(teams) {
           : "";
 
         const card = document.createElement("div");
-        card.style.cssText = `
-          padding: 18px 14px 16px; cursor: pointer; border-radius: 14px;
-          border: 1px solid rgba(255,255,255,0.07); background: #0f0f0f;
-          transition: all 0.22s; position: relative; overflow: hidden;
-          display: flex; flex-direction: column; align-items: center;
-          text-align: center; min-height: 175px;
-        `;
+        card.className = "ts-league-card";
+        card.style.setProperty("--card-accent", color);
         card.innerHTML = `
-          <div style="position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,${color},${color}66);"></div>
-          <div style="width:56px;height:56px;flex-shrink:0;margin-bottom:10px;display:flex;align-items:center;justify-content:center;">
-            <img class="league-logo-img" data-league="${escapeHtml(l)}" ${srcAttr}
+          <div class="ts-league-logo-box">
+            <img class="league-logo-img ts-league-logo-img" data-league="${escapeHtml(l)}" ${srcAttr}
               referrerpolicy="no-referrer"
-              style="max-width:56px;max-height:56px;object-fit:contain;display:${instantLogo ? "block" : "none"};"
+              style="display:${instantLogo ? "block" : "none"};"
               onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
               onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';">
-            <div class="league-logo-fallback" style="width:52px;height:52px;border-radius:50%;background:${color}22;border:2px solid ${color}55;display:${instantLogo ? "none" : "flex"};align-items:center;justify-content:center;font-size:1.3rem;font-weight:900;color:${color};">
+            <div class="league-logo-fallback ts-league-logo-fallback" style="display:${instantLogo ? "none" : "flex"};">
               ${LEAGUE_EMOJIS[l] || escapeHtml(initials)}
             </div>
           </div>
-          <div style="font-weight:900;color:#fff;font-size:0.88rem;line-height:1.3;word-break:break-word;overflow-wrap:break-word;width:100%;">${escapeHtml(displayName)}</div>
+          <div class="ts-league-name">${escapeHtml(displayName)}</div>
           ${countryHtml}
           ${rawSubHtml}
-          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:auto;padding-top:10px;">
-            <span style="font-size:0.65rem;color:#777;background:#1a1a1a;padding:2px 7px;border-radius:5px;">${count} times</span>
-            <span style="font-size:0.65rem;color:${color};background:${color}18;padding:2px 7px;border-radius:5px;border:1px solid ${color}33;">OVR ${avgOvr}</span>
+          <div class="ts-league-pills">
+            <span class="ts-pill">${count} times</span>
+            <span class="ts-pill ts-pill-ovr">OVR ${avgOvr}</span>
           </div>
         `;
-        card.addEventListener("mouseenter", () => {
-          card.style.borderColor = color;
-          card.style.background = `${color}0a`;
-          card.style.transform = "translateY(-3px)";
-          card.style.boxShadow = `0 8px 25px ${color}18`;
-        });
-        card.addEventListener("mouseleave", () => {
-          card.style.borderColor = "rgba(255,255,255,0.07)";
-          card.style.background = "#0f0f0f";
-          card.style.transform = "";
-          card.style.boxShadow = "";
-        });
         card.onclick = () => showTeamsOfLeague(l, leagues[l], gender);
         leagueGrid.appendChild(card);
       });
@@ -490,11 +530,17 @@ export function renderVisualTeams(teams) {
     const color =
       info.color ||
       LEAGUE_COLORS[leagueName] ||
-      (gender === "female" ? "#ff0066" : "#00ff88");
+      (gender === "female" ? "#f43f5e" : "#10e58c");
+    const avgLeagueOvr = teamsList.length
+      ? Math.round(teamsList.reduce((s, t) => s + (t.ovr || 75), 0) / teamsList.length)
+      : 75;
+    const headerFlagHtml = info.iso
+      ? `<img src="https://flagcdn.com/${encodeURIComponent(info.iso)}.svg" width="15" height="11" style="border-radius:2px;object-fit:cover;" alt="${escapeHtml(info.country)}">`
+      : "";
     const palette = [
-      "#00ff88",
-      "#00aaff",
-      "#ff6b35",
+      "#10e58c",
+      "#38bdf8",
+      "#f97316",
       "#a855f7",
       "#f59e0b",
       "#ec4899",
@@ -506,63 +552,85 @@ export function renderVisualTeams(teams) {
     const getColor = (name) => palette[name.charCodeAt(0) % palette.length];
     const ovrColor = (o) =>
       o >= 85
-        ? "#00f2ff"
+        ? "#38bdf8"
         : o >= 80
-          ? "#00ff88"
+          ? "#10e58c"
           : o >= 74
             ? "#a3e635"
             : o >= 68
-              ? "#ffcc00"
+              ? "#f59e0b"
               : o >= 62
-                ? "#ff8800"
-                : "#ff4444";
+                ? "#fb923c"
+                : "#f43f5e";
 
     container.innerHTML = `
-            <div style="width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;background:#050505;">
-                <div style="padding:20px 40px 15px;flex-shrink:0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #111;gap:12px;flex-wrap:wrap;">
-                    <div style="display:flex;align-items:center;gap:16px;">
-                        <button id="backToLeaguesBtn" style="background:transparent;border:1px solid #333;color:#888;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:0.8rem;white-space:nowrap;">← Campeonatos</button>
-                        <div style="display:flex;align-items:center;gap:12px;">
-                            <div style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                                <img class="league-logo-img" data-league="${escapeHtml(leagueName)}" ${instantLeagueLogo ? `src="${escapeHtml(instantLeagueLogo)}" data-instant="1"` : ""}
-                                  referrerpolicy="no-referrer"
-                                  style="max-width:40px;max-height:40px;object-fit:contain;display:${instantLeagueLogo ? "block" : "none"};"
-                                  onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
-                                  onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';">
-                                <div class="league-logo-fallback" style="width:6px;height:28px;background:${color};border-radius:3px;display:${instantLeagueLogo ? "none" : "flex"};"></div>
-                            </div>
-                            <div>
-                                <h2 style="color:#fff;margin:0;font-size:1.4rem;font-weight:900;">${escapeHtml(displayLeagueName)}</h2>
-                                <p style="color:#777;margin:3px 0 0;font-size:0.8rem;">${teamsList.length} times • clique para selecionar</p>
-                            </div>
-                        </div>
-                    </div>
-                    <input type="text" id="teamSearchInput" placeholder="🔍 Buscar time..."
-                        style="width:220px;padding:9px 14px;background:#111;border:1px solid #222;color:#fff;border-radius:8px;font-size:0.85rem;outline:none;">
+      <div class="ts-screen-wrap">
+        <div class="ts-topbar">
+          <div class="ts-topbar-left">
+            <button id="backToLeaguesBtn" type="button" class="ts-back-btn">
+              <i data-lucide="arrow-left" style="width:15px;height:15px;"></i> CAMPEONATOS
+            </button>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="ts-league-header-badge">
+                <img class="league-logo-img" data-league="${escapeHtml(leagueName)}" ${instantLeagueLogo ? `src="${escapeHtml(instantLeagueLogo)}" data-instant="1"` : ""}
+                  referrerpolicy="no-referrer"
+                  style="max-width:36px;max-height:36px;object-fit:contain;display:${instantLeagueLogo ? "block" : "none"};"
+                  onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
+                  onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';">
+                <div class="league-logo-fallback" style="width:6px;height:26px;background:${color};border-radius:3px;display:${instantLeagueLogo ? "none" : "flex"};"></div>
+              </div>
+              <div>
+                <h2 class="ts-league-header-title">${escapeHtml(displayLeagueName)}</h2>
+                <div class="ts-league-header-meta">
+                  ${headerFlagHtml}
+                  ${info.country ? `<span>${escapeHtml(info.country)}</span><span>•</span>` : ""}
+                  <span>${teamsList.length} clubes</span>
+                  <span>•</span>
+                  <span style="color:${color};font-weight:800;">Média OVR ${avgLeagueOvr}</span>
                 </div>
-                <div id="teamCardsGrid" style="flex:1;overflow-y:auto;padding:20px 30px 30px;display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;align-content:start;">
-                </div>
+              </div>
             </div>
-        `;
+          </div>
+
+          <div class="ts-topbar-right">
+            ${renderStepper(3)}
+            <div class="ts-search-wrap" style="min-width:210px;">
+              <i data-lucide="search" class="ts-search-icon"></i>
+              <input type="text" id="teamSearchInput" class="ts-search-input ts-search-input--compact" placeholder="Buscar clube...">
+            </div>
+            <span id="teamCountPill" class="ts-count-pill">${teamsList.length} clubes</span>
+          </div>
+        </div>
+
+        <div id="teamCardsGrid" class="ts-team-grid"></div>
+      </div>
+    `;
+
+    if (window.lucide) window.lucide.createIcons();
 
     document.getElementById("backToLeaguesBtn").onclick = () =>
       showLeagueGrid(gender);
 
     const grid = document.getElementById("teamCardsGrid");
     const searchEl = document.getElementById("teamSearchInput");
+    const countPill = document.getElementById("teamCountPill");
 
     function renderCards(filter = "") {
       const filtered = teamsList
         .filter((t) => t.name.toLowerCase().includes(filter.toLowerCase()))
         .sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
       grid.innerHTML = "";
+      if (countPill) {
+        countPill.textContent = `${filtered.length} ${filtered.length === 1 ? "clube" : "clubes"}`;
+      }
       if (filtered.length === 0) {
-        grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 40px 20px; color: #888; font-size: 0.9rem;">Nenhum clube encontrado para "<strong>${escapeHtml(filter)}</strong>".</div>`;
+        grid.innerHTML = `<div class="ts-empty-state">Nenhum clube encontrado para "<strong>${escapeHtml(filter)}</strong>".</div>`;
         return;
       }
       filtered.forEach((team) => {
         const tc = getColor(team.name);
         const ovr = team.ovr || 75;
+        const badgeColor = ovrColor(ovr);
         const initials = team.name
           .split(" ")
           .map((w) => w[0])
@@ -576,33 +644,23 @@ export function renderVisualTeams(teams) {
           : "";
 
         const card = document.createElement("div");
-        card.style.cssText = `padding:16px 12px;text-align:center;cursor:pointer;border-radius:12px;border:1px solid rgba(255,255,255,0.07);background:#0f0f0f;transition:all 0.2s;position:relative;overflow:hidden;`;
+        card.className = "ts-team-card";
+        card.style.setProperty("--card-accent", color);
         card.innerHTML = `
-          <div style="position:absolute;top:0;left:0;right:0;height:3px;background:${color};opacity:0.7;"></div>
-          <div class="team-badge-wrap" style="width:60px;height:60px;margin:0 auto 10px;position:relative;display:flex;align-items:center;justify-content:center;">
+          <div class="ts-team-crest-stage">
             <img class="team-badge-img"
               data-name="${escapeHtml(team.name)}"
               data-league="${escapeHtml(leagueName)}"
               ${srcAttr}
               referrerpolicy="no-referrer"
-              style="width:60px;height:60px;object-fit:contain;display:${instantBadge ? "block" : "none"};"
+              style="width:52px;height:52px;object-fit:contain;display:${instantBadge ? "block" : "none"};"
               onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
               onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';">
-            <div class="team-badge-fallback" style="width:60px;height:60px;background:${tc}22;border:2px solid ${tc}55;border-radius:50%;display:${instantBadge ? "none" : "flex"};align-items:center;justify-content:center;font-size:0.95rem;font-weight:900;color:${tc};">${escapeHtml(initials)}</div>
+            <div class="team-badge-fallback" style="width:52px;height:52px;background:${tc}22;border:2px solid ${tc}55;border-radius:50%;display:${instantBadge ? "none" : "flex"};align-items:center;justify-content:center;font-size:0.9rem;font-weight:900;color:${tc};">${escapeHtml(initials)}</div>
           </div>
-          <div style="font-weight:800;color:#fff;font-size:0.82rem;line-height:1.3;margin-bottom:7px;word-break:break-word;">${escapeHtml(team.name)}</div>
-          <div style="display:inline-block;padding:3px 9px;border-radius:10px;background:${ovrColor(ovr)}18;border:1px solid ${ovrColor(ovr)}44;font-size:0.68rem;font-weight:900;color:${ovrColor(ovr)};">OVR ${ovr}</div>
+          <div class="ts-team-name">${escapeHtml(team.name)}</div>
+          <div class="ts-ovr-badge" style="background:${badgeColor}1a;border:1px solid ${badgeColor}4d;color:${badgeColor};">OVR ${ovr}</div>
         `;
-        card.addEventListener("mouseenter", () => {
-          card.style.borderColor = color;
-          card.style.transform = "translateY(-3px)";
-          card.style.boxShadow = `0 6px 20px ${color}18`;
-        });
-        card.addEventListener("mouseleave", () => {
-          card.style.borderColor = "rgba(255,255,255,0.07)";
-          card.style.transform = "";
-          card.style.boxShadow = "";
-        });
         card.onclick = () => finalizeCareerSetup(team);
         grid.appendChild(card);
       });
@@ -628,17 +686,16 @@ function createSyncProgressOverlay(titleText, showSkip = false) {
 
   const overlay = document.createElement("div");
   overlay.id = "setupSyncProgressOverlay";
-  overlay.style.cssText =
-    "position:fixed;inset:0;background:rgba(5,5,5,0.92);backdrop-filter:blur(8px);z-index:12000;display:flex;align-items:center;justify-content:center;padding:20px;";
+  overlay.className = "ts-sync-overlay";
 
   overlay.innerHTML = `
-    <div style="width:100%;max-width:480px;background:#111;border:1px solid rgba(0,255,136,0.35);border-radius:16px;padding:28px;text-align:center;color:#fff;font-family:'Outfit',sans-serif;">
-      <div style="font-size:1.15rem;font-weight:900;color:var(--accent);margin-bottom:6px;">${escapeHtml(titleText)}</div>
-      <div id="setupSyncStatusText" style="font-size:0.85rem;color:#ccc;margin-bottom:16px;">Preparando elencos...</div>
-      <div style="width:100%;height:10px;background:#1d1d1d;border-radius:999px;overflow:hidden;border:1px solid #2b2b2b;margin-bottom:10px;">
-        <div id="setupSyncBarFill" style="width:5%;height:100%;background:linear-gradient(90deg,var(--accent),#00aaff);transition:width 0.2s;"></div>
+    <div class="ts-sync-card">
+      <div class="ts-sync-title">${escapeHtml(titleText)}</div>
+      <div id="setupSyncStatusText" class="ts-sync-status">Preparando elencos...</div>
+      <div class="ts-sync-track">
+        <div id="setupSyncBarFill" class="ts-sync-fill"></div>
       </div>
-      <div id="setupSyncCounterText" style="font-size:0.75rem;color:#888;margin-bottom:16px;">0%</div>
+      <div id="setupSyncCounterText" class="ts-sync-counter">0%</div>
       ${
         showSkip
           ? '<button id="setupSyncSkipBtn" type="button" class="btn-secondary" style="padding:8px 16px;border-radius:8px;font-size:0.78rem;font-weight:700;cursor:pointer;">Concluir agora (usar base nos restantes)</button>'
@@ -761,7 +818,9 @@ export async function finalizeCareerSetup(selectedTeam) {
       userInitialSquad = customUserClub.squad;
       if (customUserClub.ovr) teamOvr = customUserClub.ovr;
     } else {
-      const squadRes = await fetch(`data/teams/${selectedTeam.file}`);
+      const squadRes = await fetch(`data/teams/${selectedTeam.file}`, {
+        cache: "no-store",
+      });
       if (!squadRes.ok) throw new Error("Falha ao carregar elenco do time.");
       const teamSquad = await squadRes.json();
       userInitialSquad = teamSquad.squad || teamSquad;

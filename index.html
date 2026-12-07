@@ -9,14 +9,14 @@
         content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://*.api-sports.io https://*.api-football.com https://flagcdn.com https://*.thesportsdb.com https://*.espncdn.com; connect-src 'self' https://v3.football.api-sports.io https://www.thesportsdb.com https://site.api.espn.com https://site.web.api.espn.com https://sports.core.api.espn.com; font-src 'self' https://fonts.gstatic.com;">
     <title>Corner Tactical Manager</title>
     <!-- CSS do Sistema -->
-    <link rel="stylesheet" href="css/base.css?v=3.0.0">
-    <link rel="stylesheet" href="css/sidebar.css?v=3.0.0">
-    <link rel="stylesheet" href="css/pitch.css?v=3.0.0">
-    <link rel="stylesheet" href="css/views.css?v=3.0.0">
-    <link rel="stylesheet" href="css/components.css?v=3.0.0">
-    <link rel="stylesheet" href="css/ui.css?v=3.0.0">
-    <link rel="stylesheet" href="css/league.css?v=3.0.0">
-    <link rel="stylesheet" href="css/simulation.css?v=3.0.0">
+    <link rel="stylesheet" href="css/base.css?v=3.1.0">
+    <link rel="stylesheet" href="css/sidebar.css?v=3.1.0">
+    <link rel="stylesheet" href="css/pitch.css?v=3.1.0">
+    <link rel="stylesheet" href="css/views.css?v=3.1.0">
+    <link rel="stylesheet" href="css/components.css?v=3.1.0">
+    <link rel="stylesheet" href="css/ui.css?v=3.1.0">
+    <link rel="stylesheet" href="css/league.css?v=3.1.0">
+    <link rel="stylesheet" href="css/simulation.css?v=3.1.0">
 
     <!-- SUPER ALARME ANTI-CRASH -->
     <script>
@@ -136,28 +136,28 @@
                                 checked class="hidden">
                             <div class="playstyle-box" style="text-align: left; padding: 10px 12px;">
                                 <div style="font-weight: 800; font-size: 0.85rem;">Base Padrão</div>
-                                <div style="font-size: 0.7rem; color: #888; margin-top: 2px;">Instantâneo • Elencos nativos</div>
+                                <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">Instantâneo • Elencos nativos</div>
                             </div>
                         </label>
                         <label class="playstyle-option"><input type="radio" name="setupSquadSyncMode" value="global_csv"
                                 class="hidden">
                             <div class="playstyle-box" style="text-align: left; padding: 10px 12px;">
                                 <div style="font-weight: 800; font-size: 0.85rem;">Todos os Clubes (Global)</div>
-                                <div style="font-size: 0.7rem; color: #888; margin-top: 2px;">Rápido • Atualiza pela Base EA FC</div>
+                                <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">Rápido • Atualiza pela Base EA FC</div>
                             </div>
                         </label>
                         <label class="playstyle-option"><input type="radio" name="setupSquadSyncMode" value="league_api"
                                 class="hidden">
                             <div class="playstyle-box" style="text-align: left; padding: 10px 12px;">
                                 <div style="font-weight: 800; font-size: 0.85rem;">Liga Online (API ao vivo)</div>
-                                <div style="font-size: 0.7rem; color: #888; margin-top: 2px;">API na sua liga + Base Global</div>
+                                <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">API na sua liga + Base Global</div>
                             </div>
                         </label>
                         <label class="playstyle-option"><input type="radio" name="setupSquadSyncMode" value="custom_patch"
                                 class="hidden">
                             <div class="playstyle-box" style="text-align: left; padding: 10px 12px;">
                                 <div style="font-weight: 800; font-size: 0.85rem;">Importar Patch Global</div>
-                                <div id="setupGlobalPatchLabel" style="font-size: 0.7rem; color: #888; margin-top: 2px;">Arquivo .CSV ou .JSON multi-clube</div>
+                                <div id="setupGlobalPatchLabel" style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">Arquivo .CSV ou .JSON multi-clube</div>
                             </div>
                         </label>
                     </div>
@@ -448,39 +448,31 @@
 
                 <!-- Visão Dedicada de Inbox (E-mails) -->
                 <div id="inboxView" class="table-view"
-                    style="display: none; height: 100%; padding: 0; background: transparent; border: none;">
+                    style="display: none; height: 100%; padding: 0; background: transparent; border: none; box-shadow: none;">
                     <div class="inbox-layout">
 
                         <!-- Coluna Esquerda: Lista de Mensagens -->
                         <div class="inbox-sidebar-col">
-                            <div
-                                style="padding: 20px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.02); flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-                                <h3
-                                    style="margin: 0; color: #fff; font-size: 1.1rem; display: flex; align-items: center; gap: 10px;">
+                            <div class="inbox-sidebar-header">
+                                <h3 class="inbox-sidebar-title">
                                     <i data-lucide="inbox"
                                         style="width: 1.2rem; height: 1.2rem; color: var(--accent);"></i>
-                                    CAIXA DE
-                                    ENTRADA
+                                    CAIXA DE ENTRADA
                                 </h3>
                                 <button id="navInboxDashboardBtn" class="btn-secondary"
                                     style="width: auto; margin-top: 0; padding: 6px 12px; font-size: 0.7rem;">VOLTAR</button>
                             </div>
-                            <div id="inboxSidebarList"
-                                style="flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+                            <div id="inboxSidebarList" class="inbox-list">
                                 <!-- Injetado via JS -->
                             </div>
                         </div>
 
                         <!-- Coluna Direita: Conteúdo do E-mail -->
-                        <div id="inboxEmailContent"
-                            style="flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; position: relative;">
+                        <div id="inboxEmailContent" class="inbox-reader-col">
                             <!-- Injetado via JS -->
-                            <div
-                                style="display: flex; align-items: center; justify-content: center; height: 100%; color: #444; flex-direction: column; gap: 15px;">
-                                <i data-lucide="mail-open" style="width: 4rem; height: 4rem; opacity: 0.1;"></i>
-                                <p
-                                    style="font-weight: bold; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 1px;">
-                                    Selecione uma mensagem para ler os detalhes</p>
+                            <div class="inbox-empty">
+                                <i data-lucide="mail-open" style="width: 3.5rem; height: 3.5rem; opacity: 0.25;"></i>
+                                <p style="margin: 0;">Selecione uma mensagem para ler os detalhes</p>
                             </div>
                         </div>
 
@@ -1635,12 +1627,12 @@
 
     <!-- DEPENDÊNCIAS EXTERNAS -->
     <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js" onload="lucide.createIcons()"></script>
-    <script src="script/core/idbKeyval.js?v=2.6.1"></script>
+    <script src="script/core/idbKeyval.js?v=3.1.0"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <!-- PONTO DE ENTRADA DO SISTEMA -->
     <script type="module">
-        import { main } from "./script/ui/uiMain.js?v=2.6.1";
+        import { main } from "./script/ui/uiMain.js?v=3.1.0";
         main();
     </script>
 </body>

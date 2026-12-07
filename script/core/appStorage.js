@@ -1,38 +1,233 @@
-// Tenta obter as funções do idbKeyval global
-const idb = window.idbKeyval || {};
-const get = async (...args) => {
-  try {
-    return idb.get ? await idb.get(...args) : null;
-  } catch (e) {
-    return null;
-  }
-};
-const set = async (...args) => {
-  try {
-    if (idb.set) await idb.set(...args);
-  } catch (e) {
-    console.warn("Storage set falhou:", e);
-  }
-};
-const del = async (...args) => {
-  try {
-    if (idb.del) await idb.del(...args);
-  } catch (e) {
-    console.warn("Storage del falhou:", e);
-  }
-};
-const clear = async (...args) => {
-  try {
-    if (idb.clear) await idb.clear(...args);
-  } catch (e) {
-    console.warn("Storage clear falhou:", e);
-  }
-};
+// Camada de armazenamento multi-backend com auto-reparo e backup portátil
+const MIRROR_PREFIX = "ctm_bk_";
+const LAST_BACKUP_KEY = "ctm_last_backup_at";
+const MAX_MIRROR_CHARS = 1_500_000;
 
+const CRITICAL_MIRROR_SUFFIXES = [
+  "activeSaveSlot",
+  "saveSlotsList",
+  "coachInfo",
+  "squad_data",
+  "futTactics",
+  "matchHistory",
+  "currentTeamFile",
+  "currentFormation",
+  "leagueData",
+  "seasonHistory",
+  "inboxMessages",
+  "internationalData",
+];
+
+export const SLOT_DATA_KEYS = [
+  "squad_data",
+  "futTactics",
+  "matchHistory",
+  "currentTeamFile",
+  "currentFormation",
+  "leagueData",
+  "seasonHistory",
+  "coachInfo",
+  "inboxMessages",
+  "internationalData",
+  "customSquads",
+];
+
+const _memoryStore = new Map();
+let _idbHealthy = true;
 let _activeSlot = null;
 let _teamsListCache = null;
 let _badgeWriteQueue = Promise.resolve();
 let _inboxWriteQueue = Promise.resolve();
+
+function getIdb() {
+  if (typeof window !== "undefined" && window.idbKeyval) {
+    return window.idbKeyval;
+  }
+  if (typeof globalThis !== "undefined" && globalThis.idbKeyval) {
+    return globalThis.idbKeyval;
+  }
+  return null;
+}
+
+function getLocalStorageSafe() {
+  try {
+    if (typeof localStorage !== "undefined") return localStorage;
+    if (typeof window !== "undefined" && window.localStorage) {
+      return window.localStorage;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function isMirrorEligible(key) {
+  if (!key || key === "fut_badge_cache" || key.endsWith("_customSquads") || key === "customSquads") {
+    return false;
+  }
+  return CRITICAL_MIRROR_SUFFIXES.some(
+    (suffix) => key === suffix || key.endsWith(`_${suffix}`),
+  );
+}
+
+function readMirror(key) {
+  if (!isMirrorEligible(key)) return { found: false, value: null };
+  const ls = getLocalStorageSafe();
+  if (!ls) return { found: false, value: null };
+  const mirrorKey = `${MIRROR_PREFIX}${key}`;
+  try {
+    const raw = ls.getItem(mirrorKey);
+    if (raw === null || raw === undefined) return { found: false, value: null };
+    const parsed = JSON.parse(raw);
+    return { found: true, value: parsed };
+  } catch (err) {
+    console.warn(`[Storage] Espelho corrompido removido para ${key}:`, err?.message);
+    try {
+      ls.removeItem(mirrorKey);
+    } catch {}
+    return { found: false, value: null };
+  }
+}
+
+function writeMirror(key, value) {
+  if (!isMirrorEligible(key)) return;
+  const ls = getLocalStorageSafe();
+  if (!ls) return;
+  const mirrorKey = `${MIRROR_PREFIX}${key}`;
+  try {
+    if (value === undefined || value === null) {
+      ls.removeItem(mirrorKey);
+      return;
+    }
+    const serialized = JSON.stringify(value);
+    if (serialized.length > MAX_MIRROR_CHARS) {
+      return;
+    }
+    ls.setItem(mirrorKey, serialized);
+  } catch (err) {
+    console.warn(`[Storage] Falha ao espelhar ${key} no localStorage:`, err?.message);
+  }
+}
+
+function removeMirror(key) {
+  const ls = getLocalStorageSafe();
+  if (!ls) return;
+  try {
+    ls.removeItem(`${MIRROR_PREFIX}${key}`);
+  } catch {}
+}
+
+function clearAllMirrors() {
+  const ls = getLocalStorageSafe();
+  if (!ls) return;
+  try {
+    const toRemove = [];
+    for (let i = 0; i < ls.length; i++) {
+      const k = ls.key(i);
+      if (k && k.startsWith(MIRROR_PREFIX)) {
+        toRemove.push(k);
+      }
+    }
+    toRemove.forEach((k) => ls.removeItem(k));
+  } catch {}
+}
+
+function generateSlotId() {
+  return `save_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function slotKey(slotId, key) {
+  return !slotId || slotId === "default" ? key : `${slotId}_${key}`;
+}
+
+const get = async (key) => {
+  const idb = getIdb();
+  if (idb && typeof idb.get === "function") {
+    try {
+      const val = await idb.get(key);
+      _idbHealthy = true;
+      if (val !== undefined && val !== null) {
+        _memoryStore.set(key, val);
+        return val;
+      }
+    } catch (err) {
+      _idbHealthy = false;
+      console.warn(`[Storage] IDB get falhou para ${key}:`, err?.message);
+    }
+  } else {
+    _idbHealthy = false;
+  }
+
+  const mirrored = readMirror(key);
+  if (mirrored.found && mirrored.value !== undefined && mirrored.value !== null) {
+    _memoryStore.set(key, mirrored.value);
+    if (idb && typeof idb.set === "function") {
+      try {
+        await idb.set(key, mirrored.value);
+        _idbHealthy = true;
+      } catch {
+        _idbHealthy = false;
+      }
+    }
+    return mirrored.value;
+  }
+
+  if (_memoryStore.has(key)) {
+    return _memoryStore.get(key);
+  }
+  return null;
+};
+
+const set = async (key, value) => {
+  _memoryStore.set(key, value);
+
+  const idb = getIdb();
+  if (idb && typeof idb.set === "function") {
+    try {
+      await idb.set(key, value);
+      _idbHealthy = true;
+    } catch (err) {
+      _idbHealthy = false;
+      console.warn(`[Storage] IDB set falhou para ${key}:`, err?.message);
+    }
+  } else {
+    _idbHealthy = false;
+  }
+
+  writeMirror(key, value);
+};
+
+const del = async (key) => {
+  _memoryStore.delete(key);
+  removeMirror(key);
+
+  const idb = getIdb();
+  if (idb && typeof idb.del === "function") {
+    try {
+      await idb.del(key);
+      _idbHealthy = true;
+    } catch (err) {
+      _idbHealthy = false;
+      console.warn(`[Storage] IDB del falhou para ${key}:`, err?.message);
+    }
+  }
+};
+
+const clear = async () => {
+  _memoryStore.clear();
+  clearAllMirrors();
+
+  const idb = getIdb();
+  if (idb && typeof idb.clear === "function") {
+    try {
+      await idb.clear();
+      _idbHealthy = true;
+    } catch (err) {
+      _idbHealthy = false;
+      console.warn("[Storage] IDB clear falhou:", err?.message);
+    }
+  }
+};
 
 export const Storage = {
   async getTeamsList() {
@@ -49,9 +244,14 @@ export const Storage = {
     return [];
   },
 
+  invalidateTeamsListCache() {
+    _teamsListCache = null;
+  },
+
   async clearAll() {
     await clear();
     _activeSlot = "default";
+    _teamsListCache = null;
   },
 
   async getActiveSlot() {
@@ -61,28 +261,32 @@ export const Storage = {
   },
 
   async setActiveSlot(id) {
-    _activeSlot = id;
-    await set("activeSaveSlot", id);
+    _activeSlot = id || "default";
+    await set("activeSaveSlot", _activeSlot);
   },
 
   async getSlots() {
-    return (await get("saveSlotsList")) || [];
+    const slots = await get("saveSlotsList");
+    return Array.isArray(slots) ? slots : [];
   },
 
   async saveSlotsList(list) {
-    await set("saveSlotsList", list);
+    await set("saveSlotsList", Array.isArray(list) ? list : []);
   },
 
-  async createSlot(name, teamFile, teamName) {
+  async createSlot(name, teamFile, teamName, extra = {}) {
     const slots = await this.getSlots();
-    const id = "save_" + Date.now();
+    let id = generateSlotId();
+    while (slots.some((s) => s.id === id)) {
+      id = generateSlotId();
+    }
     const newSlot = {
       id,
       name: name || "Nova Carreira",
       teamFile: teamFile || "desconhecido",
       teamName: teamName || "Sem Time",
-      date: new Date().toLocaleDateString("pt-BR"),
-      lastPlayed: Date.now(),
+      date: extra.date || new Date().toLocaleDateString("pt-BR"),
+      lastPlayed: extra.lastPlayed || Date.now(),
     };
     slots.push(newSlot);
     await this.saveSlotsList(slots);
@@ -95,36 +299,21 @@ export const Storage = {
     const filtered = slots.filter((s) => s.id !== id);
     await this.saveSlotsList(filtered);
 
-    // Deletar todos os dados do slot
-    const keys = [
-      "squad_data",
-      "futTactics",
-      "matchHistory",
-      "currentTeamFile",
-      "currentFormation",
-      "leagueData",
-      "seasonHistory",
-      "coachInfo",
-      "inboxMessages",
-      "internationalData",
-      "customSquads",
-    ];
-    for (const key of keys) {
-      const fullKey = id === "default" ? key : `${id}_${key}`;
-      await del(fullKey);
+    for (const key of SLOT_DATA_KEYS) {
+      await del(slotKey(id, key));
     }
 
     const active = await this.getActiveSlot();
     if (active === id) {
-      _activeSlot = "default";
-      await set("activeSaveSlot", "default");
+      const nextActive = filtered.length > 0 ? filtered[0].id : "default";
+      await this.setActiveSlot(nextActive);
     }
   },
 
   // Helper para prefixar chaves
   async k(key) {
     const slot = await this.getActiveSlot();
-    return slot === "default" ? key : `${slot}_${key}`;
+    return slotKey(slot, key);
   },
 
   async getSquad() {
@@ -286,5 +475,287 @@ export const Storage = {
     };
     _badgeWriteQueue = _badgeWriteQueue.then(run, run);
     return _badgeWriteQueue;
+  },
+
+  // --- PERSISTÊNCIA AVANÇADA & BACKUP PORTÁTIL ---
+  async requestPersistence() {
+    try {
+      const storageApi = typeof navigator !== "undefined" ? navigator.storage : null;
+      if (!storageApi || typeof storageApi.persist !== "function") {
+        return { supported: false, persisted: false };
+      }
+      const already =
+        typeof storageApi.persisted === "function"
+          ? await storageApi.persisted()
+          : false;
+      if (already) return { supported: true, persisted: true };
+      const granted = await storageApi.persist();
+      return { supported: true, persisted: Boolean(granted) };
+    } catch {
+      return { supported: false, persisted: false };
+    }
+  },
+
+  markBackupTimestamp() {
+    const ls = getLocalStorageSafe();
+    if (!ls) return null;
+    const nowIso = new Date().toISOString();
+    try {
+      ls.setItem(LAST_BACKUP_KEY, nowIso);
+    } catch {}
+    return nowIso;
+  },
+
+  async getPersistenceStatus() {
+    let persisted = false;
+    let usageBytes = null;
+    let quotaBytes = null;
+
+    try {
+      const storageApi = typeof navigator !== "undefined" ? navigator.storage : null;
+      if (storageApi) {
+        if (typeof storageApi.persisted === "function") {
+          persisted = Boolean(await storageApi.persisted());
+        }
+        if (typeof storageApi.estimate === "function") {
+          const est = await storageApi.estimate();
+          usageBytes = Number.isFinite(est?.usage) ? est.usage : null;
+          quotaBytes = Number.isFinite(est?.quota) ? est.quota : null;
+        }
+      }
+    } catch {}
+
+    const ls = getLocalStorageSafe();
+    let mirrorAvailable = false;
+    let lastBackupAt = null;
+    if (ls) {
+      try {
+        lastBackupAt = ls.getItem(LAST_BACKUP_KEY) || null;
+        const probeKey = "__ctm_probe__";
+        ls.setItem(probeKey, "1");
+        ls.removeItem(probeKey);
+        mirrorAvailable = true;
+      } catch {
+        mirrorAvailable = false;
+      }
+    }
+
+    const slots = await this.getSlots();
+    return {
+      persisted,
+      usageBytes,
+      quotaBytes,
+      idbHealthy: _idbHealthy,
+      mirrorAvailable,
+      slotCount: slots.length,
+      lastBackupAt,
+    };
+  },
+
+  async exportSlot(slotId = null, overrides = {}) {
+    const targetSlot = slotId || (await this.getActiveSlot());
+    const slots = await this.getSlots();
+    const slotMeta = slots.find((s) => s.id === targetSlot) || null;
+
+    const raw = {};
+    for (const key of SLOT_DATA_KEYS) {
+      raw[key] = await get(slotKey(targetSlot, key));
+    }
+
+    return {
+      format: "ctm-career-save",
+      schemaVersion: 2,
+      app: "corner-tactical-manager",
+      exportedAt: new Date().toISOString(),
+      slotMeta,
+      squad: overrides.squad !== undefined ? overrides.squad : raw.squad_data,
+      formations:
+        overrides.formations !== undefined ? overrides.formations : raw.futTactics,
+      matchHistory:
+        overrides.matchHistory !== undefined
+          ? overrides.matchHistory
+          : raw.matchHistory,
+      coach: raw.coachInfo,
+      league: raw.leagueData,
+      seasonHistory: raw.seasonHistory,
+      currentTeamFile: raw.currentTeamFile,
+      currentFormation: raw.currentFormation,
+      inboxMessages: raw.inboxMessages || [],
+      internationalData: raw.internationalData,
+      customSquads: raw.customSquads || {},
+    };
+  },
+
+  async exportFullBackup() {
+    const existingSlots = await this.getSlots();
+    const activeSlot = await this.getActiveSlot();
+    const slots = [...existingSlots];
+
+    if (slots.length === 0) {
+      const defCoach = await get("coachInfo");
+      const defSquad = await get("squad_data");
+      if (defCoach || defSquad) {
+        slots.push({
+          id: "default",
+          name: defCoach?.name ? `Carreira: ${defCoach.name}` : "Carreira Principal",
+          teamFile: defCoach?.teamFile || (await get("currentTeamFile")) || "desconhecido",
+          teamName: defCoach?.teamName || "Sem Time",
+          date: defCoach?.startDate || new Date().toLocaleDateString("pt-BR"),
+          lastPlayed: Date.now(),
+        });
+      }
+    }
+
+    const slotData = {};
+    for (const slot of slots) {
+      const bucket = {};
+      for (const key of SLOT_DATA_KEYS) {
+        const val = await get(slotKey(slot.id, key));
+        if (val !== undefined && val !== null) {
+          bucket[key] = val;
+        }
+      }
+      slotData[slot.id] = bucket;
+    }
+
+    return {
+      format: "ctm-full-backup",
+      schemaVersion: 2,
+      app: "corner-tactical-manager",
+      exportedAt: new Date().toISOString(),
+      activeSlot,
+      slots,
+      slotData,
+    };
+  },
+
+  async importSaveBundle(rawPayload) {
+    let payload = rawPayload;
+    if (typeof rawPayload === "string") {
+      try {
+        payload = JSON.parse(rawPayload);
+      } catch {
+        throw new Error("Arquivo JSON inválido ou corrompido.");
+      }
+    }
+
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new Error("Formato de backup não reconhecido.");
+    }
+
+    const prevSlots = await this.getSlots();
+    const prevActive = prevSlots.length > 0 ? await this.getActiveSlot() : null;
+
+    if (
+      payload.format === "ctm-full-backup" &&
+      Array.isArray(payload.slots) &&
+      payload.slotData &&
+      typeof payload.slotData === "object"
+    ) {
+      const importedSlots = [];
+      let matchedActiveId = null;
+
+      for (const srcSlot of payload.slots) {
+        if (!srcSlot || typeof srcSlot !== "object") continue;
+        const oldId = srcSlot.id || "default";
+        const newId = await this.createSlot(
+          srcSlot.name || "Backup Restaurado",
+          srcSlot.teamFile || "desconhecido",
+          srcSlot.teamName || "Clube Restaurado",
+          {
+            date: srcSlot.date,
+            lastPlayed: srcSlot.lastPlayed,
+          },
+        );
+        const bucket = payload.slotData[oldId] || {};
+        for (const key of SLOT_DATA_KEYS) {
+          if (bucket[key] !== undefined && bucket[key] !== null) {
+            await set(slotKey(newId, key), bucket[key]);
+          }
+        }
+        const currentList = await this.getSlots();
+        const createdMeta = currentList.find((s) => s.id === newId) || { id: newId };
+        importedSlots.push(createdMeta);
+        if (payload.activeSlot && oldId === payload.activeSlot) {
+          matchedActiveId = newId;
+        }
+      }
+
+      if (importedSlots.length === 0) {
+        throw new Error("Nenhuma carreira válida encontrada no backup completo.");
+      }
+
+      if (prevActive) {
+        await this.setActiveSlot(prevActive);
+      } else {
+        await this.setActiveSlot(
+          matchedActiveId || importedSlots[importedSlots.length - 1].id,
+        );
+      }
+
+      return {
+        type: "full",
+        importedSlots,
+        count: importedSlots.length,
+      };
+    }
+
+    const hasSquad = Array.isArray(payload.squad) && payload.squad.length > 0;
+    const hasCoach =
+      payload.coach && typeof payload.coach === "object" && !Array.isArray(payload.coach);
+
+    if (!hasSquad && !hasCoach) {
+      throw new Error(
+        "Arquivo não contém um elenco ou perfil de treinador válido de Corner Tactical.",
+      );
+    }
+
+    const coach = hasCoach ? payload.coach : {};
+    const teamName =
+      coach.teamName || payload.slotMeta?.teamName || "Clube Importado";
+    const teamFile =
+      payload.currentTeamFile || coach.teamFile || payload.slotMeta?.teamFile || "desconhecido";
+    const slotName =
+      payload.slotMeta?.name ||
+      (coach.name ? `Carreira: ${coach.name} (Backup)` : "Backup Importado");
+
+    const newSlotId = await this.createSlot(slotName, teamFile, teamName, {
+      date: payload.slotMeta?.date || coach.startDate,
+    });
+
+    const singleMap = {
+      squad_data: payload.squad,
+      futTactics: payload.formations,
+      matchHistory: payload.matchHistory,
+      coachInfo: hasCoach ? coach : null,
+      leagueData: payload.league,
+      seasonHistory: payload.seasonHistory,
+      currentTeamFile: teamFile !== "desconhecido" ? teamFile : null,
+      currentFormation: payload.currentFormation,
+      inboxMessages: payload.inboxMessages,
+      internationalData: payload.internationalData,
+      customSquads: payload.customSquads,
+    };
+
+    for (const [key, val] of Object.entries(singleMap)) {
+      if (val !== undefined && val !== null) {
+        await set(slotKey(newSlotId, key), val);
+      }
+    }
+
+    const updatedSlots = await this.getSlots();
+    const createdSlot = updatedSlots.find((s) => s.id === newSlotId) || {
+      id: newSlotId,
+      name: slotName,
+      teamName,
+      teamFile,
+    };
+
+    return {
+      type: "single",
+      importedSlots: [createdSlot],
+      count: 1,
+      playerCount: Array.isArray(payload.squad) ? payload.squad.length : 0,
+    };
   },
 };

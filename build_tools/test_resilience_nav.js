@@ -1,0 +1,504 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+
+function createMockClassList() {
+  const classes = new Set();
+  return {
+    add: (...names) => names.forEach((n) => classes.add(n)),
+    remove: (...names) => names.forEach((n) => classes.delete(n)),
+    toggle: (name, force) => {
+      if (force === undefined) {
+        if (classes.has(name)) {
+          classes.delete(name);
+          return false;
+        }
+        classes.add(name);
+        return true;
+      }
+      if (force) classes.add(name);
+      else classes.delete(name);
+      return Boolean(force);
+    },
+    contains: (name) => classes.has(name),
+    toArray: () => Array.from(classes),
+  };
+}
+
+function createMockElement(tag = "div", id = "") {
+  const attrs = new Map();
+  const el = {
+    tagName: tag.toUpperCase(),
+    id,
+    dataset: {},
+    style: {},
+    value: "",
+    innerText: "",
+    textContent: "",
+    innerHTML: "",
+    scrollTop: 0,
+    scrollLeft: 0,
+    className: "",
+    children: [],
+    classList: createMockClassList(),
+    setAttribute: (k, v) => attrs.set(k, String(v)),
+    getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+    removeAttribute: (k) => attrs.delete(k),
+    hasAttribute: (k) => attrs.has(k),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    appendChild: (child) => {
+      el.children.push(child);
+      return child;
+    },
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+  return el;
+}
+
+function createMockDom() {
+  const viewIds = [
+    "pitch",
+    "tableView",
+    "simulationView",
+    "dashboardView",
+    "leagueView",
+    "internationalView",
+    "teamStatsView",
+    "transferView",
+    "inboxView",
+    "playerDetailView",
+    "negotiationView",
+    "trainingView",
+    "financeView",
+  ];
+  const screenIds = [
+    "mainMenuScreen",
+    "coachCreationScreen",
+    "teamSelectionScreen",
+    "mainApp",
+  ];
+  const extraIds = [
+    "sidebar",
+    "navPitchBtn",
+    "navTableBtn",
+    "navTrainingBtn",
+    "formationSelect",
+    "newsFeed",
+    "calendarGrid",
+    "calendarMonthTitle",
+    "dashTeamName",
+    "dashCoachName",
+    "dashCoachStyle",
+    "dashBudget",
+    "dashTeamLogo",
+    "squadHighlights",
+    "rosterTableBody",
+  ];
+
+  const byId = new Map();
+  [...viewIds, ...screenIds, ...extraIds].forEach((id) => {
+    byId.set(id, createMockElement("div", id));
+  });
+
+  const bench = createMockElement("section", "");
+  const globalHeader = createMockElement("header", "");
+  const mainContent = createMockElement("main", "");
+  const navViews = [
+    "dashboard",
+    "pitch",
+    "table",
+    "training",
+    "league",
+    "international",
+    "transfer",
+    "finance",
+    "teamStats",
+    "inbox",
+  ];
+  const navButtons = navViews.map((v) => {
+    const b = createMockElement("button", "");
+    b.dataset.nav = v;
+    return b;
+  });
+
+  const mockDocument = {
+    body: createMockElement("body", ""),
+    activeElement: null,
+    getElementById: (id) => byId.get(id) || null,
+    createElement: (tag) => createMockElement(tag, ""),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    querySelector: (selector) => {
+      if (selector === ".bottom-bench") return bench;
+      if (selector === ".main-wrapper header") return globalHeader;
+      if (selector === ".main-content") return mainContent;
+      if (selector === '#globalNavBar .global-nav-btn[data-nav="inbox"]') {
+        return navButtons.find((b) => b.dataset.nav === "inbox") || null;
+      }
+      return null;
+    },
+    querySelectorAll: (selector) => {
+      if (selector === "#globalNavBar .global-nav-btn") return navButtons;
+      return [];
+    },
+  };
+
+  return {
+    byId,
+    bench,
+    globalHeader,
+    mainContent,
+    navButtons,
+    mockDocument,
+  };
+}
+
+function createMockLocalStorage() {
+  const store = new Map();
+  return {
+    get length() {
+      return store.size;
+    },
+    key: (i) => Array.from(store.keys())[i] ?? null,
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => {
+      store.set(String(k), String(v));
+    },
+    removeItem: (k) => {
+      store.delete(String(k));
+    },
+    clear: () => {
+      store.clear();
+    },
+    _dump: () => store,
+  };
+}
+
+function createMockIdb() {
+  const backing = new Map();
+  let shouldFail = false;
+
+  return {
+    setFail: (v) => {
+      shouldFail = Boolean(v);
+    },
+    wipe: () => {
+      backing.clear();
+    },
+    _dump: () => backing,
+    async get(key) {
+      if (shouldFail) throw new Error("IDB unavailable");
+      return backing.has(key) ? structuredClone(backing.get(key)) : undefined;
+    },
+    async set(key, value) {
+      if (shouldFail) throw new Error("IDB unavailable");
+      backing.set(key, structuredClone(value));
+    },
+    async del(key) {
+      if (shouldFail) throw new Error("IDB unavailable");
+      backing.delete(key);
+    },
+    async clear() {
+      if (shouldFail) throw new Error("IDB unavailable");
+      backing.clear();
+    },
+  };
+}
+
+// Install global browser mocks before importing browser ES modules
+const mockLs = createMockLocalStorage();
+const mockIdb = createMockIdb();
+const mockDom = createMockDom();
+
+globalThis.localStorage = mockLs;
+globalThis.document = mockDom.mockDocument;
+globalThis.window = {
+  idbKeyval: mockIdb,
+  localStorage: mockLs,
+  addEventListener: () => {},
+  removeEventListener: () => {},
+  lucide: null,
+};
+
+const storageUrl = pathToFileURL(
+  path.resolve(__dirname, "../script/core/appStorage.js"),
+).href;
+const viewsUrl = pathToFileURL(
+  path.resolve(__dirname, "../script/ui/views.js"),
+).href;
+
+// Wait-free top-level references resolved inside tests
+let StorageMod;
+let ViewsMod;
+
+test.before(async () => {
+  StorageMod = (await import(storageUrl)).Storage;
+  ViewsMod = await import(viewsUrl);
+});
+
+test("Storage: cria slots únicos mesmo no mesmo milissegundo e isola dados entre carreiras", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+
+  const id1 = await StorageMod.createSlot("Carreira A", "vasco.json", "Vasco");
+  const id2 = await StorageMod.createSlot("Carreira B", "palmeiras.json", "Palmeiras");
+  assert.notEqual(id1, id2);
+
+  await StorageMod.setActiveSlot(id1);
+  await StorageMod.saveCoachInfo({ name: "Tecnico A", teamName: "Vasco", teamFile: "vasco.json" });
+  await StorageMod.saveSquad([{ id: 1, name: "Léo Jardim", ovr: 79 }]);
+
+  await StorageMod.setActiveSlot(id2);
+  await StorageMod.saveCoachInfo({ name: "Tecnico B", teamName: "Palmeiras", teamFile: "palmeiras.json" });
+  await StorageMod.saveSquad([{ id: 2, name: "Weverton", ovr: 82 }]);
+
+  await StorageMod.setActiveSlot(id1);
+  assert.equal((await StorageMod.getCoachInfo()).name, "Tecnico A");
+  assert.equal((await StorageMod.getSquad())[0].name, "Léo Jardim");
+
+  await StorageMod.setActiveSlot(id2);
+  assert.equal((await StorageMod.getCoachInfo()).name, "Tecnico B");
+  assert.equal((await StorageMod.getSquad())[0].name, "Weverton");
+
+  // Excluir slot 1 remove chaves no IDB e no espelho localStorage
+  await StorageMod.deleteSlot(id1);
+  const remainingSlots = await StorageMod.getSlots();
+  assert.equal(remainingSlots.length, 1);
+  assert.equal(remainingSlots[0].id, id2);
+  assert.equal(mockLs.getItem(`ctm_bk_${id1}_coachInfo`), null);
+  assert.equal(mockIdb._dump().has(`${id1}_coachInfo`), false);
+});
+
+test("Storage: sobrevive a falha total do IndexedDB usando espelho localStorage + memória", async () => {
+  await StorageMod.clearAll();
+  mockIdb.setFail(true);
+
+  const slotId = await StorageMod.createSlot("Offline Save", "flamengo.json", "Flamengo");
+  await StorageMod.saveCoachInfo({ name: "Filipe Luís", teamName: "Flamengo", teamFile: "flamengo.json" });
+  await StorageMod.saveSquad([{ id: 10, name: "Arrascaeta", ovr: 84 }]);
+
+  assert.equal((await StorageMod.getCoachInfo()).name, "Filipe Luís");
+  assert.equal((await StorageMod.getSquad())[0].name, "Arrascaeta");
+
+  const status = await StorageMod.getPersistenceStatus();
+  assert.equal(status.idbHealthy, false);
+  assert.equal(status.mirrorAvailable, true);
+  assert.equal(status.slotCount, 1);
+
+  mockIdb.setFail(false);
+  await StorageMod.deleteSlot(slotId);
+});
+
+test("Storage: auto-repara IndexedDB vazio recuperando dados do espelho localStorage e ignora espelho corrompido", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+
+  const slotId = await StorageMod.createSlot("AutoHeal", "botafogo.json", "Botafogo");
+  await StorageMod.saveCoachInfo({ name: "Artur Jorge", teamName: "Botafogo", teamFile: "botafogo.json" });
+  await StorageMod.saveSquad([{ id: 7, name: "Luiz Henrique", ovr: 80 }]);
+
+  // Simula perda apenas do IndexedDB (cache do IDB apagado)
+  mockIdb.wipe();
+  assert.equal(mockIdb._dump().size, 0);
+
+  // Leitura deve recuperar do localStorage mirror E re-hidratar o IDB!
+  const recoveredCoach = await StorageMod.getCoachInfo();
+  const recoveredSquad = await StorageMod.getSquad();
+  assert.equal(recoveredCoach.name, "Artur Jorge");
+  assert.equal(recoveredSquad[0].name, "Luiz Henrique");
+  assert.equal(mockIdb._dump().get(`${slotId}_coachInfo`).name, "Artur Jorge");
+
+  // Injeta JSON corrompido no localStorage de outro slot sem derrubar a leitura
+  mockIdb.wipe();
+  mockLs.setItem(`ctm_bk_${slotId}_leagueData`, "{json_quebrado");
+  await StorageMod.setActiveSlot(slotId);
+  // Remove da memória também para forçar leitura do mirror corrompido
+  await StorageMod.saveLeagueData(null);
+  mockLs.setItem(`ctm_bk_${slotId}_leagueData`, "{json_quebrado");
+  const league = await StorageMod.getLeagueData();
+  assert.equal(league, null);
+  assert.equal(mockLs.getItem(`ctm_bk_${slotId}_leagueData`), null);
+});
+
+test("Storage: exportFullBackup + clearAll + importSaveBundle restaura múltiplas carreiras intactas", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+
+  const s1 = await StorageMod.createSlot("Save 1", "vasco.json", "Vasco");
+  await StorageMod.saveCoachInfo({ name: "T1", teamName: "Vasco", teamFile: "vasco.json", budget: 50000000 });
+  await StorageMod.saveSquad([{ id: 1, name: "Vegetti", ovr: 79 }]);
+  await StorageMod.appendInboxMessage({ id: "msg-1", title: "Bem-vindo", desc: "Estreia no comando" });
+
+  const s2 = await StorageMod.createSlot("Save 2", "real_madrid.json", "Real Madrid");
+  await StorageMod.saveCoachInfo({ name: "T2", teamName: "Real Madrid", teamFile: "real_madrid.json", budget: 250000000 });
+  await StorageMod.saveSquad([{ id: 2, name: "Vinicius Jr", ovr: 90 }]);
+
+  await StorageMod.setActiveSlot(s1);
+  const fullBackup = await StorageMod.exportFullBackup();
+  assert.equal(fullBackup.format, "ctm-full-backup");
+  assert.equal(fullBackup.slots.length, 2);
+
+  // Limpa tudo (simulando limpeza completa de cache/storage do navegador)
+  await StorageMod.clearAll();
+  assert.equal((await StorageMod.getSlots()).length, 0);
+
+  const importRes = await StorageMod.importSaveBundle(JSON.stringify(fullBackup));
+  assert.equal(importRes.type, "full");
+  assert.equal(importRes.count, 2);
+
+  const restoredSlots = await StorageMod.getSlots();
+  assert.equal(restoredSlots.length, 2);
+
+  // Verifica que o slot ativo restaurado aponta para Vasco (s1 original)
+  const activeCoach = await StorageMod.getCoachInfo();
+  assert.equal(activeCoach.teamName, "Vasco");
+  const activeInbox = await StorageMod.getInbox();
+  assert.equal(activeInbox.length, 1);
+  assert.equal(activeInbox[0].title, "Bem-vindo");
+
+  // Verifica o segundo slot restaurado
+  const otherSlot = restoredSlots.find((s) => s.teamName === "Real Madrid");
+  assert.ok(otherSlot);
+  await StorageMod.setActiveSlot(otherSlot.id);
+  assert.equal((await StorageMod.getSquad())[0].name, "Vinicius Jr");
+});
+
+test("Storage: importSaveBundle importa save legado v1 e rejeita arquivos inválidos", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+
+  await assert.rejects(() => StorageMod.importSaveBundle("{invalido"), /inválido|corrompido/i);
+  await assert.rejects(() => StorageMod.importSaveBundle({ foo: "bar" }), /não contém/i);
+
+  const legacySave = {
+    squad: [{ id: 99, name: "Coutinho", ovr: 78 }],
+    formations: { "4-3-3": [{ pos: "GOL", top: 50, left: 8 }] },
+    coach: { name: "Carille", teamName: "Vasco", teamFile: "vasco.json" },
+    currentTeamFile: "vasco.json",
+    currentFormation: "4-3-3",
+    inboxMessages: [{ id: "m1", title: "Aviso", desc: "Teste" }],
+  };
+
+  const singleRes = await StorageMod.importSaveBundle(legacySave);
+  assert.equal(singleRes.type, "single");
+  assert.equal(singleRes.playerCount, 1);
+  assert.equal((await StorageMod.getCoachInfo()).name, "Carille");
+  assert.equal((await StorageMod.getCurrentFormation()), "4-3-3");
+
+  // Se o arquivo de debug real do usuário existir na raiz, valida compatibilidade real
+  const realSavePath = path.resolve(__dirname, "../fut_dashboard_save_1796666247557.json");
+  if (fs.existsSync(realSavePath)) {
+    const rawReal = fs.readFileSync(realSavePath, "utf8");
+    const realRes = await StorageMod.importSaveBundle(rawReal);
+    assert.equal(realRes.type, "single");
+    assert.ok(realRes.playerCount > 0);
+  }
+});
+
+test("Storage: appendInboxMessage deduplica por id+data e respeita limite de 120 mensagens", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  await StorageMod.createSlot("InboxTest", "vasco.json", "Vasco");
+
+  await StorageMod.appendInboxMessage({ id: "dup", savedDate: "01/07/2024", title: "Unico", desc: "A" });
+  await StorageMod.appendInboxMessage({ id: "dup", savedDate: "01/07/2024", title: "Duplicado", desc: "B" });
+
+  let inbox = await StorageMod.getInbox();
+  assert.equal(inbox.length, 1);
+
+  for (let i = 0; i < 130; i++) {
+    await StorageMod.appendInboxMessage({ id: `m-${i}`, savedDate: "02/07/2024", title: `Msg ${i}`, desc: "x" });
+  }
+  inbox = await StorageMod.getInbox();
+  assert.equal(inbox.length, 120);
+  assert.equal(inbox[inbox.length - 1].id, "m-129");
+});
+
+test("Navigation: switchMainView alterna corretamente todas as 13 telas, header/sidebar/bench e fallback desconhecido", () => {
+  ViewsMod.resetViewState();
+
+  const viewToElementId = {
+    dashboard: "dashboardView",
+    pitch: "pitch",
+    table: "tableView",
+    training: "trainingView",
+    league: "leagueView",
+    international: "internationalView",
+    transfer: "transferView",
+    finance: "financeView",
+    teamStats: "teamStatsView",
+    inbox: "inboxView",
+    simulation: "simulationView",
+    playerDetail: "playerDetailView",
+    negotiation: "negotiationView",
+  };
+
+  for (const [view, elId] of Object.entries(viewToElementId)) {
+    mockDom.mainContent.scrollTop = 180;
+    ViewsMod.switchMainView(view);
+
+    assert.equal(ViewsMod.getCurrentView(), view);
+    assert.equal(mockDom.mainContent.scrollTop, 0);
+
+    for (const [otherView, otherElId] of Object.entries(viewToElementId)) {
+      const expectedDisplay = otherView === view ? "block" : "none";
+      assert.equal(
+        mockDom.byId.get(otherElId).style.display,
+        expectedDisplay,
+        `Elemento ${otherElId} deve estar ${expectedDisplay} na view ${view}`,
+      );
+    }
+
+    // Sidebar / Bench / Header contracts
+    const expectsSidebar = view === "pitch" || view === "table" || view === "training";
+    assert.equal(mockDom.byId.get("sidebar").style.display, expectsSidebar ? "flex" : "none");
+    assert.equal(mockDom.bench.style.display, view === "pitch" ? "flex" : "none");
+    const expectsHiddenHeader = view === "simulation" || view === "playerDetail";
+    assert.equal(mockDom.globalHeader.style.display, expectsHiddenHeader ? "none" : "flex");
+
+    // Global nav active state
+    const matchingNavBtn = mockDom.navButtons.find((b) => b.dataset.nav === view);
+    if (matchingNavBtn) {
+      assert.equal(matchingNavBtn.classList.contains("active"), true);
+      assert.equal(matchingNavBtn.getAttribute("aria-current"), "page");
+    }
+  }
+
+  // View desconhecida deve resolver para dashboard E mostrar #dashboardView
+  ViewsMod.switchMainView("tela_inexistente");
+  assert.equal(ViewsMod.getCurrentView(), "dashboard");
+  assert.equal(mockDom.byId.get("dashboardView").style.display, "block");
+  const dashNavBtn = mockDom.navButtons.find((b) => b.dataset.nav === "dashboard");
+  assert.equal(dashNavBtn.classList.contains("active"), true);
+});
+
+test("Navigation: goBackView ignora views não retornáveis e showScreen alterna telas principais com fallback seguro", () => {
+  ViewsMod.resetViewState();
+
+  ViewsMod.switchMainView("table");
+  ViewsMod.switchMainView("playerDetail");
+  ViewsMod.switchMainView("negotiation");
+  ViewsMod.goBackView("dashboard");
+  assert.equal(ViewsMod.getCurrentView(), "table");
+
+  ViewsMod.switchMainView("simulation");
+  ViewsMod.goBackView("dashboard");
+  assert.equal(ViewsMod.getCurrentView(), "table");
+
+  ViewsMod.showScreen("teamSelectionScreen");
+  assert.equal(mockDom.byId.get("teamSelectionScreen").style.display, "flex");
+  assert.equal(mockDom.byId.get("mainMenuScreen").style.display, "none");
+  assert.equal(mockDom.byId.get("mainApp").style.display, "none");
+
+  ViewsMod.switchMainView("finance");
+  assert.equal(ViewsMod.getCurrentView(), "finance");
+
+  // Voltar ao menu principal reseta view interna e cai com segurança em caso de tela inválida
+  ViewsMod.showScreen("telaDesconhecida");
+  assert.equal(mockDom.byId.get("mainMenuScreen").style.display, "flex");
+  assert.equal(ViewsMod.getCurrentView(), "dashboard");
+});

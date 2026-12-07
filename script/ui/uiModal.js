@@ -138,7 +138,8 @@ function openModalOnce(message, type = "confirm", confirmClass = "btn-primary") 
           card.onclick = (e) => {
             if (
               e.target.classList.contains("delete-save-btn") ||
-              e.target.classList.contains("select-save-btn")
+              e.target.classList.contains("select-save-btn") ||
+              e.target.classList.contains("export-save-btn")
             ) {
               return;
             }
@@ -155,6 +156,15 @@ function openModalOnce(message, type = "confirm", confirmClass = "btn-primary") 
           };
         });
 
+        const exportBtns = document.querySelectorAll(".export-save-btn");
+        exportBtns.forEach((btn) => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            cleanup();
+            resolve(`export:${btn.dataset.id}`);
+          };
+        });
+
         const delBtns = document.querySelectorAll(".delete-save-btn");
         delBtns.forEach((btn) => {
           btn.onclick = (e) => {
@@ -163,6 +173,22 @@ function openModalOnce(message, type = "confirm", confirmClass = "btn-primary") 
             resolve(`delete:${btn.dataset.id}`);
           };
         });
+
+        const importBackupBtn = document.getElementById("importSaveBackupBtn");
+        if (importBackupBtn) {
+          importBackupBtn.onclick = () => {
+            cleanup();
+            resolve("import_backup");
+          };
+        }
+
+        const exportFullBtn = document.getElementById("exportFullBackupBtn");
+        if (exportFullBtn) {
+          exportFullBtn.onclick = () => {
+            cleanup();
+            resolve("export_full_backup");
+          };
+        }
 
         const resetAllBtn = document.getElementById("resetAllDataBtn");
         if (resetAllBtn) {

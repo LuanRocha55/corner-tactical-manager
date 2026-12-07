@@ -77,7 +77,7 @@ export async function loadGlobalPlayerPool(isFemale = false) {
     _poolPromise = (async () => {
       try {
         if (typeof fetch !== "function") return null;
-        const res = await fetch("./all_players.csv");
+        const res = await fetch("./all_players.csv", { cache: "no-store" });
         if (!res.ok) return null;
         return await res.text();
       } catch (_e) {

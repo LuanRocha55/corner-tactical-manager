@@ -692,7 +692,7 @@ export async function initSystem(initialSquad) {
     const savedHistory = await Storage.getMatchHistory();
     matchHistory = Array.isArray(savedHistory) ? savedHistory : [];
 
-    const res = await fetch("data/tactics.json");
+    const res = await fetch("data/tactics.json", { cache: "no-store" });
     if (res.ok) {
       defaultFormations = await res.json();
     }
@@ -724,17 +724,12 @@ export function resetFormationAlignment(formatName) {
 }
 
 export async function downloadJSON() {
-  const data = {
+  const data = await Storage.exportSlot(null, {
     squad,
     formations,
     matchHistory,
-    coach: await Storage.getCoachInfo(),
-    league: await Storage.getLeagueData(),
-    seasonHistory: await Storage.getSeasonHistory(),
-    currentTeamFile: await Storage.getCurrentTeamFile(),
-    currentFormation: await Storage.getCurrentFormation(),
-    inboxMessages: await Storage.getInbox(),
-  };
+  });
+  Storage.markBackupTimestamp();
   const blob = new Blob([JSON.stringify(data, null, 2)], {
     type: "application/json",
   });

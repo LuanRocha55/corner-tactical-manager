@@ -1358,6 +1358,47 @@ export async function getNewsList(info, includeArchived = false) {
   return news.filter((n) => !archived.includes(n.id));
 }
 
+const CATEGORY_META = {
+  match: { label: "Jogos", sender: "Comissão Técnica" },
+  squad: { label: "Elenco / DM", sender: "Departamento Médico & Elenco" },
+  finance: { label: "Finanças", sender: "Departamento Financeiro" },
+  market: { label: "Mercado", sender: "Departamento de Mercado" },
+  default: { label: "Clube", sender: "Diretoria Executiva" },
+};
+
+function inferInboxCategory(n) {
+  if (!n) return "squad";
+  if (n.category && CATEGORY_META[n.category]) return n.category;
+  if (n.type === "match-result" || n.type === "match") return "match";
+  if (n.type === "proposal" || n.type === "window" || n.type === "transfer") {
+    return "market";
+  }
+  if (n.type === "finance") return "finance";
+  return "squad";
+}
+
+function updateInboxUnreadBadges(unreadCount) {
+  if (typeof document === "undefined") return;
+  const targets = [
+    document.querySelector('#globalNavBar .global-nav-btn[data-nav="inbox"]'),
+    document.getElementById("dashToInboxBtn"),
+  ].filter(Boolean);
+
+  targets.forEach((el) => {
+    let badge = el.querySelector(".nav-unread-badge");
+    if (unreadCount > 0) {
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "nav-unread-badge";
+        el.appendChild(badge);
+      }
+      badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+    } else if (badge) {
+      badge.remove();
+    }
+  });
+}
+
 let _newsFeedToken = 0;
 async function renderNewsFeed(info) {
   const feed = document.getElementById("newsFeed");
@@ -1367,31 +1408,56 @@ async function renderNewsFeed(info) {
   const token = ++_newsFeedToken;
 
   const news = await getNewsList(info);
+  const persistedInbox = await Storage.getInbox();
   if (token !== _newsFeedToken) return;
+
+  const archivedIds = new Set(info?.archivedNews || []);
+  const readIds = new Set(info?.readNews || []);
+  const seenIds = new Set(news.map((n) => n.id));
+  const combinedForBadge = [
+    ...news,
+    ...persistedInbox.filter((m) => !seenIds.has(m.id)),
+  ];
+  const unreadTotal = combinedForBadge.filter(
+    (n) => !archivedIds.has(n.id) && !readIds.has(n.id) && !n.read,
+  ).length;
+  updateInboxUnreadBadges(unreadTotal);
+
   feed.innerHTML = "";
 
   if (news.length === 0) {
-    feed.innerHTML = `<div style="text-align: center; color: #444; padding: 40px; font-size: 0.8rem;">Sem novas mensagens no momento.</div>`;
+    feed.innerHTML = `<div class="inbox-empty" style="padding: 36px 20px;">Sem novas mensagens no momento.</div>`;
     return;
   }
 
   news.forEach((item) => {
     const title = fixEncoding(item.title);
     const desc = fixEncoding(item.desc);
-    const msg = document.createElement("div");
-    msg.style.cssText = `background: #181818; border-left: 3px solid ${item.color}; padding: 12px 15px; border-radius: 8px; display: flex; align-items: flex-start; gap: 15px; transition: all 0.2s; cursor: pointer; border-top: 1px solid #222; border-right: 1px solid #222; border-bottom: 1px solid #222;`;
+    const isUnread = !readIds.has(item.id) && !item.read;
+    const itemColor = item.color || "var(--accent)";
+    const dateLabel =
+      item.savedDate ||
+      (item.timestamp
+        ? new Date(item.timestamp).toLocaleDateString("pt-BR")
+        : "");
 
-    msg.onmouseover = () => (msg.style.background = "#202020");
-    msg.onmouseout = () => (msg.style.background = "#181818");
+    const msg = document.createElement("div");
+    msg.className = `news-feed-item${isUnread ? " unread" : ""}`;
+    msg.style.setProperty("--item-accent", itemColor);
 
     msg.innerHTML = `
-      <div style="background: color-mix(in srgb, ${item.color} 15%, transparent); padding: 8px; border-radius: 8px;">
-        <i data-lucide="${item.icon}" style="width: 1.2rem; height: 1.2rem; color: ${item.color};"></i>
+      <div class="news-feed-icon" style="background: color-mix(in srgb, ${itemColor} 16%, transparent); border: 1px solid color-mix(in srgb, ${itemColor} 32%, transparent);">
+        <i data-lucide="${item.icon || "mail"}" style="width: 1.15rem; height: 1.15rem; color: ${itemColor};"></i>
       </div>
-      <div style="flex: 1;">
-        <div style="font-weight: bold; color: #fff; font-size: 0.85rem; margin-bottom: 3px;">${title}</div>
-        <div style="font-size: 0.75rem; color: #999; line-height: 1.4;">${desc}</div>
+      <div class="news-feed-body">
+        <div class="news-feed-title">
+          ${isUnread ? `<span class="inbox-unread-dot" title="Não lida"></span>` : ""}
+          <span>${title}</span>
+        </div>
+        <div class="news-feed-desc">${desc}</div>
+        ${dateLabel ? `<div class="news-feed-meta">${escapeHtml(dateLabel)}</div>` : ""}
       </div>
+      <i data-lucide="chevron-right" class="news-feed-arrow" style="width: 1rem; height: 1rem;"></i>
     `;
 
     msg.onclick = () => {
@@ -1406,18 +1472,30 @@ async function renderNewsFeed(info) {
   if (window.lucide) window.lucide.createIcons();
 }
 
+let _inboxRenderToken = 0;
 export async function renderInbox(
   selectedId = null,
   showArchived = false,
   categoryFilter = "all",
+  searchQuery = "",
 ) {
   const sidebar = document.getElementById("inboxSidebarList");
   const content = document.getElementById("inboxEmailContent");
   if (!sidebar || !content) return;
+  const inboxToken = ++_inboxRenderToken;
+
+  const wasSearchFocused = document.activeElement?.id === "inboxSearchInput";
+  const prevSelectionStart = wasSearchFocused
+    ? document.activeElement.selectionStart
+    : null;
+  const prevSelectionEnd = wasSearchFocused
+    ? document.activeElement.selectionEnd
+    : null;
 
   const coach = (await Storage.getCoachInfo()) || {};
   const persistedInbox = await Storage.getInbox();
   const allDynamic = await getNewsList(coach, true);
+  if (inboxToken !== _inboxRenderToken) return;
   const dynamicItems = allDynamic.filter((n) => n.type === "proposal");
   const dynamicActionMap = new Map(
     allDynamic
@@ -1440,34 +1518,55 @@ export async function renderInbox(
   const archivedIds = new Set(coach.archivedNews || []);
   const readIds = new Set(coach.readNews || []);
 
-  const inferCategory = (n) => {
-    if (n.category) return n.category;
-    if (n.type === "match-result" || n.type === "match") return "match";
-    if (n.type === "proposal" || n.type === "window" || n.type === "transfer") return "market";
-    if (n.type === "finance") return "finance";
-    return "squad";
-  };
-
   let news = showArchived
     ? merged.filter((n) => archivedIds.has(n.id))
     : merged.filter((n) => !archivedIds.has(n.id));
 
   if (categoryFilter !== "all") {
-    news = news.filter((n) => inferCategory(n) === categoryFilter);
+    news = news.filter((n) => inferInboxCategory(n) === categoryFilter);
+  }
+
+  const normalizedSearch = normalizeStr((searchQuery || "").trim());
+  if (normalizedSearch) {
+    news = news.filter((n) => {
+      const hay = normalizeStr(
+        `${fixEncoding(n.title)} ${fixEncoding(n.desc)} ${n.longDesc || ""}`,
+      );
+      return hay.includes(normalizedSearch);
+    });
+  }
+
+  const selectedItem =
+    news.length > 0 ? news.find((n) => n.id === selectedId) || news[0] : null;
+
+  // Marca a mensagem selecionada como lida ANTES de computar unreadCount
+  if (selectedItem && !readIds.has(selectedItem.id)) {
+    readIds.add(selectedItem.id);
+    if (!coach.readNews) coach.readNews = [];
+    if (!coach.readNews.includes(selectedItem.id)) {
+      coach.readNews.push(selectedItem.id);
+      if (coach.readNews.length > 200) {
+        coach.readNews = coach.readNews.slice(-200);
+      }
+      await Storage.saveCoachInfo(coach);
+    }
   }
 
   const unreadCount = merged.filter(
     (n) => !archivedIds.has(n.id) && !readIds.has(n.id) && !n.read,
   ).length;
+  updateInboxUnreadBadges(unreadCount);
 
   const sidebarContainer = sidebar.parentElement;
   let toggleContainer = document.getElementById("inboxArchiveToggle");
   if (!toggleContainer) {
     toggleContainer = document.createElement("div");
     toggleContainer.id = "inboxArchiveToggle";
-    toggleContainer.style.cssText =
-      "padding: 10px 15px; border-bottom: 1px solid #222; display: flex; flex-direction: column; gap: 8px; background: #111;";
+    toggleContainer.className = "inbox-toolbar";
     sidebarContainer.insertBefore(toggleContainer, sidebar);
+  } else {
+    toggleContainer.className = "inbox-toolbar";
+    toggleContainer.style.cssText = "";
   }
 
   const catTabs = [
@@ -1479,35 +1578,54 @@ export async function renderInbox(
   ];
 
   toggleContainer.innerHTML = `
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-      <span style="font-size: 0.65rem; color: #777; font-weight: 800; text-transform: uppercase;">
+    <div class="inbox-toolbar-top">
+      <span class="inbox-toolbar-label">
         ${showArchived ? "Arquivados" : "Caixa de Entrada"} (${news.length})
-        ${unreadCount > 0 && !showArchived ? `<span style="background: var(--accent); color: #000; padding: 1px 6px; border-radius: 999px; margin-left: 6px; font-size: 0.6rem;">${unreadCount} nova(s)</span>` : ""}
+        ${unreadCount > 0 && !showArchived ? `<span class="inbox-unread-pill">${unreadCount} nova(s)</span>` : ""}
       </span>
-      <div style="display: flex; gap: 8px;">
-        ${!showArchived && unreadCount > 0 ? `<button id="btnMarkAllRead" style="background: transparent; border: 1px solid #333; color: #888; font-size: 0.6rem; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-weight: bold;">LIDAS</button>` : ""}
-        <button id="btnToggleArchive" style="background: transparent; border: 1px solid #333; color: var(--accent); font-size: 0.6rem; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-weight: bold;">
+      <div style="display: flex; gap: 6px;">
+        ${!showArchived && unreadCount > 0 ? `<button id="btnMarkAllRead" type="button" class="inbox-mini-btn">LIDAS</button>` : ""}
+        <button id="btnToggleArchive" type="button" class="inbox-mini-btn inbox-mini-btn--accent">
           ${showArchived ? "VER ATIVOS" : "ARQUIVO"}
         </button>
       </div>
     </div>
-    <div id="inboxCategoryTabs" style="display: flex; gap: 4px; flex-wrap: wrap;">
+    <input type="text" id="inboxSearchInput" class="inbox-search-input"
+      value="${escapeHtml(searchQuery)}" placeholder="Buscar assunto ou mensagem...">
+    <div id="inboxCategoryTabs" class="inbox-cat-tabs">
       ${catTabs
         .map(
           (c) =>
-            `<button type="button" data-cat="${c.key}" style="padding: 3px 8px; font-size: 0.6rem; font-weight: 800; border-radius: 4px; cursor: pointer; border: 1px solid ${categoryFilter === c.key ? "var(--accent)" : "#2a2a2a"}; background: ${categoryFilter === c.key ? "rgba(0,255,136,0.12)" : "#181818"}; color: ${categoryFilter === c.key ? "var(--accent)" : "#777"};">${c.label}</button>`,
+            `<button type="button" data-cat="${c.key}" class="inbox-cat-pill${categoryFilter === c.key ? " active" : ""}">${c.label}</button>`,
         )
         .join("")}
     </div>
   `;
+
   const toggleArchiveBtn = document.getElementById("btnToggleArchive");
   if (toggleArchiveBtn) {
     toggleArchiveBtn.onclick = () =>
-      renderInbox(null, !showArchived, categoryFilter);
+      renderInbox(null, !showArchived, categoryFilter, searchQuery);
   }
   toggleContainer.querySelectorAll("#inboxCategoryTabs button").forEach((b) => {
-    b.onclick = () => renderInbox(null, showArchived, b.dataset.cat || "all");
+    b.onclick = () =>
+      renderInbox(null, showArchived, b.dataset.cat || "all", searchQuery);
   });
+
+  const searchInput = document.getElementById("inboxSearchInput");
+  if (searchInput) {
+    if (wasSearchFocused) {
+      searchInput.focus();
+      if (prevSelectionStart !== null && prevSelectionEnd !== null) {
+        try {
+          searchInput.setSelectionRange(prevSelectionStart, prevSelectionEnd);
+        } catch {}
+      }
+    }
+    searchInput.addEventListener("input", () => {
+      renderInbox(selectedItem?.id || null, showArchived, categoryFilter, searchInput.value);
+    });
+  }
 
   const btnMarkAll = document.getElementById("btnMarkAllRead");
   if (btnMarkAll) {
@@ -1522,26 +1640,21 @@ export async function renderInbox(
           }
         });
       await Storage.saveCoachInfo(coachInfo);
-      renderInbox(selectedId, showArchived, categoryFilter);
+      renderInbox(selectedItem?.id || selectedId, showArchived, categoryFilter, searchQuery);
     };
   }
 
   sidebar.innerHTML = "";
-  if (news.length === 0) {
-    sidebar.innerHTML = `<div style="text-align: center; color: #444; padding: 40px; font-size: 0.7rem;">${showArchived ? "Nenhum arquivado" : "Caixa vazia"}</div>`;
-    content.innerHTML = `<div style="flex: 1; display: flex; align-items: center; justify-content: center; color: #333;">Selecione uma mensagem</div>`;
+  if (news.length === 0 || !selectedItem) {
+    sidebar.innerHTML = `<div class="inbox-empty">${showArchived ? "Nenhum item arquivado" : "Nenhuma mensagem encontrada"}</div>`;
+    content.innerHTML = `
+      <div class="inbox-empty">
+        <i data-lucide="mail-open" style="width: 3.4rem; height: 3.4rem; opacity: 0.25;"></i>
+        <span>Selecione uma mensagem para ler os detalhes</span>
+      </div>
+    `;
+    if (window.lucide) window.lucide.createIcons();
     return;
-  }
-
-  let selectedItem = news.find((n) => n.id === selectedId) || news[0];
-  if (selectedItem && !readIds.has(selectedItem.id)) {
-    readIds.add(selectedItem.id);
-    if (!coach.readNews) coach.readNews = [];
-    if (!coach.readNews.includes(selectedItem.id)) {
-      coach.readNews.push(selectedItem.id);
-      if (coach.readNews.length > 200) coach.readNews = coach.readNews.slice(-200);
-      await Storage.saveCoachInfo(coach);
-    }
   }
 
   news.forEach((item) => {
@@ -1549,78 +1662,103 @@ export async function renderInbox(
     const isUnread = !readIds.has(item.id) && !item.read;
     const title = fixEncoding(item.title);
     const desc = fixEncoding(item.desc);
+    const catKey = inferInboxCategory(item);
+    const catMeta = CATEGORY_META[catKey] || CATEGORY_META.default;
     const dateLabel =
-      item.savedDate || item.timestamp
-        ? `<div style="font-size:0.65rem; color:#444; margin-top:4px;">${item.savedDate || new Date(item.timestamp).toLocaleDateString("pt-BR")}</div>`
-        : "";
+      item.savedDate ||
+      (item.timestamp
+        ? new Date(item.timestamp).toLocaleDateString("pt-BR")
+        : "");
 
     const msg = document.createElement("div");
-    msg.style.cssText = `
-      padding: 12px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.2s;
-      border: 1px solid ${isSelected ? "var(--accent)" : "#1e1e1e"};
-      background: ${isSelected ? "rgba(0,255,136,0.05)" : "#181818"};
-      margin-bottom: 6px;
-      border-left: 3px solid ${item.color || "#333"};
-    `;
-    msg.onclick = () => renderInbox(item.id, showArchived, categoryFilter);
+    msg.className = `inbox-item${isUnread ? " unread" : ""}${isSelected ? " selected" : ""}`;
+    msg.style.setProperty("--item-accent", item.color || "var(--accent)");
+    msg.onclick = () =>
+      renderInbox(item.id, showArchived, categoryFilter, searchQuery);
     msg.innerHTML = `
-      <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-        ${isUnread ? `<span style="width:7px; height:7px; border-radius:50%; background:var(--accent); flex-shrink:0;" title="Não lida"></span>` : ""}
-        <div style="font-weight: ${isUnread ? "900" : "bold"}; color: ${isSelected ? "var(--accent)" : "#fff"}; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${title}</div>
+      <div class="inbox-item-top">
+        ${isUnread ? `<span class="inbox-unread-dot" title="Não lida"></span>` : ""}
+        <div class="inbox-item-title">${title}</div>
       </div>
-      <div style="font-size: 0.7rem; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${desc}</div>
-      ${dateLabel}
+      <div class="inbox-item-desc">${desc}</div>
+      <div class="inbox-item-meta">
+        <span class="inbox-cat-tag">${escapeHtml(catMeta.label)}</span>
+        ${dateLabel ? `<span>${escapeHtml(dateLabel)}</span>` : ""}
+      </div>
     `;
     sidebar.appendChild(msg);
   });
 
   const clubNameSign = coach?.teamName || coach?.team || "Corner Tactical FC";
+  const selectedColor = selectedItem.color || "var(--accent)";
+  const selectedCat = inferInboxCategory(selectedItem);
+  const selectedCatMeta = CATEGORY_META[selectedCat] || CATEGORY_META.default;
+  const selectedDate =
+    selectedItem.savedDate ||
+    (selectedItem.timestamp
+      ? new Date(selectedItem.timestamp).toLocaleDateString("pt-BR")
+      : "Hoje");
 
   // Renderizar Conteúdo
   content.innerHTML = `
-    <div style="padding: 30px; display: flex; flex-direction: column; height: 100%;">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; border-bottom: 1px solid #222; padding-bottom: 15px;">
-        <div style="display: flex; gap: 15px; align-items: center;">
-          <div style="background: color-mix(in srgb, ${selectedItem.color} 15%, transparent); padding: 12px; border-radius: 12px;">
-            <i data-lucide="${selectedItem.icon}" style="width: 1.8rem; height: 1.8rem; color: ${selectedItem.color};"></i>
+    <div class="inbox-reader">
+      <div class="inbox-reader-header">
+        <div style="display: flex; gap: 15px; align-items: center; min-width: 0;">
+          <div class="inbox-reader-icon" style="background: color-mix(in srgb, ${selectedColor} 15%, transparent); border: 1px solid color-mix(in srgb, ${selectedColor} 35%, transparent);">
+            <i data-lucide="${selectedItem.icon || "mail"}" style="width: 1.7rem; height: 1.7rem; color: ${selectedColor};"></i>
           </div>
-          <div>
-            <h2 style="color: #fff; margin: 0 0 5px 0; font-size: 1.4rem; font-weight: 800;">${fixEncoding(selectedItem.title)}</h2>
-            <div style="color: #555; font-size: 0.73rem;">
-              <span style="color: #888;">${selectedItem.savedDate || (selectedItem.timestamp ? new Date(selectedItem.timestamp).toLocaleDateString("pt-BR") : "Hoje")}</span>
-              <span style="margin: 0 8px;">·</span>
-              <span style="text-transform: uppercase; font-size: 0.65rem; font-weight: 800; color: ${selectedItem.color};">${selectedItem.type || "info"}</span>
+          <div style="min-width: 0;">
+            <h2 class="inbox-reader-title">${fixEncoding(selectedItem.title)}</h2>
+            <div class="inbox-reader-meta-row">
+              <span>${escapeHtml(selectedDate)}</span>
+              <span>·</span>
+              <span style="text-transform: uppercase; font-size: 0.68rem; font-weight: 800; color: ${selectedColor};">${escapeHtml(selectedCatMeta.label)}</span>
             </div>
           </div>
         </div>
-        <button onclick="window.switchMainView('dashboard')" style="background: transparent; border: 1px solid #333; color: #888; padding: 7px 14px; border-radius: 6px; font-size: 0.65rem; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.borderColor='var(--accent)'; this.style.color='var(--accent)'" onmouseout="this.style.borderColor='#333'; this.style.color='#888'">VOLTAR</button>
+        <button id="inboxReaderBackBtn" type="button" class="inbox-action-btn inbox-action-btn--ghost" style="height: 36px; padding: 0 13px; font-size: 0.7rem;">← VOLTAR</button>
       </div>
 
-      <div style="flex: 1; overflow-y: auto; color: #bbb; line-height: 1.8; font-size: 1rem; padding-right: 10px;">
-        <p>${selectedItem.longDesc || selectedItem.desc}</p>
-        <div style="margin-top: 25px; border-top: 1px solid #222; padding-top: 15px; color: #555; font-size: 0.8rem;">
+      <div class="inbox-sender-bar">
+        <span><strong>De:</strong> ${escapeHtml(selectedCatMeta.sender)} · ${escapeHtml(clubNameSign)}</span>
+        <span><strong>Para:</strong> ${escapeHtml(coach?.name || "Treinador")}</span>
+      </div>
+
+      <div class="inbox-reader-body">
+        <p style="margin-top: 0;">${selectedItem.longDesc || selectedItem.desc}</p>
+        <div class="inbox-reader-signature">
           Atenciosamente,<br>
-          <strong style="color: #888;">Diretoria Executiva</strong><br>
+          <strong style="color: var(--text);">${escapeHtml(selectedCatMeta.sender)}</strong><br>
           ${escapeHtml(clubNameSign)}
         </div>
       </div>
 
-      <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #222; display: flex; gap: 10px; justify-content: flex-end;">
+      <div class="inbox-reader-footer">
         ${
           selectedItem.actionLabel
-            ? `<button id="inboxActionBtn" class="btn-primary" style="padding: 12px 25px; font-weight: 900; font-size: 0.8rem; letter-spacing: 1px; width: auto; margin: 0;">${selectedItem.actionLabel}</button>`
+            ? `<button id="inboxActionBtn" class="btn-primary" style="padding: 11px 22px; font-weight: 900; font-size: 0.78rem; letter-spacing: 0.8px; width: auto; margin: 0;">${selectedItem.actionLabel}</button>`
             : ""
         }
-        <button id="inboxDownloadBtn" style="width: 140px; height: 45px; background: transparent; border: 1px solid #333; color: #aaa; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.8rem; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;" onmouseover="this.style.color='#fff'; this.style.borderColor='#555'" onmouseout="this.style.color='#aaa'; this.style.borderColor='#333'">
-          <i data-lucide="download" style="width: 1rem; height: 1rem;"></i> SALVAR .TXT
+        <button id="inboxDownloadBtn" type="button" class="inbox-action-btn inbox-action-btn--ghost">
+          <i data-lucide="download" style="width: 0.95rem; height: 0.95rem;"></i> SALVAR .TXT
         </button>
-        <button id="inboxArchiveBtn" style="width: 140px; height: 45px; background: #222; border: 1px solid #333; color: #fff; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.8rem; transition: all 0.2s; display: flex; align-items: center; justify-content: center;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='#222'">${showArchived ? "RESTAURAR" : "ARQUIVAR"}</button>
+        <button id="inboxArchiveBtn" type="button" class="inbox-action-btn inbox-action-btn--surface">
+          ${showArchived ? "RESTAURAR" : "ARQUIVAR"}
+        </button>
       </div>
     </div>
   `;
+
+  const backReaderBtn = document.getElementById("inboxReaderBackBtn");
+  if (backReaderBtn) {
+    backReaderBtn.onclick = () => {
+      if (typeof window.goBackView === "function") {
+        window.goBackView("dashboard");
+      } else {
+        window.switchMainView("dashboard");
+      }
+    };
+  }
 
   const actionBtn = document.getElementById("inboxActionBtn");
   if (actionBtn && selectedItem.actionView) {
@@ -1640,12 +1778,7 @@ export async function renderInbox(
       const tempDiv = document.createElement("div");
       tempDiv.innerHTML = selectedItem.longDesc || selectedItem.desc;
       const textContent = tempDiv.innerText || tempDiv.textContent;
-      const dateStr =
-        selectedItem.savedDate ||
-        (selectedItem.timestamp
-          ? new Date(selectedItem.timestamp).toLocaleDateString("pt-BR")
-          : "Hoje");
-      const fileContent = `DE: Diretoria Executiva\nDATA: ${dateStr}\nASSUNTO: ${selectedItem.title}\n\n${textContent}\n\nAtenciosamente,\nDiretoria Executiva - ${clubNameSign}`;
+      const fileContent = `DE: ${selectedCatMeta.sender}\nDATA: ${selectedDate}\nASSUNTO: ${selectedItem.title}\n\n${textContent}\n\nAtenciosamente,\n${selectedCatMeta.sender} - ${clubNameSign}`;
 
       const blob = new Blob([fileContent], {
         type: "text/plain;charset=utf-8",
@@ -1662,7 +1795,7 @@ export async function renderInbox(
   const archiveBtn = document.getElementById("inboxArchiveBtn");
   if (archiveBtn) {
     archiveBtn.onclick = async () => {
-      const coach2 = await Storage.getCoachInfo();
+      const coach2 = (await Storage.getCoachInfo()) || {};
       if (!coach2.archivedNews) coach2.archivedNews = [];
       if (showArchived) {
         coach2.archivedNews = coach2.archivedNews.filter(
@@ -1674,7 +1807,7 @@ export async function renderInbox(
         }
       }
       await Storage.saveCoachInfo(coach2);
-      renderInbox(null, showArchived);
+      renderInbox(null, showArchived, categoryFilter, searchQuery);
     };
   }
 
