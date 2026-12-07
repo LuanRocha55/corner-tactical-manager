@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="css/views.css?v=3.1.0">
     <link rel="stylesheet" href="css/components.css?v=3.1.0">
     <link rel="stylesheet" href="css/ui.css?v=3.1.0">
-    <link rel="stylesheet" href="css/league.css?v=3.2.0">
+    <link rel="stylesheet" href="css/league.css?v=3.3.0">
     <link rel="stylesheet" href="css/simulation.css?v=3.1.0">
 
     <!-- SUPER ALARME ANTI-CRASH -->
@@ -844,112 +844,87 @@
                 <!-- Modo Liga/Competições -->
                 <div id="leagueView" class="table-view"
                     style="display: none; background: transparent; border: none; padding: 0;">
-                    <div style="max-width: 1000px; margin: 0 auto;">
+                    <div class="league-shell">
                         <!-- Header -->
-                        <div
-                            style="display: flex; justify-content: space-between; align-items: center; background: var(--surface); padding: 20px 30px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px;">
-                            <div>
-                                <h1 style="color: #fff; margin: 0; font-size: 2rem;"><svg viewBox="0 0 24 24"
-                                        width="1em" height="1em" fill="var(--warning)"
-                                        style="vertical-align: text-bottom; margin-right: 4px;">
-                                        <path
-                                            d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0012 15a5.01 5.01 0 004.61-3.06C19.08 11.63 21 9.55 21 8V7c0-1.1-.9-2-2-2zM7 5h10v1c0 2.76-2.24 5-5 5s-5-2.24-5-5V5zm-2 4V7h2v2c0 .88.22 1.7.6 2.44C6.18 10.87 5 9.58 5 9zm14 0c0 .58-1.18 1.87-2.6 2.44.38-.74.6-1.56.6-2.44V7h2v2zM11 16h2v3h-2zM8 20h8v2H8z" />
-                                    </svg> <span id="leagueTitleDisplay" style="color: var(--warning);">Liga
-                                        Nacional</span></h1>
-                                <p style="color: #888; font-size: 0.85rem; margin-top: 5px;">Rodada <span
-                                        id="leagueCurrentRound">1</span> de <span id="leagueTotalRounds">38</span></p>
+                        <div class="league-hero-header">
+                            <div class="league-hero-identity">
+                                <h1 class="league-hero-heading">
+                                    <span id="leagueTitleDisplay">Liga Nacional</span>
+                                </h1>
+                                <p class="league-hero-meta">
+                                    <span class="league-round-badge">Rodada <span id="leagueCurrentRound">1</span> de <span id="leagueTotalRounds">38</span></span>
+                                </p>
                             </div>
-                            <div style="display: flex; gap: 10px;">
-                                <select id="leagueDivisionSelect"
-                                    style="display: none; width: auto; padding: 10px; background: var(--surface-2); border: 1px solid var(--border); color: white; border-radius: 4px; font-size: 0.9rem; outline: none; margin-top: 0;"></select>
+                            <div class="league-hero-actions">
+                                <select id="leagueDivisionSelect" class="league-division-select"
+                                    style="display: none;"></select>
 
-                                <button id="navLeagueDashboardBtn" class="btn-secondary"
-                                    style="margin-top: 0; padding: 10px 15px; width: auto;"><svg viewBox="0 0 24 24"
-                                        width="1em" height="1em" fill="currentColor"
-                                        style="vertical-align: text-bottom; margin-right: 4px;">
+                                <button id="navLeagueDashboardBtn" class="btn-secondary league-back-btn">
+                                    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
                                         <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
-                                    </svg> Voltar ao Menu</button>
-                                <button id="newLeagueBtn" class="btn-primary"
-                                    style="display: none; margin-top: 0; padding: 10px 15px; width: auto; background: var(--accent); color: #000; border: none; font-weight: bold;">GERAR
-                                    CAMPEONATO</button>
-                                <button id="nextSeasonBtn" class="btn-primary"
-                                    style="display: none; margin-top: 0; padding: 10px 15px; width: auto; background: var(--accent); color: #000;">Avançar
-                                    Temporada 🔄</button>
+                                    </svg>
+                                    <span>Voltar ao Menu</span>
+                                </button>
+                                <button id="newLeagueBtn" class="btn-primary league-hero-cta"
+                                    style="display: none;">GERAR CAMPEONATO</button>
+                                <button id="nextSeasonBtn" class="btn-primary league-hero-cta"
+                                    style="display: none;">Avançar Temporada 🔄</button>
                             </div>
                         </div>
 
                         <!-- Main Navigation Tabs -->
-                        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-                            <button id="tabTournament" class="btn-primary" style="margin-top: 0; flex: 1;">
-                                <i data-lucide="trophy"
-                                    style="width: 1.1em; height: 1.1em; vertical-align: middle; margin-right: 5px;"></i>
-                                Torneios
+                        <div class="league-main-tabs">
+                            <button id="tabTournament" class="league-tab-btn active">
+                                <i data-lucide="trophy" style="width: 1.05em; height: 1.05em;"></i>
+                                <span>Torneios</span>
                             </button>
-                            <button id="tabFixtures" class="btn-secondary" style="margin-top: 0; flex: 1;">
-                                <i data-lucide="calendar"
-                                    style="width: 1.1em; height: 1.1em; vertical-align: middle; margin-right: 5px;"></i>
-                                Calendário
+                            <button id="tabFixtures" class="league-tab-btn">
+                                <i data-lucide="calendar" style="width: 1.05em; height: 1.05em;"></i>
+                                <span>Calendário</span>
                             </button>
-                            <button id="tabStats" class="btn-secondary" style="margin-top: 0; flex: 1;">
-                                <i data-lucide="bar-chart-2"
-                                    style="width: 1.1em; height: 1.1em; vertical-align: middle; margin-right: 5px;"></i>
-                                Estatísticas
+                            <button id="tabStats" class="league-tab-btn">
+                                <i data-lucide="bar-chart-2" style="width: 1.05em; height: 1.05em;"></i>
+                                <span>Estatísticas</span>
                             </button>
-                            <button id="tabHistory" class="btn-secondary" style="margin-top: 0; flex: 1;">
-                                <i data-lucide="history"
-                                    style="width: 1.1em; height: 1.1em; vertical-align: middle; margin-right: 5px;"></i>
-                                Histórico
+                            <button id="tabHistory" class="league-tab-btn">
+                                <i data-lucide="history" style="width: 1.05em; height: 1.05em;"></i>
+                                <span>Histórico</span>
                             </button>
                         </div>
 
                         <!-- Tournament Sub-Tabs (Pills) -->
-                        <div id="tournamentSubNav"
-                            style="display: flex; gap: 10px; margin-bottom: 20px; background: rgba(255,255,255,0.03); padding: 10px; border-radius: 10px; border: 1px solid var(--border);">
-                            <button id="subTabLeague" class="sub-tab-btn active"
-                                style="flex: 1; padding: 10px; border: none; background: transparent; color: var(--accent); font-weight: 800; cursor: pointer; font-size: 0.85rem; border-radius: 6px;">LIGA
-                                NACIONAL</button>
-                            <button id="subTabCup" class="sub-tab-btn"
-                                style="flex: 1; padding: 10px; border: none; background: transparent; color: #666; font-weight: 800; cursor: pointer; font-size: 0.85rem; border-radius: 6px;">COPA
-                                NACIONAL</button>
-                            <button id="subTabContinental" class="sub-tab-btn"
-                                style="flex: 1; padding: 10px; border: none; background: transparent; color: #666; font-weight: 800; cursor: pointer; font-size: 0.85rem; border-radius: 6px;">CONTINENTAL</button>
+                        <div id="tournamentSubNav" class="league-sub-tabs">
+                            <button id="subTabLeague" class="league-sub-tab-btn active">Liga Nacional</button>
+                            <button id="subTabCup" class="league-sub-tab-btn">Copa Nacional</button>
+                            <button id="subTabContinental" class="league-sub-tab-btn">Continental</button>
                         </div>
 
                         <!-- Conteúdo Copa Nacional -->
-                        <div id="leagueCupContent"
-                            style="display: none; background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border);">
-                            <div
-                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                                <h3 style="color: #fff; margin: 0;">🏆 Chaveamento da Copa</h3>
-                                <button id="simCupBtn" class="btn-primary"
-                                    style="width: auto; margin-top: 0; padding: 10px 20px;">Simular Fase Atual
-                                    ⏭️</button>
+                        <div id="leagueCupContent" class="league-panel" style="display: none;">
+                            <div class="league-panel-header">
+                                <h3 class="league-panel-title">🏆 Chaveamento da Copa</h3>
+                                <button id="simCupBtn" class="btn-primary league-hero-cta">Simular Fase Atual ⏭️</button>
                             </div>
                             <div id="cupBracket" style="display: flex; flex-direction: column; gap: 15px;"></div>
                         </div>
 
                         <!-- Conteúdo Continental -->
-                        <div id="leagueContinentalContent"
-                            style="display: none; background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border);">
-                            <div
-                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                                <h3 id="continentalTitle" style="color: #fff; margin: 0;">🌍 Copa Continental</h3>
-                                <button id="simContinentalBtn" class="btn-primary"
-                                    style="width: auto; margin-top: 0; padding: 10px 20px;">Simular Fase Atual
-                                    ⏭️</button>
+                        <div id="leagueContinentalContent" class="league-panel" style="display: none;">
+                            <div class="league-panel-header">
+                                <h3 id="continentalTitle" class="league-panel-title">🌍 Copa Continental</h3>
+                                <button id="simContinentalBtn" class="btn-primary league-hero-cta">Simular Fase Atual ⏭️</button>
                             </div>
                             <div id="continentalBracket" style="display: flex; flex-direction: column; gap: 15px;">
                             </div>
                         </div>
 
                         <!-- Conteúdo Tabela -->
-                        <div id="leagueStandingsContent"
-                            style="background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border);">
+                        <div id="leagueStandingsContent" class="league-panel">
                             <div class="roster-table-wrap">
                             <table class="roster-table" style="width: 100%; text-align: center;">
                                 <thead>
                                     <tr>
-                                        <th style="text-align: center; width: 50px;">Pos</th>
+                                        <th style="text-align: center; width: 54px;">Pos</th>
                                         <th style="text-align: left;">Clube</th>
                                         <th style="color: var(--warning);">PTS</th>
                                         <th>J</th>
@@ -969,55 +944,39 @@
                         </div>
 
                         <!-- Conteúdo Rodadas -->
-                        <div id="leagueFixturesContent"
-                            style="display: none; background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border);">
-                            <div
-                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                                <div style="display: flex; align-items: center; gap: 15px;">
-                                    <h3 style="color: #fff; margin: 0;">Calendário</h3>
-                                    <select id="fixtureViewMode"
-                                        style="width: auto; padding: 8px; background: var(--surface-2); border: 1px solid var(--border); color: white; border-radius: 4px; font-size: 0.9rem; outline: none; margin: 0;">
+                        <div id="leagueFixturesContent" class="league-panel" style="display: none;">
+                            <div class="league-fixtures-toolbar">
+                                <div class="league-fixtures-controls">
+                                    <h3 class="league-panel-title">Calendário</h3>
+                                    <select id="fixtureViewMode" class="league-fixture-select">
                                         <option value="month">Meus Jogos (Mês)</option>
                                         <option value="round">Todos os Jogos (Rodada)</option>
                                     </select>
-                                    <div id="monthNavigation"
-                                        style="display: flex; align-items: center; gap: 10px; background: var(--surface-2); padding: 5px 15px; border-radius: 6px; border: 1px solid var(--border); margin: 0;">
-                                        <button id="prevMonthBtn" class="btn-icon"
-                                            style="background:none; border:none; color:#fff; cursor:pointer; padding: 5px; display: flex; align-items: center;"
-                                            title="Mês Anterior">
-                                            <i data-lucide="chevron-left" style="width: 1.2em; height: 1.2em;"></i>
+                                    <div id="monthNavigation" class="league-month-nav">
+                                        <button id="prevMonthBtn" class="league-nav-icon-btn" title="Mês Anterior">
+                                            <i data-lucide="chevron-left" style="width: 1.15em; height: 1.15em;"></i>
                                         </button>
-                                        <span id="currentMonthDisplay"
-                                            style="color: var(--accent); font-weight: bold; min-width: 90px; text-align: center; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">Janeiro</span>
-                                        <button id="nextMonthBtn" class="btn-icon"
-                                            style="background:none; border:none; color:#fff; cursor:pointer; padding: 5px; display: flex; align-items: center;"
-                                            title="Próximo Mês">
-                                            <i data-lucide="chevron-right" style="width: 1.2em; height: 1.2em;"></i>
+                                        <span id="currentMonthDisplay" class="league-month-label">Janeiro</span>
+                                        <button id="nextMonthBtn" class="league-nav-icon-btn" title="Próximo Mês">
+                                            <i data-lucide="chevron-right" style="width: 1.15em; height: 1.15em;"></i>
                                         </button>
                                     </div>
-                                    <div id="fixtureRoundControl"
-                                        style="display: none; align-items: center; gap: 10px;">
-                                        <button id="prevRoundBtn" class="btn-secondary"
-                                            style="margin-top: 0; padding: 8px 15px; width: auto;"><svg
-                                                viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="currentColor"
-                                                style="vertical-align: middle;">
+                                    <div id="fixtureRoundControl" class="league-round-nav" style="display: none;">
+                                        <button id="prevRoundBtn" class="league-nav-icon-btn" title="Rodada Anterior">
+                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                                                 <path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z" />
-                                            </svg></button>
-                                        <span id="currentRoundDisplay"
-                                            style="color: #fff; font-weight: bold; min-width: 80px; text-align: center;">Rodada
-                                            1</span>
-                                        <button id="nextRoundBtn" class="btn-secondary"
-                                            style="margin-top: 0; padding: 8px 15px; width: auto;"><svg
-                                                viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="currentColor"
-                                                style="vertical-align: middle;">
+                                            </svg>
+                                        </button>
+                                        <span id="currentRoundDisplay" class="league-round-label">Rodada 1</span>
+                                        <button id="nextRoundBtn" class="league-nav-icon-btn" title="Próxima Rodada">
+                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                                                 <path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z" />
-                                            </svg></button>
+                                            </svg>
+                                        </button>
                                     </div>
                                 </div>
-                                <button id="simRoundBtn" class="btn-primary"
-                                    style="width: auto; margin-top: 0; padding: 10px 20px;">Avançar Rodada Atual <svg
-                                        viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="currentColor"
-                                        style="vertical-align: middle; margin-left: 4px;">
+                                <button id="simRoundBtn" class="btn-primary league-hero-cta">Avançar Rodada Atual <svg
+                                        viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                                         <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
                                     </svg></button>
                             </div>
@@ -1027,45 +986,39 @@
                         </div>
 
                         <!-- Conteúdo Estatísticas -->
-                        <div id="leagueStatsContent"
-                            style="display: none; background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border);">
-                            <div
-                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 15px;">
-                                <h3 style="color: #fff; margin: 0; display: flex; align-items: center; gap: 10px;">
-                                    <i data-lucide="bar-chart-2" style="color: var(--accent);"></i> ESTATÍSTICAS DO
-                                    ELENCO
+                        <div id="leagueStatsContent" class="league-panel" style="display: none;">
+                            <div class="league-panel-header">
+                                <h3 class="league-panel-title">
+                                    <i data-lucide="bar-chart-2" style="color: var(--accent);"></i>
+                                    <span>ESTATÍSTICAS DA TEMPORADA</span>
                                 </h3>
-                                <div style="display: flex; align-items: center; gap: 10px;">
-                                    <span style="color: #666; font-size: 0.75rem; font-weight: bold;">FILTRAR
-                                        POR:</span>
-                                    <select id="statsCompFilter"
-                                        style="padding: 8px 15px; background: var(--surface-2); border: 1px solid var(--border); color: white; border-radius: 6px; font-size: 0.85rem; outline: none; cursor: pointer;">
-                                        <option value="total">Números Totais</option>
-                                        <option value="league">Liga Nacional</option>
-                                        <option value="cup">Copa Nacional</option>
-                                        <option value="continental">Continental</option>
+                                <div class="league-stats-filter-wrap">
+                                    <span class="league-stats-filter-label">Filtrar por:</span>
+                                    <select id="statsCompFilter" class="league-stats-select">
+                                        <option value="league_all" selected>Campeonato (Todos os Clubes)</option>
+                                        <option value="total">Meu Elenco (Totais)</option>
+                                        <option value="league">Meu Elenco (Liga Nacional)</option>
+                                        <option value="cup">Meu Elenco (Copa Nacional)</option>
+                                        <option value="continental">Meu Elenco (Continental)</option>
                                     </select>
                                 </div>
                             </div>
-                            <div
-                                style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                            <div class="league-stats-grid">
 
                                 <!-- Artilheiros -->
-                                <div
-                                    style="background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 15px;">
-                                    <h3
-                                        style="color: #fff; margin-bottom: 15px; font-size: 1.1rem; text-align: center;">
-                                        <svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="var(--accent)"
-                                            style="vertical-align: sub; margin-right: 4px;">
+                                <div class="league-stat-card">
+                                    <h3 class="league-stat-card-header">
+                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="var(--accent)">
                                             <path
                                                 d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 2c1.6 0 3.11.42 4.41 1.15l-2.4 4.16c-.57-.21-1.25-.21-1.82 0l-2.4-4.16A7.95 7.95 0 0112 4zM5.56 7.41L8.3 11.2c-.31.57-.46 1.25-.39 1.94l-4.66 1.34a7.95 7.95 0 012.31-7.07zm-1.15 8.18l4.66-1.34c.32.49.77.89 1.3 1.15l-1.46 4.57a7.95 7.95 0 01-4.5-4.38zm9.18 4.38l-1.46-4.57c.53-.26.98-.66 1.3-1.15l4.66 1.34a7.95 7.95 0 01-4.5 4.38zm3.35-7.07l-4.66-1.34c.07-.69-.08-1.37-.39-1.94l2.74-3.79a7.95 7.95 0 012.31 7.07z" />
-                                        </svg> Artilheiros
+                                        </svg>
+                                        <span>Artilheiros</span>
                                     </h3>
-                                    <div style="max-height: 400px; overflow-y: auto;">
+                                    <div class="league-stat-scroll">
                                         <table class="roster-table" style="width: 100%; text-align: center;">
                                             <thead>
                                                 <tr>
-                                                    <th style="text-align: center; width: 40px;">#</th>
+                                                    <th style="text-align: center; width: 42px;">#</th>
                                                     <th style="text-align: left;">Jogador</th>
                                                     <th style="color: var(--accent);">Gols</th>
                                                 </tr>
@@ -1077,29 +1030,26 @@
                                 </div>
 
                                 <!-- Assistências -->
-                                <div
-                                    style="background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 15px;">
-                                    <h3
-                                        style="color: #fff; margin-bottom: 15px; font-size: 1.1rem; text-align: center;">
-                                        <svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="#00aaff"
-                                            style="vertical-align: sub; margin-right: 4px;">
+                                <div class="league-stat-card">
+                                    <h3 class="league-stat-card-header">
+                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="#38bdf8">
                                             <path
                                                 d="M16 5l-1.42 1.42L18.17 10H8c-2.21 0-4 1.79-4 4v4h2v-4c0-1.1.9-2 2-2h10.17l-3.59 3.58L16 17l6-6-6-6z" />
-                                        </svg> Assistências
+                                        </svg>
+                                        <span>Assistências</span>
                                     </h3>
-                                    <div style="max-height: 400px; overflow-y: auto;">
+                                    <div class="league-stat-scroll">
                                         <table class="roster-table" style="width: 100%; text-align: center;">
                                             <thead>
                                                 <tr>
-                                                    <th style="text-align: center; width: 40px;">#</th>
+                                                    <th style="text-align: center; width: 42px;">#</th>
                                                     <th style="text-align: left;">Jogador</th>
-                                                    <th style="color: #00aaff;">Assis.</th>
+                                                    <th style="color: #38bdf8;">Assis.</th>
                                                 </tr>
                                             </thead>
                                             <tbody id="leagueAssistsBody">
                                                 <tr>
-                                                    <td colspan="3"
-                                                        style="text-align: center; color: #888; padding: 20px;">
+                                                    <td colspan="3" style="text-align: center; color: var(--text-dim); padding: 20px;">
                                                         Sem dados registrados ainda.</td>
                                                 </tr>
                                             </tbody>
@@ -1108,29 +1058,26 @@
                                 </div>
 
                                 <!-- Melhores Notas -->
-                                <div
-                                    style="background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 15px;">
-                                    <h3
-                                        style="color: #fff; margin-bottom: 15px; font-size: 1.1rem; text-align: center;">
-                                        <svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="var(--warning)"
-                                            style="vertical-align: sub; margin-right: 4px;">
+                                <div class="league-stat-card">
+                                    <h3 class="league-stat-card-header">
+                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="var(--warning)">
                                             <path
                                                 d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
-                                        </svg> Melhores Notas
+                                        </svg>
+                                        <span>Melhores Notas</span>
                                     </h3>
-                                    <div style="max-height: 400px; overflow-y: auto;">
+                                    <div class="league-stat-scroll">
                                         <table class="roster-table" style="width: 100%; text-align: center;">
                                             <thead>
                                                 <tr>
-                                                    <th style="text-align: center; width: 40px;">#</th>
+                                                    <th style="text-align: center; width: 42px;">#</th>
                                                     <th style="text-align: left;">Jogador</th>
                                                     <th style="color: var(--warning);">Nota</th>
                                                 </tr>
                                             </thead>
                                             <tbody id="leagueRatingsBody">
                                                 <tr>
-                                                    <td colspan="3"
-                                                        style="text-align: center; color: #888; padding: 20px;">
+                                                    <td colspan="3" style="text-align: center; color: var(--text-dim); padding: 20px;">
                                                         Sem dados registrados ainda.</td>
                                                 </tr>
                                             </tbody>
@@ -1142,13 +1089,11 @@
                         </div>
 
                         <!-- Conteúdo Histórico -->
-                        <div id="leagueHistoryContent"
-                            style="display: none; background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border);">
-                            <div
-                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                                <h3 style="color: #fff; margin: 0;">🏆 Histórico de Temporadas</h3>
+                        <div id="leagueHistoryContent" class="league-panel" style="display: none;">
+                            <div class="league-panel-header">
+                                <h3 class="league-panel-title">🏆 Histórico de Temporadas</h3>
                             </div>
-                            <div id="seasonHistoryList" style="display: flex; flex-direction: column; gap: 15px;">
+                            <div id="seasonHistoryList" class="season-history-list">
                                 <!-- Gerado via JS -->
                             </div>
                         </div>

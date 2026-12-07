@@ -258,6 +258,9 @@ const leagueCatalogUrl = pathToFileURL(
 const squadSyncUrl = pathToFileURL(
   path.resolve(__dirname, "../script/core/squadSync.js"),
 ).href;
+const teamBadgeMapUrl = pathToFileURL(
+  path.resolve(__dirname, "../script/core/teamBadgeMap.js"),
+).href;
 
 // Wait-free top-level references resolved inside tests
 let StorageMod;
@@ -266,6 +269,7 @@ let LeagueCoreMod;
 let LeagueRendererMod;
 let LeagueCatalogMod;
 let SquadSyncMod;
+let TeamBadgeMapMod;
 
 test.before(async () => {
   StorageMod = (await import(storageUrl)).Storage;
@@ -274,6 +278,7 @@ test.before(async () => {
   LeagueRendererMod = await import(leagueRendererUrl);
   LeagueCatalogMod = await import(leagueCatalogUrl);
   SquadSyncMod = await import(squadSyncUrl);
+  TeamBadgeMapMod = await import(teamBadgeMapUrl);
 });
 
 test("Storage: cria slots únicos mesmo no mesmo milissegundo e isola dados entre carreiras", async () => {
@@ -890,4 +895,99 @@ test("SquadSync Zero-CSV: buildGlobalSquadsFromDataset ignora ligas não-FIFA e 
   } finally {
     globalThis.fetch = prevFetch;
   }
+});
+
+test("Escudos Brasil + Copa: todos os 40 clubes brasileiros (Série A + Série B) e Copa do Brasil têm escudo instantâneo", () => {
+  const brazilClubs = realTeamsList.filter(
+    (t) =>
+      t.league === "Brasileirão Série A" || t.league === "Brasileirão Série B",
+  );
+  assert.equal(brazilClubs.length, 40, "Devem existir exatamente 40 clubes brasileiros (20 A + 20 B)");
+
+  const missing = brazilClubs
+    .filter((club) => !TeamBadgeMapMod.getInstantTeamBadgeUrl(club.name))
+    .map((club) => `${club.name} (${club.league})`);
+
+  assert.deepEqual(
+    missing,
+    [],
+    `Clubes brasileiros sem escudo instantâneo: ${missing.join(", ")}`,
+  );
+
+  assert.equal(
+    LeagueCatalogMod.getInstantLeagueBadgeUrl("Copa do Brasil"),
+    "https://media.api-sports.io/football/leagues/73.png",
+  );
+});
+
+test("Liga Data Sync: repairNationalCupIfNeeded alinha data 2024 de rodada 1 com Temporada 2026", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+
+  const vascoMeta = realTeamsList.find(
+    (t) => t.name === "Vasco da Gama" && t.league === "Brasileirão Série A",
+  );
+  assert.ok(vascoMeta);
+
+  const slotId = await StorageMod.createSlot(
+    "Sync2026",
+    vascoMeta.file,
+    vascoMeta.name,
+  );
+  await StorageMod.setActiveSlot(slotId);
+  await StorageMod.setCurrentTeamFile(vascoMeta.file);
+  await StorageMod.saveCoachInfo({
+    name: "Treinador Teste",
+    teamFile: vascoMeta.file,
+    teamName: vascoMeta.name,
+    currentDate: "2024-01-01",
+    calendarType: "br",
+    budget: 50000000,
+  });
+
+  const brTeams = realTeamsList
+    .filter(
+      (t) =>
+        t.league === "Brasileirão Série A" ||
+        t.league === "Brasileirão Série B",
+    )
+    .slice(0, 32)
+    .map((t) => ({ id: t.file, name: t.name, ovr: t.ovr || 75 }));
+
+  const leagueData = {
+    type: "br",
+    startMonth: 0,
+    baseYear: 2026,
+    seasonName: "2026",
+    currentRound: 1,
+    divisions: [
+      {
+        level: 1,
+        name: "Brasileirão Série A",
+        table: [{ id: vascoMeta.file, name: vascoMeta.name, isUser: true, ovr: 78 }],
+        rounds: [],
+      },
+      {
+        level: 2,
+        name: "Brasileirão Série B",
+        table: [],
+        rounds: [],
+      },
+    ],
+    cup: {
+      name: "Copa do Brasil",
+      currentPhaseIndex: 0,
+      finished: false,
+      teams: brTeams,
+      phases: [[{ home: vascoMeta.file, away: brTeams[1].id, played: false }]],
+      phaseNames: ["16 avos (Ida)"],
+    },
+  };
+  await StorageMod.saveLeagueData(leagueData);
+
+  const repaired = await LeagueCoreMod.repairNationalCupIfNeeded(leagueData);
+  assert.equal(repaired, true);
+
+  const updatedCoach = await StorageMod.getCoachInfo();
+  assert.equal(updatedCoach.currentDate, "2026-01-01");
 });

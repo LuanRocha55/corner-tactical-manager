@@ -78,7 +78,7 @@ export function initLeagueEvents() {
 
   const clearTabs = () => {
     [tabTournament, tabFixtures, tabStats, tabHistory].forEach((t) => {
-      if (t) t.className = "btn-secondary";
+      if (t) t.classList.remove("active");
     });
     [
       contentStandings,
@@ -95,10 +95,7 @@ export function initLeagueEvents() {
 
   const clearSubTabs = () => {
     [subTabLeague, subTabCup, subTabContinental].forEach((t) => {
-      if (t) {
-        t.style.color = "#666";
-        t.style.background = "transparent";
-      }
+      if (t) t.classList.remove("active");
     });
     [contentStandings, contentCup, contentContinental].forEach((c) => {
       if (c) c.style.display = "none";
@@ -107,18 +104,15 @@ export function initLeagueEvents() {
 
   const activateSubTab = (tab, content, renderFn) => {
     clearSubTabs();
-    if (tab) {
-      tab.style.color = "var(--accent)";
-      tab.style.background = "rgba(0,255,136,0.1)";
-    }
+    if (tab) tab.classList.add("active");
     if (content) content.style.display = "block";
     if (renderFn) renderFn();
   };
 
   tabTournament.onclick = () => {
     clearTabs();
-    tabTournament.className = "btn-primary";
-    if (tournamentSubNav) tournamentSubNav.style.display = "flex";
+    tabTournament.classList.add("active");
+    if (tournamentSubNav) tournamentSubNav.style.display = "grid";
     activateSubTab(subTabLeague, contentStandings, renderLeagueData);
   };
 
@@ -134,7 +128,7 @@ export function initLeagueEvents() {
   if (tabFixtures) {
     tabFixtures.onclick = () => {
       clearTabs();
-      tabFixtures.className = "btn-primary";
+      tabFixtures.classList.add("active");
       if (contentFixtures) contentFixtures.style.display = "block";
       renderFixtures(true);
     };
@@ -143,7 +137,7 @@ export function initLeagueEvents() {
   if (tabStats) {
     tabStats.onclick = () => {
       clearTabs();
-      tabStats.className = "btn-primary";
+      tabStats.classList.add("active");
       if (contentStats) contentStats.style.display = "block";
       renderLeagueScorers();
     };
@@ -226,7 +220,7 @@ export function initLeagueEvents() {
   if (tabHistory) {
     tabHistory.onclick = () => {
       clearTabs();
-      tabHistory.className = "btn-primary";
+      tabHistory.classList.add("active");
       if (contentHistory) contentHistory.style.display = "block";
       renderSeasonHistory();
     };

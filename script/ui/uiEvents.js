@@ -919,7 +919,7 @@ export function initCareerEvents(teams) {
             // PATCH para saves antigos (Economia e Calendário)
             let coachChanged = false;
             if (!coachInfo.currentDate) {
-              coachInfo.currentDate = "2024-07-01";
+              coachInfo.currentDate = "2025-07-01";
               coachChanged = true;
             }
             if (coachInfo.budget === undefined) {

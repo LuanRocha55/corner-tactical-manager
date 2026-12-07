@@ -300,17 +300,92 @@ for (const [name, id] of Object.entries(RAW_APISPORTS_IDS)) {
   TEAM_APISPORTS_IDS.set(normalizeStr(name), id);
 }
 
+// Escudos oficiais ESPN CDN para clubes brasileiros (Série A e Série B completos - 40 clubes) e aliases
+const RAW_ESPN_TEAM_IDS = {
+  // Brasileirão Série A (20 clubes)
+  "Athletico-PR": 3458,
+  "Athletico Paranaense": 3458,
+  "Atlético-MG": 7632,
+  "Atlético Mineiro": 7632,
+  Bahia: 9967,
+  Botafogo: 6086,
+  Chapecoense: 9318,
+  Corinthians: 874,
+  Coritiba: 3456,
+  Cruzeiro: 2022,
+  Flamengo: 819,
+  Fluminense: 3445,
+  Grêmio: 6273,
+  Internacional: 1936,
+  Mirassol: 9169,
+  Palmeiras: 2029,
+  "Red Bull Bragantino": 6079,
+  "RB Bragantino": 6079,
+  Bragantino: 6079,
+  Remo: 4936,
+  Santos: 2674,
+  "São Paulo": 2026,
+  "Vasco da Gama": 3454,
+  Vasco: 3454,
+  Vitória: 3457,
+
+  // Brasileirão Série B (20 clubes)
+  "América Mineiro": 6154,
+  "América-MG": 6154,
+  Athletic: 20851,
+  "Athletic Club": 20851,
+  "Atlético Goianiense": 10357,
+  "Atlético-GO": 10357,
+  Avaí: 9966,
+  "Botafogo-SP": 10281,
+  "Botafogo SP": 10281,
+  CRB: 9970,
+  Ceará: 9969,
+  Criciúma: 9971,
+  Cuiabá: 17313,
+  Fortaleza: 6272,
+  Goiás: 3395,
+  Juventude: 6270,
+  Londrina: 17333,
+  Novorizontino: 18127,
+  Náutico: 7633,
+  "Operário PR": 18187,
+  "Operário-PR": 18187,
+  "Ponte Preta": 3459,
+  Sport: 7635,
+  "Sport Recife": 7635,
+  "São Bernardo": 11268,
+  "Vila Nova": 9973,
+};
+
+export const TEAM_ESPN_IDS = new Map();
+for (const [name, id] of Object.entries(RAW_ESPN_TEAM_IDS)) {
+  TEAM_ESPN_IDS.set(normalizeStr(name), id);
+}
+
 export function getInstantTeamBadgeUrl(teamName) {
   if (!teamName) return null;
   const cleaned = cleanClubNameForKey(teamName);
-  const direct = TEAM_APISPORTS_IDS.get(normalizeStr(cleaned));
+  const normCleaned = normalizeStr(cleaned);
+
+  const direct = TEAM_APISPORTS_IDS.get(normCleaned);
   if (direct) {
     return `https://media.api-sports.io/football/teams/${direct}.png`;
   }
+  const directEspn = TEAM_ESPN_IDS.get(normCleaned);
+  if (directEspn) {
+    return `https://a.espncdn.com/i/teamlogos/soccer/500/${directEspn}.png`;
+  }
+
   const expanded = expandTeamAlias(cleaned);
-  const byAlias = TEAM_APISPORTS_IDS.get(normalizeStr(expanded));
+  const normExpanded = normalizeStr(expanded);
+  const byAlias = TEAM_APISPORTS_IDS.get(normExpanded);
   if (byAlias) {
     return `https://media.api-sports.io/football/teams/${byAlias}.png`;
+  }
+  const byAliasEspn = TEAM_ESPN_IDS.get(normExpanded);
+  if (byAliasEspn) {
+    return `https://a.espncdn.com/i/teamlogos/soccer/500/${byAliasEspn}.png`;
   }
   return null;
 }

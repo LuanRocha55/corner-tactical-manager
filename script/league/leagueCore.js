@@ -791,10 +791,24 @@ export async function repairNationalCupIfNeeded(data) {
     changed = true;
   }
 
+  let coachChanged = false;
+  if (data.currentRound === 1 && Number(data.baseYear) >= 2025) {
+    const coach = await Storage.getCoachInfo();
+    if (
+      coach &&
+      typeof coach.currentDate === "string" &&
+      coach.currentDate.startsWith("2024-")
+    ) {
+      coach.currentDate = `${data.baseYear}${coach.currentDate.slice(4)}`;
+      await Storage.saveCoachInfo(coach);
+      coachChanged = true;
+    }
+  }
+
   if (changed) {
     await Storage.saveLeagueData(data);
   }
-  return changed;
+  return changed || coachChanged;
 }
 
 export async function createNewLeague(

@@ -843,7 +843,7 @@ export async function finalizeCareerSetup(selectedTeam) {
       playstyle: playstyle,
       squadSourceMode: syncMode,
       startDate: new Date().toLocaleDateString("pt-BR"),
-      currentDate: isBr ? "2024-01-01" : "2024-07-01",
+      currentDate: isBr ? "2026-01-01" : "2025-07-01",
       budget: initialBudget,
       calendarType: calendarType,
       archivedNews: [],

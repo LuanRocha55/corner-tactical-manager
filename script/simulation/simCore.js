@@ -2393,7 +2393,7 @@ export async function openMatchSimulation() {
 }
 
 export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
-  coachInfo = coachInfo || (await Storage.getCoachInfo()) || { currentDate: "2024-09-02" };
+  coachInfo = coachInfo || (await Storage.getCoachInfo()) || { currentDate: "2025-09-02" };
   const isTournament = fifaEvent.type === "tournament";
   const tournamentKind =
     fifaEvent.tournamentKind || (isTournament ? "continental" : "qualifiers");
