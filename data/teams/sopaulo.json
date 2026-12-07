@@ -8,65 +8,6 @@
   "squad": [
     {
       "id": 1,
-      "number": 11,
-      "name": "Tetê",
-      "ovr": 77,
-      "rating": 77,
-      "marketValue": 14254507,
-      "status": "titular",
-      "aptitude": [
-        "MD",
-        "PD"
-      ],
-      "age": 19,
-      "foot": "Canhoto",
-      "captain": true,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Technical"
-      ],
-      "stats": {
-        "vel": 80,
-        "fin": 70,
-        "pas": 71,
-        "dri": 81,
-        "def": 41,
-        "fis": 61,
-        "sta": 75
-      },
-      "detailedStats": {
-        "acceleration": 81,
-        "sprintSpeed": 80,
-        "positioning": 73,
-        "finishing": 73,
-        "shotPower": 70,
-        "longShots": 67,
-        "volleys": 55,
-        "penalties": 72,
-        "vision": 68,
-        "crossing": 73,
-        "freeKickAccuracy": 70,
-        "shortPassing": 74,
-        "longPassing": 65,
-        "curve": 70,
-        "agility": 81,
-        "balance": 74,
-        "reactions": 73,
-        "ballControl": 80,
-        "composure": 78,
-        "interceptions": 41,
-        "headingAccuracy": 59,
-        "defAwareness": 42,
-        "standingTackle": 38,
-        "slidingTackle": 27,
-        "jumping": 72,
-        "strength": 59,
-        "aggression": 45,
-        "stamina": 75
-      }
-    },
-    {
-      "id": 2,
       "number": 9,
       "name": "Jonathan Calleri",
       "ovr": 77,
@@ -79,7 +20,7 @@
       ],
       "age": 33,
       "foot": "Destro",
-      "captain": false,
+      "captain": true,
       "nationality": "Argentina",
       "playstyles": [
         "Meia Versátil"
@@ -125,7 +66,7 @@
       }
     },
     {
-      "id": 3,
+      "id": 2,
       "number": 10,
       "name": "Luciano",
       "ovr": 77,
@@ -184,7 +125,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 3,
       "number": 8,
       "name": "Danielzinho",
       "ovr": 76,
@@ -243,7 +184,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 4,
       "number": 18,
       "name": "Pablo Maia",
       "ovr": 76,
@@ -302,7 +243,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 5,
       "number": 5,
       "name": "Marcos Antonio",
       "ovr": 76,
@@ -361,7 +302,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 6,
       "number": 23,
       "name": "Damián Bobadilla",
       "ovr": 76,
@@ -420,7 +361,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 7,
       "number": 7,
       "name": "Ferreira",
       "ovr": 76,
@@ -479,7 +420,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 8,
       "number": 4,
       "name": "Wendell",
       "ovr": 76,
@@ -538,7 +479,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 9,
       "number": 14,
       "name": "Sabino",
       "ovr": 76,
@@ -597,13 +538,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 10,
       "number": 25,
       "name": "Lucas Ramon",
       "ovr": 75,
       "rating": 75,
       "marketValue": 7508285,
-      "status": "reserva",
+      "status": "titular",
       "aptitude": [
         "ZD",
         "ZE"
@@ -656,7 +597,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 11,
       "number": 20,
       "name": "Cauly",
       "ovr": 75,
@@ -715,7 +656,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 12,
       "number": 19,
       "name": "André Silva",
       "ovr": 75,
@@ -774,7 +715,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 13,
       "number": 2,
       "name": "Iago",
       "ovr": 75,
@@ -834,7 +775,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 14,
       "number": 15,
       "name": "Enzo Díaz",
       "ovr": 75,
@@ -893,7 +834,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 15,
       "number": 16,
       "name": "Newton",
       "ovr": 75,
@@ -952,7 +893,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 16,
       "number": 1,
       "name": "Carlos Coronel",
       "ovr": 74,
@@ -1010,8 +951,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 21,
+      "id": 17,
+      "number": 17,
       "name": "Domingos Duarte",
       "ovr": 74,
       "rating": 74,
@@ -1069,8 +1010,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 22,
+      "id": 18,
+      "number": 21,
       "name": "Robert Arboleda",
       "ovr": 74,
       "rating": 74,
@@ -1128,8 +1069,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 24,
+      "id": 19,
+      "number": 22,
       "name": "Gustavo Santana",
       "ovr": 74,
       "rating": 74,
@@ -1187,8 +1128,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 26,
+      "id": 20,
+      "number": 24,
       "name": "Joao Victor",
       "ovr": 74,
       "rating": 74,
@@ -1246,8 +1187,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 17,
+      "id": 21,
+      "number": 31,
       "name": "Lucas Moura",
       "ovr": 73,
       "rating": 73,
@@ -1305,7 +1246,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 22,
       "number": 13,
       "name": "Rafael Tolói",
       "ovr": 73,
@@ -1365,8 +1306,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 27,
+      "id": 23,
+      "number": 26,
       "name": "Djhordney Ferreira",
       "ovr": 73,
       "rating": 73,
@@ -1424,8 +1365,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 28,
+      "id": 24,
+      "number": 27,
       "name": "Luis Osorio",
       "ovr": 73,
       "rating": 73,
@@ -1483,8 +1424,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 29,
+      "id": 25,
+      "number": 28,
       "name": "Pedro Ferreira",
       "ovr": 72,
       "rating": 72,
@@ -1538,6 +1479,66 @@
         "jumping": 68,
         "strength": 65,
         "aggression": 67,
+        "stamina": 74
+      }
+    },
+    {
+      "id": 26,
+      "number": 3,
+      "name": "Cédric",
+      "ovr": 72,
+      "rating": 72,
+      "marketValue": 3167134,
+      "status": "reserva",
+      "aptitude": [
+        "LE",
+        "ZE",
+        "ZD"
+      ],
+      "age": 35,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Portugal",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 76,
+        "fin": 54,
+        "pas": 64,
+        "dri": 62,
+        "def": 75,
+        "fis": 75,
+        "sta": 74
+      },
+      "detailedStats": {
+        "acceleration": 75,
+        "sprintSpeed": 76,
+        "positioning": 55,
+        "finishing": 52,
+        "shotPower": 56,
+        "longShots": 52,
+        "volleys": 51,
+        "penalties": 52,
+        "vision": 62,
+        "crossing": 67,
+        "freeKickAccuracy": 56,
+        "shortPassing": 67,
+        "longPassing": 64,
+        "curve": 61,
+        "agility": 60,
+        "balance": 62,
+        "reactions": 72,
+        "ballControl": 64,
+        "composure": 70,
+        "interceptions": 75,
+        "headingAccuracy": 73,
+        "defAwareness": 76,
+        "standingTackle": 77,
+        "slidingTackle": 74,
+        "jumping": 76,
+        "strength": 73,
+        "aggression": 75,
         "stamina": 74
       }
     },
@@ -1601,7 +1602,7 @@
     },
     {
       "id": 28,
-      "number": 30,
+      "number": 29,
       "name": "Artur",
       "ovr": 71,
       "rating": 71,
@@ -1660,7 +1661,7 @@
     },
     {
       "id": 29,
-      "number": 31,
+      "number": 30,
       "name": "Rafael",
       "ovr": 68,
       "rating": 68,

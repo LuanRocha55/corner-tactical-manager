@@ -370,6 +370,65 @@
     },
     {
       "id": 7,
+      "number": 4,
+      "name": "Ruan",
+      "ovr": 76,
+      "rating": 76,
+      "marketValue": 8183345,
+      "status": "titular",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 27,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 70,
+        "fin": 58,
+        "pas": 68,
+        "dri": 66,
+        "def": 79,
+        "fis": 79,
+        "sta": 78
+      },
+      "detailedStats": {
+        "acceleration": 69,
+        "sprintSpeed": 70,
+        "positioning": 59,
+        "finishing": 56,
+        "shotPower": 60,
+        "longShots": 56,
+        "volleys": 55,
+        "penalties": 56,
+        "vision": 66,
+        "crossing": 62,
+        "freeKickAccuracy": 60,
+        "shortPassing": 71,
+        "longPassing": 68,
+        "curve": 65,
+        "agility": 64,
+        "balance": 66,
+        "reactions": 76,
+        "ballControl": 68,
+        "composure": 74,
+        "interceptions": 79,
+        "headingAccuracy": 76,
+        "defAwareness": 80,
+        "standingTackle": 81,
+        "slidingTackle": 78,
+        "jumping": 80,
+        "strength": 83,
+        "aggression": 79,
+        "stamina": 78
+      }
+    },
+    {
+      "id": 8,
       "number": 10,
       "name": "Reiner",
       "ovr": 76,
@@ -428,7 +487,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 11,
       "name": "Ángelo Preciado",
       "ovr": 75,
@@ -488,8 +547,8 @@
       }
     },
     {
-      "id": 9,
-      "number": 4,
+      "id": 10,
+      "number": 14,
       "name": "Léo Duarte",
       "ovr": 75,
       "rating": 75,
@@ -551,13 +610,13 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 23,
       "name": "Victor Hugo",
       "ovr": 75,
       "rating": 75,
       "marketValue": 9760770,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "MEI",
         "MC"
@@ -610,7 +669,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 19,
       "name": "Mateo Casierra",
       "ovr": 75,
@@ -669,7 +728,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 5,
       "name": "Maycon",
       "ovr": 75,
@@ -728,8 +787,8 @@
       }
     },
     {
-      "id": 13,
-      "number": 13,
+      "id": 14,
+      "number": 15,
       "name": "Igor Gomes",
       "ovr": 75,
       "rating": 75,
@@ -787,7 +846,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 30,
       "name": "Gustavo Scarpa",
       "ovr": 75,
@@ -846,8 +905,8 @@
       }
     },
     {
-      "id": 15,
-      "number": 14,
+      "id": 16,
+      "number": 25,
       "name": "Lyanco",
       "ovr": 75,
       "rating": 75,
@@ -905,7 +964,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 1,
       "name": "Éverson",
       "ovr": 74,
@@ -963,7 +1022,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 12,
       "name": "Gabriel Delfim",
       "ovr": 74,
@@ -1021,7 +1080,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 21,
       "name": "Bernard",
       "ovr": 74,
@@ -1080,7 +1139,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 22,
       "name": "Alexsander",
       "ovr": 74,
@@ -1139,7 +1198,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 24,
       "name": "Thiago Borbas",
       "ovr": 74,
@@ -1198,8 +1257,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 25,
+      "id": 22,
+      "number": 26,
       "name": "Mamady Cissé",
       "ovr": 73,
       "rating": 73,
@@ -1257,8 +1316,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 26,
+      "id": 23,
+      "number": 27,
       "name": "Vitor Hugo",
       "ovr": 73,
       "rating": 73,
@@ -1316,8 +1375,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 27,
+      "id": 24,
+      "number": 28,
       "name": "Dudu",
       "ovr": 73,
       "rating": 73,
@@ -1375,8 +1434,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 28,
+      "id": 25,
+      "number": 29,
       "name": "Kauã Pascini",
       "ovr": 73,
       "rating": 73,
@@ -1434,8 +1493,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 29,
+      "id": 26,
+      "number": 31,
       "name": "Vitão",
       "ovr": 72,
       "rating": 72,
@@ -1493,8 +1552,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 31,
+      "id": 27,
+      "number": 32,
       "name": "Cauã Soares",
       "ovr": 72,
       "rating": 72,
@@ -1552,8 +1611,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 32,
+      "id": 28,
+      "number": 33,
       "name": "Alan Minda",
       "ovr": 70,
       "rating": 70,
@@ -1615,8 +1674,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 33,
+      "id": 29,
+      "number": 34,
       "name": "Pedro Cobra",
       "ovr": 69,
       "rating": 69,
@@ -1670,66 +1729,6 @@
         "strength": 66,
         "aggression": 34,
         "stamina": 42
-      }
-    },
-    {
-      "id": 29,
-      "number": 34,
-      "name": "Ruan",
-      "ovr": 65,
-      "rating": 65,
-      "marketValue": 2961961,
-      "status": "reserva",
-      "aptitude": [
-        "MD",
-        "LD",
-        "PD"
-      ],
-      "age": 27,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Slide Tackle"
-      ],
-      "stats": {
-        "vel": 86,
-        "fin": 31,
-        "pas": 60,
-        "dri": 66,
-        "def": 55,
-        "fis": 66,
-        "sta": 75
-      },
-      "detailedStats": {
-        "acceleration": 85,
-        "sprintSpeed": 87,
-        "positioning": 62,
-        "finishing": 26,
-        "shotPower": 45,
-        "longShots": 23,
-        "volleys": 25,
-        "penalties": 32,
-        "vision": 60,
-        "crossing": 64,
-        "freeKickAccuracy": 32,
-        "shortPassing": 63,
-        "longPassing": 60,
-        "curve": 58,
-        "agility": 86,
-        "balance": 75,
-        "reactions": 59,
-        "ballControl": 65,
-        "composure": 58,
-        "interceptions": 51,
-        "headingAccuracy": 49,
-        "defAwareness": 54,
-        "standingTackle": 59,
-        "slidingTackle": 60,
-        "jumping": 69,
-        "strength": 61,
-        "aggression": 68,
-        "stamina": 75
       }
     },
     {

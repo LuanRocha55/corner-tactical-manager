@@ -268,24 +268,92 @@ function broadRole(pos) {
   return "";
 }
 
+const NATION_ALIASES = {
+  holland: "netherlands",
+  brasil: "brazil",
+  usa: "united states",
+  "united states of america": "united states",
+  "korea republic": "south korea",
+  "republic of ireland": "ireland",
+  "ir iran": "iran",
+  turkiye: "turkey",
+  "cote divoire": "ivory coast",
+  "czech republic": "czechia",
+};
+
+function normalizeNationForMatch(raw) {
+  const n = normText(raw);
+  if (!n || n === "int") return "";
+  return NATION_ALIASES[n] || n;
+}
+
+function isCandidateFemale(c) {
+  const gender = normText(getRowField(c, "Gender", "gender", "sex"));
+  if (["f", "female", "fem", "women"].includes(gender)) return true;
+  if (["m", "male", "masc", "men"].includes(gender)) return false;
+  const league = getRowField(c, "League", "league_name", "league") || "";
+  return isFemaleLeague(league);
+}
+
 /**
  * Busca um jogador em uma lista de registros CSV/SQLite usando normalização
- * de acentos/transliteração, monônimos ("Zubimendi"), iniciais ("K. Mbappé"),
- * preferência pelo clube e posição.
+ * de acentos/transliteração, gênero, função (GK vs linha), idade e nacionalidade.
  */
-export function matchPlayerRecord(apiName, candidates, teamName = "", preferredPos = "") {
+export function matchPlayerRecord(apiName, candidates, teamName = "", preferredPos = "", meta = {}) {
   if (!apiName || !Array.isArray(candidates) || candidates.length === 0) return null;
 
   const targetNorm = normText(apiName);
   if (!targetNorm) return null;
   const teamNorm = normText(teamName);
   const prefRole = preferredPos ? broadRole(preferredPos) : "";
+  const targetNation = normalizeNationForMatch(meta?.nationality || "");
+  const targetAge = parseIntOrNull(meta?.age);
+  const hasValidTargetAge = targetAge !== null && targetAge >= 15 && targetAge <= 48;
+  const targetFemale = typeof meta?.isFemale === "boolean" ? meta.isFemale : null;
 
   const isSameClub = (c) => {
     if (!teamNorm) return false;
     const cTeam = normText(getRowField(c, "Team", "club_name", "club", "team_name", "team"));
     return Boolean(cTeam && (cTeam === teamNorm || cTeam.includes(teamNorm) || teamNorm.includes(cTeam)));
   };
+
+  const isNationCompatible = (c) => {
+    if (!targetNation) return true;
+    const cNation = normalizeNationForMatch(
+      getRowField(c, "Nation", "nationality_name", "nationality"),
+    );
+    if (!cNation) return true;
+    return cNation === targetNation;
+  };
+
+  const passesHardFilters = (c) => {
+    if (targetFemale !== null && isCandidateFemale(c) !== targetFemale) {
+      return false;
+    }
+
+    if (prefRole) {
+      const cPos = getRowField(c, "Position", "player_positions", "position");
+      const cRole = cPos ? broadRole(cPos) : "";
+      if (cRole && (prefRole === "gk") !== (cRole === "gk")) {
+        return false;
+      }
+    }
+
+    if (hasValidTargetAge) {
+      const cAge = parseIntOrNull(getRowField(c, "Age", "age"));
+      if (cAge !== null && cAge >= 15 && cAge <= 48) {
+        const maxDiff = isSameClub(c) ? 4 : 3;
+        if (Math.abs(cAge - targetAge) > maxDiff) {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  };
+
+  const filteredCandidates = candidates.filter(passesHardFilters);
+  if (filteredCandidates.length === 0) return null;
 
   const getCandName = (c) =>
     normText(getRowField(c, "Name", "short_name", "name", "player_name", "known_as"));
@@ -302,11 +370,17 @@ export function matchPlayerRecord(apiName, candidates, teamName = "", preferredP
     for (const c of matches) {
       let score = parseIntOrNull(getRowField(c, "OVR", "overall", "ovr")) || 0;
       if (isSameClub(c)) score += 1000;
+      if (targetNation && isNationCompatible(c)) score += 400;
       const cParts = getCandName(c).split(" ").filter(Boolean);
       if (tFirst.length >= 2 && cParts[0] === tFirst) score += 300;
       if (prefRole) {
         const cPos = getRowField(c, "Position", "player_positions", "position");
-        if (cPos && broadRole(cPos) === prefRole) score += 200;
+        const cRole = cPos ? broadRole(cPos) : "";
+        if (cRole === prefRole) score += 200;
+      }
+      if (hasValidTargetAge) {
+        const cAge = parseIntOrNull(getRowField(c, "Age", "age"));
+        if (cAge !== null) score -= Math.abs(cAge - targetAge) * 40;
       }
       if (score > bestScore) {
         bestScore = score;
@@ -316,20 +390,33 @@ export function matchPlayerRecord(apiName, candidates, teamName = "", preferredP
     return best;
   };
 
-  // Tier 1: Nome completo exato normalizado
-  const exactMatches = candidates.filter((c) => getCandName(c) === targetNorm);
+  // Tier 1: Nome completo exato normalizado (monônimo exige mesmo clube ou mesma nacionalidade)
+  const exactMatches = filteredCandidates.filter((c) => {
+    if (getCandName(c) !== targetNorm) return false;
+    if (targetParts.length === 1 && !isSameClub(c) && !isNationCompatible(c)) {
+      return false;
+    }
+    return true;
+  });
   if (exactMatches.length > 0) return pickBest(exactMatches);
 
-  // Tier 2: Nome multi-palavra (inicial/primeiro nome + sobrenome ou token compartilhado)
-  // Fica antes de monônimos para "David Raya Martin" casar com "David Raya" e não com um "Martin" avulso.
+  // Tier 2: Nome multi-palavra (abreviação de inicial ou primeiro nome igual + sobrenome/token)
   if (targetParts.length >= 2) {
     const tFirstInitial = tFirst[0];
     const tTailLong = targetParts.slice(1).filter((t) => t.length >= 4);
 
-    const initialMatches = candidates.filter((c) => {
+    const initialMatches = filteredCandidates.filter((c) => {
+      if (!isSameClub(c) && !isNationCompatible(c)) return false;
       const cName = getCandName(c);
       const cParts = cName.split(" ").filter(Boolean);
-      if (cParts.length < 2 || cParts[0][0] !== tFirstInitial) return false;
+      if (cParts.length < 2) return false;
+      const cFirst = cParts[0];
+      if (cFirst[0] !== tFirstInitial) return false;
+
+      // Só casa apenas pela inicial quando um dos lados é abreviação (ex: "B. Fernandes")
+      const isAbbrev = tFirst.length <= 2 || cFirst.length <= 2;
+      if (!isAbbrev && cFirst !== tFirst) return false;
+
       const cLast = cParts[cParts.length - 1];
       if (tLast.length >= 3 && cLast === tLast) return true;
       const cTailLong = cParts.slice(1).filter((t) => t.length >= 4);
@@ -338,33 +425,35 @@ export function matchPlayerRecord(apiName, candidates, teamName = "", preferredP
     if (initialMatches.length > 0) return pickBest(initialMatches);
   }
 
-  // Tier 3: Monônimo / apelido único (ex: "Zubimendi", "Rodri", "Gabriel" do mesmo clube)
-  const mononymMatches = candidates.filter((c) => {
+  // Tier 3: Monônimo / apelido único
+  const mononymMatches = filteredCandidates.filter((c) => {
     const cName = getCandName(c);
     if (!cName) return false;
     const cParts = cName.split(" ").filter(Boolean);
     if (cParts.length === 1 && cName.length >= 4) {
-      if (targetParts.slice(1).includes(cName)) return true;
+      if (!isSameClub(c) && !isNationCompatible(c)) return false;
+      if (targetParts.slice(1).includes(cName) && (isSameClub(c) || !teamNorm)) return true;
       if (cName === tFirst && (isSameClub(c) || !teamNorm)) return true;
       return false;
     }
     if (targetParts.length === 1 && targetNorm.length >= 4) {
-      return cParts.includes(targetNorm);
+      return isSameClub(c) && cParts.includes(targetNorm);
     }
     return false;
   });
   if (mononymMatches.length > 0) return pickBest(mononymMatches);
 
-  // Tier 4: Sobrenome distintivo (>= 5 letras) — único no CSV ou com representante no clube
-  if (tLast.length >= 5) {
-    const surnameMatches = candidates.filter((c) => {
+  // Tier 4: Sobrenome distintivo (>= 5 letras) restrito ao mesmo clube
+  if (tLast.length >= 5 && teamNorm) {
+    const surnameMatches = filteredCandidates.filter((c) => {
+      if (!isSameClub(c)) return false;
       const cName = getCandName(c);
       const cParts = cName.split(" ").filter(Boolean);
       if (cParts.length === 0) return false;
       const cLast = cParts[cParts.length - 1];
       return cLast === tLast || (targetParts.length >= 2 && cParts.includes(tLast));
     });
-    if (surnameMatches.length === 1 || surnameMatches.some(isSameClub)) {
+    if (surnameMatches.length > 0) {
       return pickBest(surnameMatches);
     }
   }
@@ -996,7 +1085,7 @@ function mapSqliteRowToCsvShape(row) {
   };
 }
 
-function lookupInSqlite(db, playerName) {
+function lookupInSqlite(db, playerName, context = {}) {
   if (!db || !playerName) return null;
   try {
     const hasNormCol = db
@@ -1004,23 +1093,52 @@ function lookupInSqlite(db, playerName) {
       .all()
       .some((c) => c.name === "name_norm");
 
-    let row = null;
+    const targetNorm = normText(playerName);
+    if (!targetNorm) return null;
+    const parts = targetNorm.split(" ").filter(Boolean);
+    const lastToken = parts[parts.length - 1] || "";
+    const byId = new Map();
+
+    const addRows = (rows) => {
+      for (const r of rows || []) {
+        if (r && r.id !== undefined && !byId.has(r.id)) {
+          byId.set(r.id, r);
+        }
+      }
+    };
+
     if (hasNormCol) {
-      row = db
-        .prepare("SELECT * FROM players WHERE name_norm = ? LIMIT 1")
-        .get(normText(playerName));
+      addRows(db.prepare("SELECT * FROM players WHERE name_norm = ? LIMIT 25").all(targetNorm));
+      if (lastToken.length >= 3) {
+        addRows(db.prepare("SELECT * FROM players WHERE name_norm LIKE ? LIMIT 50").all(`%${lastToken}%`));
+      }
+    } else {
+      addRows(db.prepare("SELECT * FROM players WHERE LOWER(name) = LOWER(?) LIMIT 25").all(playerName));
+      if (lastToken.length >= 3) {
+        addRows(db.prepare("SELECT * FROM players WHERE LOWER(name) LIKE ? LIMIT 50").all(`%${lastToken}%`));
+      }
     }
-    if (!row) {
-      row = db
-        .prepare("SELECT * FROM players WHERE LOWER(name) = LOWER(?) LIMIT 1")
-        .get(playerName);
+
+    if (context.teamName) {
+      const teamTokens = normText(context.teamName).split(" ").filter((t) => t.length >= 3);
+      if (teamTokens.length > 0) {
+        addRows(
+          db.prepare("SELECT * FROM players WHERE LOWER(team) LIKE ? LIMIT 50").all(`%${teamTokens[0]}%`),
+        );
+      }
     }
-    if (!row) {
-      row = db
-        .prepare("SELECT * FROM players WHERE name LIKE ? LIMIT 1")
-        .get(`%${playerName}%`);
-    }
-    return mapSqliteRowToCsvShape(row);
+
+    const mappedCandidates = Array.from(byId.values())
+      .map(mapSqliteRowToCsvShape)
+      .filter(Boolean);
+
+    return matchPlayerRecord(
+      playerName,
+      mappedCandidates,
+      context.teamName || "",
+      context.preferredPos || "",
+      context,
+    );
   } catch {
     return null;
   }
@@ -1127,10 +1245,18 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
     let matchedCount = 0;
     const unmatchedLogs = [];
 
+    const isFem = isFemaleLeague(options.league || "");
     const enriched = rawPlayers.map((p, index) => {
+      const matchMeta = {
+        nationality: p.nationality,
+        age: p.age,
+        isFemale: isFem,
+        teamName,
+        preferredPos: p.position,
+      };
       const csvP = db
-        ? lookupInSqlite(db, p.name)
-        : matchPlayerRecord(p.name, csvPlayers, teamName, p.position);
+        ? lookupInSqlite(db, p.name, matchMeta)
+        : matchPlayerRecord(p.name, csvPlayers, teamName, p.position, matchMeta);
 
       const realRating = Number(p.rating);
       const csvOvr = csvP
@@ -1220,17 +1346,24 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
         ? parseIntOrNull(getRowField(csvP, "Age", "age")) || p.age || 25
         : p.age || 25;
 
+      const csvName = getRowField(csvP, "Name", "short_name", "name");
+      const finalName = csvName && normText(csvName) === normText(p.name) ? csvName : p.name;
+      const finalNationality =
+        p.nationality && p.nationality !== "INT"
+          ? p.nationality
+          : getRowField(csvP, "Nation", "nationality_name", "nationality") || "INT";
+
       return {
         id: index + 1,
         apiId: p.apiId,
         number: p.number || 0,
-        name: getRowField(csvP, "Name", "short_name", "name") || p.name,
+        name: finalName,
         ovr: baseOvr,
         rating: baseOvr,
         aptitude: aptitudes,
         age: ageVal,
         foot,
-        nationality: getRowField(csvP, "Nation", "nationality_name", "nationality") || p.nationality || "INT",
+        nationality: finalNationality,
         playstyles,
         stats: buildPlayerStats(csvP, aptitudes, baseOvr),
         detailedStats: buildCanonicalDetailedStats(csvP, baseOvr),

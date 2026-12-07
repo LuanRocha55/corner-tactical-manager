@@ -8,66 +8,6 @@
   "squad": [
     {
       "id": 1,
-      "number": 4,
-      "name": "Gabriel",
-      "ovr": 88,
-      "rating": 88,
-      "marketValue": 27588192,
-      "status": "titular",
-      "aptitude": [
-        "ZE",
-        "ZD"
-      ],
-      "age": 23,
-      "foot": "Canhoto",
-      "captain": true,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Bruiser+",
-        "Precision Header"
-      ],
-      "stats": {
-        "vel": 64,
-        "fin": 44,
-        "pas": 64,
-        "dri": 64,
-        "def": 88,
-        "fis": 84,
-        "sta": 71
-      },
-      "detailedStats": {
-        "acceleration": 61,
-        "sprintSpeed": 67,
-        "positioning": 52,
-        "finishing": 37,
-        "shotPower": 62,
-        "longShots": 39,
-        "volleys": 33,
-        "penalties": 51,
-        "vision": 63,
-        "crossing": 42,
-        "freeKickAccuracy": 31,
-        "shortPassing": 79,
-        "longPassing": 76,
-        "curve": 57,
-        "agility": 51,
-        "balance": 37,
-        "reactions": 88,
-        "ballControl": 71,
-        "composure": 79,
-        "interceptions": 87,
-        "headingAccuracy": 90,
-        "defAwareness": 89,
-        "standingTackle": 88,
-        "slidingTackle": 87,
-        "jumping": 88,
-        "strength": 89,
-        "aggression": 86,
-        "stamina": 71
-      }
-    },
-    {
-      "id": 2,
       "number": 9,
       "name": "André Luis",
       "ovr": 73,
@@ -81,7 +21,7 @@
       ],
       "age": 32,
       "foot": "Destro",
-      "captain": false,
+      "captain": true,
       "nationality": "Brazil",
       "playstyles": [
         "Precision Header",
@@ -128,8 +68,8 @@
       }
     },
     {
-      "id": 3,
-      "number": 14,
+      "id": 2,
+      "number": 4,
       "name": "João Victor",
       "ovr": 72,
       "rating": 72,
@@ -187,8 +127,8 @@
       }
     },
     {
-      "id": 4,
-      "number": 25,
+      "id": 3,
+      "number": 14,
       "name": "Igor Marques",
       "ovr": 72,
       "rating": 72,
@@ -246,7 +186,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 4,
       "number": 7,
       "name": "Alesson",
       "ovr": 72,
@@ -305,7 +245,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 5,
       "number": 3,
       "name": "Willian Machado",
       "ovr": 72,
@@ -365,7 +305,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 6,
       "number": 5,
       "name": "Denilson",
       "ovr": 72,
@@ -424,7 +364,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 7,
       "number": 8,
       "name": "Shaylon",
       "ovr": 72,
@@ -483,7 +423,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 8,
       "number": 10,
       "name": "Edson Carioca",
       "ovr": 72,
@@ -542,7 +482,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 9,
       "number": 18,
       "name": "Neto Moura",
       "ovr": 72,
@@ -601,13 +541,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 10,
       "number": 20,
       "name": "José Aldo",
       "ovr": 71,
       "rating": 71,
       "marketValue": 5258015,
-      "status": "reserva",
+      "status": "titular",
       "aptitude": [
         "MC",
         "VOL"
@@ -660,7 +600,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 11,
       "number": 19,
       "name": "Bruno Santos",
       "ovr": 71,
@@ -719,7 +659,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 12,
       "number": 2,
       "name": "Lucas Oliveira",
       "ovr": 71,
@@ -779,8 +719,8 @@
       }
     },
     {
-      "id": 14,
-      "number": 15,
+      "id": 13,
+      "number": 13,
       "name": "Fernando",
       "ovr": 71,
       "rating": 71,
@@ -838,7 +778,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 14,
       "number": 1,
       "name": "Walter",
       "ovr": 70,
@@ -896,7 +836,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 15,
       "number": 16,
       "name": "Reinaldo",
       "ovr": 70,
@@ -956,7 +896,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 16,
       "number": 23,
       "name": "Carlos Eduardo",
       "ovr": 70,
@@ -1015,8 +955,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 21,
+      "id": 17,
+      "number": 17,
       "name": "Wallison Luiz",
       "ovr": 70,
       "rating": 70,
@@ -1074,8 +1014,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 17,
+      "id": 18,
+      "number": 29,
       "name": "Negueba",
       "ovr": 70,
       "rating": 70,
@@ -1133,8 +1073,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 13,
+      "id": 19,
+      "number": 24,
       "name": "Victor Luis",
       "ovr": 70,
       "rating": 70,
@@ -1193,8 +1133,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 22,
+      "id": 20,
+      "number": 21,
       "name": "Gustavo Cazonatti",
       "ovr": 70,
       "rating": 70,
@@ -1252,8 +1192,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 24,
+      "id": 21,
+      "number": 22,
       "name": "Gustavo Mosquito",
       "ovr": 70,
       "rating": 70,
@@ -1311,8 +1251,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 26,
+      "id": 22,
+      "number": 25,
       "name": "Daniel Borges",
       "ovr": 70,
       "rating": 70,
@@ -1370,8 +1310,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 27,
+      "id": 23,
+      "number": 26,
       "name": "Zé Roberto",
       "ovr": 70,
       "rating": 70,
@@ -1429,8 +1369,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 28,
+      "id": 24,
+      "number": 27,
       "name": "Elias",
       "ovr": 70,
       "rating": 70,
@@ -1488,7 +1428,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 25,
       "number": 30,
       "name": "Chico",
       "ovr": 69,
@@ -1547,8 +1487,67 @@
       }
     },
     {
+      "id": 26,
+      "number": 28,
+      "name": "Gabriel",
+      "ovr": 69,
+      "rating": 69,
+      "marketValue": 5676818,
+      "status": "reserva",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 23,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 63,
+        "fin": 51,
+        "pas": 61,
+        "dri": 59,
+        "def": 72,
+        "fis": 72,
+        "sta": 71
+      },
+      "detailedStats": {
+        "acceleration": 62,
+        "sprintSpeed": 63,
+        "positioning": 52,
+        "finishing": 49,
+        "shotPower": 53,
+        "longShots": 49,
+        "volleys": 48,
+        "penalties": 49,
+        "vision": 59,
+        "crossing": 55,
+        "freeKickAccuracy": 53,
+        "shortPassing": 64,
+        "longPassing": 61,
+        "curve": 58,
+        "agility": 57,
+        "balance": 59,
+        "reactions": 69,
+        "ballControl": 61,
+        "composure": 67,
+        "interceptions": 72,
+        "headingAccuracy": 69,
+        "defAwareness": 73,
+        "standingTackle": 74,
+        "slidingTackle": 71,
+        "jumping": 73,
+        "strength": 76,
+        "aggression": 72,
+        "stamina": 71
+      }
+    },
+    {
       "id": 27,
-      "number": 29,
+      "number": 31,
       "name": "João Wellington",
       "ovr": 69,
       "rating": 69,
@@ -1665,7 +1664,7 @@
     },
     {
       "id": 29,
-      "number": 31,
+      "number": 32,
       "name": "Thomazella",
       "ovr": 68,
       "rating": 68,
@@ -1723,7 +1722,7 @@
     },
     {
       "id": 30,
-      "number": 32,
+      "number": 33,
       "name": "Vinicius Bacchi De Castro",
       "ovr": 65,
       "rating": 65,

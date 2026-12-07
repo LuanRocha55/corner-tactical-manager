@@ -437,6 +437,7 @@ function buildExistingPlayerLookup(existingRows, headers = CANONICAL_HEADERS) {
   const idxOvr = headers.indexOf("OVR");
   const idxLeague = headers.indexOf("League");
   const idxPos = headers.indexOf("Position");
+  const idxAge = headers.indexOf("Age");
   const byNameNation = new Map();
   const byNameOnly = new Map();
 
@@ -448,35 +449,45 @@ function buildExistingPlayerLookup(existingRows, headers = CANONICAL_HEADERS) {
     const nationKey = idxNation !== -1 ? normalizeString(row[idxNation]) : "";
     const posStr = idxPos !== -1 ? String(row[idxPos] || "").trim().toUpperCase() : "";
     const isGk = posStr === "GK";
-    const ovr = parseInt(row[idxOvr], 10) || 0;
 
     if (nationKey) {
       const k = `${nameKey}|${nationKey}|${isGk ? "GK" : "OUT"}`;
-      const prev = byNameNation.get(k);
-      if (!prev || ovr > (parseInt(prev[idxOvr], 10) || 0)) {
-        byNameNation.set(k, row);
-      }
+      if (!byNameNation.has(k)) byNameNation.set(k, []);
+      byNameNation.get(k).push(row);
     }
 
     const gkKey = `${nameKey}|${isGk ? "GK" : "OUT"}`;
-    if (!byNameOnly.has(gkKey)) {
-      byNameOnly.set(gkKey, [row]);
-    } else {
-      byNameOnly.get(gkKey).push(row);
-    }
+    if (!byNameOnly.has(gkKey)) byNameOnly.set(gkKey, []);
+    byNameOnly.get(gkKey).push(row);
   }
 
+  const pickCompatible = (list, targetAge) => {
+    if (!Array.isArray(list) || list.length === 0) return null;
+    const validTargetAge = Number.isFinite(Number(targetAge)) && Number(targetAge) >= 15;
+    const compatible = validTargetAge
+      ? list.filter((r) => {
+          const cAge = idxAge !== -1 ? parseInt(r[idxAge], 10) : NaN;
+          if (!Number.isFinite(cAge) || cAge < 15) return true;
+          return Math.abs(cAge - Number(targetAge)) <= 3;
+        })
+      : list;
+    if (compatible.length === 0) return null;
+    return compatible.reduce((best, r) =>
+      (parseInt(r[idxOvr], 10) || 0) > (parseInt(best[idxOvr], 10) || 0) ? r : best,
+    );
+  };
+
   return {
-    find(name, nation, isGk = false) {
+    find(name, nation, isGk = false, targetAge = null) {
       const nameKey = normalizePlayerName(name);
       const nationKey = normalizeString(nation);
       const roleKey = isGk ? "GK" : "OUT";
       if (!nameKey) return null;
       if (nationKey) {
-        return byNameNation.get(`${nameKey}|${nationKey}|${roleKey}`) || null;
+        return pickCompatible(byNameNation.get(`${nameKey}|${nationKey}|${roleKey}`), targetAge);
       }
       const list = byNameOnly.get(`${nameKey}|${roleKey}`);
-      if (list && list.length === 1) return list[0];
+      if (list && list.length === 1) return pickCompatible(list, targetAge);
       return null;
     },
   };
@@ -590,7 +601,7 @@ async function fetchBrasileiraoRowsFromEspn({
           const apps = getEspnStat(athlete, "general", "appearances");
           const nation = String(athlete?.citizenship || "Brazil").trim() || "Brazil";
           const posInfo = inferEaPositionFromEspn(athlete);
-          const matchedRow = lookup.find(fullName, nation, posInfo.pos === "GK");
+          const matchedRow = lookup.find(fullName, nation, posInfo.pos === "GK", athlete?.age);
 
           const score =
             (matchedRow ? 1000 : 0) +

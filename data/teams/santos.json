@@ -1191,6 +1191,65 @@
     {
       "id": 21,
       "number": 24,
+      "name": "Arthur",
+      "ovr": 72,
+      "rating": 72,
+      "marketValue": 5758425,
+      "status": "reserva",
+      "aptitude": [
+        "MC",
+        "VOL"
+      ],
+      "age": 30,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 71,
+        "fin": 68,
+        "pas": 74,
+        "dri": 71,
+        "def": 62,
+        "fis": 67,
+        "sta": 74
+      },
+      "detailedStats": {
+        "acceleration": 70,
+        "sprintSpeed": 71,
+        "positioning": 69,
+        "finishing": 66,
+        "shotPower": 70,
+        "longShots": 66,
+        "volleys": 65,
+        "penalties": 66,
+        "vision": 72,
+        "crossing": 68,
+        "freeKickAccuracy": 66,
+        "shortPassing": 77,
+        "longPassing": 74,
+        "curve": 71,
+        "agility": 69,
+        "balance": 71,
+        "reactions": 72,
+        "ballControl": 73,
+        "composure": 70,
+        "interceptions": 62,
+        "headingAccuracy": 60,
+        "defAwareness": 63,
+        "standingTackle": 64,
+        "slidingTackle": 61,
+        "jumping": 68,
+        "strength": 65,
+        "aggression": 67,
+        "stamina": 74
+      }
+    },
+    {
+      "id": 22,
+      "number": 26,
       "name": "Gustavo Caballero",
       "ovr": 72,
       "rating": 72,
@@ -1248,8 +1307,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 26,
+      "id": 23,
+      "number": 27,
       "name": "Lima",
       "ovr": 72,
       "rating": 72,
@@ -1304,65 +1363,6 @@
         "strength": 65,
         "aggression": 67,
         "stamina": 74
-      }
-    },
-    {
-      "id": 23,
-      "number": 27,
-      "name": "Arthur",
-      "ovr": 71,
-      "rating": 71,
-      "marketValue": 5258015,
-      "status": "reserva",
-      "aptitude": [
-        "LD",
-        "MD"
-      ],
-      "age": 30,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Meia Versátil"
-      ],
-      "stats": {
-        "vel": 83,
-        "fin": 40,
-        "pas": 66,
-        "dri": 72,
-        "def": 63,
-        "fis": 57,
-        "sta": 65
-      },
-      "detailedStats": {
-        "acceleration": 80,
-        "sprintSpeed": 85,
-        "positioning": 63,
-        "finishing": 35,
-        "shotPower": 43,
-        "longShots": 42,
-        "volleys": 38,
-        "penalties": 46,
-        "vision": 65,
-        "crossing": 74,
-        "freeKickAccuracy": 42,
-        "shortPassing": 73,
-        "longPassing": 51,
-        "curve": 64,
-        "agility": 78,
-        "balance": 75,
-        "reactions": 71,
-        "ballControl": 76,
-        "composure": 60,
-        "interceptions": 65,
-        "headingAccuracy": 60,
-        "defAwareness": 62,
-        "standingTackle": 64,
-        "slidingTackle": 64,
-        "jumping": 66,
-        "strength": 49,
-        "aggression": 63,
-        "stamina": 65
       }
     },
     {

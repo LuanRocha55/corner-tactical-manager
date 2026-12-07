@@ -1248,6 +1248,65 @@
     {
       "id": 22,
       "number": 26,
+      "name": "Luiz Felipe De Morais Francisco",
+      "ovr": 74,
+      "rating": 74,
+      "marketValue": 8945241,
+      "status": "reserva",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 25,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 68,
+        "fin": 56,
+        "pas": 66,
+        "dri": 64,
+        "def": 77,
+        "fis": 77,
+        "sta": 76
+      },
+      "detailedStats": {
+        "acceleration": 67,
+        "sprintSpeed": 68,
+        "positioning": 57,
+        "finishing": 54,
+        "shotPower": 58,
+        "longShots": 54,
+        "volleys": 53,
+        "penalties": 54,
+        "vision": 64,
+        "crossing": 60,
+        "freeKickAccuracy": 58,
+        "shortPassing": 69,
+        "longPassing": 66,
+        "curve": 63,
+        "agility": 62,
+        "balance": 64,
+        "reactions": 74,
+        "ballControl": 66,
+        "composure": 72,
+        "interceptions": 77,
+        "headingAccuracy": 74,
+        "defAwareness": 78,
+        "standingTackle": 79,
+        "slidingTackle": 76,
+        "jumping": 78,
+        "strength": 81,
+        "aggression": 77,
+        "stamina": 76
+      }
+    },
+    {
+      "id": 23,
+      "number": 27,
       "name": "Allex",
       "ovr": 73,
       "rating": 73,
@@ -1305,8 +1364,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 27,
+      "id": 24,
+      "number": 28,
       "name": "Kayky Chagas",
       "ovr": 73,
       "rating": 73,
@@ -1364,7 +1423,7 @@
       }
     },
     {
-      "id": 24,
+      "id": 25,
       "number": 19,
       "name": "João Bezerra",
       "ovr": 72,
@@ -1423,8 +1482,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 28,
+      "id": 26,
+      "number": 30,
       "name": "João Victor",
       "ovr": 72,
       "rating": 72,
@@ -1482,7 +1541,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 27,
       "number": 31,
       "name": "Alisson",
       "ovr": 70,
@@ -1543,8 +1602,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 30,
+      "id": 28,
+      "number": 32,
       "name": "Brian Aguirre",
       "ovr": 69,
       "rating": 69,
@@ -1603,8 +1662,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 32,
+      "id": 29,
+      "number": 33,
       "name": "Paulinho",
       "ovr": 69,
       "rating": 69,
@@ -1662,8 +1721,8 @@
       }
     },
     {
-      "id": 29,
-      "number": 33,
+      "id": 30,
+      "number": 34,
       "name": "Calebe",
       "ovr": 69,
       "rating": 69,
@@ -1718,68 +1777,6 @@
         "strength": 55,
         "aggression": 57,
         "stamina": 64
-      }
-    },
-    {
-      "id": 30,
-      "number": 34,
-      "name": "Yago",
-      "ovr": 67,
-      "rating": 67,
-      "marketValue": 5770969,
-      "status": "reserva",
-      "aptitude": [
-        "PD",
-        "MD",
-        "CA"
-      ],
-      "age": 19,
-      "foot": "Ambidestro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Finesse Shot",
-        "Long Ball Pass",
-        "Technical"
-      ],
-      "stats": {
-        "vel": 86,
-        "fin": 64,
-        "pas": 61,
-        "dri": 69,
-        "def": 29,
-        "fis": 53,
-        "sta": 70
-      },
-      "detailedStats": {
-        "acceleration": 88,
-        "sprintSpeed": 84,
-        "positioning": 59,
-        "finishing": 62,
-        "shotPower": 72,
-        "longShots": 64,
-        "volleys": 59,
-        "penalties": 68,
-        "vision": 58,
-        "crossing": 58,
-        "freeKickAccuracy": 55,
-        "shortPassing": 62,
-        "longPassing": 64,
-        "curve": 68,
-        "agility": 81,
-        "balance": 84,
-        "reactions": 61,
-        "ballControl": 66,
-        "composure": 55,
-        "interceptions": 32,
-        "headingAccuracy": 54,
-        "defAwareness": 30,
-        "standingTackle": 21,
-        "slidingTackle": 21,
-        "jumping": 68,
-        "strength": 53,
-        "aggression": 30,
-        "stamina": 70
       }
     }
   ]

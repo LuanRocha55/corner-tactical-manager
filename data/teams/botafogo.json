@@ -600,6 +600,65 @@
     {
       "id": 11,
       "number": 11,
+      "name": "Paulo Victor",
+      "ovr": 75,
+      "rating": 75,
+      "marketValue": 7508285,
+      "status": "reserva",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 31,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 69,
+        "fin": 57,
+        "pas": 67,
+        "dri": 65,
+        "def": 78,
+        "fis": 78,
+        "sta": 77
+      },
+      "detailedStats": {
+        "acceleration": 68,
+        "sprintSpeed": 69,
+        "positioning": 58,
+        "finishing": 55,
+        "shotPower": 59,
+        "longShots": 55,
+        "volleys": 54,
+        "penalties": 55,
+        "vision": 65,
+        "crossing": 61,
+        "freeKickAccuracy": 59,
+        "shortPassing": 70,
+        "longPassing": 67,
+        "curve": 64,
+        "agility": 63,
+        "balance": 65,
+        "reactions": 75,
+        "ballControl": 67,
+        "composure": 73,
+        "interceptions": 78,
+        "headingAccuracy": 75,
+        "defAwareness": 79,
+        "standingTackle": 80,
+        "slidingTackle": 77,
+        "jumping": 79,
+        "strength": 82,
+        "aggression": 78,
+        "stamina": 77
+      }
+    },
+    {
+      "id": 12,
+      "number": 12,
       "name": "Lucas Monzón",
       "ovr": 75,
       "rating": 75,
@@ -657,8 +716,8 @@
       }
     },
     {
-      "id": 12,
-      "number": 12,
+      "id": 13,
+      "number": 13,
       "name": "Kaio",
       "ovr": 75,
       "rating": 75,
@@ -716,7 +775,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 19,
       "name": "Lucas Emanuel",
       "ovr": 75,
@@ -775,7 +834,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 15,
       "name": "Arthur Chaves",
       "ovr": 74,
@@ -834,7 +893,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 23,
       "name": "Edenilson",
       "ovr": 74,
@@ -893,7 +952,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 18,
       "name": "Victor Hugo",
       "ovr": 74,
@@ -952,7 +1011,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 20,
       "name": "Fernando Marçal",
       "ovr": 74,
@@ -1011,7 +1070,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 21,
       "name": "Gabriel Justino",
       "ovr": 74,
@@ -1070,7 +1129,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 22,
       "name": "Allan",
       "ovr": 74,
@@ -1129,7 +1188,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 24,
       "name": "Kauan Toledo",
       "ovr": 74,
@@ -1188,7 +1247,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 26,
       "name": "José Kadir",
       "ovr": 74,
@@ -1247,7 +1306,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 27,
       "name": "Jordan Barrera",
       "ovr": 74,
@@ -1306,7 +1365,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 28,
       "name": "Tiquinho Soares",
       "ovr": 74,
@@ -1365,7 +1424,7 @@
       }
     },
     {
-      "id": 24,
+      "id": 25,
       "number": 29,
       "name": "Domingos",
       "ovr": 74,
@@ -1424,7 +1483,7 @@
       }
     },
     {
-      "id": 25,
+      "id": 26,
       "number": 1,
       "name": "Gabriel Batista",
       "ovr": 73,
@@ -1482,7 +1541,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 27,
       "number": 30,
       "name": "Cristian Medina",
       "ovr": 73,
@@ -1544,7 +1603,7 @@
       }
     },
     {
-      "id": 27,
+      "id": 28,
       "number": 31,
       "name": "Danilo",
       "ovr": 73,
@@ -1602,7 +1661,7 @@
       }
     },
     {
-      "id": 28,
+      "id": 29,
       "number": 32,
       "name": "Warleson",
       "ovr": 70,
@@ -1661,7 +1720,7 @@
       }
     },
     {
-      "id": 29,
+      "id": 30,
       "number": 33,
       "name": "Cristian Loor",
       "ovr": 70,
@@ -1716,65 +1775,6 @@
         "strength": 67,
         "aggression": 34,
         "stamina": 42
-      }
-    },
-    {
-      "id": 30,
-      "number": 3,
-      "name": "Paulo Victor",
-      "ovr": 67,
-      "rating": 67,
-      "marketValue": 3606855,
-      "status": "reserva",
-      "aptitude": [
-        "LE",
-        "ME"
-      ],
-      "age": 31,
-      "foot": "Canhoto",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Meia Versátil"
-      ],
-      "stats": {
-        "vel": 74,
-        "fin": 43,
-        "pas": 64,
-        "dri": 68,
-        "def": 59,
-        "fis": 63,
-        "sta": 77
-      },
-      "detailedStats": {
-        "acceleration": 75,
-        "sprintSpeed": 74,
-        "positioning": 63,
-        "finishing": 35,
-        "shotPower": 50,
-        "longShots": 43,
-        "volleys": 51,
-        "penalties": 51,
-        "vision": 62,
-        "crossing": 68,
-        "freeKickAccuracy": 47,
-        "shortPassing": 65,
-        "longPassing": 63,
-        "curve": 65,
-        "agility": 74,
-        "balance": 61,
-        "reactions": 66,
-        "ballControl": 69,
-        "composure": 57,
-        "interceptions": 64,
-        "headingAccuracy": 24,
-        "defAwareness": 56,
-        "standingTackle": 67,
-        "slidingTackle": 64,
-        "jumping": 52,
-        "strength": 58,
-        "aggression": 62,
-        "stamina": 77
       }
     }
   ]

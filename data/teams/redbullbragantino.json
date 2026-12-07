@@ -8,192 +8,6 @@
   "squad": [
     {
       "id": 1,
-      "number": 4,
-      "name": "Gabriel",
-      "ovr": 88,
-      "rating": 88,
-      "marketValue": 14855180,
-      "status": "titular",
-      "aptitude": [
-        "ZE",
-        "ZD"
-      ],
-      "age": 34,
-      "foot": "Canhoto",
-      "captain": true,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Bruiser+",
-        "Precision Header"
-      ],
-      "stats": {
-        "vel": 64,
-        "fin": 44,
-        "pas": 64,
-        "dri": 64,
-        "def": 88,
-        "fis": 84,
-        "sta": 71
-      },
-      "detailedStats": {
-        "acceleration": 61,
-        "sprintSpeed": 67,
-        "positioning": 52,
-        "finishing": 37,
-        "shotPower": 62,
-        "longShots": 39,
-        "volleys": 33,
-        "penalties": 51,
-        "vision": 63,
-        "crossing": 42,
-        "freeKickAccuracy": 31,
-        "shortPassing": 79,
-        "longPassing": 76,
-        "curve": 57,
-        "agility": 51,
-        "balance": 37,
-        "reactions": 88,
-        "ballControl": 71,
-        "composure": 79,
-        "interceptions": 87,
-        "headingAccuracy": 90,
-        "defAwareness": 89,
-        "standingTackle": 88,
-        "slidingTackle": 87,
-        "jumping": 88,
-        "strength": 89,
-        "aggression": 86,
-        "stamina": 71
-      }
-    },
-    {
-      "id": 2,
-      "number": 14,
-      "name": "Marquinhos",
-      "ovr": 87,
-      "rating": 87,
-      "marketValue": 25613033,
-      "status": "titular",
-      "aptitude": [
-        "ZD",
-        "ZE"
-      ],
-      "age": 22,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Intercept+",
-        "Jockey",
-        "Anticipate",
-        "Aerial Fortress"
-      ],
-      "stats": {
-        "vel": 78,
-        "fin": 56,
-        "pas": 75,
-        "dri": 69,
-        "def": 89,
-        "fis": 80,
-        "sta": 79
-      },
-      "detailedStats": {
-        "acceleration": 75,
-        "sprintSpeed": 80,
-        "positioning": 70,
-        "finishing": 59,
-        "shotPower": 65,
-        "longShots": 45,
-        "volleys": 35,
-        "penalties": 52,
-        "vision": 76,
-        "crossing": 68,
-        "freeKickAccuracy": 32,
-        "shortPassing": 84,
-        "longPassing": 85,
-        "curve": 58,
-        "agility": 68,
-        "balance": 67,
-        "reactions": 86,
-        "ballControl": 79,
-        "composure": 86,
-        "interceptions": 89,
-        "headingAccuracy": 88,
-        "defAwareness": 90,
-        "standingTackle": 89,
-        "slidingTackle": 88,
-        "jumping": 89,
-        "strength": 79,
-        "aggression": 81,
-        "stamina": 79
-      }
-    },
-    {
-      "id": 3,
-      "number": 5,
-      "name": "Fabinho",
-      "ovr": 82,
-      "rating": 82,
-      "marketValue": 17433152,
-      "status": "titular",
-      "aptitude": [
-        "VOL",
-        "MC"
-      ],
-      "age": 24,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Power Shot",
-        "Block",
-        "Slide Tackle",
-        "Aerial Fortress",
-        "Press Proven",
-        "Bruiser"
-      ],
-      "stats": {
-        "vel": 53,
-        "fin": 69,
-        "pas": 78,
-        "dri": 78,
-        "def": 81,
-        "fis": 80,
-        "sta": 83
-      },
-      "detailedStats": {
-        "acceleration": 45,
-        "sprintSpeed": 59,
-        "positioning": 70,
-        "finishing": 63,
-        "shotPower": 81,
-        "longShots": 70,
-        "volleys": 47,
-        "penalties": 85,
-        "vision": 74,
-        "crossing": 76,
-        "freeKickAccuracy": 53,
-        "shortPassing": 85,
-        "longPassing": 82,
-        "curve": 71,
-        "agility": 59,
-        "balance": 59,
-        "reactions": 77,
-        "ballControl": 82,
-        "composure": 86,
-        "interceptions": 82,
-        "headingAccuracy": 73,
-        "defAwareness": 80,
-        "standingTackle": 83,
-        "slidingTackle": 80,
-        "jumping": 73,
-        "strength": 78,
-        "aggression": 82,
-        "stamina": 83
-      }
-    },
-    {
-      "id": 4,
       "number": 10,
       "name": "Lucas Barbosa",
       "ovr": 74,
@@ -206,7 +20,7 @@
       ],
       "age": 25,
       "foot": "Destro",
-      "captain": false,
+      "captain": true,
       "nationality": "Brazil",
       "playstyles": [
         "Meia Versátil"
@@ -252,8 +66,8 @@
       }
     },
     {
-      "id": 5,
-      "number": 25,
+      "id": 2,
+      "number": 4,
       "name": "Juninho Capixaba",
       "ovr": 74,
       "rating": 74,
@@ -311,7 +125,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 3,
       "number": 3,
       "name": "Gustavo Marques",
       "ovr": 74,
@@ -371,7 +185,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 4,
       "number": 9,
       "name": "Isidro Pitta",
       "ovr": 74,
@@ -430,7 +244,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 5,
       "number": 8,
       "name": "Ramires",
       "ovr": 74,
@@ -489,8 +303,8 @@
       }
     },
     {
-      "id": 9,
-      "number": 11,
+      "id": 6,
+      "number": 14,
       "name": "Alix Vinicius",
       "ovr": 74,
       "rating": 74,
@@ -548,7 +362,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 7,
       "number": 7,
       "name": "Henry Mosquera",
       "ovr": 74,
@@ -607,13 +421,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 8,
       "number": 19,
       "name": "José Herrera",
       "ovr": 73,
       "rating": 73,
       "marketValue": 8188125,
-      "status": "reserva",
+      "status": "titular",
       "aptitude": [
         "CA",
         "PE"
@@ -666,13 +480,13 @@
       }
     },
     {
-      "id": 12,
+      "id": 9,
       "number": 17,
       "name": "Fernando",
       "ovr": 73,
       "rating": 73,
       "marketValue": 6298558,
-      "status": "reserva",
+      "status": "titular",
       "aptitude": [
         "PE",
         "CA"
@@ -725,7 +539,66 @@
       }
     },
     {
-      "id": 13,
+      "id": 10,
+      "number": 5,
+      "name": "Fabinho",
+      "ovr": 73,
+      "rating": 73,
+      "marketValue": 8188125,
+      "status": "titular",
+      "aptitude": [
+        "VOL",
+        "MC"
+      ],
+      "age": 24,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 72,
+        "fin": 69,
+        "pas": 75,
+        "dri": 72,
+        "def": 74,
+        "fis": 76,
+        "sta": 75
+      },
+      "detailedStats": {
+        "acceleration": 71,
+        "sprintSpeed": 72,
+        "positioning": 70,
+        "finishing": 67,
+        "shotPower": 71,
+        "longShots": 67,
+        "volleys": 66,
+        "penalties": 67,
+        "vision": 73,
+        "crossing": 69,
+        "freeKickAccuracy": 67,
+        "shortPassing": 78,
+        "longPassing": 75,
+        "curve": 72,
+        "agility": 70,
+        "balance": 72,
+        "reactions": 73,
+        "ballControl": 74,
+        "composure": 71,
+        "interceptions": 74,
+        "headingAccuracy": 72,
+        "defAwareness": 75,
+        "standingTackle": 76,
+        "slidingTackle": 73,
+        "jumping": 77,
+        "strength": 74,
+        "aggression": 76,
+        "stamina": 75
+      }
+    },
+    {
+      "id": 11,
       "number": 18,
       "name": "Matheus Fernandes",
       "ovr": 73,
@@ -784,8 +657,8 @@
       }
     },
     {
-      "id": 14,
-      "number": 15,
+      "id": 12,
+      "number": 25,
       "name": "Agustín Sant'Anna",
       "ovr": 73,
       "rating": 73,
@@ -843,8 +716,8 @@
       }
     },
     {
-      "id": 15,
-      "number": 16,
+      "id": 13,
+      "number": 13,
       "name": "José Hurtado",
       "ovr": 73,
       "rating": 73,
@@ -902,7 +775,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 14,
       "number": 1,
       "name": "Tiago Volpi",
       "ovr": 72,
@@ -960,7 +833,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 15,
       "number": 12,
       "name": "Cleiton",
       "ovr": 72,
@@ -1018,7 +891,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 16,
       "number": 20,
       "name": "Eduardo Sasha",
       "ovr": 72,
@@ -1077,7 +950,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 17,
       "number": 21,
       "name": "Gustavinho",
       "ovr": 72,
@@ -1136,7 +1009,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 18,
       "number": 23,
       "name": "Rodriguinho",
       "ovr": 72,
@@ -1195,7 +1068,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 19,
       "number": 22,
       "name": "Vinicinho",
       "ovr": 72,
@@ -1254,7 +1127,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 20,
       "number": 24,
       "name": "Wallace Yan",
       "ovr": 72,
@@ -1313,7 +1186,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 21,
       "number": 2,
       "name": "Guzmán Rodríguez",
       "ovr": 72,
@@ -1373,8 +1246,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 26,
+      "id": 22,
+      "number": 16,
       "name": "Eduardo Santos",
       "ovr": 72,
       "rating": 72,
@@ -1433,8 +1306,127 @@
       }
     },
     {
-      "id": 25,
+      "id": 23,
+      "number": 26,
+      "name": "Vanderlan",
+      "ovr": 72,
+      "rating": 72,
+      "marketValue": 7485953,
+      "status": "reserva",
+      "aptitude": [
+        "LD",
+        "ZE",
+        "ZD"
+      ],
+      "age": 24,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 76,
+        "fin": 54,
+        "pas": 64,
+        "dri": 62,
+        "def": 75,
+        "fis": 75,
+        "sta": 74
+      },
+      "detailedStats": {
+        "acceleration": 75,
+        "sprintSpeed": 76,
+        "positioning": 55,
+        "finishing": 52,
+        "shotPower": 56,
+        "longShots": 52,
+        "volleys": 51,
+        "penalties": 52,
+        "vision": 62,
+        "crossing": 67,
+        "freeKickAccuracy": 56,
+        "shortPassing": 67,
+        "longPassing": 64,
+        "curve": 61,
+        "agility": 60,
+        "balance": 62,
+        "reactions": 72,
+        "ballControl": 64,
+        "composure": 70,
+        "interceptions": 75,
+        "headingAccuracy": 73,
+        "defAwareness": 76,
+        "standingTackle": 77,
+        "slidingTackle": 74,
+        "jumping": 76,
+        "strength": 73,
+        "aggression": 75,
+        "stamina": 74
+      }
+    },
+    {
+      "id": 24,
       "number": 27,
+      "name": "Gabriel",
+      "ovr": 71,
+      "rating": 71,
+      "marketValue": 3680610,
+      "status": "reserva",
+      "aptitude": [
+        "MC",
+        "VOL"
+      ],
+      "age": 34,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 70,
+        "fin": 67,
+        "pas": 73,
+        "dri": 70,
+        "def": 61,
+        "fis": 66,
+        "sta": 73
+      },
+      "detailedStats": {
+        "acceleration": 69,
+        "sprintSpeed": 70,
+        "positioning": 68,
+        "finishing": 65,
+        "shotPower": 69,
+        "longShots": 65,
+        "volleys": 64,
+        "penalties": 65,
+        "vision": 71,
+        "crossing": 67,
+        "freeKickAccuracy": 65,
+        "shortPassing": 76,
+        "longPassing": 73,
+        "curve": 70,
+        "agility": 68,
+        "balance": 70,
+        "reactions": 71,
+        "ballControl": 72,
+        "composure": 69,
+        "interceptions": 61,
+        "headingAccuracy": 59,
+        "defAwareness": 62,
+        "standingTackle": 63,
+        "slidingTackle": 60,
+        "jumping": 67,
+        "strength": 64,
+        "aggression": 66,
+        "stamina": 73
+      }
+    },
+    {
+      "id": 25,
+      "number": 28,
       "name": "Ryan Augusto",
       "ovr": 71,
       "rating": 71,
@@ -1493,7 +1485,7 @@
     },
     {
       "id": 26,
-      "number": 28,
+      "number": 29,
       "name": "Marcelinho Braz",
       "ovr": 71,
       "rating": 71,
@@ -1552,7 +1544,7 @@
     },
     {
       "id": 27,
-      "number": 29,
+      "number": 30,
       "name": "Ignacio Sosa",
       "ovr": 70,
       "rating": 70,
@@ -1610,7 +1602,7 @@
     },
     {
       "id": 28,
-      "number": 30,
+      "number": 31,
       "name": "Caue Nascimento Santos",
       "ovr": 70,
       "rating": 70,
@@ -1669,7 +1661,66 @@
     },
     {
       "id": 29,
-      "number": 31,
+      "number": 32,
+      "name": "Yuri",
+      "ovr": 70,
+      "rating": 70,
+      "marketValue": 7671844,
+      "status": "reserva",
+      "aptitude": [
+        "MC",
+        "VOL"
+      ],
+      "age": 20,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 69,
+        "fin": 66,
+        "pas": 72,
+        "dri": 69,
+        "def": 60,
+        "fis": 65,
+        "sta": 72
+      },
+      "detailedStats": {
+        "acceleration": 68,
+        "sprintSpeed": 69,
+        "positioning": 67,
+        "finishing": 64,
+        "shotPower": 68,
+        "longShots": 64,
+        "volleys": 63,
+        "penalties": 64,
+        "vision": 70,
+        "crossing": 66,
+        "freeKickAccuracy": 64,
+        "shortPassing": 75,
+        "longPassing": 72,
+        "curve": 69,
+        "agility": 67,
+        "balance": 69,
+        "reactions": 70,
+        "ballControl": 71,
+        "composure": 68,
+        "interceptions": 60,
+        "headingAccuracy": 58,
+        "defAwareness": 61,
+        "standingTackle": 62,
+        "slidingTackle": 59,
+        "jumping": 66,
+        "strength": 63,
+        "aggression": 65,
+        "stamina": 72
+      }
+    },
+    {
+      "id": 30,
+      "number": 33,
       "name": "Fabrício",
       "ovr": 69,
       "rating": 69,
@@ -1723,64 +1774,6 @@
         "strength": 66,
         "aggression": 34,
         "stamina": 42
-      }
-    },
-    {
-      "id": 30,
-      "number": 32,
-      "name": "Yuri",
-      "ovr": 67,
-      "rating": 67,
-      "marketValue": 5770969,
-      "status": "reserva",
-      "aptitude": [
-        "CA"
-      ],
-      "age": 20,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Precision Header"
-      ],
-      "stats": {
-        "vel": 66,
-        "fin": 65,
-        "pas": 55,
-        "dri": 65,
-        "def": 34,
-        "fis": 80,
-        "sta": 74
-      },
-      "detailedStats": {
-        "acceleration": 70,
-        "sprintSpeed": 63,
-        "positioning": 69,
-        "finishing": 64,
-        "shotPower": 68,
-        "longShots": 61,
-        "volleys": 66,
-        "penalties": 68,
-        "vision": 62,
-        "crossing": 49,
-        "freeKickAccuracy": 48,
-        "shortPassing": 58,
-        "longPassing": 46,
-        "curve": 59,
-        "agility": 60,
-        "balance": 74,
-        "reactions": 64,
-        "ballControl": 69,
-        "composure": 66,
-        "interceptions": 26,
-        "headingAccuracy": 69,
-        "defAwareness": 38,
-        "standingTackle": 29,
-        "slidingTackle": 16,
-        "jumping": 83,
-        "strength": 86,
-        "aggression": 70,
-        "stamina": 74
       }
     }
   ]

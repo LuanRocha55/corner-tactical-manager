@@ -861,7 +861,7 @@
     "name": "Chapecoense",
     "file": "chapecoense.json",
     "league": "Brasileirão Série A",
-    "ovr": 70
+    "ovr": 69
   },
   {
     "name": "Charlotte FC",
@@ -981,13 +981,13 @@
     "name": "Corinthians",
     "file": "corinthians.json",
     "league": "Brasileirão Série A",
-    "ovr": 77
+    "ovr": 76
   },
   {
     "name": "Coritiba",
     "file": "coritiba.json",
     "league": "Brasileirão Série A",
-    "ovr": 73
+    "ovr": 71
   },
   {
     "name": "Cork City",
@@ -1029,7 +1029,7 @@
     "name": "Cruzeiro",
     "file": "cruzeiro.json",
     "league": "Brasileirão Série A",
-    "ovr": 77
+    "ovr": 76
   },
   {
     "name": "Crystal Palace",
@@ -2493,7 +2493,7 @@
     "name": "Mirassol",
     "file": "mirassol.json",
     "league": "Brasileirão Série A",
-    "ovr": 73
+    "ovr": 72
   },
   {
     "name": "Mjällby AIF",
@@ -3183,7 +3183,7 @@
     "name": "Red Bull Bragantino",
     "file": "redbullbragantino.json",
     "league": "Brasileirão Série A",
-    "ovr": 77
+    "ovr": 74
   },
   {
     "name": "Red Bulls",

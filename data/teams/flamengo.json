@@ -1610,64 +1610,6 @@
     {
       "id": 28,
       "number": 31,
-      "name": "Danilo",
-      "ovr": 73,
-      "rating": 73,
-      "marketValue": 3464207,
-      "status": "reserva",
-      "aptitude": [
-        "CA"
-      ],
-      "age": 35,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Technical"
-      ],
-      "stats": {
-        "vel": 74,
-        "fin": 73,
-        "pas": 60,
-        "dri": 72,
-        "def": 24,
-        "fis": 70,
-        "sta": 83
-      },
-      "detailedStats": {
-        "acceleration": 79,
-        "sprintSpeed": 70,
-        "positioning": 79,
-        "finishing": 77,
-        "shotPower": 69,
-        "longShots": 69,
-        "volleys": 67,
-        "penalties": 67,
-        "vision": 66,
-        "crossing": 43,
-        "freeKickAccuracy": 61,
-        "shortPassing": 71,
-        "longPassing": 48,
-        "curve": 67,
-        "agility": 77,
-        "balance": 80,
-        "reactions": 69,
-        "ballControl": 74,
-        "composure": 69,
-        "interceptions": 22,
-        "headingAccuracy": 73,
-        "defAwareness": 20,
-        "standingTackle": 16,
-        "slidingTackle": 13,
-        "jumping": 75,
-        "strength": 70,
-        "aggression": 53,
-        "stamina": 83
-      }
-    },
-    {
-      "id": 29,
-      "number": 32,
       "name": "Luiz Da Silva",
       "ovr": 73,
       "rating": 73,
@@ -1722,6 +1664,66 @@
         "strength": 80,
         "aggression": 76,
         "stamina": 75
+      }
+    },
+    {
+      "id": 29,
+      "number": 32,
+      "name": "Danilo",
+      "ovr": 68,
+      "rating": 68,
+      "marketValue": 2184304,
+      "status": "reserva",
+      "aptitude": [
+        "LE",
+        "ME",
+        "PE"
+      ],
+      "age": 35,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Slide Tackle"
+      ],
+      "stats": {
+        "vel": 61,
+        "fin": 59,
+        "pas": 62,
+        "dri": 68,
+        "def": 67,
+        "fis": 67,
+        "sta": 70
+      },
+      "detailedStats": {
+        "acceleration": 70,
+        "sprintSpeed": 54,
+        "positioning": 59,
+        "finishing": 54,
+        "shotPower": 68,
+        "longShots": 65,
+        "volleys": 53,
+        "penalties": 42,
+        "vision": 57,
+        "crossing": 64,
+        "freeKickAccuracy": 49,
+        "shortPassing": 65,
+        "longPassing": 61,
+        "curve": 62,
+        "agility": 83,
+        "balance": 86,
+        "reactions": 63,
+        "ballControl": 67,
+        "composure": 67,
+        "interceptions": 69,
+        "headingAccuracy": 61,
+        "defAwareness": 70,
+        "standingTackle": 64,
+        "slidingTackle": 67,
+        "jumping": 77,
+        "strength": 63,
+        "aggression": 71,
+        "stamina": 70
       }
     },
     {

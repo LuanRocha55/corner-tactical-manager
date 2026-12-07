@@ -732,6 +732,15 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
   emiGkRow[CANONICAL_HEADERS.indexOf("Team")] = "Aston Villa";
   emiGkRow[CANONICAL_HEADERS.indexOf("League")] = "Premier League";
 
+  const sosaOlderRow = CANONICAL_HEADERS.map(() => "");
+  sosaOlderRow[CANONICAL_HEADERS.indexOf("Name")] = "Santiago Sosa";
+  sosaOlderRow[CANONICAL_HEADERS.indexOf("OVR")] = "76";
+  sosaOlderRow[CANONICAL_HEADERS.indexOf("Age")] = "27";
+  sosaOlderRow[CANONICAL_HEADERS.indexOf("Position")] = "CDM";
+  sosaOlderRow[CANONICAL_HEADERS.indexOf("Nation")] = "Argentina";
+  sosaOlderRow[CANONICAL_HEADERS.indexOf("Team")] = "Racing Club";
+  sosaOlderRow[CANONICAL_HEADERS.indexOf("League")] = "LPF";
+
   const mockFetch = async (url) => {
     if (url.includes("/bra.1/teams?limit=100")) {
       return {
@@ -771,6 +780,13 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
               position: { abbreviation: "M" },
             },
             {
+              fullName: "Santiago Sosa",
+              age: 21,
+              jersey: "5",
+              citizenship: "Argentina",
+              position: { abbreviation: "M" },
+            },
+            {
               fullName: "Pedro",
               age: 29,
               jersey: "9",
@@ -793,12 +809,12 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
   };
 
   const br = await fetchBrasileiraoRowsFromEspn({
-    existingRows: [existingRow, emiGkRow],
+    existingRows: [existingRow, emiGkRow, sosaOlderRow],
     fetchImpl: mockFetch,
   });
 
   assert.equal(br.teamsFetched, 1);
-  assert.equal(br.playersGenerated, 4);
+  assert.equal(br.playersGenerated, 5);
   assert.equal(br.matchedFromCsv, 1);
 
   const idxName = CANONICAL_HEADERS.indexOf("Name");
@@ -810,6 +826,7 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
 
   const danilo = br.rows.find((r) => r[idxName] === "Danilo");
   const emiMid = br.rows.find((r) => r[idxName] === "Emiliano Martínez");
+  const sosaYoung = br.rows.find((r) => r[idxName] === "Santiago Sosa");
   const rossi = br.rows.find((r) => r[idxName] === "Agustín Rossi");
   const pedro = br.rows.find((r) => r[idxName] === "Pedro");
 
@@ -822,15 +839,19 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
   assert.equal(emiMid[idxPos], "CM");
   assert.notEqual(emiMid[idxOvr], "85");
 
+  // 21yo Santiago Sosa must NOT inherit 27yo Santiago Sosa's Racing Club CDM 76 rating
+  assert.equal(sosaYoung[idxPos], "CDM");
+  assert.notEqual(sosaYoung[idxOvr], "76");
+
   assert.equal(rossi[idxPos], "GK");
   assert.ok(Number(rossi[idxGkDiv]) >= 72);
   assert.equal(pedro[idxPos], "ST");
   assert.equal(pedro[idxGkDiv], "");
 
-  const once = mergeBrasileiraoIntoRows([existingRow, emiGkRow], br.rows);
+  const once = mergeBrasileiraoIntoRows([existingRow, emiGkRow, sosaOlderRow], br.rows);
   const twice = mergeBrasileiraoIntoRows(once, br.rows);
-  assert.equal(once.length, 6);
-  assert.equal(twice.length, 6);
+  assert.equal(once.length, 8);
+  assert.equal(twice.length, 8);
 });
 
 test("leagueCatalog.js resolve todas as novas ligas sul-americanas e leagueCore.js mantém sintaxe válida", async () => {
@@ -854,4 +875,52 @@ test("leagueCatalog.js resolve todas as novas ligas sul-americanas e leagueCore.
     assert.equal(info.country, country);
     assert.equal(info.gender, "male");
   }
+});
+
+test("squadSync.js matchPlayerRecord bloqueia os 8 falsos positivos do Vasco e mantém matches legítimos", async (t) => {
+  const syncPath = path.resolve(__dirname, "../script/core/squadSync.js");
+  execFileSync(process.execPath, ["--check", syncPath]);
+
+  const prevWindow = globalThis.window;
+  globalThis.window = {
+    idbKeyval: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  };
+  t.after(() => {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  });
+
+  const { matchPlayerRecord } = await import(`${pathToFileURL(syncPath).href}?t=${Date.now()}`);
+
+  const candidates = [
+    { Name: "Bruno Guimarães", OVR: "86", Position: "CM", Age: "29", Nation: "Brazil", Team: "Newcastle Utd", League: "Premier League", Gender: "M" },
+    { Name: "André", OVR: "74", Position: "CM", Age: "20", Nation: "Brazil", Team: "Corinthians", League: "Brasileirão Série A", Gender: "M" },
+    { Name: "Benjamin André", OVR: "80", Position: "CDM", Age: "36", Nation: "France", Team: "LOSC Lille", League: "Ligue 1 McDonald's", Gender: "M" },
+    { Name: "Estrella Merino Gonzalez", OVR: "72", Position: "RB", Age: "20", Nation: "Germany", Team: "Leverkusen", League: "GPFBL", Gender: "F" },
+    { Name: "Riquelme", OVR: "77", Position: "LM", Age: "26", Nation: "Spain", Team: "Real Betis", League: "LALIGA EA SPORTS", Gender: "M" },
+    { Name: "Pablo Campos", OVR: "69", Position: "GK", Age: "24", Nation: "Spain", Team: "Levante UD", League: "LALIGA EA SPORTS", Gender: "M" },
+    { Name: "Marcão", OVR: "75", Position: "CB", Age: "30", Nation: "Brazil", Team: "Sevilla FC", League: "LALIGA EA SPORTS", Gender: "M" },
+    { Name: "Miguel Carvalho", OVR: "67", Position: "CM", Age: "21", Nation: "Spain", Team: "Al Qadsiah", League: "ROSHN Saudi League", Gender: "M" },
+    { Name: "Alex Bruno Da Costa Lima", OVR: "70", Position: "ST", Age: "25", Nation: "Brazil", Team: "Al Hazem", League: "ROSHN Saudi League", Gender: "M" },
+    { Name: "Léo Jardim", OVR: "74", Position: "GK", Age: "31", Nation: "Brazil", Team: "Vasco da Gama", League: "Brasileirão Série A", Gender: "M" },
+    { Name: "Bruno Fernandes", OVR: "87", Position: "CAM", Age: "32", Nation: "Portugal", Team: "Manchester Utd", League: "Premier League", Gender: "M" },
+    { Name: "Vini Jr.", OVR: "89", Position: "LW", Age: "26", Nation: "Brazil", Team: "Real Madrid", League: "LALIGA EA SPORTS", Gender: "M" },
+  ];
+
+  // 8 falsos positivos do save do Vasco
+  assert.equal(matchPlayerRecord("Gustavo Guimarães", candidates, "Vasco da Gama", "MC", { nationality: "Brazil", age: 20, isFemale: false }), null);
+  assert.equal(matchPlayerRecord("Bruno André", candidates, "Vasco da Gama", "ZE", { nationality: "Brazil", age: 19, isFemale: false }), null);
+  assert.equal(matchPlayerRecord("Guilherme Estrella", candidates, "Vasco da Gama", "MC", { nationality: "Brazil", age: 21, isFemale: false }), null);
+  assert.equal(matchPlayerRecord("Riquelme", candidates, "Vasco da Gama", "ZE", { nationality: "Brazil", age: 24, isFemale: false }), null);
+  assert.equal(matchPlayerRecord("Pablo", candidates, "Vasco da Gama", "GOL", { nationality: "Brazil", age: 23, isFemale: false }), null);
+  assert.equal(matchPlayerRecord("Marcão", candidates, "Vasco da Gama", "GOL", { nationality: "Brazil", age: 20, isFemale: false }), null);
+  assert.equal(matchPlayerRecord("Matheus Carvalho", candidates, "Vasco da Gama", "MC", { nationality: "Brazil", age: 24, isFemale: false }), null);
+  assert.equal(matchPlayerRecord("Alex Bruno", candidates, "Vasco da Gama", "CA", { nationality: "Brazil", age: 18, isFemale: false }), null);
+
+  // 3 matches legítimos
+  assert.equal(matchPlayerRecord("Léo Jardim", candidates, "Vasco da Gama", "GOL", { nationality: "Brazil", age: 31, isFemale: false })?.Name, "Léo Jardim");
+  assert.equal(matchPlayerRecord("B. Fernandes", candidates, "Manchester Utd", "MEI", { nationality: "Portugal", age: 32, isFemale: false })?.Name, "Bruno Fernandes");
+  assert.equal(matchPlayerRecord("Vini Jr.", candidates, "Real Madrid", "PE", { nationality: "Brazil", age: 26, isFemale: false })?.Name, "Vini Jr.");
 });

@@ -8,67 +8,6 @@
   "squad": [
     {
       "id": 1,
-      "number": 4,
-      "name": "Otávio",
-      "ovr": 75,
-      "rating": 75,
-      "marketValue": 7508285,
-      "status": "titular",
-      "aptitude": [
-        "ZE",
-        "ZD"
-      ],
-      "age": 32,
-      "foot": "Canhoto",
-      "captain": true,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Power Shot",
-        "Long Ball Pass",
-        "Bruiser"
-      ],
-      "stats": {
-        "vel": 73,
-        "fin": 42,
-        "pas": 53,
-        "dri": 59,
-        "def": 75,
-        "fis": 79,
-        "sta": 70
-      },
-      "detailedStats": {
-        "acceleration": 72,
-        "sprintSpeed": 73,
-        "positioning": 34,
-        "finishing": 24,
-        "shotPower": 70,
-        "longShots": 60,
-        "volleys": 27,
-        "penalties": 43,
-        "vision": 43,
-        "crossing": 33,
-        "freeKickAccuracy": 35,
-        "shortPassing": 68,
-        "longPassing": 66,
-        "curve": 43,
-        "agility": 53,
-        "balance": 50,
-        "reactions": 74,
-        "ballControl": 69,
-        "composure": 68,
-        "interceptions": 76,
-        "headingAccuracy": 73,
-        "defAwareness": 75,
-        "standingTackle": 74,
-        "slidingTackle": 73,
-        "jumping": 85,
-        "strength": 80,
-        "aggression": 84,
-        "stamina": 70
-      }
-    },
-    {
-      "id": 2,
       "number": 7,
       "name": "Kevin Serna",
       "ovr": 75,
@@ -81,7 +20,7 @@
       ],
       "age": 28,
       "foot": "Destro",
-      "captain": false,
+      "captain": true,
       "nationality": "Colombia",
       "playstyles": [
         "Meia Versátil"
@@ -127,7 +66,7 @@
       }
     },
     {
-      "id": 3,
+      "id": 2,
       "number": 10,
       "name": "Hércules",
       "ovr": 75,
@@ -186,7 +125,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 3,
       "number": 23,
       "name": "Luciano Acosta",
       "ovr": 75,
@@ -245,7 +184,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 4,
       "number": 17,
       "name": "Agustín Canobbio",
       "ovr": 75,
@@ -304,7 +243,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 5,
       "number": 29,
       "name": "Jefferson Savarino",
       "ovr": 75,
@@ -363,7 +302,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 6,
       "number": 5,
       "name": "Martinelli",
       "ovr": 75,
@@ -422,7 +361,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 7,
       "number": 8,
       "name": "Nonato",
       "ovr": 75,
@@ -481,7 +420,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 8,
       "number": 9,
       "name": "Yeferson Soteldo",
       "ovr": 75,
@@ -540,8 +479,8 @@
       }
     },
     {
-      "id": 10,
-      "number": 14,
+      "id": 9,
+      "number": 4,
       "name": "Guga",
       "ovr": 74,
       "rating": 74,
@@ -599,13 +538,13 @@
       }
     },
     {
-      "id": 11,
-      "number": 25,
+      "id": 10,
+      "number": 14,
       "name": "Guilherme Arana",
       "ovr": 74,
       "rating": 74,
       "marketValue": 6880955,
-      "status": "reserva",
+      "status": "titular",
       "aptitude": [
         "ZD",
         "ZE"
@@ -658,8 +597,8 @@
       }
     },
     {
-      "id": 12,
-      "number": 12,
+      "id": 11,
+      "number": 25,
       "name": "Ignácio",
       "ovr": 74,
       "rating": 74,
@@ -717,7 +656,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 12,
       "number": 2,
       "name": "Juan Freytes",
       "ovr": 74,
@@ -777,8 +716,8 @@
       }
     },
     {
-      "id": 14,
-      "number": 15,
+      "id": 13,
+      "number": 13,
       "name": "Jemmes",
       "ovr": 74,
       "rating": 74,
@@ -836,7 +775,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 14,
       "number": 19,
       "name": "John Kennedy",
       "ovr": 74,
@@ -895,7 +834,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 15,
       "number": 1,
       "name": "Fábio",
       "ovr": 73,
@@ -953,8 +892,8 @@
       }
     },
     {
-      "id": 17,
-      "number": 22,
+      "id": 16,
+      "number": 12,
       "name": "Vitor Eudes",
       "ovr": 73,
       "rating": 73,
@@ -1011,7 +950,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 17,
       "number": 18,
       "name": "Julian Millan",
       "ovr": 73,
@@ -1070,7 +1009,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 18,
       "number": 30,
       "name": "Ganso",
       "ovr": 73,
@@ -1129,7 +1068,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 19,
       "number": 3,
       "name": "René",
       "ovr": 73,
@@ -1189,8 +1128,126 @@
       }
     },
     {
+      "id": 20,
+      "number": 20,
+      "name": "Otávio",
+      "ovr": 73,
+      "rating": 73,
+      "marketValue": 6298558,
+      "status": "reserva",
+      "aptitude": [
+        "MC",
+        "VOL"
+      ],
+      "age": 32,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 72,
+        "fin": 69,
+        "pas": 75,
+        "dri": 72,
+        "def": 63,
+        "fis": 68,
+        "sta": 75
+      },
+      "detailedStats": {
+        "acceleration": 71,
+        "sprintSpeed": 72,
+        "positioning": 70,
+        "finishing": 67,
+        "shotPower": 71,
+        "longShots": 67,
+        "volleys": 66,
+        "penalties": 67,
+        "vision": 73,
+        "crossing": 69,
+        "freeKickAccuracy": 67,
+        "shortPassing": 78,
+        "longPassing": 75,
+        "curve": 72,
+        "agility": 70,
+        "balance": 72,
+        "reactions": 73,
+        "ballControl": 74,
+        "composure": 71,
+        "interceptions": 63,
+        "headingAccuracy": 61,
+        "defAwareness": 64,
+        "standingTackle": 65,
+        "slidingTackle": 62,
+        "jumping": 69,
+        "strength": 66,
+        "aggression": 68,
+        "stamina": 75
+      }
+    },
+    {
       "id": 21,
       "number": 21,
+      "name": "Alisson",
+      "ovr": 73,
+      "rating": 73,
+      "marketValue": 5353774,
+      "status": "reserva",
+      "aptitude": [
+        "MC",
+        "VOL"
+      ],
+      "age": 33,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 72,
+        "fin": 69,
+        "pas": 75,
+        "dri": 72,
+        "def": 63,
+        "fis": 68,
+        "sta": 75
+      },
+      "detailedStats": {
+        "acceleration": 71,
+        "sprintSpeed": 72,
+        "positioning": 70,
+        "finishing": 67,
+        "shotPower": 71,
+        "longShots": 67,
+        "volleys": 66,
+        "penalties": 67,
+        "vision": 73,
+        "crossing": 69,
+        "freeKickAccuracy": 67,
+        "shortPassing": 78,
+        "longPassing": 75,
+        "curve": 72,
+        "agility": 70,
+        "balance": 72,
+        "reactions": 73,
+        "ballControl": 74,
+        "composure": 71,
+        "interceptions": 63,
+        "headingAccuracy": 61,
+        "defAwareness": 64,
+        "standingTackle": 65,
+        "slidingTackle": 62,
+        "jumping": 69,
+        "strength": 66,
+        "aggression": 68,
+        "stamina": 75
+      }
+    },
+    {
+      "id": 22,
+      "number": 22,
       "name": "Igor Rabello",
       "ovr": 73,
       "rating": 73,
@@ -1248,8 +1305,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 20,
+      "id": 23,
+      "number": 24,
       "name": "Rodrigo Castillo",
       "ovr": 72,
       "rating": 72,
@@ -1307,8 +1364,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 13,
+      "id": 24,
+      "number": 26,
       "name": "Samuel Xavier",
       "ovr": 72,
       "rating": 72,
@@ -1367,7 +1424,7 @@
       }
     },
     {
-      "id": 24,
+      "id": 25,
       "number": 31,
       "name": "Hulk",
       "ovr": 72,
@@ -1426,8 +1483,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 26,
+      "id": 26,
+      "number": 27,
       "name": "Germán Cano",
       "ovr": 71,
       "rating": 71,
@@ -1485,7 +1542,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 27,
       "number": 16,
       "name": "Thiago Silva",
       "ovr": 71,
@@ -1545,8 +1602,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 27,
+      "id": 28,
+      "number": 28,
       "name": "Riquelme",
       "ovr": 71,
       "rating": 71,
@@ -1604,8 +1661,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 28,
+      "id": 29,
+      "number": 32,
       "name": "Wesley Natã",
       "ovr": 71,
       "rating": 71,
@@ -1660,67 +1717,6 @@
         "strength": 70,
         "aggression": 72,
         "stamina": 73
-      }
-    },
-    {
-      "id": 29,
-      "number": 32,
-      "name": "Alisson",
-      "ovr": 70,
-      "rating": 70,
-      "marketValue": 4075667,
-      "status": "reserva",
-      "aptitude": [
-        "PD",
-        "MEI",
-        "PE",
-        "MD"
-      ],
-      "age": 33,
-      "foot": "Canhoto",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Whipped Pass"
-      ],
-      "stats": {
-        "vel": 82,
-        "fin": 66,
-        "pas": 68,
-        "dri": 73,
-        "def": 47,
-        "fis": 60,
-        "sta": 67
-      },
-      "detailedStats": {
-        "acceleration": 79,
-        "sprintSpeed": 84,
-        "positioning": 65,
-        "finishing": 65,
-        "shotPower": 70,
-        "longShots": 66,
-        "volleys": 65,
-        "penalties": 63,
-        "vision": 71,
-        "crossing": 69,
-        "freeKickAccuracy": 50,
-        "shortPassing": 71,
-        "longPassing": 64,
-        "curve": 66,
-        "agility": 70,
-        "balance": 71,
-        "reactions": 58,
-        "ballControl": 67,
-        "composure": 68,
-        "interceptions": 50,
-        "headingAccuracy": 55,
-        "defAwareness": 38,
-        "standingTackle": 50,
-        "slidingTackle": 47,
-        "jumping": 69,
-        "strength": 58,
-        "aggression": 55,
-        "stamina": 67
       }
     },
     {

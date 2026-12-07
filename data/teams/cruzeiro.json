@@ -8,63 +8,60 @@
   "squad": [
     {
       "id": 1,
-      "number": 4,
-      "name": "Marquinhos",
-      "ovr": 87,
-      "rating": 87,
-      "marketValue": 25613033,
+      "number": 10,
+      "name": "Matheus Pereira",
+      "ovr": 77,
+      "rating": 77,
+      "marketValue": 8909067,
       "status": "titular",
       "aptitude": [
-        "ZD",
-        "ZE"
+        "MEI",
+        "MC"
       ],
-      "age": 23,
+      "age": 30,
       "foot": "Destro",
       "captain": true,
       "nationality": "Brazil",
       "playstyles": [
-        "Intercept+",
-        "Jockey",
-        "Anticipate",
-        "Aerial Fortress"
+        "Meia Versátil"
       ],
       "stats": {
-        "vel": 78,
-        "fin": 56,
-        "pas": 75,
-        "dri": 69,
-        "def": 89,
-        "fis": 80,
+        "vel": 76,
+        "fin": 73,
+        "pas": 79,
+        "dri": 80,
+        "def": 67,
+        "fis": 72,
         "sta": 79
       },
       "detailedStats": {
         "acceleration": 75,
-        "sprintSpeed": 80,
-        "positioning": 70,
-        "finishing": 59,
-        "shotPower": 65,
-        "longShots": 45,
-        "volleys": 35,
-        "penalties": 52,
-        "vision": 76,
-        "crossing": 68,
-        "freeKickAccuracy": 32,
-        "shortPassing": 84,
-        "longPassing": 85,
-        "curve": 58,
-        "agility": 68,
-        "balance": 67,
-        "reactions": 86,
-        "ballControl": 79,
-        "composure": 86,
-        "interceptions": 89,
-        "headingAccuracy": 88,
-        "defAwareness": 90,
-        "standingTackle": 89,
-        "slidingTackle": 88,
-        "jumping": 89,
-        "strength": 79,
-        "aggression": 81,
+        "sprintSpeed": 76,
+        "positioning": 74,
+        "finishing": 71,
+        "shotPower": 75,
+        "longShots": 71,
+        "volleys": 70,
+        "penalties": 71,
+        "vision": 82,
+        "crossing": 73,
+        "freeKickAccuracy": 71,
+        "shortPassing": 82,
+        "longPassing": 79,
+        "curve": 76,
+        "agility": 78,
+        "balance": 80,
+        "reactions": 77,
+        "ballControl": 82,
+        "composure": 75,
+        "interceptions": 67,
+        "headingAccuracy": 65,
+        "defAwareness": 68,
+        "standingTackle": 69,
+        "slidingTackle": 66,
+        "jumping": 73,
+        "strength": 70,
+        "aggression": 72,
         "stamina": 79
       }
     },
@@ -248,7 +245,7 @@
     },
     {
       "id": 5,
-      "number": 14,
+      "number": 4,
       "name": "Fabrício Bruno",
       "ovr": 76,
       "rating": 76,
@@ -366,7 +363,7 @@
     },
     {
       "id": 7,
-      "number": 10,
+      "number": 23,
       "name": "Lucas Romero",
       "ovr": 76,
       "rating": 76,
@@ -425,7 +422,7 @@
     },
     {
       "id": 8,
-      "number": 25,
+      "number": 14,
       "name": "Jonathan Jesus",
       "ovr": 75,
       "rating": 75,
@@ -543,7 +540,7 @@
     },
     {
       "id": 10,
-      "number": 12,
+      "number": 25,
       "name": "Lucas Villalba",
       "ovr": 75,
       "rating": 75,
@@ -661,6 +658,65 @@
     },
     {
       "id": 12,
+      "number": 19,
+      "name": "Wanderson",
+      "ovr": 75,
+      "rating": 75,
+      "marketValue": 7508285,
+      "status": "reserva",
+      "aptitude": [
+        "CA",
+        "PE"
+      ],
+      "age": 32,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 74,
+        "fin": 78,
+        "pas": 70,
+        "dri": 74,
+        "def": 47,
+        "fis": 76,
+        "sta": 77
+      },
+      "detailedStats": {
+        "acceleration": 73,
+        "sprintSpeed": 74,
+        "positioning": 79,
+        "finishing": 80,
+        "shotPower": 80,
+        "longShots": 76,
+        "volleys": 75,
+        "penalties": 76,
+        "vision": 68,
+        "crossing": 64,
+        "freeKickAccuracy": 62,
+        "shortPassing": 73,
+        "longPassing": 70,
+        "curve": 67,
+        "agility": 72,
+        "balance": 74,
+        "reactions": 75,
+        "ballControl": 76,
+        "composure": 73,
+        "interceptions": 47,
+        "headingAccuracy": 75,
+        "defAwareness": 48,
+        "standingTackle": 49,
+        "slidingTackle": 46,
+        "jumping": 77,
+        "strength": 74,
+        "aggression": 76,
+        "stamina": 77
+      }
+    },
+    {
+      "id": 13,
       "number": 2,
       "name": "William",
       "ovr": 75,
@@ -720,8 +776,8 @@
       }
     },
     {
-      "id": 13,
-      "number": 13,
+      "id": 14,
+      "number": 15,
       "name": "João Marcelo",
       "ovr": 75,
       "rating": 75,
@@ -779,7 +835,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 1,
       "name": "Otávio Costa",
       "ovr": 74,
@@ -837,8 +893,8 @@
       }
     },
     {
-      "id": 15,
-      "number": 19,
+      "id": 16,
+      "number": 27,
       "name": "Gabriel Rojas",
       "ovr": 74,
       "rating": 74,
@@ -898,7 +954,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 17,
       "name": "Keny Arroyo",
       "ovr": 74,
@@ -957,7 +1013,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 20,
       "name": "Fagner",
       "ovr": 74,
@@ -1016,7 +1072,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 21,
       "name": "Neyser Villareal",
       "ovr": 74,
@@ -1075,7 +1131,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 3,
       "name": "Matías Viña",
       "ovr": 74,
@@ -1135,7 +1191,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 22,
       "name": "Luis Sinisterra",
       "ovr": 74,
@@ -1194,68 +1250,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 16,
-      "name": "Wanderson",
-      "ovr": 73,
-      "rating": 73,
-      "marketValue": 6298558,
-      "status": "reserva",
-      "aptitude": [
-        "LE",
-        "ME"
-      ],
-      "age": 32,
-      "foot": "Canhoto",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Rapid",
-        "Relentless"
-      ],
-      "stats": {
-        "vel": 77,
-        "fin": 64,
-        "pas": 68,
-        "dri": 72,
-        "def": 67,
-        "fis": 72,
-        "sta": 77
-      },
-      "detailedStats": {
-        "acceleration": 78,
-        "sprintSpeed": 76,
-        "positioning": 73,
-        "finishing": 59,
-        "shotPower": 72,
-        "longShots": 64,
-        "volleys": 66,
-        "penalties": 65,
-        "vision": 61,
-        "crossing": 72,
-        "freeKickAccuracy": 66,
-        "shortPassing": 72,
-        "longPassing": 64,
-        "curve": 64,
-        "agility": 74,
-        "balance": 90,
-        "reactions": 73,
-        "ballControl": 73,
-        "composure": 62,
-        "interceptions": 72,
-        "headingAccuracy": 60,
-        "defAwareness": 64,
-        "standingTackle": 70,
-        "slidingTackle": 66,
-        "jumping": 75,
-        "strength": 69,
-        "aggression": 72,
-        "stamina": 77
-      }
-    },
-    {
       "id": 22,
-      "number": 23,
+      "number": 24,
       "name": "Zé Lucas",
       "ovr": 73,
       "rating": 73,
@@ -1314,7 +1310,7 @@
     },
     {
       "id": 23,
-      "number": 24,
+      "number": 13,
       "name": "Kauã Moraes Silva",
       "ovr": 73,
       "rating": 73,
@@ -1433,7 +1429,125 @@
     },
     {
       "id": 25,
-      "number": 27,
+      "number": 28,
+      "name": "Luciano Rodríguez",
+      "ovr": 73,
+      "rating": 73,
+      "marketValue": 8188125,
+      "status": "reserva",
+      "aptitude": [
+        "CA",
+        "PE"
+      ],
+      "age": 23,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Uruguay",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 72,
+        "fin": 76,
+        "pas": 68,
+        "dri": 72,
+        "def": 45,
+        "fis": 74,
+        "sta": 75
+      },
+      "detailedStats": {
+        "acceleration": 71,
+        "sprintSpeed": 72,
+        "positioning": 77,
+        "finishing": 78,
+        "shotPower": 78,
+        "longShots": 74,
+        "volleys": 73,
+        "penalties": 74,
+        "vision": 66,
+        "crossing": 62,
+        "freeKickAccuracy": 60,
+        "shortPassing": 71,
+        "longPassing": 68,
+        "curve": 65,
+        "agility": 70,
+        "balance": 72,
+        "reactions": 73,
+        "ballControl": 74,
+        "composure": 71,
+        "interceptions": 45,
+        "headingAccuracy": 73,
+        "defAwareness": 46,
+        "standingTackle": 47,
+        "slidingTackle": 44,
+        "jumping": 75,
+        "strength": 72,
+        "aggression": 74,
+        "stamina": 75
+      }
+    },
+    {
+      "id": 26,
+      "number": 29,
+      "name": "João Costa",
+      "ovr": 73,
+      "rating": 73,
+      "marketValue": 10077692,
+      "status": "reserva",
+      "aptitude": [
+        "CA",
+        "PE"
+      ],
+      "age": 21,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Portugal",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 72,
+        "fin": 76,
+        "pas": 68,
+        "dri": 72,
+        "def": 45,
+        "fis": 74,
+        "sta": 75
+      },
+      "detailedStats": {
+        "acceleration": 71,
+        "sprintSpeed": 72,
+        "positioning": 77,
+        "finishing": 78,
+        "shotPower": 78,
+        "longShots": 74,
+        "volleys": 73,
+        "penalties": 74,
+        "vision": 66,
+        "crossing": 62,
+        "freeKickAccuracy": 60,
+        "shortPassing": 71,
+        "longPassing": 68,
+        "curve": 65,
+        "agility": 70,
+        "balance": 72,
+        "reactions": 73,
+        "ballControl": 74,
+        "composure": 71,
+        "interceptions": 45,
+        "headingAccuracy": 73,
+        "defAwareness": 46,
+        "standingTackle": 47,
+        "slidingTackle": 44,
+        "jumping": 75,
+        "strength": 72,
+        "aggression": 74,
+        "stamina": 75
+      }
+    },
+    {
+      "id": 27,
+      "number": 12,
       "name": "Cássio",
       "ovr": 72,
       "rating": 72,
@@ -1490,8 +1604,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 28,
+      "id": 28,
+      "number": 30,
       "name": "Kaique Kenji",
       "ovr": 72,
       "rating": 72,
@@ -1549,8 +1663,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 29,
+      "id": 29,
+      "number": 31,
       "name": "Felipe Morais",
       "ovr": 72,
       "rating": 72,
@@ -1608,8 +1722,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 30,
+      "id": 30,
+      "number": 32,
       "name": "Leó Aragão",
       "ovr": 71,
       "rating": 71,
@@ -1663,124 +1777,6 @@
         "strength": 68,
         "aggression": 34,
         "stamina": 42
-      }
-    },
-    {
-      "id": 29,
-      "number": 31,
-      "name": "Matheus Pereira",
-      "ovr": 70,
-      "rating": 70,
-      "marketValue": 4794902,
-      "status": "reserva",
-      "aptitude": [
-        "LE",
-        "ME",
-        "PE"
-      ],
-      "age": 30,
-      "foot": "Canhoto",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Meia Versátil"
-      ],
-      "stats": {
-        "vel": 77,
-        "fin": 58,
-        "pas": 61,
-        "dri": 71,
-        "def": 65,
-        "fis": 71,
-        "sta": 77
-      },
-      "detailedStats": {
-        "acceleration": 76,
-        "sprintSpeed": 78,
-        "positioning": 67,
-        "finishing": 60,
-        "shotPower": 57,
-        "longShots": 58,
-        "volleys": 42,
-        "penalties": 50,
-        "vision": 58,
-        "crossing": 67,
-        "freeKickAccuracy": 53,
-        "shortPassing": 62,
-        "longPassing": 56,
-        "curve": 65,
-        "agility": 61,
-        "balance": 81,
-        "reactions": 65,
-        "ballControl": 68,
-        "composure": 63,
-        "interceptions": 63,
-        "headingAccuracy": 53,
-        "defAwareness": 65,
-        "standingTackle": 70,
-        "slidingTackle": 70,
-        "jumping": 71,
-        "strength": 70,
-        "aggression": 68,
-        "stamina": 77
-      }
-    },
-    {
-      "id": 30,
-      "number": 32,
-      "name": "João Costa",
-      "ovr": 67,
-      "rating": 67,
-      "marketValue": 5770969,
-      "status": "reserva",
-      "aptitude": [
-        "CA"
-      ],
-      "age": 21,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Portugal",
-      "playstyles": [
-        "Meia Versátil"
-      ],
-      "stats": {
-        "vel": 70,
-        "fin": 67,
-        "pas": 44,
-        "dri": 62,
-        "def": 24,
-        "fis": 60,
-        "sta": 65
-      },
-      "detailedStats": {
-        "acceleration": 71,
-        "sprintSpeed": 69,
-        "positioning": 67,
-        "finishing": 71,
-        "shotPower": 68,
-        "longShots": 61,
-        "volleys": 57,
-        "penalties": 65,
-        "vision": 47,
-        "crossing": 39,
-        "freeKickAccuracy": 48,
-        "shortPassing": 48,
-        "longPassing": 37,
-        "curve": 50,
-        "agility": 60,
-        "balance": 60,
-        "reactions": 69,
-        "ballControl": 67,
-        "composure": 62,
-        "interceptions": 13,
-        "headingAccuracy": 69,
-        "defAwareness": 22,
-        "standingTackle": 22,
-        "slidingTackle": 15,
-        "jumping": 74,
-        "strength": 64,
-        "aggression": 41,
-        "stamina": 65
       }
     }
   ]
