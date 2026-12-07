@@ -1657,6 +1657,65 @@
     },
     {
       "id": 29,
+      "number": 35,
+      "name": "Luiz Gustavo",
+      "ovr": 68,
+      "rating": 68,
+      "marketValue": 6354340,
+      "status": "reserva",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 20,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 62,
+        "fin": 50,
+        "pas": 60,
+        "dri": 58,
+        "def": 71,
+        "fis": 71,
+        "sta": 70
+      },
+      "detailedStats": {
+        "acceleration": 61,
+        "sprintSpeed": 62,
+        "positioning": 51,
+        "finishing": 48,
+        "shotPower": 52,
+        "longShots": 48,
+        "volleys": 47,
+        "penalties": 48,
+        "vision": 58,
+        "crossing": 54,
+        "freeKickAccuracy": 52,
+        "shortPassing": 63,
+        "longPassing": 60,
+        "curve": 57,
+        "agility": 56,
+        "balance": 58,
+        "reactions": 68,
+        "ballControl": 60,
+        "composure": 66,
+        "interceptions": 71,
+        "headingAccuracy": 68,
+        "defAwareness": 72,
+        "standingTackle": 73,
+        "slidingTackle": 70,
+        "jumping": 72,
+        "strength": 75,
+        "aggression": 71,
+        "stamina": 70
+      }
+    },
+    {
+      "id": 30,
       "number": 2,
       "name": "Román Gómez",
       "ovr": 64,
@@ -1712,67 +1771,6 @@
         "strength": 62,
         "aggression": 60,
         "stamina": 70
-      }
-    },
-    {
-      "id": 30,
-      "number": 35,
-      "name": "Pedrinho",
-      "ovr": 62,
-      "rating": 62,
-      "marketValue": 3485848,
-      "status": "reserva",
-      "aptitude": [
-        "MEI",
-        "ME",
-        "MD",
-        "MC"
-      ],
-      "age": 20,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Meia Versátil"
-      ],
-      "stats": {
-        "vel": 72,
-        "fin": 56,
-        "pas": 57,
-        "dri": 68,
-        "def": 33,
-        "fis": 56,
-        "sta": 59
-      },
-      "detailedStats": {
-        "acceleration": 70,
-        "sprintSpeed": 74,
-        "positioning": 59,
-        "finishing": 55,
-        "shotPower": 64,
-        "longShots": 46,
-        "volleys": 59,
-        "penalties": 61,
-        "vision": 58,
-        "crossing": 49,
-        "freeKickAccuracy": 52,
-        "shortPassing": 61,
-        "longPassing": 54,
-        "curve": 62,
-        "agility": 81,
-        "balance": 81,
-        "reactions": 55,
-        "ballControl": 68,
-        "composure": 70,
-        "interceptions": 30,
-        "headingAccuracy": 58,
-        "defAwareness": 32,
-        "standingTackle": 30,
-        "slidingTackle": 21,
-        "jumping": 67,
-        "strength": 63,
-        "aggression": 32,
-        "stamina": 59
       }
     }
   ]

@@ -1,6 +1,5 @@
-/* League specific styles (previously inline in league.js and leagueRenderer.js) */
+/* League specific styles — Broadcast Stadium Dark v3.0 */
 
-/* Shared */
 .text-left {
   text-align: left;
 }
@@ -20,30 +19,33 @@
   margin-bottom: 20px;
 }
 .season-report-card {
-  background: #1a1a1a;
-  padding: 15px;
-  border-radius: 8px;
-  border: 1px solid #333;
+  background: var(--surface-2);
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: var(--specular);
   text-align: center;
 }
 .season-report-card.full-width {
   grid-column: 1 / span 2;
 }
 .season-report-card-title {
-  color: #888;
+  color: var(--text-dim);
   margin: 0 0 10px 0;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 .season-report-card-value {
   font-size: 1.1rem;
-  font-weight: bold;
+  font-weight: 800;
+  color: var(--text);
 }
 .season-report-evolution-title {
   color: var(--accent);
   margin-bottom: 10px;
-  border-bottom: 1px solid #333;
-  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
   font-size: 0.9rem;
 }
 .season-report-evolution-log {
@@ -51,11 +53,12 @@
   overflow-y: auto;
   text-align: left;
   font-size: 0.85rem;
-  background: #1a1a1a;
-  padding: 10px;
-  border-radius: 8px;
+  background: var(--surface-2);
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
 }
 .season-report-evolution-item {
   padding: 8px 5px;
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
 }

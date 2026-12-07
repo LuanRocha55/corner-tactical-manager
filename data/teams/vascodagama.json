@@ -605,7 +605,7 @@
     {
       "id": 11,
       "number": 25,
-      "name": "Cuiabano",
+      "name": "Robert",
       "ovr": 73,
       "rating": 73,
       "marketValue": 8188125,
@@ -663,6 +663,65 @@
     },
     {
       "id": 12,
+      "number": 12,
+      "name": "Cuiabano",
+      "ovr": 73,
+      "rating": 73,
+      "marketValue": 8188125,
+      "status": "reserva",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 23,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 67,
+        "fin": 55,
+        "pas": 65,
+        "dri": 63,
+        "def": 76,
+        "fis": 76,
+        "sta": 75
+      },
+      "detailedStats": {
+        "acceleration": 66,
+        "sprintSpeed": 67,
+        "positioning": 56,
+        "finishing": 53,
+        "shotPower": 57,
+        "longShots": 53,
+        "volleys": 52,
+        "penalties": 53,
+        "vision": 63,
+        "crossing": 59,
+        "freeKickAccuracy": 57,
+        "shortPassing": 68,
+        "longPassing": 65,
+        "curve": 62,
+        "agility": 61,
+        "balance": 63,
+        "reactions": 73,
+        "ballControl": 65,
+        "composure": 71,
+        "interceptions": 76,
+        "headingAccuracy": 73,
+        "defAwareness": 77,
+        "standingTackle": 78,
+        "slidingTackle": 75,
+        "jumping": 77,
+        "strength": 80,
+        "aggression": 76,
+        "stamina": 75
+      }
+    },
+    {
+      "id": 13,
       "number": 18,
       "name": "Nuno Moreira",
       "ovr": 73,
@@ -721,7 +780,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 19,
       "name": "Johan Rojas",
       "ovr": 73,
@@ -780,7 +839,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 20,
       "name": "Adson",
       "ovr": 73,
@@ -839,8 +898,8 @@
       }
     },
     {
-      "id": 15,
-      "number": 15,
+      "id": 16,
+      "number": 16,
       "name": "Carlos Cuesta",
       "ovr": 73,
       "rating": 73,
@@ -898,8 +957,8 @@
       }
     },
     {
-      "id": 16,
-      "number": 16,
+      "id": 17,
+      "number": 21,
       "name": "Bruno Duarte",
       "ovr": 73,
       "rating": 73,
@@ -957,7 +1016,66 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
+      "number": 5,
+      "name": "Jair",
+      "ovr": 73,
+      "rating": 73,
+      "marketValue": 6298558,
+      "status": "reserva",
+      "aptitude": [
+        "VOL",
+        "MC"
+      ],
+      "age": 32,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 72,
+        "fin": 69,
+        "pas": 75,
+        "dri": 72,
+        "def": 74,
+        "fis": 76,
+        "sta": 75
+      },
+      "detailedStats": {
+        "acceleration": 71,
+        "sprintSpeed": 72,
+        "positioning": 70,
+        "finishing": 67,
+        "shotPower": 71,
+        "longShots": 67,
+        "volleys": 66,
+        "penalties": 67,
+        "vision": 73,
+        "crossing": 69,
+        "freeKickAccuracy": 67,
+        "shortPassing": 78,
+        "longPassing": 75,
+        "curve": 72,
+        "agility": 70,
+        "balance": 72,
+        "reactions": 73,
+        "ballControl": 74,
+        "composure": 71,
+        "interceptions": 74,
+        "headingAccuracy": 72,
+        "defAwareness": 75,
+        "standingTackle": 76,
+        "slidingTackle": 73,
+        "jumping": 77,
+        "strength": 74,
+        "aggression": 76,
+        "stamina": 75
+      }
+    },
+    {
+      "id": 19,
       "number": 11,
       "name": "Marino Hinestroza",
       "ovr": 72,
@@ -1017,8 +1135,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 21,
+      "id": 20,
+      "number": 22,
       "name": "Alan Saldivia",
       "ovr": 72,
       "rating": 72,
@@ -1076,7 +1194,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 21,
       "number": 23,
       "name": "Thiago Mendes",
       "ovr": 72,
@@ -1135,8 +1253,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 22,
+      "id": 22,
+      "number": 24,
       "name": "Cauan Barros",
       "ovr": 72,
       "rating": 72,
@@ -1194,8 +1312,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 24,
+      "id": 23,
+      "number": 26,
       "name": "Lucas Freitas",
       "ovr": 72,
       "rating": 72,
@@ -1253,8 +1371,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 26,
+      "id": 24,
+      "number": 27,
       "name": "Loide",
       "ovr": 72,
       "rating": 72,
@@ -1312,8 +1430,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 27,
+      "id": 25,
+      "number": 28,
       "name": "Tchê Tchê",
       "ovr": 71,
       "rating": 71,
@@ -1371,8 +1489,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 28,
+      "id": 26,
+      "number": 29,
       "name": "Ramon Rique",
       "ovr": 71,
       "rating": 71,
@@ -1430,8 +1548,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 29,
+      "id": 27,
+      "number": 30,
       "name": "Claudio Spinelli",
       "ovr": 70,
       "rating": 70,
@@ -1489,8 +1607,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 12,
+      "id": 28,
+      "number": 31,
       "name": "Daniel Fuzato",
       "ovr": 69,
       "rating": 69,
@@ -1547,67 +1665,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 30,
-      "name": "Robert",
-      "ovr": 69,
-      "rating": 69,
-      "marketValue": 5676818,
-      "status": "reserva",
-      "aptitude": [
-        "ME",
-        "PE"
-      ],
-      "age": 23,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Press Proven"
-      ],
-      "stats": {
-        "vel": 84,
-        "fin": 62,
-        "pas": 62,
-        "dri": 73,
-        "def": 30,
-        "fis": 59,
-        "sta": 68
-      },
-      "detailedStats": {
-        "acceleration": 85,
-        "sprintSpeed": 84,
-        "positioning": 63,
-        "finishing": 63,
-        "shotPower": 63,
-        "longShots": 60,
-        "volleys": 61,
-        "penalties": 62,
-        "vision": 66,
-        "crossing": 65,
-        "freeKickAccuracy": 52,
-        "shortPassing": 64,
-        "longPassing": 55,
-        "curve": 60,
-        "agility": 85,
-        "balance": 82,
-        "reactions": 58,
-        "ballControl": 70,
-        "composure": 67,
-        "interceptions": 20,
-        "headingAccuracy": 46,
-        "defAwareness": 24,
-        "standingTackle": 35,
-        "slidingTackle": 32,
-        "jumping": 65,
-        "strength": 55,
-        "aggression": 58,
-        "stamina": 68
-      }
-    },
-    {
-      "id": 28,
-      "number": 31,
+      "id": 29,
+      "number": 32,
       "name": "Phillipe Gabriel",
       "ovr": 67,
       "rating": 67,
@@ -1664,68 +1723,8 @@
       }
     },
     {
-      "id": 29,
-      "number": 32,
-      "name": "Jair",
-      "ovr": 64,
-      "rating": 64,
-      "marketValue": 2678011,
-      "status": "reserva",
-      "aptitude": [
-        "MC",
-        "MEI",
-        "VOL"
-      ],
-      "age": 32,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Meia Versátil"
-      ],
-      "stats": {
-        "vel": 70,
-        "fin": 59,
-        "pas": 64,
-        "dri": 65,
-        "def": 55,
-        "fis": 64,
-        "sta": 65
-      },
-      "detailedStats": {
-        "acceleration": 72,
-        "sprintSpeed": 69,
-        "positioning": 58,
-        "finishing": 57,
-        "shotPower": 65,
-        "longShots": 60,
-        "volleys": 45,
-        "penalties": 62,
-        "vision": 64,
-        "crossing": 56,
-        "freeKickAccuracy": 63,
-        "shortPassing": 68,
-        "longPassing": 66,
-        "curve": 62,
-        "agility": 80,
-        "balance": 82,
-        "reactions": 64,
-        "ballControl": 66,
-        "composure": 66,
-        "interceptions": 57,
-        "headingAccuracy": 53,
-        "defAwareness": 55,
-        "standingTackle": 56,
-        "slidingTackle": 54,
-        "jumping": 66,
-        "strength": 61,
-        "aggression": 68,
-        "stamina": 65
-      }
-    },
-    {
       "id": 30,
-      "number": 5,
+      "number": 33,
       "name": "Santiago Sosa",
       "ovr": 60,
       "rating": 60,

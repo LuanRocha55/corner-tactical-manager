@@ -362,6 +362,65 @@
     },
     {
       "id": 7,
+      "number": 19,
+      "name": "Artur",
+      "ovr": 76,
+      "rating": 76,
+      "marketValue": 8183345,
+      "status": "titular",
+      "aptitude": [
+        "CA",
+        "PE"
+      ],
+      "age": 28,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 75,
+        "fin": 79,
+        "pas": 71,
+        "dri": 75,
+        "def": 48,
+        "fis": 77,
+        "sta": 78
+      },
+      "detailedStats": {
+        "acceleration": 74,
+        "sprintSpeed": 75,
+        "positioning": 80,
+        "finishing": 81,
+        "shotPower": 81,
+        "longShots": 77,
+        "volleys": 76,
+        "penalties": 77,
+        "vision": 69,
+        "crossing": 65,
+        "freeKickAccuracy": 63,
+        "shortPassing": 74,
+        "longPassing": 71,
+        "curve": 68,
+        "agility": 73,
+        "balance": 75,
+        "reactions": 76,
+        "ballControl": 77,
+        "composure": 74,
+        "interceptions": 48,
+        "headingAccuracy": 76,
+        "defAwareness": 49,
+        "standingTackle": 50,
+        "slidingTackle": 47,
+        "jumping": 78,
+        "strength": 75,
+        "aggression": 77,
+        "stamina": 78
+      }
+    },
+    {
+      "id": 8,
       "number": 7,
       "name": "Ferreira",
       "ovr": 76,
@@ -420,7 +479,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 4,
       "name": "Wendell",
       "ovr": 76,
@@ -479,7 +538,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 14,
       "name": "Sabino",
       "ovr": 76,
@@ -538,13 +597,13 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 25,
       "name": "Lucas Ramon",
       "ovr": 75,
       "rating": 75,
       "marketValue": 7508285,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "ZD",
         "ZE"
@@ -597,7 +656,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 20,
       "name": "Cauly",
       "ovr": 75,
@@ -656,8 +715,8 @@
       }
     },
     {
-      "id": 12,
-      "number": 19,
+      "id": 13,
+      "number": 13,
       "name": "André Silva",
       "ovr": 75,
       "rating": 75,
@@ -715,7 +774,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 2,
       "name": "Iago",
       "ovr": 75,
@@ -775,7 +834,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 15,
       "name": "Enzo Díaz",
       "ovr": 75,
@@ -834,7 +893,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 16,
       "name": "Newton",
       "ovr": 75,
@@ -893,13 +952,71 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 1,
+      "name": "Rafael",
+      "ovr": 74,
+      "rating": 74,
+      "marketValue": 1720239,
+      "status": "titular",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 37,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 74,
+        "seg": 73,
+        "esp": 75,
+        "ref": 75,
+        "pos": 74,
+        "vel": 46,
+        "sta": 42
+      },
+      "detailedStats": {
+        "acceleration": 45,
+        "sprintSpeed": 46,
+        "positioning": 15,
+        "finishing": 14,
+        "shotPower": 70,
+        "longShots": 15,
+        "volleys": 14,
+        "penalties": 22,
+        "vision": 52,
+        "crossing": 16,
+        "freeKickAccuracy": 15,
+        "shortPassing": 45,
+        "longPassing": 65,
+        "curve": 16,
+        "agility": 54,
+        "balance": 48,
+        "reactions": 72,
+        "ballControl": 28,
+        "composure": 68,
+        "interceptions": 20,
+        "headingAccuracy": 16,
+        "defAwareness": 20,
+        "standingTackle": 18,
+        "slidingTackle": 16,
+        "jumping": 70,
+        "strength": 71,
+        "aggression": 34,
+        "stamina": 42
+      }
+    },
+    {
+      "id": 18,
+      "number": 12,
       "name": "Carlos Coronel",
       "ovr": 74,
       "rating": 74,
       "marketValue": 6880955,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "GOL"
       ],
@@ -951,8 +1068,8 @@
       }
     },
     {
-      "id": 17,
-      "number": 17,
+      "id": 19,
+      "number": 21,
       "name": "Domingos Duarte",
       "ovr": 74,
       "rating": 74,
@@ -1010,8 +1127,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 21,
+      "id": 20,
+      "number": 22,
       "name": "Robert Arboleda",
       "ovr": 74,
       "rating": 74,
@@ -1069,8 +1186,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 22,
+      "id": 21,
+      "number": 24,
       "name": "Gustavo Santana",
       "ovr": 74,
       "rating": 74,
@@ -1128,8 +1245,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 24,
+      "id": 22,
+      "number": 26,
       "name": "Joao Victor",
       "ovr": 74,
       "rating": 74,
@@ -1187,8 +1304,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 31,
+      "id": 23,
+      "number": 17,
       "name": "Lucas Moura",
       "ovr": 73,
       "rating": 73,
@@ -1246,8 +1363,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 13,
+      "id": 24,
+      "number": 27,
       "name": "Rafael Tolói",
       "ovr": 73,
       "rating": 73,
@@ -1306,8 +1423,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 26,
+      "id": 25,
+      "number": 28,
       "name": "Djhordney Ferreira",
       "ovr": 73,
       "rating": 73,
@@ -1365,8 +1482,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 27,
+      "id": 26,
+      "number": 29,
       "name": "Luis Osorio",
       "ovr": 73,
       "rating": 73,
@@ -1424,8 +1541,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 28,
+      "id": 27,
+      "number": 30,
       "name": "Pedro Ferreira",
       "ovr": 72,
       "rating": 72,
@@ -1483,7 +1600,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 28,
       "number": 3,
       "name": "Cédric",
       "ovr": 72,
@@ -1543,8 +1660,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 12,
+      "id": 29,
+      "number": 31,
       "name": "Young",
       "ovr": 71,
       "rating": 71,
@@ -1598,123 +1715,6 @@
         "strength": 68,
         "aggression": 34,
         "stamina": 42
-      }
-    },
-    {
-      "id": 28,
-      "number": 29,
-      "name": "Artur",
-      "ovr": 71,
-      "rating": 71,
-      "marketValue": 5258015,
-      "status": "reserva",
-      "aptitude": [
-        "VOL",
-        "MC"
-      ],
-      "age": 28,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Long Ball Pass"
-      ],
-      "stats": {
-        "vel": 62,
-        "fin": 43,
-        "pas": 63,
-        "dri": 66,
-        "def": 68,
-        "fis": 75,
-        "sta": 76
-      },
-      "detailedStats": {
-        "acceleration": 57,
-        "sprintSpeed": 66,
-        "positioning": 48,
-        "finishing": 34,
-        "shotPower": 54,
-        "longShots": 47,
-        "volleys": 37,
-        "penalties": 57,
-        "vision": 62,
-        "crossing": 51,
-        "freeKickAccuracy": 59,
-        "shortPassing": 69,
-        "longPassing": 73,
-        "curve": 49,
-        "agility": 74,
-        "balance": 68,
-        "reactions": 68,
-        "ballControl": 70,
-        "composure": 69,
-        "interceptions": 66,
-        "headingAccuracy": 61,
-        "defAwareness": 69,
-        "standingTackle": 71,
-        "slidingTackle": 69,
-        "jumping": 70,
-        "strength": 73,
-        "aggression": 80,
-        "stamina": 76
-      }
-    },
-    {
-      "id": 29,
-      "number": 30,
-      "name": "Rafael",
-      "ovr": 68,
-      "rating": 68,
-      "marketValue": 992866,
-      "status": "reserva",
-      "aptitude": [
-        "GOL"
-      ],
-      "age": 37,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Goleiro Defensivo"
-      ],
-      "stats": {
-        "alc": 68,
-        "seg": 64,
-        "esp": 70,
-        "ref": 72,
-        "pos": 68,
-        "vel": 49,
-        "sta": 32
-      },
-      "detailedStats": {
-        "acceleration": 39,
-        "sprintSpeed": 49,
-        "positioning": 10,
-        "finishing": 10,
-        "shotPower": 42,
-        "longShots": 18,
-        "volleys": 18,
-        "penalties": 23,
-        "vision": 41,
-        "crossing": 18,
-        "freeKickAccuracy": 11,
-        "shortPassing": 30,
-        "longPassing": 28,
-        "curve": 12,
-        "agility": 52,
-        "balance": 42,
-        "reactions": 67,
-        "ballControl": 23,
-        "composure": 46,
-        "interceptions": 29,
-        "headingAccuracy": 13,
-        "defAwareness": 13,
-        "standingTackle": 11,
-        "slidingTackle": 17,
-        "jumping": 61,
-        "strength": 66,
-        "aggression": 29,
-        "stamina": 32
       }
     },
     {

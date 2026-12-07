@@ -342,7 +342,7 @@ export function matchPlayerRecord(apiName, candidates, teamName = "", preferredP
     if (hasValidTargetAge) {
       const cAge = parseIntOrNull(getRowField(c, "Age", "age"));
       if (cAge !== null && cAge >= 15 && cAge <= 48) {
-        const maxDiff = isSameClub(c) ? 4 : 3;
+        const maxDiff = isSameClub(c) ? 3 : 2;
         if (Math.abs(cAge - targetAge) > maxDiff) {
           return false;
         }
@@ -371,8 +371,6 @@ export function matchPlayerRecord(apiName, candidates, teamName = "", preferredP
       let score = parseIntOrNull(getRowField(c, "OVR", "overall", "ovr")) || 0;
       if (isSameClub(c)) score += 1000;
       if (targetNation && isNationCompatible(c)) score += 400;
-      const cParts = getCandName(c).split(" ").filter(Boolean);
-      if (tFirst.length >= 2 && cParts[0] === tFirst) score += 300;
       if (prefRole) {
         const cPos = getRowField(c, "Position", "player_positions", "position");
         const cRole = cPos ? broadRole(cPos) : "";
@@ -390,72 +388,33 @@ export function matchPlayerRecord(apiName, candidates, teamName = "", preferredP
     return best;
   };
 
-  // Tier 1: Nome completo exato normalizado (monônimo exige mesmo clube ou mesma nacionalidade)
-  const exactMatches = filteredCandidates.filter((c) => {
-    if (getCandName(c) !== targetNorm) return false;
-    if (targetParts.length === 1 && !isSameClub(c) && !isNationCompatible(c)) {
-      return false;
+  // Regra 1 (alta certeza): Match exato de nome completo
+  const exactMatches = filteredCandidates.filter((c) => getCandName(c) === targetNorm);
+  if (exactMatches.length > 0) {
+    const sameClubExact = exactMatches.filter(isSameClub);
+    if (sameClubExact.length > 0) return pickBest(sameClubExact);
+
+    // Fora do mesmo clube: só aceita nome composto + mesma nacionalidade + resultado unívoco
+    if (targetParts.length >= 2) {
+      const outsideExact = exactMatches.filter((c) => isNationCompatible(c));
+      if (outsideExact.length === 1) return outsideExact[0];
     }
-    return true;
-  });
-  if (exactMatches.length > 0) return pickBest(exactMatches);
-
-  // Tier 2: Nome multi-palavra (abreviação de inicial ou primeiro nome igual + sobrenome/token)
-  if (targetParts.length >= 2) {
-    const tFirstInitial = tFirst[0];
-    const tTailLong = targetParts.slice(1).filter((t) => t.length >= 4);
-
-    const initialMatches = filteredCandidates.filter((c) => {
-      if (!isSameClub(c) && !isNationCompatible(c)) return false;
-      const cName = getCandName(c);
-      const cParts = cName.split(" ").filter(Boolean);
-      if (cParts.length < 2) return false;
-      const cFirst = cParts[0];
-      if (cFirst[0] !== tFirstInitial) return false;
-
-      // Só casa apenas pela inicial quando um dos lados é abreviação (ex: "B. Fernandes")
-      const isAbbrev = tFirst.length <= 2 || cFirst.length <= 2;
-      if (!isAbbrev && cFirst !== tFirst) return false;
-
-      const cLast = cParts[cParts.length - 1];
-      if (tLast.length >= 3 && cLast === tLast) return true;
-      const cTailLong = cParts.slice(1).filter((t) => t.length >= 4);
-      return tTailLong.some((tok) => cTailLong.includes(tok));
-    });
-    if (initialMatches.length > 0) return pickBest(initialMatches);
+    return null;
   }
 
-  // Tier 3: Monônimo / apelido único
-  const mononymMatches = filteredCandidates.filter((c) => {
-    const cName = getCandName(c);
-    if (!cName) return false;
-    const cParts = cName.split(" ").filter(Boolean);
-    if (cParts.length === 1 && cName.length >= 4) {
-      if (!isSameClub(c) && !isNationCompatible(c)) return false;
-      if (targetParts.slice(1).includes(cName) && (isSameClub(c) || !teamNorm)) return true;
-      if (cName === tFirst && (isSameClub(c) || !teamNorm)) return true;
-      return false;
-    }
-    if (targetParts.length === 1 && targetNorm.length >= 4) {
-      return isSameClub(c) && cParts.includes(targetNorm);
-    }
-    return false;
-  });
-  if (mononymMatches.length > 0) return pickBest(mononymMatches);
-
-  // Tier 4: Sobrenome distintivo (>= 5 letras) restrito ao mesmo clube
-  if (tLast.length >= 5 && teamNorm) {
-    const surnameMatches = filteredCandidates.filter((c) => {
+  // Regra 2 (alta certeza): Abreviação explícita no primeiro nome ("B. Fernandes" / "J. Hato") no mesmo clube
+  if (targetParts.length >= 2 && teamNorm && tLast.length >= 3) {
+    const tFirstInitial = tFirst[0];
+    const abbrevMatches = filteredCandidates.filter((c) => {
       if (!isSameClub(c)) return false;
-      const cName = getCandName(c);
-      const cParts = cName.split(" ").filter(Boolean);
-      if (cParts.length === 0) return false;
+      const cParts = getCandName(c).split(" ").filter(Boolean);
+      if (cParts.length < 2) return false;
+      const cFirst = cParts[0];
       const cLast = cParts[cParts.length - 1];
-      return cLast === tLast || (targetParts.length >= 2 && cParts.includes(tLast));
+      const isAbbrev = tFirst.length <= 2 || cFirst.length <= 2;
+      return isAbbrev && cFirst[0] === tFirstInitial && cLast === tLast;
     });
-    if (surnameMatches.length > 0) {
-      return pickBest(surnameMatches);
-    }
+    if (abbrevMatches.length === 1) return abbrevMatches[0];
   }
 
   return null;
@@ -1278,13 +1237,17 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
         );
         unmatchedLogs.push(`${p.name} (nota ${realRating.toFixed(2)} → OVR ${baseOvr})`);
       } else {
-        const jitter = Math.floor(Math.random() * 5) - 2;
+        const nameHash = Array.from(String(p.name || "")).reduce(
+          (acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 997,
+          0,
+        );
+        const jitter = (nameHash % 5) - 2;
         if (ageNum <= 19) {
-          baseOvr = Math.max(56, Math.min(66, Math.min(safeTeamOvr - 16, 64) + jitter));
+          baseOvr = Math.max(56, Math.min(66, safeTeamOvr - 13 + jitter));
         } else if (ageNum <= 21) {
-          baseOvr = Math.max(58, Math.min(70, Math.min(safeTeamOvr - 13, 68) + jitter));
+          baseOvr = Math.max(58, Math.min(70, safeTeamOvr - 9 + jitter));
         } else {
-          baseOvr = Math.max(58, Math.min(73, Math.min(safeTeamOvr - 11, 71) + jitter));
+          baseOvr = Math.max(60, Math.min(75, safeTeamOvr - 4 + jitter));
         }
         unmatchedLogs.push(`${p.name} (${ageNum}a, sem nota → OVR ${baseOvr})`);
       }

@@ -243,28 +243,36 @@ function findBestCsvRow(playerName, teamName, csvIndex) {
   const teamNorm = normText(teamName);
   if (!targetNorm) return null;
 
-  const pick = (matches) => {
-    if (matches.length === 0) return null;
-    if (matches.length === 1 || !teamNorm) return matches[0].raw;
-    const sameClub = matches.find(
-      (m) => m.clubNorm && (m.clubNorm === teamNorm || m.clubNorm.includes(teamNorm)),
+  const isSameClub = (m) =>
+    Boolean(
+      teamNorm &&
+        m.clubNorm &&
+        (m.clubNorm === teamNorm || m.clubNorm.includes(teamNorm) || teamNorm.includes(m.clubNorm)),
     );
-    return (sameClub || matches[0]).raw;
-  };
-
-  const exact = csvIndex.rows.filter((r) => r.nameNorm === targetNorm);
-  if (exact.length > 0) return pick(exact);
 
   const parts = targetNorm.split(" ").filter(Boolean);
-  if (parts.length >= 2) {
-    const firstInit = parts[0][0];
+  const exact = csvIndex.rows.filter((r) => r.nameNorm === targetNorm);
+  if (exact.length > 0) {
+    const sameClubExact = exact.filter(isSameClub);
+    if (sameClubExact.length === 1) return sameClubExact[0].raw;
+    if (sameClubExact.length > 1) return sameClubExact[0].raw;
+    // Fora do mesmo clube: só aceita nome composto unívoco
+    if (parts.length >= 2 && exact.length === 1) return exact[0].raw;
+    return null;
+  }
+
+  if (parts.length >= 2 && teamNorm) {
+    const first = parts[0];
     const last = parts[parts.length - 1];
     if (last.length >= 3) {
       const abbrev = csvIndex.rows.filter((r) => {
+        if (!isSameClub(r)) return false;
         const rp = r.nameNorm.split(" ").filter(Boolean);
-        return rp.length >= 2 && rp[0][0] === firstInit && rp[rp.length - 1] === last;
+        if (rp.length < 2) return false;
+        const isAbbrev = first.length <= 2 || rp[0].length <= 2;
+        return isAbbrev && rp[0][0] === first[0] && rp[rp.length - 1] === last;
       });
-      if (abbrev.length > 0) return pick(abbrev);
+      if (abbrev.length === 1) return abbrev[0].raw;
     }
   }
   return null;

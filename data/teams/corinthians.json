@@ -8,65 +8,6 @@
   "squad": [
     {
       "id": 1,
-      "number": 9,
-      "name": "João Pedro",
-      "ovr": 79,
-      "rating": 79,
-      "marketValue": 13682390,
-      "status": "titular",
-      "aptitude": [
-        "CA",
-        "MEI"
-      ],
-      "age": 22,
-      "foot": "Destro",
-      "captain": true,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Rapid"
-      ],
-      "stats": {
-        "vel": 78,
-        "fin": 78,
-        "pas": 72,
-        "dri": 83,
-        "def": 37,
-        "fis": 70,
-        "sta": 75
-      },
-      "detailedStats": {
-        "acceleration": 79,
-        "sprintSpeed": 77,
-        "positioning": 80,
-        "finishing": 79,
-        "shotPower": 80,
-        "longShots": 71,
-        "volleys": 74,
-        "penalties": 86,
-        "vision": 75,
-        "crossing": 66,
-        "freeKickAccuracy": 54,
-        "shortPassing": 78,
-        "longPassing": 69,
-        "curve": 73,
-        "agility": 76,
-        "balance": 77,
-        "reactions": 79,
-        "ballControl": 81,
-        "composure": 78,
-        "interceptions": 38,
-        "headingAccuracy": 77,
-        "defAwareness": 39,
-        "standingTackle": 27,
-        "slidingTackle": 23,
-        "jumping": 84,
-        "strength": 70,
-        "aggression": 61,
-        "stamina": 75
-      }
-    },
-    {
-      "id": 2,
       "number": 4,
       "name": "Gabriel Paulista",
       "ovr": 77,
@@ -79,7 +20,7 @@
       ],
       "age": 36,
       "foot": "Destro",
-      "captain": false,
+      "captain": true,
       "nationality": "Brazil",
       "playstyles": [
         "Intercept",
@@ -126,7 +67,7 @@
       }
     },
     {
-      "id": 3,
+      "id": 2,
       "number": 1,
       "name": "Hugo Souza",
       "ovr": 76,
@@ -184,7 +125,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 3,
       "number": 5,
       "name": "Rodrigo Garro",
       "ovr": 76,
@@ -243,7 +184,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 4,
       "number": 14,
       "name": "Gustavo Henrique",
       "ovr": 76,
@@ -302,7 +243,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 5,
       "number": 2,
       "name": "Mateuzinho",
       "ovr": 76,
@@ -362,7 +303,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 6,
       "number": 25,
       "name": "Matheus Bidu",
       "ovr": 76,
@@ -421,7 +362,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 7,
       "number": 8,
       "name": "Raniele",
       "ovr": 76,
@@ -480,8 +421,8 @@
       }
     },
     {
-      "id": 9,
-      "number": 10,
+      "id": 8,
+      "number": 9,
       "name": "Yuri Alberto",
       "ovr": 76,
       "rating": 76,
@@ -539,8 +480,8 @@
       }
     },
     {
-      "id": 10,
-      "number": 19,
+      "id": 9,
+      "number": 10,
       "name": "Kaio",
       "ovr": 76,
       "rating": 76,
@@ -598,7 +539,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 10,
       "number": 18,
       "name": "Breno Bidon",
       "ovr": 75,
@@ -657,13 +598,13 @@
       }
     },
     {
-      "id": 12,
+      "id": 11,
       "number": 20,
       "name": "Allan",
       "ovr": 75,
       "rating": 75,
       "marketValue": 7508285,
-      "status": "reserva",
+      "status": "titular",
       "aptitude": [
         "MC",
         "VOL"
@@ -716,8 +657,8 @@
       }
     },
     {
-      "id": 13,
-      "number": 13,
+      "id": 12,
+      "number": 19,
       "name": "Memphis Depay",
       "ovr": 75,
       "rating": 75,
@@ -775,7 +716,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 13,
       "number": 3,
       "name": "Fabrizio Angileri",
       "ovr": 75,
@@ -835,7 +776,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 14,
       "number": 15,
       "name": "Pedro Raúl",
       "ovr": 75,
@@ -894,7 +835,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 15,
       "number": 7,
       "name": "Vitinho",
       "ovr": 75,
@@ -953,7 +894,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 16,
       "number": 23,
       "name": "Jesse Lingard",
       "ovr": 74,
@@ -1016,8 +957,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 21,
+      "id": 17,
+      "number": 17,
       "name": "André Carrillo",
       "ovr": 74,
       "rating": 74,
@@ -1075,7 +1016,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 18,
       "number": 30,
       "name": "André",
       "ovr": 74,
@@ -1134,8 +1075,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 22,
+      "id": 19,
+      "number": 21,
       "name": "Charles",
       "ovr": 74,
       "rating": 74,
@@ -1193,8 +1134,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 24,
+      "id": 20,
+      "number": 22,
       "name": "Alex Santana",
       "ovr": 74,
       "rating": 74,
@@ -1252,7 +1193,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 21,
       "number": 12,
       "name": "Kauê Camargo",
       "ovr": 73,
@@ -1310,8 +1251,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 26,
+      "id": 22,
+      "number": 24,
       "name": "Dieguinho",
       "ovr": 73,
       "rating": 73,
@@ -1369,8 +1310,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 27,
+      "id": 23,
+      "number": 26,
       "name": "Gui Negão",
       "ovr": 73,
       "rating": 73,
@@ -1428,8 +1369,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 28,
+      "id": 24,
+      "number": 27,
       "name": "André Ramalho",
       "ovr": 73,
       "rating": 73,
@@ -1487,8 +1428,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 29,
+      "id": 25,
+      "number": 28,
       "name": "Kayke Ferrari",
       "ovr": 73,
       "rating": 73,
@@ -1546,8 +1487,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 31,
+      "id": 26,
+      "number": 29,
       "name": "Iago Machado",
       "ovr": 72,
       "rating": 72,
@@ -1605,8 +1546,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 32,
+      "id": 27,
+      "number": 31,
       "name": "Zakaria Labyad",
       "ovr": 71,
       "rating": 71,
@@ -1666,8 +1607,8 @@
       }
     },
     {
-      "id": 29,
-      "number": 33,
+      "id": 28,
+      "number": 32,
       "name": "Felipe Longo",
       "ovr": 70,
       "rating": 70,
@@ -1724,8 +1665,8 @@
       }
     },
     {
-      "id": 30,
-      "number": 34,
+      "id": 29,
+      "number": 13,
       "name": "Pedro Milans",
       "ovr": 70,
       "rating": 70,
@@ -1780,6 +1721,67 @@
         "strength": 65,
         "aggression": 60,
         "stamina": 74
+      }
+    },
+    {
+      "id": 30,
+      "number": 16,
+      "name": "João Pedro",
+      "ovr": 64,
+      "rating": 64,
+      "marketValue": 3481414,
+      "status": "reserva",
+      "aptitude": [
+        "LE",
+        "ZE",
+        "ZD",
+        "ME"
+      ],
+      "age": 22,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 66,
+        "fin": 27,
+        "pas": 55,
+        "dri": 52,
+        "def": 63,
+        "fis": 64,
+        "sta": 65
+      },
+      "detailedStats": {
+        "acceleration": 66,
+        "sprintSpeed": 66,
+        "positioning": 48,
+        "finishing": 25,
+        "shotPower": 31,
+        "longShots": 20,
+        "volleys": 20,
+        "penalties": 38,
+        "vision": 48,
+        "crossing": 62,
+        "freeKickAccuracy": 22,
+        "shortPassing": 60,
+        "longPassing": 50,
+        "curve": 58,
+        "agility": 59,
+        "balance": 57,
+        "reactions": 52,
+        "ballControl": 60,
+        "composure": 44,
+        "interceptions": 60,
+        "headingAccuracy": 67,
+        "defAwareness": 61,
+        "standingTackle": 65,
+        "slidingTackle": 60,
+        "jumping": 71,
+        "strength": 67,
+        "aggression": 55,
+        "stamina": 65
       }
     }
   ]

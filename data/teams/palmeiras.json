@@ -482,6 +482,66 @@
     },
     {
       "id": 9,
+      "number": 3,
+      "name": "Murilo",
+      "ovr": 78,
+      "rating": 78,
+      "marketValue": 9688520,
+      "status": "titular",
+      "aptitude": [
+        "LE",
+        "ZE",
+        "ZD"
+      ],
+      "age": 29,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 82,
+        "fin": 60,
+        "pas": 70,
+        "dri": 68,
+        "def": 81,
+        "fis": 81,
+        "sta": 80
+      },
+      "detailedStats": {
+        "acceleration": 81,
+        "sprintSpeed": 82,
+        "positioning": 61,
+        "finishing": 58,
+        "shotPower": 62,
+        "longShots": 58,
+        "volleys": 57,
+        "penalties": 58,
+        "vision": 68,
+        "crossing": 73,
+        "freeKickAccuracy": 62,
+        "shortPassing": 73,
+        "longPassing": 70,
+        "curve": 67,
+        "agility": 66,
+        "balance": 68,
+        "reactions": 78,
+        "ballControl": 70,
+        "composure": 76,
+        "interceptions": 81,
+        "headingAccuracy": 79,
+        "defAwareness": 82,
+        "standingTackle": 83,
+        "slidingTackle": 80,
+        "jumping": 82,
+        "strength": 79,
+        "aggression": 81,
+        "stamina": 80
+      }
+    },
+    {
+      "id": 10,
       "number": 20,
       "name": "Felipe Anderson",
       "ovr": 78,
@@ -540,7 +600,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 2,
       "name": "Khellven",
       "ovr": 78,
@@ -600,13 +660,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 9,
       "name": "Ramón Sosa",
       "ovr": 78,
       "rating": 78,
       "marketValue": 9688520,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "CA",
         "PE"
@@ -659,7 +719,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 14,
       "name": "Agustín Giay",
       "ovr": 77,
@@ -718,7 +778,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 25,
       "name": "Arthur Gabriel",
       "ovr": 77,
@@ -777,7 +837,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 15,
       "name": "Emiliano Martínez",
       "ovr": 77,
@@ -836,7 +896,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 13,
       "name": "Joaquín Piquerez",
       "ovr": 77,
@@ -896,8 +956,8 @@
       }
     },
     {
-      "id": 16,
-      "number": 3,
+      "id": 17,
+      "number": 16,
       "name": "Bruno Fuchs",
       "ovr": 77,
       "rating": 77,
@@ -956,7 +1016,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 24,
       "name": "Alexander Barboza",
       "ovr": 77,
@@ -1016,7 +1076,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 19,
       "name": "Vitor Roque",
       "ovr": 76,
@@ -1075,7 +1135,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 21,
       "name": "Paulinho",
       "ovr": 76,
@@ -1134,7 +1194,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 22,
       "name": "Larson",
       "ovr": 75,
@@ -1193,8 +1253,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 16,
+      "id": 22,
+      "number": 26,
       "name": "Jefté",
       "ovr": 75,
       "rating": 75,
@@ -1253,7 +1313,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 12,
       "name": "Marcelo Lomba",
       "ovr": 74,
@@ -1311,8 +1371,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 23,
+      "id": 24,
+      "number": 27,
       "name": "Luiz Benedetti",
       "ovr": 74,
       "rating": 74,
@@ -1370,8 +1430,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 26,
+      "id": 25,
+      "number": 28,
       "name": "Luis Felipe",
       "ovr": 74,
       "rating": 74,
@@ -1429,8 +1489,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 27,
+      "id": 26,
+      "number": 29,
       "name": "Heittor",
       "ovr": 74,
       "rating": 74,
@@ -1488,8 +1548,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 28,
+      "id": 27,
+      "number": 30,
       "name": "Erick Machado",
       "ovr": 74,
       "rating": 74,
@@ -1547,8 +1607,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 29,
+      "id": 28,
+      "number": 31,
       "name": "Fabiano",
       "ovr": 74,
       "rating": 74,
@@ -1606,8 +1666,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 30,
+      "id": 29,
+      "number": 32,
       "name": "Rafael Coutinho",
       "ovr": 74,
       "rating": 74,
@@ -1665,8 +1725,8 @@
       }
     },
     {
-      "id": 29,
-      "number": 31,
+      "id": 30,
+      "number": 33,
       "name": "Bruno Bertinato",
       "ovr": 73,
       "rating": 73,
@@ -1720,67 +1780,6 @@
         "strength": 70,
         "aggression": 34,
         "stamina": 42
-      }
-    },
-    {
-      "id": 30,
-      "number": 11,
-      "name": "Murilo",
-      "ovr": 71,
-      "rating": 71,
-      "marketValue": 5258015,
-      "status": "reserva",
-      "aptitude": [
-        "MD",
-        "ME",
-        "PD"
-      ],
-      "age": 29,
-      "foot": "Canhoto",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Finesse Shot",
-        "Technical"
-      ],
-      "stats": {
-        "vel": 85,
-        "fin": 68,
-        "pas": 65,
-        "dri": 70,
-        "def": 25,
-        "fis": 63,
-        "sta": 78
-      },
-      "detailedStats": {
-        "acceleration": 86,
-        "sprintSpeed": 84,
-        "positioning": 67,
-        "finishing": 67,
-        "shotPower": 75,
-        "longShots": 65,
-        "volleys": 68,
-        "penalties": 70,
-        "vision": 65,
-        "crossing": 65,
-        "freeKickAccuracy": 72,
-        "shortPassing": 67,
-        "longPassing": 57,
-        "curve": 69,
-        "agility": 84,
-        "balance": 70,
-        "reactions": 62,
-        "ballControl": 74,
-        "composure": 68,
-        "interceptions": 23,
-        "headingAccuracy": 58,
-        "defAwareness": 21,
-        "standingTackle": 21,
-        "slidingTackle": 23,
-        "jumping": 77,
-        "strength": 67,
-        "aggression": 32,
-        "stamina": 78
       }
     }
   ]

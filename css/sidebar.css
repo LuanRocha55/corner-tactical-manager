@@ -1,11 +1,12 @@
-/* Sidebar e Inputs */
+/* Sidebar e Inputs — Broadcast Stadium Dark v3.0 */
 .sidebar {
   flex: 0 0 380px;
   width: 380px;
   height: 100vh;
   background: var(--sidebar);
   backdrop-filter: var(--glass-blur);
-  border-right: 1px solid var(--glass-border);
+  border-right: 1px solid var(--border);
+  box-shadow: 8px 0 32px rgba(2, 6, 23, 0.35);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -15,13 +16,13 @@
 
 .sidebar label {
   font-size: 0.65rem;
-  color: var(--text-dim);
+  color: var(--text-muted);
   display: block;
   margin-top: 12px;
   margin-bottom: 6px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
 }
 
 /* ========================================================= */
@@ -43,29 +44,30 @@
 .info-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 20px;
+  gap: 10px;
+  margin-top: 18px;
 }
 
 .info-item {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  background: var(--glass);
-  padding: 14px 16px;
+  background: var(--surface);
+  padding: 13px 15px;
   border-radius: 12px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border);
+  box-shadow: var(--specular);
   transition: var(--transition);
 }
 
 .info-item:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.15);
+  background: var(--surface-2);
+  border-color: var(--border-strong);
 }
 
 .info-item label {
   margin-top: 0;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   font-size: 0.6rem;
   color: var(--text-dim);
   text-transform: uppercase;
@@ -77,14 +79,14 @@
   padding: 10px;
   margin-top: 5px;
   font-size: 0.85rem;
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--surface-2);
   border-radius: 8px;
 }
 
 .view-el {
   font-size: 1rem;
   font-weight: 600;
-  color: #fff;
+  color: var(--text);
 }
 
 /* Estatísticas Numéricas Comparativas */
@@ -92,11 +94,12 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--surface);
   padding: 16px;
   border-radius: 14px;
-  border: 1px solid var(--glass-border);
-  margin-top: 20px;
+  border: 1px solid var(--border);
+  box-shadow: var(--specular);
+  margin-top: 18px;
   margin-bottom: 12px;
 }
 
@@ -105,7 +108,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 6px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
 }
 
 .stat-row:last-child {
@@ -115,7 +118,7 @@
 .stat-name {
   font-size: 0.7rem;
   font-weight: 800;
-  color: var(--text-dim);
+  color: var(--text-muted);
   width: 45px;
   text-transform: uppercase;
 }
@@ -129,10 +132,12 @@
 }
 
 .stat-val {
-  font-size: 0.95rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
   font-weight: 900;
-  width: 35px;
+  width: 38px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-val.p1 {
@@ -145,21 +150,21 @@
 
 .stat-vs {
   font-size: 0.6rem;
-  color: rgba(255, 255, 255, 0.2);
+  color: var(--text-dim);
   font-weight: 800;
 }
 
 .stat-val.winner {
-  text-shadow: 0 0 15px currentColor;
-  transform: scale(1.15);
+  text-shadow: 0 0 14px currentColor;
+  transform: scale(1.12);
 }
 
 .stat-val.loser {
-  opacity: 0.25;
+  opacity: 0.28;
 }
 
 .stat-val.tie {
-  opacity: 0.7;
+  opacity: 0.72;
 }
 
 /* ========================================================= */
@@ -180,24 +185,24 @@ input[type="range"]::-webkit-slider-thumb {
   background: var(--accent);
   cursor: pointer;
   margin-top: -6px;
-  box-shadow: 0 0 10px var(--accent-glow);
-  border: 2px solid #000;
+  box-shadow: 0 0 12px var(--accent-glow);
+  border: 2px solid #060911;
 }
 
 input[type="range"]::-webkit-slider-runnable-track {
   width: 100%;
   height: 4px;
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
 }
 
 /* Itens do Banco de Reservas */
 .bottom-bench {
-  background: var(--sidebar);
+  background: rgba(12, 18, 32, 0.94);
   backdrop-filter: var(--glass-blur);
-  border-top: 1px solid var(--glass-border);
-  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  padding: 14px 24px;
   display: flex;
   flex-direction: column;
   z-index: 50;
@@ -207,49 +212,50 @@ input[type="range"]::-webkit-slider-runnable-track {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .bench-header h4 {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 #benchList {
   display: flex;
   flex-direction: row;
-  gap: 12px;
+  gap: 10px;
   overflow-x: auto;
   overflow-y: hidden;
-  padding-bottom: 10px;
+  padding-bottom: 8px;
   scroll-behavior: smooth;
 }
 
 .reserve-item {
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 12px;
+  padding: 11px 12px;
   cursor: grab;
+  box-shadow: var(--specular), 0 6px 18px rgba(2, 6, 23, 0.35);
   transition: var(--transition);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  min-width: 128px;
-  max-width: 148px;
+  min-width: 130px;
+  max-width: 150px;
   flex-shrink: 0;
   user-select: none;
 }
 
 .reserve-item:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-2);
   border-color: var(--accent);
-  transform: translateY(-4px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+  transform: translateY(-3px);
+  box-shadow: var(--specular), 0 12px 26px rgba(2, 6, 23, 0.55);
 }
 
 .reserve-item:active {
@@ -266,8 +272,8 @@ input[type="range"]::-webkit-slider-runnable-track {
     padding: 10px 16px;
   }
   .reserve-item {
-    min-width: 108px;
-    padding: 12px;
+    min-width: 112px;
+    padding: 10px;
   }
 }
 
@@ -290,6 +296,6 @@ input[type="range"]::-webkit-slider-runnable-track {
     height: auto;
     max-height: 44vh;
     border-right: none;
-    border-bottom: 1px solid var(--glass-border);
+    border-bottom: 1px solid var(--border);
   }
 }

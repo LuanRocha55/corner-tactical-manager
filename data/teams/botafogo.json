@@ -422,6 +422,64 @@
     },
     {
       "id": 8,
+      "number": 1,
+      "name": "Warleson",
+      "ovr": 75,
+      "rating": 75,
+      "marketValue": 7508285,
+      "status": "titular",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 30,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 75,
+        "seg": 74,
+        "esp": 76,
+        "ref": 76,
+        "pos": 75,
+        "vel": 46,
+        "sta": 42
+      },
+      "detailedStats": {
+        "acceleration": 45,
+        "sprintSpeed": 46,
+        "positioning": 15,
+        "finishing": 14,
+        "shotPower": 71,
+        "longShots": 15,
+        "volleys": 14,
+        "penalties": 22,
+        "vision": 52,
+        "crossing": 16,
+        "freeKickAccuracy": 15,
+        "shortPassing": 45,
+        "longPassing": 66,
+        "curve": 16,
+        "agility": 54,
+        "balance": 48,
+        "reactions": 73,
+        "ballControl": 28,
+        "composure": 69,
+        "interceptions": 20,
+        "headingAccuracy": 16,
+        "defAwareness": 20,
+        "standingTackle": 18,
+        "slidingTackle": 16,
+        "jumping": 71,
+        "strength": 72,
+        "aggression": 34,
+        "stamina": 42
+      }
+    },
+    {
+      "id": 9,
       "number": 5,
       "name": "Álvaro Montoro",
       "ovr": 75,
@@ -480,7 +538,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 25,
       "name": "Mateo Ponte",
       "ovr": 75,
@@ -539,13 +597,72 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
+      "number": 19,
+      "name": "Danilo",
+      "ovr": 75,
+      "rating": 75,
+      "marketValue": 7508285,
+      "status": "titular",
+      "aptitude": [
+        "CA",
+        "PE"
+      ],
+      "age": 27,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 74,
+        "fin": 78,
+        "pas": 70,
+        "dri": 74,
+        "def": 47,
+        "fis": 76,
+        "sta": 77
+      },
+      "detailedStats": {
+        "acceleration": 73,
+        "sprintSpeed": 74,
+        "positioning": 79,
+        "finishing": 80,
+        "shotPower": 80,
+        "longShots": 76,
+        "volleys": 75,
+        "penalties": 76,
+        "vision": 68,
+        "crossing": 64,
+        "freeKickAccuracy": 62,
+        "shortPassing": 73,
+        "longPassing": 70,
+        "curve": 67,
+        "agility": 72,
+        "balance": 74,
+        "reactions": 75,
+        "ballControl": 76,
+        "composure": 73,
+        "interceptions": 47,
+        "headingAccuracy": 75,
+        "defAwareness": 48,
+        "standingTackle": 49,
+        "slidingTackle": 46,
+        "jumping": 77,
+        "strength": 74,
+        "aggression": 76,
+        "stamina": 77
+      }
+    },
+    {
+      "id": 12,
       "number": 8,
       "name": "Hakim Ziyech",
       "ovr": 75,
       "rating": 75,
       "marketValue": 6382042,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "MC",
         "VOL"
@@ -598,8 +715,8 @@
       }
     },
     {
-      "id": 11,
-      "number": 11,
+      "id": 13,
+      "number": 13,
       "name": "Paulo Victor",
       "ovr": 75,
       "rating": 75,
@@ -657,8 +774,8 @@
       }
     },
     {
-      "id": 12,
-      "number": 12,
+      "id": 14,
+      "number": 15,
       "name": "Lucas Monzón",
       "ovr": 75,
       "rating": 75,
@@ -716,8 +833,8 @@
       }
     },
     {
-      "id": 13,
-      "number": 13,
+      "id": 15,
+      "number": 16,
       "name": "Kaio",
       "ovr": 75,
       "rating": 75,
@@ -775,8 +892,8 @@
       }
     },
     {
-      "id": 14,
-      "number": 19,
+      "id": 16,
+      "number": 20,
       "name": "Lucas Emanuel",
       "ovr": 75,
       "rating": 75,
@@ -834,8 +951,8 @@
       }
     },
     {
-      "id": 15,
-      "number": 15,
+      "id": 17,
+      "number": 18,
       "name": "Arthur Chaves",
       "ovr": 74,
       "rating": 74,
@@ -893,7 +1010,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 18,
       "number": 23,
       "name": "Edenilson",
       "ovr": 74,
@@ -952,8 +1069,8 @@
       }
     },
     {
-      "id": 17,
-      "number": 18,
+      "id": 19,
+      "number": 21,
       "name": "Victor Hugo",
       "ovr": 74,
       "rating": 74,
@@ -1011,8 +1128,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 20,
+      "id": 20,
+      "number": 22,
       "name": "Fernando Marçal",
       "ovr": 74,
       "rating": 74,
@@ -1070,8 +1187,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 21,
+      "id": 21,
+      "number": 24,
       "name": "Gabriel Justino",
       "ovr": 74,
       "rating": 74,
@@ -1129,8 +1246,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 22,
+      "id": 22,
+      "number": 26,
       "name": "Allan",
       "ovr": 74,
       "rating": 74,
@@ -1188,8 +1305,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 24,
+      "id": 23,
+      "number": 27,
       "name": "Kauan Toledo",
       "ovr": 74,
       "rating": 74,
@@ -1247,8 +1364,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 26,
+      "id": 24,
+      "number": 28,
       "name": "José Kadir",
       "ovr": 74,
       "rating": 74,
@@ -1306,8 +1423,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 27,
+      "id": 25,
+      "number": 29,
       "name": "Jordan Barrera",
       "ovr": 74,
       "rating": 74,
@@ -1365,8 +1482,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 28,
+      "id": 26,
+      "number": 30,
       "name": "Tiquinho Soares",
       "ovr": 74,
       "rating": 74,
@@ -1424,8 +1541,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 29,
+      "id": 27,
+      "number": 31,
       "name": "Domingos",
       "ovr": 74,
       "rating": 74,
@@ -1483,13 +1600,13 @@
       }
     },
     {
-      "id": 26,
-      "number": 1,
+      "id": 28,
+      "number": 12,
       "name": "Gabriel Batista",
       "ovr": 73,
       "rating": 73,
       "marketValue": 6298558,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "GOL"
       ],
@@ -1541,8 +1658,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 30,
+      "id": 29,
+      "number": 32,
       "name": "Cristian Medina",
       "ovr": 73,
       "rating": 73,
@@ -1600,123 +1717,6 @@
         "strength": 60,
         "aggression": 74,
         "stamina": 81
-      }
-    },
-    {
-      "id": 28,
-      "number": 31,
-      "name": "Danilo",
-      "ovr": 73,
-      "rating": 73,
-      "marketValue": 6298558,
-      "status": "reserva",
-      "aptitude": [
-        "CA"
-      ],
-      "age": 27,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Technical"
-      ],
-      "stats": {
-        "vel": 74,
-        "fin": 73,
-        "pas": 60,
-        "dri": 72,
-        "def": 24,
-        "fis": 70,
-        "sta": 83
-      },
-      "detailedStats": {
-        "acceleration": 79,
-        "sprintSpeed": 70,
-        "positioning": 79,
-        "finishing": 77,
-        "shotPower": 69,
-        "longShots": 69,
-        "volleys": 67,
-        "penalties": 67,
-        "vision": 66,
-        "crossing": 43,
-        "freeKickAccuracy": 61,
-        "shortPassing": 71,
-        "longPassing": 48,
-        "curve": 67,
-        "agility": 77,
-        "balance": 80,
-        "reactions": 69,
-        "ballControl": 74,
-        "composure": 69,
-        "interceptions": 22,
-        "headingAccuracy": 73,
-        "defAwareness": 20,
-        "standingTackle": 16,
-        "slidingTackle": 13,
-        "jumping": 75,
-        "strength": 70,
-        "aggression": 53,
-        "stamina": 83
-      }
-    },
-    {
-      "id": 29,
-      "number": 32,
-      "name": "Warleson",
-      "ovr": 70,
-      "rating": 70,
-      "marketValue": 4794902,
-      "status": "reserva",
-      "aptitude": [
-        "GOL"
-      ],
-      "age": 30,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Far Throw",
-        "Rush Out"
-      ],
-      "stats": {
-        "alc": 70,
-        "seg": 67,
-        "esp": 72,
-        "ref": 73,
-        "pos": 67,
-        "vel": 25,
-        "sta": 28
-      },
-      "detailedStats": {
-        "acceleration": 29,
-        "sprintSpeed": 25,
-        "positioning": 10,
-        "finishing": 10,
-        "shotPower": 54,
-        "longShots": 10,
-        "volleys": 10,
-        "penalties": 12,
-        "vision": 32,
-        "crossing": 12,
-        "freeKickAccuracy": 14,
-        "shortPassing": 24,
-        "longPassing": 29,
-        "curve": 11,
-        "agility": 31,
-        "balance": 23,
-        "reactions": 67,
-        "ballControl": 15,
-        "composure": 30,
-        "interceptions": 10,
-        "headingAccuracy": 15,
-        "defAwareness": 10,
-        "standingTackle": 13,
-        "slidingTackle": 14,
-        "jumping": 65,
-        "strength": 78,
-        "aggression": 28,
-        "stamina": 28
       }
     },
     {

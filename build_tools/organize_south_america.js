@@ -434,61 +434,48 @@ function buildCsvRowFromValues(index, record) {
 function buildExistingPlayerLookup(existingRows, headers = CANONICAL_HEADERS) {
   const idxName = headers.indexOf("Name");
   const idxNation = headers.indexOf("Nation");
-  const idxOvr = headers.indexOf("OVR");
   const idxLeague = headers.indexOf("League");
   const idxPos = headers.indexOf("Position");
   const idxAge = headers.indexOf("Age");
   const byNameNation = new Map();
-  const byNameOnly = new Map();
 
   for (const row of existingRows || []) {
     if (normalizeString(row[idxLeague]) === "brasileirao serie a") continue;
     const name = String(row[idxName] || "").trim();
     if (!name) continue;
     const nameKey = normalizePlayerName(name);
+    if (nameKey.split(" ").filter(Boolean).length < 2) continue;
     const nationKey = idxNation !== -1 ? normalizeString(row[idxNation]) : "";
+    if (!nationKey) continue;
     const posStr = idxPos !== -1 ? String(row[idxPos] || "").trim().toUpperCase() : "";
     const isGk = posStr === "GK";
 
-    if (nationKey) {
-      const k = `${nameKey}|${nationKey}|${isGk ? "GK" : "OUT"}`;
-      if (!byNameNation.has(k)) byNameNation.set(k, []);
-      byNameNation.get(k).push(row);
-    }
-
-    const gkKey = `${nameKey}|${isGk ? "GK" : "OUT"}`;
-    if (!byNameOnly.has(gkKey)) byNameOnly.set(gkKey, []);
-    byNameOnly.get(gkKey).push(row);
+    const k = `${nameKey}|${nationKey}|${isGk ? "GK" : "OUT"}`;
+    if (!byNameNation.has(k)) byNameNation.set(k, []);
+    byNameNation.get(k).push(row);
   }
-
-  const pickCompatible = (list, targetAge) => {
-    if (!Array.isArray(list) || list.length === 0) return null;
-    const validTargetAge = Number.isFinite(Number(targetAge)) && Number(targetAge) >= 15;
-    const compatible = validTargetAge
-      ? list.filter((r) => {
-          const cAge = idxAge !== -1 ? parseInt(r[idxAge], 10) : NaN;
-          if (!Number.isFinite(cAge) || cAge < 15) return true;
-          return Math.abs(cAge - Number(targetAge)) <= 3;
-        })
-      : list;
-    if (compatible.length === 0) return null;
-    return compatible.reduce((best, r) =>
-      (parseInt(r[idxOvr], 10) || 0) > (parseInt(best[idxOvr], 10) || 0) ? r : best,
-    );
-  };
 
   return {
     find(name, nation, isGk = false, targetAge = null) {
       const nameKey = normalizePlayerName(name);
       const nationKey = normalizeString(nation);
-      const roleKey = isGk ? "GK" : "OUT";
-      if (!nameKey) return null;
-      if (nationKey) {
-        return pickCompatible(byNameNation.get(`${nameKey}|${nationKey}|${roleKey}`), targetAge);
+      if (!nameKey || nameKey.split(" ").filter(Boolean).length < 2 || !nationKey) {
+        return null;
       }
-      const list = byNameOnly.get(`${nameKey}|${roleKey}`);
-      if (list && list.length === 1) return pickCompatible(list, targetAge);
-      return null;
+      const roleKey = isGk ? "GK" : "OUT";
+      const list = byNameNation.get(`${nameKey}|${nationKey}|${roleKey}`);
+      if (!Array.isArray(list) || list.length === 0) return null;
+
+      const validTargetAge = Number.isFinite(Number(targetAge)) && Number(targetAge) >= 15;
+      const compatible = validTargetAge
+        ? list.filter((r) => {
+            const cAge = idxAge !== -1 ? parseInt(r[idxAge], 10) : NaN;
+            if (!Number.isFinite(cAge) || cAge < 15) return true;
+            return Math.abs(cAge - Number(targetAge)) <= 2;
+          })
+        : list;
+
+      return compatible.length === 1 ? compatible[0] : null;
     },
   };
 }

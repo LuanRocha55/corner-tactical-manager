@@ -8,67 +8,6 @@
   "squad": [
     {
       "id": 1,
-      "number": 8,
-      "name": "Fred",
-      "ovr": 80,
-      "rating": 80,
-      "marketValue": 9708371,
-      "status": "titular",
-      "aptitude": [
-        "MC",
-        "VOL",
-        "MEI"
-      ],
-      "age": 33,
-      "foot": "Canhoto",
-      "captain": true,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Relentless+",
-        "Inventive"
-      ],
-      "stats": {
-        "vel": 77,
-        "fin": 71,
-        "pas": 78,
-        "dri": 80,
-        "def": 76,
-        "fis": 75,
-        "sta": 83
-      },
-      "detailedStats": {
-        "acceleration": 79,
-        "sprintSpeed": 75,
-        "positioning": 79,
-        "finishing": 67,
-        "shotPower": 79,
-        "longShots": 74,
-        "volleys": 68,
-        "penalties": 64,
-        "vision": 79,
-        "crossing": 75,
-        "freeKickAccuracy": 74,
-        "shortPassing": 80,
-        "longPassing": 78,
-        "curve": 79,
-        "agility": 89,
-        "balance": 88,
-        "reactions": 84,
-        "ballControl": 81,
-        "composure": 76,
-        "interceptions": 82,
-        "headingAccuracy": 56,
-        "defAwareness": 75,
-        "standingTackle": 80,
-        "slidingTackle": 74,
-        "jumping": 73,
-        "strength": 68,
-        "aggression": 85,
-        "stamina": 83
-      }
-    },
-    {
-      "id": 2,
       "number": 3,
       "name": "Renan Lodi",
       "ovr": 78,
@@ -81,7 +20,7 @@
       ],
       "age": 28,
       "foot": "Canhoto",
-      "captain": false,
+      "captain": true,
       "nationality": "Brazil",
       "playstyles": [
         "Meia Versátil"
@@ -127,8 +66,8 @@
       }
     },
     {
-      "id": 3,
-      "number": 18,
+      "id": 2,
+      "number": 8,
       "name": "Kevin Castaño",
       "ovr": 77,
       "rating": 77,
@@ -191,7 +130,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 3,
       "number": 9,
       "name": "Tomás Cuello",
       "ovr": 76,
@@ -250,7 +189,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 4,
       "number": 2,
       "name": "Natanael",
       "ovr": 76,
@@ -310,8 +249,8 @@
       }
     },
     {
-      "id": 6,
-      "number": 20,
+      "id": 5,
+      "number": 18,
       "name": "Alan Franco",
       "ovr": 76,
       "rating": 76,
@@ -369,7 +308,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 6,
       "number": 4,
       "name": "Ruan",
       "ovr": 76,
@@ -428,7 +367,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 7,
       "number": 10,
       "name": "Reiner",
       "ovr": 76,
@@ -487,7 +426,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 8,
       "number": 11,
       "name": "Ángelo Preciado",
       "ovr": 75,
@@ -547,7 +486,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 9,
       "number": 14,
       "name": "Léo Duarte",
       "ovr": 75,
@@ -610,13 +549,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 10,
       "number": 23,
       "name": "Victor Hugo",
       "ovr": 75,
       "rating": 75,
       "marketValue": 9760770,
-      "status": "reserva",
+      "status": "titular",
       "aptitude": [
         "MEI",
         "MC"
@@ -669,7 +608,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 11,
       "number": 19,
       "name": "Mateo Casierra",
       "ovr": 75,
@@ -728,7 +667,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 12,
       "number": 5,
       "name": "Maycon",
       "ovr": 75,
@@ -787,8 +726,8 @@
       }
     },
     {
-      "id": 14,
-      "number": 15,
+      "id": 13,
+      "number": 20,
       "name": "Igor Gomes",
       "ovr": 75,
       "rating": 75,
@@ -846,7 +785,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 14,
       "number": 30,
       "name": "Gustavo Scarpa",
       "ovr": 75,
@@ -905,7 +844,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 15,
       "number": 25,
       "name": "Lyanco",
       "ovr": 75,
@@ -964,7 +903,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 16,
       "number": 1,
       "name": "Éverson",
       "ovr": 74,
@@ -1022,7 +961,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 17,
       "number": 12,
       "name": "Gabriel Delfim",
       "ovr": 74,
@@ -1080,7 +1019,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 18,
       "number": 21,
       "name": "Bernard",
       "ovr": 74,
@@ -1139,7 +1078,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 19,
       "number": 22,
       "name": "Alexsander",
       "ovr": 74,
@@ -1198,8 +1137,67 @@
       }
     },
     {
-      "id": 21,
+      "id": 20,
       "number": 24,
+      "name": "Fred",
+      "ovr": 74,
+      "rating": 74,
+      "marketValue": 5848811,
+      "status": "reserva",
+      "aptitude": [
+        "MC",
+        "VOL"
+      ],
+      "age": 33,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 73,
+        "fin": 70,
+        "pas": 76,
+        "dri": 73,
+        "def": 64,
+        "fis": 69,
+        "sta": 76
+      },
+      "detailedStats": {
+        "acceleration": 72,
+        "sprintSpeed": 73,
+        "positioning": 71,
+        "finishing": 68,
+        "shotPower": 72,
+        "longShots": 68,
+        "volleys": 67,
+        "penalties": 68,
+        "vision": 74,
+        "crossing": 70,
+        "freeKickAccuracy": 68,
+        "shortPassing": 79,
+        "longPassing": 76,
+        "curve": 73,
+        "agility": 71,
+        "balance": 73,
+        "reactions": 74,
+        "ballControl": 75,
+        "composure": 72,
+        "interceptions": 64,
+        "headingAccuracy": 62,
+        "defAwareness": 65,
+        "standingTackle": 66,
+        "slidingTackle": 63,
+        "jumping": 70,
+        "strength": 67,
+        "aggression": 69,
+        "stamina": 76
+      }
+    },
+    {
+      "id": 21,
+      "number": 26,
       "name": "Thiago Borbas",
       "ovr": 74,
       "rating": 74,
@@ -1258,7 +1256,7 @@
     },
     {
       "id": 22,
-      "number": 26,
+      "number": 27,
       "name": "Mamady Cissé",
       "ovr": 73,
       "rating": 73,
@@ -1317,7 +1315,7 @@
     },
     {
       "id": 23,
-      "number": 27,
+      "number": 28,
       "name": "Vitor Hugo",
       "ovr": 73,
       "rating": 73,
@@ -1376,7 +1374,7 @@
     },
     {
       "id": 24,
-      "number": 28,
+      "number": 29,
       "name": "Dudu",
       "ovr": 73,
       "rating": 73,
@@ -1435,7 +1433,7 @@
     },
     {
       "id": 25,
-      "number": 29,
+      "number": 31,
       "name": "Kauã Pascini",
       "ovr": 73,
       "rating": 73,
@@ -1494,7 +1492,7 @@
     },
     {
       "id": 26,
-      "number": 31,
+      "number": 32,
       "name": "Vitão",
       "ovr": 72,
       "rating": 72,
@@ -1553,7 +1551,7 @@
     },
     {
       "id": 27,
-      "number": 32,
+      "number": 33,
       "name": "Cauã Soares",
       "ovr": 72,
       "rating": 72,
@@ -1612,7 +1610,7 @@
     },
     {
       "id": 28,
-      "number": 33,
+      "number": 34,
       "name": "Alan Minda",
       "ovr": 70,
       "rating": 70,
@@ -1675,7 +1673,7 @@
     },
     {
       "id": 29,
-      "number": 34,
+      "number": 35,
       "name": "Pedro Cobra",
       "ovr": 69,
       "rating": 69,
@@ -1733,7 +1731,7 @@
     },
     {
       "id": 30,
-      "number": 35,
+      "number": 36,
       "name": "Tomas Perez",
       "ovr": 65,
       "rating": 65,

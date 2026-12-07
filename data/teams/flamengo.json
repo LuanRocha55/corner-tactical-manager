@@ -1018,6 +1018,64 @@
     },
     {
       "id": 18,
+      "number": 12,
+      "name": "Andrew",
+      "ovr": 76,
+      "rating": 76,
+      "marketValue": 10638349,
+      "status": "reserva",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 25,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 76,
+        "seg": 75,
+        "esp": 77,
+        "ref": 77,
+        "pos": 76,
+        "vel": 46,
+        "sta": 42
+      },
+      "detailedStats": {
+        "acceleration": 45,
+        "sprintSpeed": 46,
+        "positioning": 15,
+        "finishing": 14,
+        "shotPower": 72,
+        "longShots": 15,
+        "volleys": 14,
+        "penalties": 22,
+        "vision": 52,
+        "crossing": 16,
+        "freeKickAccuracy": 15,
+        "shortPassing": 45,
+        "longPassing": 67,
+        "curve": 16,
+        "agility": 54,
+        "balance": 48,
+        "reactions": 74,
+        "ballControl": 28,
+        "composure": 70,
+        "interceptions": 20,
+        "headingAccuracy": 16,
+        "defAwareness": 20,
+        "standingTackle": 18,
+        "slidingTackle": 16,
+        "jumping": 72,
+        "strength": 73,
+        "aggression": 34,
+        "stamina": 42
+      }
+    },
+    {
+      "id": 19,
       "number": 30,
       "name": "Jorginho",
       "ovr": 76,
@@ -1076,7 +1134,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 29,
       "name": "Bruno Henrique",
       "ovr": 76,
@@ -1135,7 +1193,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 26,
       "name": "Alex Sandro",
       "ovr": 76,
@@ -1195,7 +1253,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 20,
       "name": "Evertton",
       "ovr": 76,
@@ -1251,66 +1309,6 @@
         "strength": 69,
         "aggression": 71,
         "stamina": 78
-      }
-    },
-    {
-      "id": 22,
-      "number": 12,
-      "name": "Andrew",
-      "ovr": 75,
-      "rating": 75,
-      "marketValue": 9760770,
-      "status": "reserva",
-      "aptitude": [
-        "GOL"
-      ],
-      "age": 25,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Pinged Pass",
-        "Footwork",
-        "Deflector"
-      ],
-      "stats": {
-        "alc": 75,
-        "seg": 73,
-        "esp": 76,
-        "ref": 77,
-        "pos": 73,
-        "vel": 41,
-        "sta": 39
-      },
-      "detailedStats": {
-        "acceleration": 48,
-        "sprintSpeed": 41,
-        "positioning": 10,
-        "finishing": 10,
-        "shotPower": 58,
-        "longShots": 12,
-        "volleys": 14,
-        "penalties": 28,
-        "vision": 66,
-        "crossing": 13,
-        "freeKickAccuracy": 14,
-        "shortPassing": 45,
-        "longPassing": 43,
-        "curve": 16,
-        "agility": 39,
-        "balance": 35,
-        "reactions": 72,
-        "ballControl": 17,
-        "composure": 34,
-        "interceptions": 10,
-        "headingAccuracy": 11,
-        "defAwareness": 10,
-        "standingTackle": 10,
-        "slidingTackle": 17,
-        "jumping": 59,
-        "strength": 53,
-        "aggression": 24,
-        "stamina": 39
       }
     },
     {
@@ -1373,7 +1371,66 @@
     },
     {
       "id": 24,
-      "number": 24,
+      "number": 25,
+      "name": "Danilo",
+      "ovr": 75,
+      "rating": 75,
+      "marketValue": 4129557,
+      "status": "reserva",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 35,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 69,
+        "fin": 57,
+        "pas": 67,
+        "dri": 65,
+        "def": 78,
+        "fis": 78,
+        "sta": 77
+      },
+      "detailedStats": {
+        "acceleration": 68,
+        "sprintSpeed": 69,
+        "positioning": 58,
+        "finishing": 55,
+        "shotPower": 59,
+        "longShots": 55,
+        "volleys": 54,
+        "penalties": 55,
+        "vision": 65,
+        "crossing": 61,
+        "freeKickAccuracy": 59,
+        "shortPassing": 70,
+        "longPassing": 67,
+        "curve": 64,
+        "agility": 63,
+        "balance": 65,
+        "reactions": 75,
+        "ballControl": 67,
+        "composure": 73,
+        "interceptions": 78,
+        "headingAccuracy": 75,
+        "defAwareness": 79,
+        "standingTackle": 80,
+        "slidingTackle": 77,
+        "jumping": 79,
+        "strength": 82,
+        "aggression": 78,
+        "stamina": 77
+      }
+    },
+    {
+      "id": 25,
+      "number": 27,
       "name": "Joaquin Freitas",
       "ovr": 74,
       "rating": 74,
@@ -1431,8 +1488,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 25,
+      "id": 26,
+      "number": 28,
       "name": "João Victor",
       "ovr": 74,
       "rating": 74,
@@ -1490,8 +1547,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 27,
+      "id": 27,
+      "number": 31,
       "name": "Johnny Góes",
       "ovr": 74,
       "rating": 74,
@@ -1549,8 +1606,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 28,
+      "id": 28,
+      "number": 32,
       "name": "Joshua",
       "ovr": 74,
       "rating": 74,
@@ -1608,8 +1665,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 31,
+      "id": 29,
+      "number": 33,
       "name": "Luiz Da Silva",
       "ovr": 73,
       "rating": 73,
@@ -1664,66 +1721,6 @@
         "strength": 80,
         "aggression": 76,
         "stamina": 75
-      }
-    },
-    {
-      "id": 29,
-      "number": 32,
-      "name": "Danilo",
-      "ovr": 68,
-      "rating": 68,
-      "marketValue": 2184304,
-      "status": "reserva",
-      "aptitude": [
-        "LE",
-        "ME",
-        "PE"
-      ],
-      "age": 35,
-      "foot": "Canhoto",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Slide Tackle"
-      ],
-      "stats": {
-        "vel": 61,
-        "fin": 59,
-        "pas": 62,
-        "dri": 68,
-        "def": 67,
-        "fis": 67,
-        "sta": 70
-      },
-      "detailedStats": {
-        "acceleration": 70,
-        "sprintSpeed": 54,
-        "positioning": 59,
-        "finishing": 54,
-        "shotPower": 68,
-        "longShots": 65,
-        "volleys": 53,
-        "penalties": 42,
-        "vision": 57,
-        "crossing": 64,
-        "freeKickAccuracy": 49,
-        "shortPassing": 65,
-        "longPassing": 61,
-        "curve": 62,
-        "agility": 83,
-        "balance": 86,
-        "reactions": 63,
-        "ballControl": 67,
-        "composure": 67,
-        "interceptions": 69,
-        "headingAccuracy": 61,
-        "defAwareness": 70,
-        "standingTackle": 64,
-        "slidingTackle": 67,
-        "jumping": 77,
-        "strength": 63,
-        "aggression": 71,
-        "stamina": 70
       }
     },
     {

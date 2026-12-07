@@ -8,128 +8,65 @@
   "squad": [
     {
       "id": 1,
-      "number": 2,
-      "name": "Rodinei",
-      "ovr": 79,
-      "rating": 79,
-      "marketValue": 7367441,
+      "number": 7,
+      "name": "Gabriel Barbosa",
+      "ovr": 75,
+      "rating": 75,
+      "marketValue": 7508285,
       "status": "titular",
       "aptitude": [
-        "LD",
-        "MD"
+        "PE",
+        "CA"
       ],
-      "age": 34,
+      "age": 30,
       "foot": "Destro",
       "captain": true,
       "nationality": "Brazil",
       "playstyles": [
-        "Rapid",
-        "Long Throw"
+        "Meia Versátil"
       ],
       "stats": {
         "vel": 81,
-        "fin": 66,
-        "pas": 73,
-        "dri": 80,
-        "def": 74,
-        "fis": 77,
-        "sta": 84
+        "fin": 75,
+        "pas": 74,
+        "dri": 78,
+        "def": 47,
+        "fis": 70,
+        "sta": 77
       },
       "detailedStats": {
-        "acceleration": 80,
-        "sprintSpeed": 82,
-        "positioning": 75,
-        "finishing": 67,
-        "shotPower": 67,
-        "longShots": 58,
-        "volleys": 61,
-        "penalties": 75,
-        "vision": 65,
-        "crossing": 81,
-        "freeKickAccuracy": 48,
+        "acceleration": 82,
+        "sprintSpeed": 81,
+        "positioning": 76,
+        "finishing": 73,
+        "shotPower": 77,
+        "longShots": 73,
+        "volleys": 72,
+        "penalties": 73,
+        "vision": 72,
+        "crossing": 77,
+        "freeKickAccuracy": 66,
         "shortPassing": 77,
-        "longPassing": 69,
-        "curve": 80,
-        "agility": 76,
-        "balance": 77,
-        "reactions": 77,
-        "ballControl": 81,
-        "composure": 65,
-        "interceptions": 72,
-        "headingAccuracy": 68,
-        "defAwareness": 75,
-        "standingTackle": 75,
-        "slidingTackle": 73,
-        "jumping": 81,
-        "strength": 74,
-        "aggression": 76,
-        "stamina": 84
+        "longPassing": 74,
+        "curve": 71,
+        "agility": 80,
+        "balance": 78,
+        "reactions": 75,
+        "ballControl": 80,
+        "composure": 73,
+        "interceptions": 47,
+        "headingAccuracy": 45,
+        "defAwareness": 48,
+        "standingTackle": 49,
+        "slidingTackle": 46,
+        "jumping": 71,
+        "strength": 68,
+        "aggression": 70,
+        "stamina": 77
       }
     },
     {
       "id": 2,
-      "number": 4,
-      "name": "Igor",
-      "ovr": 76,
-      "rating": 76,
-      "marketValue": 8183345,
-      "status": "titular",
-      "aptitude": [
-        "ZE",
-        "ZD",
-        "LE",
-        "ME"
-      ],
-      "age": 29,
-      "foot": "Canhoto",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Jockey",
-        "Bruiser"
-      ],
-      "stats": {
-        "vel": 64,
-        "fin": 37,
-        "pas": 57,
-        "dri": 50,
-        "def": 75,
-        "fis": 83,
-        "sta": 65
-      },
-      "detailedStats": {
-        "acceleration": 58,
-        "sprintSpeed": 68,
-        "positioning": 45,
-        "finishing": 30,
-        "shotPower": 55,
-        "longShots": 35,
-        "volleys": 30,
-        "penalties": 30,
-        "vision": 60,
-        "crossing": 32,
-        "freeKickAccuracy": 30,
-        "shortPassing": 72,
-        "longPassing": 65,
-        "curve": 33,
-        "agility": 61,
-        "balance": 48,
-        "reactions": 70,
-        "ballControl": 65,
-        "composure": 70,
-        "interceptions": 75,
-        "headingAccuracy": 70,
-        "defAwareness": 75,
-        "standingTackle": 77,
-        "slidingTackle": 75,
-        "jumping": 80,
-        "strength": 90,
-        "aggression": 87,
-        "stamina": 65
-      }
-    },
-    {
-      "id": 3,
       "number": 1,
       "name": "Gabriel Brazão",
       "ovr": 74,
@@ -187,7 +124,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 3,
       "number": 9,
       "name": "Benjamín Rollheiser",
       "ovr": 74,
@@ -246,8 +183,8 @@
       }
     },
     {
-      "id": 5,
-      "number": 14,
+      "id": 4,
+      "number": 4,
       "name": "Luan Peres",
       "ovr": 74,
       "rating": 74,
@@ -305,7 +242,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 5,
       "number": 10,
       "name": "Rony",
       "ovr": 74,
@@ -364,7 +301,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 6,
       "number": 23,
       "name": "Álvaro Barreal",
       "ovr": 74,
@@ -423,8 +360,8 @@
       }
     },
     {
-      "id": 8,
-      "number": 25,
+      "id": 7,
+      "number": 14,
       "name": "Gonzalo Escobar",
       "ovr": 74,
       "rating": 74,
@@ -482,7 +419,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 8,
       "number": 12,
       "name": "Diogenes",
       "ovr": 73,
@@ -540,7 +477,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 9,
       "number": 8,
       "name": "Gabriel Bontempo",
       "ovr": 73,
@@ -599,7 +536,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 10,
       "number": 18,
       "name": "Gustavo Henrique",
       "ovr": 73,
@@ -654,6 +591,65 @@
         "jumping": 69,
         "strength": 66,
         "aggression": 68,
+        "stamina": 75
+      }
+    },
+    {
+      "id": 11,
+      "number": 25,
+      "name": "Igor",
+      "ovr": 73,
+      "rating": 73,
+      "marketValue": 6298558,
+      "status": "titular",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 29,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 67,
+        "fin": 55,
+        "pas": 65,
+        "dri": 63,
+        "def": 76,
+        "fis": 76,
+        "sta": 75
+      },
+      "detailedStats": {
+        "acceleration": 66,
+        "sprintSpeed": 67,
+        "positioning": 56,
+        "finishing": 53,
+        "shotPower": 57,
+        "longShots": 53,
+        "volleys": 52,
+        "penalties": 53,
+        "vision": 63,
+        "crossing": 59,
+        "freeKickAccuracy": 57,
+        "shortPassing": 68,
+        "longPassing": 65,
+        "curve": 62,
+        "agility": 61,
+        "balance": 63,
+        "reactions": 73,
+        "ballControl": 65,
+        "composure": 71,
+        "interceptions": 76,
+        "headingAccuracy": 73,
+        "defAwareness": 77,
+        "standingTackle": 78,
+        "slidingTackle": 75,
+        "jumping": 77,
+        "strength": 80,
+        "aggression": 76,
         "stamina": 75
       }
     },
@@ -1072,7 +1068,7 @@
     },
     {
       "id": 19,
-      "number": 7,
+      "number": 17,
       "name": "Neymar",
       "ovr": 72,
       "rating": 72,
@@ -1131,7 +1127,7 @@
     },
     {
       "id": 20,
-      "number": 17,
+      "number": 31,
       "name": "Everton",
       "ovr": 72,
       "rating": 72,
@@ -1368,6 +1364,65 @@
     {
       "id": 24,
       "number": 28,
+      "name": "Rodinei",
+      "ovr": 71,
+      "rating": 71,
+      "marketValue": 3680610,
+      "status": "reserva",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 34,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 65,
+        "fin": 53,
+        "pas": 63,
+        "dri": 61,
+        "def": 74,
+        "fis": 74,
+        "sta": 73
+      },
+      "detailedStats": {
+        "acceleration": 64,
+        "sprintSpeed": 65,
+        "positioning": 54,
+        "finishing": 51,
+        "shotPower": 55,
+        "longShots": 51,
+        "volleys": 50,
+        "penalties": 51,
+        "vision": 61,
+        "crossing": 57,
+        "freeKickAccuracy": 55,
+        "shortPassing": 66,
+        "longPassing": 63,
+        "curve": 60,
+        "agility": 59,
+        "balance": 61,
+        "reactions": 71,
+        "ballControl": 63,
+        "composure": 69,
+        "interceptions": 74,
+        "headingAccuracy": 71,
+        "defAwareness": 75,
+        "standingTackle": 76,
+        "slidingTackle": 73,
+        "jumping": 75,
+        "strength": 78,
+        "aggression": 74,
+        "stamina": 73
+      }
+    },
+    {
+      "id": 25,
+      "number": 29,
       "name": "Miguel Terceros",
       "ovr": 71,
       "rating": 71,
@@ -1425,8 +1480,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 29,
+      "id": 26,
+      "number": 30,
       "name": "Philippe Coutinho",
       "ovr": 70,
       "rating": 70,
@@ -1484,8 +1539,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 30,
+      "id": 27,
+      "number": 32,
       "name": "João Alencar",
       "ovr": 70,
       "rating": 70,
@@ -1543,7 +1598,7 @@
       }
     },
     {
-      "id": 27,
+      "id": 28,
       "number": 3,
       "name": "João Ananias",
       "ovr": 70,
@@ -1603,7 +1658,7 @@
       }
     },
     {
-      "id": 28,
+      "id": 29,
       "number": 16,
       "name": "Vinicius Lira",
       "ovr": 70,
@@ -1663,8 +1718,8 @@
       }
     },
     {
-      "id": 29,
-      "number": 31,
+      "id": 30,
+      "number": 33,
       "name": "João Paulo",
       "ovr": 69,
       "rating": 69,
@@ -1718,64 +1773,6 @@
         "strength": 66,
         "aggression": 34,
         "stamina": 42
-      }
-    },
-    {
-      "id": 30,
-      "number": 32,
-      "name": "Gabriel Barbosa",
-      "ovr": 64,
-      "rating": 64,
-      "marketValue": 2678011,
-      "status": "reserva",
-      "aptitude": [
-        "CA"
-      ],
-      "age": 30,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Meia Versátil"
-      ],
-      "stats": {
-        "vel": 60,
-        "fin": 62,
-        "pas": 45,
-        "dri": 55,
-        "def": 24,
-        "fis": 71,
-        "sta": 61
-      },
-      "detailedStats": {
-        "acceleration": 56,
-        "sprintSpeed": 63,
-        "positioning": 64,
-        "finishing": 65,
-        "shotPower": 64,
-        "longShots": 55,
-        "volleys": 50,
-        "penalties": 60,
-        "vision": 51,
-        "crossing": 36,
-        "freeKickAccuracy": 40,
-        "shortPassing": 52,
-        "longPassing": 38,
-        "curve": 41,
-        "agility": 58,
-        "balance": 58,
-        "reactions": 64,
-        "ballControl": 60,
-        "composure": 56,
-        "interceptions": 19,
-        "headingAccuracy": 76,
-        "defAwareness": 20,
-        "standingTackle": 17,
-        "slidingTackle": 18,
-        "jumping": 83,
-        "strength": 79,
-        "aggression": 62,
-        "stamina": 61
       }
     }
   ]

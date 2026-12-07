@@ -1,34 +1,55 @@
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap");
 
 :root {
-  /* Core Palette */
-  --bg: #030303;
-  --sidebar: rgba(10, 10, 10, 0.85);
-  --accent: #00ff88;
-  --accent-glow: rgba(0, 255, 136, 0.3);
-  --warning: #ffcc00;
-  --danger: #ff4d4d;
-  --text: #f0f0f0;
-  --text-dim: #a0a0a0;
+  /* Broadcast Stadium Dark v3.0 Palette */
+  --bg: #060911;
+  --bg-elevated: #0c1220;
+  --sidebar: rgba(12, 18, 32, 0.92);
+  --surface: #101828;
+  --surface-2: #162033;
+  --surface-3: #1e293b;
 
-  /* Glassmorphism */
-  --glass: rgba(255, 255, 255, 0.03);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-blur: blur(12px);
+  --accent: #10e58c;
+  --accent-strong: #00c471;
+  --accent-soft: rgba(16, 229, 140, 0.12);
+  --accent-glow: rgba(16, 229, 140, 0.28);
+  --info: #38bdf8;
+  --warning: #f59e0b;
+  --danger: #f43f5e;
 
-  /* Rating Palette (Premium Hues) */
-  --rating-top: #00f2ff;
-  --rating-high: #00ff88;
-  --rating-mid: #ffcc00;
-  --rating-low: #ff8800;
-  --rating-bad: #ff4444;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
 
-  --border: rgba(255, 255, 255, 0.08);
-  --pitch: #0a1a09;
+  /* Glass & Elevation */
+  --glass: rgba(16, 24, 40, 0.78);
+  --glass-border: rgba(148, 163, 184, 0.16);
+  --glass-blur: blur(14px);
+  --border: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.24);
+  --specular: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-card: 0 12px 32px rgba(2, 6, 23, 0.45);
+  --shadow-lg: 0 24px 60px rgba(2, 6, 23, 0.72);
+
+  /* Rating Palette (High-Contrast Broadcast Hues) */
+  --rating-top: #38bdf8;
+  --rating-high: #10e58c;
+  --rating-mid: #fbbf24;
+  --rating-low: #fb923c;
+  --rating-bad: #f43f5e;
+
+  /* Pitch Surface */
+  --pitch: #0c291b;
+  --pitch-stripe: #0f3222;
+
+  /* Typography */
+  --font-sans: "Outfit", system-ui, -apple-system, sans-serif;
+  --font-display: "Barlow Condensed", "Outfit", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   /* Transitions */
-  --ease: cubic-bezier(0.4, 0, 0.2, 1);
-  --transition: all 0.3s var(--ease);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition: all 0.25s var(--ease);
 }
 
 * {
@@ -37,7 +58,7 @@
   padding: 0;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  image-rendering: -webkit-optimize-contrast; /* Evita logos embaçados */
+  image-rendering: -webkit-optimize-contrast;
 }
 
 input,
@@ -51,16 +72,15 @@ code,
 body {
   background: var(--bg);
   background-image:
-    radial-gradient(circle at 50% -20%, rgba(0, 255, 136, 0.05), transparent),
-    radial-gradient(circle at 0% 100%, rgba(0, 242, 255, 0.03), transparent);
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(16, 229, 140, 0.08), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 0% 100%, rgba(56, 189, 248, 0.06), transparent 65%),
+    radial-gradient(ellipse 50% 40% at 100% 90%, rgba(16, 229, 140, 0.04), transparent 70%);
   color: var(--text);
-  font-family: "Outfit", sans-serif;
+  font-family: var(--font-sans);
   display: flex;
   height: 100vh;
   overflow: hidden;
   letter-spacing: -0.01em;
-  
-  /* Melhorias de Nitidez para Telas Grandes */
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -69,22 +89,30 @@ body {
 select,
 input {
   width: 100%;
-  background: rgba(15, 15, 15, 0.6);
-  backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
-  color: #fff;
-  padding: 12px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 11px 14px;
   border-radius: 10px;
   outline: none;
   font-family: inherit;
+  font-size: 0.9rem;
+  box-shadow: var(--specular);
   transition: var(--transition);
+}
+
+select:hover:not(:disabled),
+input:hover:not(:disabled) {
+  border-color: var(--border-strong);
 }
 
 select:focus,
 input:focus {
   border-color: var(--accent);
-  background: rgba(20, 20, 20, 0.8);
-  box-shadow: 0 0 15px var(--accent-glow);
+  background: #1a253a;
+  box-shadow:
+    0 0 0 3px rgba(16, 229, 140, 0.14),
+    0 0 18px rgba(16, 229, 140, 0.18);
 }
 
 button:focus-visible,
@@ -99,8 +127,8 @@ textarea:focus-visible,
 
 input:disabled,
 select:disabled {
-  background: transparent;
-  border: 1px dashed rgba(255, 255, 255, 0.05);
+  background: rgba(16, 24, 40, 0.45);
+  border: 1px dashed var(--border);
   color: var(--text-dim);
   cursor: not-allowed;
 }
@@ -116,21 +144,30 @@ select:disabled {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(148, 163, 184, 0.38);
 }
 
-/* Buttons - Premium Feel */
+/* Utility Surface Card */
+.card-surface {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--specular), var(--shadow-card);
+}
+
+/* Buttons - Broadcast Tactile Feel */
 button {
   width: auto;
   border: none;
   padding: 10px 14px;
   border-radius: 10px;
   cursor: pointer;
+  font-family: inherit;
   font-weight: 700;
   margin-top: 0;
   transition: var(--transition);
@@ -163,7 +200,7 @@ button {
 .button-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 10px;
   margin-top: 12px;
 }
 
@@ -172,51 +209,63 @@ button {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--accent), #00e077);
-  color: #000;
-  box-shadow: 0 4px 15px rgba(0, 255, 136, 0.15);
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+  color: #03150e;
+  font-weight: 800;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 6px 20px rgba(16, 229, 140, 0.22);
 }
 
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0, 255, 136, 0.3);
-  filter: brightness(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 10px 26px rgba(16, 229, 140, 0.36);
+  filter: brightness(1.06);
 }
 
 .btn-secondary {
-  background: var(--glass);
-  backdrop-filter: var(--glass-blur);
+  background: var(--surface-2);
   color: var(--text);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border);
+  box-shadow: var(--specular);
 }
 
 .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: var(--surface-3);
+  border-color: var(--border-strong);
   transform: translateY(-2px);
+  box-shadow: var(--specular), 0 8px 20px rgba(2, 6, 23, 0.4);
 }
 
 .btn-danger {
-  background: rgba(255, 77, 77, 0.08);
-  color: var(--danger);
-  border: 1px solid rgba(255, 77, 77, 0.2);
+  background: rgba(244, 63, 94, 0.1);
+  color: #fb7185;
+  border: 1px solid rgba(244, 63, 94, 0.28);
 }
 
 .btn-danger:hover {
   background: var(--danger);
   color: #fff;
+  border-color: var(--danger);
   transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(255, 77, 77, 0.2);
+  box-shadow: 0 8px 22px rgba(244, 63, 94, 0.3);
 }
 
 .btn-warning {
-  background: linear-gradient(135deg, var(--warning), #ffb800);
-  color: #000;
+  background: linear-gradient(135deg, #fbbf24 0%, var(--warning) 100%);
+  color: #0f172a;
+  font-weight: 800;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 6px 20px rgba(245, 158, 11, 0.22);
 }
 
 .btn-warning:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(255, 204, 0, 0.2);
+  box-shadow: 0 10px 26px rgba(245, 158, 11, 0.34);
+  filter: brightness(1.05);
 }
 
 .main-wrapper {
@@ -226,8 +275,8 @@ button {
   overflow: hidden;
   min-height: 0;
   background: radial-gradient(
-    circle at 50% 50%,
-    rgba(0, 255, 136, 0.02),
+    ellipse 70% 60% at 50% 45%,
+    rgba(16, 229, 140, 0.03),
     transparent
   );
 }
@@ -238,6 +287,7 @@ button {
   position: relative;
   min-height: 0;
   overflow-y: auto;
+  background: var(--bg);
 }
 
 @media (prefers-reduced-motion: reduce) {

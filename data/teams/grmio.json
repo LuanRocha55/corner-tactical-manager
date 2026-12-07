@@ -480,6 +480,65 @@
     },
     {
       "id": 9,
+      "number": 25,
+      "name": "Marlon",
+      "ovr": 74,
+      "rating": 74,
+      "marketValue": 6880955,
+      "status": "titular",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 29,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Brazil",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 68,
+        "fin": 56,
+        "pas": 66,
+        "dri": 64,
+        "def": 77,
+        "fis": 77,
+        "sta": 76
+      },
+      "detailedStats": {
+        "acceleration": 67,
+        "sprintSpeed": 68,
+        "positioning": 57,
+        "finishing": 54,
+        "shotPower": 58,
+        "longShots": 54,
+        "volleys": 53,
+        "penalties": 54,
+        "vision": 64,
+        "crossing": 60,
+        "freeKickAccuracy": 58,
+        "shortPassing": 69,
+        "longPassing": 66,
+        "curve": 63,
+        "agility": 62,
+        "balance": 64,
+        "reactions": 74,
+        "ballControl": 66,
+        "composure": 72,
+        "interceptions": 77,
+        "headingAccuracy": 74,
+        "defAwareness": 78,
+        "standingTackle": 79,
+        "slidingTackle": 76,
+        "jumping": 78,
+        "strength": 81,
+        "aggression": 77,
+        "stamina": 76
+      }
+    },
+    {
+      "id": 10,
       "number": 23,
       "name": "Mathías Villasanti",
       "ovr": 74,
@@ -538,13 +597,13 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 5,
       "name": "Juan Nardoni",
       "ovr": 74,
       "rating": 74,
       "marketValue": 8945241,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "VOL",
         "MC"
@@ -597,8 +656,8 @@
       }
     },
     {
-      "id": 11,
-      "number": 25,
+      "id": 12,
+      "number": 12,
       "name": "João Pedro",
       "ovr": 74,
       "rating": 74,
@@ -656,7 +715,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 18,
       "name": "Dodi",
       "ovr": 74,
@@ -715,7 +774,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 1,
       "name": "Weverton",
       "ovr": 73,
@@ -773,8 +832,8 @@
       }
     },
     {
-      "id": 14,
-      "number": 12,
+      "id": 15,
+      "number": 22,
       "name": "Gabriel Grando",
       "ovr": 73,
       "rating": 73,
@@ -831,7 +890,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 20,
       "name": "Martin Braithwaite",
       "ovr": 73,
@@ -890,8 +949,8 @@
       }
     },
     {
-      "id": 16,
-      "number": 16,
+      "id": 17,
+      "number": 21,
       "name": "Wallace",
       "ovr": 73,
       "rating": 73,
@@ -949,8 +1008,8 @@
       }
     },
     {
-      "id": 17,
-      "number": 21,
+      "id": 18,
+      "number": 24,
       "name": "Diego Caito",
       "ovr": 73,
       "rating": 73,
@@ -1008,7 +1067,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 3,
       "name": "Wagner Leonardo",
       "ovr": 73,
@@ -1068,8 +1127,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 22,
+      "id": 20,
+      "number": 26,
       "name": "Danilo Barbosa",
       "ovr": 73,
       "rating": 73,
@@ -1127,8 +1186,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 24,
+      "id": 21,
+      "number": 27,
       "name": "Thiago Stallbaum",
       "ovr": 72,
       "rating": 72,
@@ -1185,67 +1244,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 26,
-      "name": "Marlon",
-      "ovr": 72,
-      "rating": 72,
-      "marketValue": 5758425,
-      "status": "reserva",
-      "aptitude": [
-        "ZD",
-        "ZE"
-      ],
-      "age": 29,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Brazil",
-      "playstyles": [
-        "Meia Versátil"
-      ],
-      "stats": {
-        "vel": 68,
-        "fin": 44,
-        "pas": 58,
-        "dri": 60,
-        "def": 71,
-        "fis": 77,
-        "sta": 68
-      },
-      "detailedStats": {
-        "acceleration": 69,
-        "sprintSpeed": 68,
-        "positioning": 45,
-        "finishing": 40,
-        "shotPower": 58,
-        "longShots": 36,
-        "volleys": 33,
-        "penalties": 58,
-        "vision": 51,
-        "crossing": 43,
-        "freeKickAccuracy": 46,
-        "shortPassing": 68,
-        "longPassing": 69,
-        "curve": 57,
-        "agility": 63,
-        "balance": 63,
-        "reactions": 68,
-        "ballControl": 66,
-        "composure": 70,
-        "interceptions": 70,
-        "headingAccuracy": 72,
-        "defAwareness": 71,
-        "standingTackle": 72,
-        "slidingTackle": 70,
-        "jumping": 84,
-        "strength": 82,
-        "aggression": 73,
-        "stamina": 68
-      }
-    },
-    {
       "id": 22,
-      "number": 27,
+      "number": 28,
       "name": "Pedro Gabriel",
       "ovr": 72,
       "rating": 72,
@@ -1364,7 +1364,7 @@
     },
     {
       "id": 24,
-      "number": 28,
+      "number": 29,
       "name": "Wálter Kannemann",
       "ovr": 72,
       "rating": 72,
@@ -1423,7 +1423,7 @@
     },
     {
       "id": 25,
-      "number": 29,
+      "number": 30,
       "name": "Marcos Rocha",
       "ovr": 71,
       "rating": 71,
@@ -1482,7 +1482,7 @@
     },
     {
       "id": 26,
-      "number": 30,
+      "number": 31,
       "name": "Bernardo Zortea",
       "ovr": 71,
       "rating": 71,
@@ -1541,7 +1541,7 @@
     },
     {
       "id": 27,
-      "number": 31,
+      "number": 32,
       "name": "Riquelme Freitas",
       "ovr": 71,
       "rating": 71,
@@ -1600,7 +1600,7 @@
     },
     {
       "id": 28,
-      "number": 32,
+      "number": 33,
       "name": "Filip Krovinovic",
       "ovr": 70,
       "rating": 70,
@@ -1659,7 +1659,7 @@
     },
     {
       "id": 29,
-      "number": 33,
+      "number": 34,
       "name": "Jovane Cabral",
       "ovr": 70,
       "rating": 70,
@@ -1722,7 +1722,7 @@
     },
     {
       "id": 30,
-      "number": 34,
+      "number": 35,
       "name": "Matheus Nascimento",
       "ovr": 63,
       "rating": 63,

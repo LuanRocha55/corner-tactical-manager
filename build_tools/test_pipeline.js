@@ -716,13 +716,23 @@ test("organizeSouthAmericanLeagues separa clubes por país, mescla Riestra e des
 
 test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBrasileiraoIntoRows é idempotente", async () => {
   const existingRow = CANONICAL_HEADERS.map(() => "");
-  existingRow[CANONICAL_HEADERS.indexOf("Name")] = "Danilo";
+  existingRow[CANONICAL_HEADERS.indexOf("Name")] = "Danilo Silva";
   existingRow[CANONICAL_HEADERS.indexOf("OVR")] = "81";
+  existingRow[CANONICAL_HEADERS.indexOf("Age")] = "35";
   existingRow[CANONICAL_HEADERS.indexOf("PAC")] = "70";
   existingRow[CANONICAL_HEADERS.indexOf("Position")] = "CB";
   existingRow[CANONICAL_HEADERS.indexOf("Nation")] = "Brazil";
   existingRow[CANONICAL_HEADERS.indexOf("Team")] = "Juventus";
   existingRow[CANONICAL_HEADERS.indexOf("League")] = "Serie A Enilive";
+
+  const mononymRow = CANONICAL_HEADERS.map(() => "");
+  mononymRow[CANONICAL_HEADERS.indexOf("Name")] = "Pedro";
+  mononymRow[CANONICAL_HEADERS.indexOf("OVR")] = "84";
+  mononymRow[CANONICAL_HEADERS.indexOf("Age")] = "29";
+  mononymRow[CANONICAL_HEADERS.indexOf("Position")] = "ST";
+  mononymRow[CANONICAL_HEADERS.indexOf("Nation")] = "Brazil";
+  mononymRow[CANONICAL_HEADERS.indexOf("Team")] = "Outro Clube";
+  mononymRow[CANONICAL_HEADERS.indexOf("League")] = "Premier League";
 
   const emiGkRow = CANONICAL_HEADERS.map(() => "");
   emiGkRow[CANONICAL_HEADERS.indexOf("Name")] = "Emiliano Martínez";
@@ -766,7 +776,7 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
               statistics: { splits: { categories: [{ name: "general", stats: [{ name: "appearances", value: 30 }] }] } },
             },
             {
-              fullName: "Danilo",
+              fullName: "Danilo Silva",
               age: 35,
               jersey: "13",
               citizenship: "Brazil",
@@ -809,7 +819,7 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
   };
 
   const br = await fetchBrasileiraoRowsFromEspn({
-    existingRows: [existingRow, emiGkRow, sosaOlderRow],
+    existingRows: [existingRow, mononymRow, emiGkRow, sosaOlderRow],
     fetchImpl: mockFetch,
   });
 
@@ -824,7 +834,7 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
   const idxGkDiv = CANONICAL_HEADERS.indexOf("GK Diving");
   const idxOvr = CANONICAL_HEADERS.indexOf("OVR");
 
-  const danilo = br.rows.find((r) => r[idxName] === "Danilo");
+  const danilo = br.rows.find((r) => r[idxName] === "Danilo Silva");
   const emiMid = br.rows.find((r) => r[idxName] === "Emiliano Martínez");
   const sosaYoung = br.rows.find((r) => r[idxName] === "Santiago Sosa");
   const rossi = br.rows.find((r) => r[idxName] === "Agustín Rossi");
@@ -834,6 +844,9 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
   assert.equal(danilo[idxLeague], "Brasileirão Série A");
   assert.equal(danilo[idxOvr], "81");
   assert.equal(existingRow[idxTeam], "Juventus");
+
+  // Monônimo ("Pedro") de outro clube NÃO deve cruzar e deve gerar OVR próprio
+  assert.notEqual(pedro[idxOvr], "84");
 
   // Uruguayan CM Emiliano Martínez must NOT match Argentine GK Emiliano Martínez (OVR 85)
   assert.equal(emiMid[idxPos], "CM");
@@ -848,10 +861,10 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
   assert.equal(pedro[idxPos], "ST");
   assert.equal(pedro[idxGkDiv], "");
 
-  const once = mergeBrasileiraoIntoRows([existingRow, emiGkRow, sosaOlderRow], br.rows);
+  const once = mergeBrasileiraoIntoRows([existingRow, mononymRow, emiGkRow, sosaOlderRow], br.rows);
   const twice = mergeBrasileiraoIntoRows(once, br.rows);
-  assert.equal(once.length, 8);
-  assert.equal(twice.length, 8);
+  assert.equal(once.length, 9);
+  assert.equal(twice.length, 9);
 });
 
 test("leagueCatalog.js resolve todas as novas ligas sul-americanas e leagueCore.js mantém sintaxe válida", async () => {
@@ -907,9 +920,13 @@ test("squadSync.js matchPlayerRecord bloqueia os 8 falsos positivos do Vasco e m
     { Name: "Léo Jardim", OVR: "74", Position: "GK", Age: "31", Nation: "Brazil", Team: "Vasco da Gama", League: "Brasileirão Série A", Gender: "M" },
     { Name: "Bruno Fernandes", OVR: "87", Position: "CAM", Age: "32", Nation: "Portugal", Team: "Manchester Utd", League: "Premier League", Gender: "M" },
     { Name: "Vini Jr.", OVR: "89", Position: "LW", Age: "26", Nation: "Brazil", Team: "Real Madrid", League: "LALIGA EA SPORTS", Gender: "M" },
+    { Name: "David", OVR: "78", Position: "LW", Age: "31", Nation: "Brazil", Team: "Outro Clube", League: "LALIGA EA SPORTS", Gender: "M" },
+    { Name: "Lucas Paquetá", OVR: "80", Position: "CM", Age: "28", Nation: "Brazil", Team: "West Ham", League: "Premier League", Gender: "M" },
+    { Name: "Lucas Silva", OVR: "72", Position: "CM", Age: "24", Nation: "Brazil", Team: "Clube A", League: "Liga Portugal", Gender: "M" },
+    { Name: "Lucas Silva", OVR: "74", Position: "CM", Age: "25", Nation: "Brazil", Team: "Clube B", League: "Serie A Enilive", Gender: "M" },
   ];
 
-  // 8 falsos positivos do save do Vasco
+  // 8 falsos positivos do save do Vasco + monônimo/homônimos incertos fora do clube
   assert.equal(matchPlayerRecord("Gustavo Guimarães", candidates, "Vasco da Gama", "MC", { nationality: "Brazil", age: 20, isFemale: false }), null);
   assert.equal(matchPlayerRecord("Bruno André", candidates, "Vasco da Gama", "ZE", { nationality: "Brazil", age: 19, isFemale: false }), null);
   assert.equal(matchPlayerRecord("Guilherme Estrella", candidates, "Vasco da Gama", "MC", { nationality: "Brazil", age: 21, isFemale: false }), null);
@@ -918,9 +935,12 @@ test("squadSync.js matchPlayerRecord bloqueia os 8 falsos positivos do Vasco e m
   assert.equal(matchPlayerRecord("Marcão", candidates, "Vasco da Gama", "GOL", { nationality: "Brazil", age: 20, isFemale: false }), null);
   assert.equal(matchPlayerRecord("Matheus Carvalho", candidates, "Vasco da Gama", "MC", { nationality: "Brazil", age: 24, isFemale: false }), null);
   assert.equal(matchPlayerRecord("Alex Bruno", candidates, "Vasco da Gama", "CA", { nationality: "Brazil", age: 18, isFemale: false }), null);
+  assert.equal(matchPlayerRecord("David", candidates, "Vasco da Gama", "CA", { nationality: "Brazil", age: 31, isFemale: false }), null);
+  assert.equal(matchPlayerRecord("Lucas Silva", candidates, "Vasco da Gama", "MC", { nationality: "Brazil", age: 24, isFemale: false }), null);
 
-  // 3 matches legítimos
+  // Matches com certeza real
   assert.equal(matchPlayerRecord("Léo Jardim", candidates, "Vasco da Gama", "GOL", { nationality: "Brazil", age: 31, isFemale: false })?.Name, "Léo Jardim");
   assert.equal(matchPlayerRecord("B. Fernandes", candidates, "Manchester Utd", "MEI", { nationality: "Portugal", age: 32, isFemale: false })?.Name, "Bruno Fernandes");
   assert.equal(matchPlayerRecord("Vini Jr.", candidates, "Real Madrid", "PE", { nationality: "Brazil", age: 26, isFemale: false })?.Name, "Vini Jr.");
+  assert.equal(matchPlayerRecord("Lucas Paquetá", candidates, "Flamengo", "MC", { nationality: "Brazil", age: 28, isFemale: false })?.Name, "Lucas Paquetá");
 });
