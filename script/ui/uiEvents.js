@@ -42,6 +42,8 @@ import {
   syncSquadWithAPI,
   parseImportedSquadFile,
   getActiveSyncSource,
+  buildGlobalSquadsFromDataset,
+  computeSquadClubOvr,
 } from "../core/squadSync.js";
 import { AppLogger, logInfo, logError } from "../core/appLogger.js";
 
@@ -91,12 +93,21 @@ async function openSettingsModal() {
   dbgToast("⚙️ Abrindo configurações...", "#333");
   const currentKey = localStorage.getItem("FUT_API_KEY") || "";
   const errCount = AppLogger.getErrorCount();
+  const activeTeamFile = await Storage.getCurrentTeamFile();
   const choice = await showCustomModal(
     `
     <div style="text-align:center; min-width: 300px;">
       <h3 style="color:#fff; margin-bottom: 25px; font-size: 1.5rem; letter-spacing: 1px;">CONFIGURAÇÕES</h3>
       
       <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px;">
+
+        ${
+          activeTeamFile
+            ? `<button id="syncSaveClubsBtn" class="btn-primary" style="width:100%; padding: 15px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #00ff8815; border: 1px solid #00ff8844; color: var(--accent);">
+                <i data-lucide="refresh-cw"></i> ATUALIZAR ELENCOS DO SAVE ATUAL
+              </button>`
+            : ""
+        }
 
         <button id="editSquadsBtn" class="btn-primary" style="width:100%; padding: 15px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #00aaff15; border: 1px solid #00aaff44; color: #00aaff;">
           <i data-lucide="key"></i> CONFIGURAR CHAVE API-FOOTBALL ${currentKey ? "(ATIVA)" : ""}
@@ -156,6 +167,58 @@ async function openSettingsModal() {
     }
   } else if (choice === "view_logs") {
     await openDiagnosticsModal();
+  } else if (choice === "sync_save_clubs" && activeTeamFile) {
+    const coachInfo = (await Storage.getCoachInfo()) || {};
+    const teamsList = await Storage.getTeamsList();
+    const clubMeta = teamsList.find((t) => t.file === activeTeamFile);
+    const clubName = coachInfo.teamName || clubMeta?.name || "Seu Clube";
+    const clubLeague = clubMeta?.league || "";
+    const clubOvr = parseFloat(document.getElementById("teamOverall")?.innerText) || clubMeta?.ovr || 75;
+
+    const ok = await showCustomModal(
+      `Deseja atualizar os elencos de <strong>todos os clubes</strong> deste save (incluindo <strong>${escapeHtml(clubName)}</strong>)?<br><br><small style="color:#888;">Usa API ao vivo (API-Football / ESPN) com fallback automático para a Base Global EA FC local.</small>`,
+      "confirm",
+      "btn-primary",
+    );
+    if (!ok) return;
+
+    showToast(`Atualizando elencos de ${clubName} e clubes globais...`, "info", 4000);
+    try {
+      const globalRes = await buildGlobalSquadsFromDataset(teamsList);
+      const mergedMap = { ...(globalRes.customSquads || {}) };
+      const syncedClub = await syncSquadWithAPI(clubName, clubOvr, { league: clubLeague });
+
+      if (Array.isArray(syncedClub) && syncedClub.length > 0) {
+        mergedMap[activeTeamFile] = {
+          squad: syncedClub,
+          ovr: computeSquadClubOvr(syncedClub, clubOvr),
+          name: clubName,
+          source: syncedClub.source || "Sync Save",
+        };
+        squad.length = 0;
+        squad.push(...syncedClub);
+        autoFillTeam();
+        await saveToLocal();
+      }
+      await Storage.saveCustomSquads(mergedMap);
+      renderApp();
+
+      const usedSrc = escapeHtml(syncedClub?.source || "Base Global EA FC");
+      showToast("Elencos do save atualizados!", "success");
+      await showCustomModal(
+        `Elenco de <strong>${escapeHtml(clubName)}</strong> atualizado com <strong>${syncedClub.length} jogadores</strong> via <strong>${usedSrc}</strong>, e <strong>${Object.keys(mergedMap).length} clubes</strong> atualizados na base deste save.`,
+        "alert",
+        "btn-primary",
+      );
+    } catch (err) {
+      logError("SYNC", "Falha ao atualizar elencos no save", err);
+      showToast(`Erro na sincronização: ${err.message}`, "error", 5000);
+      await showCustomModal(
+        `Não foi possível atualizar os elencos: ${escapeHtml(err.message)}`,
+        "alert",
+        "btn-danger",
+      );
+    }
   }
 }
 

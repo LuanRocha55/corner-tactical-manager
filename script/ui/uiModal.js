@@ -180,6 +180,14 @@ function openModalOnce(message, type = "confirm", confirmClass = "btn-primary") 
           };
         }
 
+        const syncSaveClubsBtn = document.getElementById("syncSaveClubsBtn");
+        if (syncSaveClubsBtn) {
+          syncSaveClubsBtn.onclick = () => {
+            cleanup();
+            resolve("sync_save_clubs");
+          };
+        }
+
         const viewLogsBtn = document.getElementById("viewLogsBtn");
         if (viewLogsBtn) {
           viewLogsBtn.onclick = () => {

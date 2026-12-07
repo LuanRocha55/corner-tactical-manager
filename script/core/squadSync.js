@@ -12,8 +12,18 @@ import { logInfo, logWarn } from "./appLogger.js";
 
 const API_FOOTBALL_BASE = "https://v3.football.api-sports.io";
 const THESPORTSDB_BASE = "https://www.thesportsdb.com/api/v1/json/3";
+const ESPN_SITE_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer";
+const ESPN_SEARCH_BASE = "https://site.web.api.espn.com/apis/common/v3/search";
+
+const CLUB_NOISE_TOKENS = new Set([
+  "fc", "cf", "sc", "ac", "cr", "ec", "ca", "club", "clube",
+  "ssc", "sl", "ogc", "rcd", "calcio", "1",
+  "ud", "cd", "rc", "sv", "vfb", "bsc", "fk", "sk", "ss", "as", "afc",
+  "1899", "1904", "04", "05",
+]);
 
 let _csvCachePromise = null;
+const _espnLeagueTeamsCache = new Map();
 
 /**
  * Obtém dinamicamente a chave da API-Football configurada no navegador ou apiKeys.js.
@@ -54,6 +64,13 @@ function normText(str) {
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function normalizeClubLookupKey(name, stripTokens = false) {
+  const n = normText(name);
+  if (!stripTokens || !n) return n;
+  const parts = n.split(" ").filter((tok) => tok && !CLUB_NOISE_TOKENS.has(tok));
+  return parts.join(" ") || n;
 }
 
 function dbgToast(msg, color) {
@@ -124,26 +141,28 @@ function parsePosList(rawStr) {
 function mapGenericPosition(posText) {
   const t = normText(posText);
   if (!t) return "MC";
-  if (t.includes("goalkeeper") || t === "gk" || t === "gol") return "GOL";
+  if (t.includes("goalkeeper") || t === "gk" || t === "gol" || t === "g") return "GOL";
   if (t.includes("left back") || t.includes("left wing back")) return "LE";
   if (t.includes("right back") || t.includes("right wing back")) return "LD";
-  if (t.includes("defender") || t.includes("back")) return "ZE";
+  if (t.includes("defender") || t.includes("back") || t === "d" || t === "cd") return "ZE";
   if (t.includes("defensive mid")) return "VOL";
   if (t.includes("attacking mid")) return "MEI";
   if (t.includes("left wing")) return "PE";
   if (t.includes("right wing")) return "PD";
   if (t.includes("left mid")) return "ME";
   if (t.includes("right mid")) return "MD";
-  if (t.includes("midfield")) return "MC";
+  if (t.includes("midfield") || t === "m") return "MC";
   if (
     t.includes("forward") ||
     t.includes("striker") ||
     t.includes("attacker") ||
-    t.includes("winger")
+    t.includes("winger") ||
+    t === "f" ||
+    t === "fw"
   ) {
     return "CA";
   }
-  return mapFIFAtoDash(posText);
+  return mapFIFAtoDash(posText) || "MC";
 }
 
 function clampStat(val, fallback = 65) {
@@ -546,10 +565,21 @@ export async function fetchSquadFromTheSportsDB(teamName) {
   }
 
   const targetNorm = normText(teamName);
+  const targetCore = normalizeClubLookupKey(teamName, true);
   const teamObj =
     soccerTeams.find((t) => normText(t.strTeam) === targetNorm) ||
-    soccerTeams.find((t) => normText(t.strTeam).includes(targetNorm)) ||
-    soccerTeams[0];
+    soccerTeams.find((t) => normalizeClubLookupKey(t.strTeam, true) === targetCore) ||
+    soccerTeams.find((t) => {
+      const cand = normalizeClubLookupKey(t.strTeam, true);
+      return (
+        cand.length >= 4 &&
+        targetCore.length >= 4 &&
+        (cand.includes(targetCore) || targetCore.includes(cand))
+      );
+    });
+  if (!teamObj) {
+    throw new Error(`Time "${teamName}" não corresponde aos resultados do TheSportsDB.`);
+  }
 
   const playersRes = await fetch(
     `${THESPORTSDB_BASE}/lookup_all_players.php?id=${encodeURIComponent(teamObj.idTeam)}`,
@@ -583,6 +613,228 @@ export async function fetchSquadFromTheSportsDB(teamName) {
           String(p.strSide || "").toLowerCase() === "left"
             ? "Canhoto"
             : "Destro",
+        rating: null,
+      };
+    });
+}
+
+function resolveEspnLeagueSlugs(leagueHint = "") {
+  const ln = normText(leagueHint);
+  const slugs = [];
+  if (ln.includes("serie a") && (ln.includes("enilive") || ln.includes("ital") || ln.includes("tim"))) {
+    slugs.push("ita.1");
+  } else if (ln.includes("serie bkt") || ln.includes("serie b")) {
+    slugs.push("ita.2");
+  } else if (ln.includes("premier league") || ln.includes("barclays wsl")) {
+    slugs.push(ln.includes("wsl") ? "eng.w.1" : "eng.1");
+  } else if (ln.includes("championship")) {
+    slugs.push("eng.2");
+  } else if (ln.includes("league one")) {
+    slugs.push("eng.3");
+  } else if (ln.includes("league two")) {
+    slugs.push("eng.4");
+  } else if (ln.includes("laliga") || ln.includes("la liga") || ln.includes("liga f")) {
+    slugs.push(ln.includes("hypermotion") ? "esp.2" : ln.includes("liga f") ? "esp.w.1" : "esp.1");
+  } else if (ln.includes("bundesliga 2")) {
+    slugs.push("ger.2");
+  } else if (ln.includes("gpfbl") || ln.includes("frauen")) {
+    slugs.push("ger.w.1");
+  } else if (ln.includes("bundesliga")) {
+    slugs.push("ger.1");
+  } else if (ln.includes("ligue 1") || ln.includes("arkema")) {
+    slugs.push(ln.includes("arkema") ? "fra.w.1" : "fra.1");
+  } else if (ln.includes("ligue 2")) {
+    slugs.push("fra.2");
+  } else if (ln.includes("brasileir") || ln.includes("brazilian serie")) {
+    slugs.push(ln.includes("serie b") ? "bra.2" : "bra.1");
+  } else if (ln.includes("liga portugal")) {
+    slugs.push("por.1");
+  } else if (ln.includes("eredivisie")) {
+    slugs.push("ned.1");
+  } else if (ln.includes("jupiler") || ln.includes("pro league")) {
+    slugs.push("bel.1");
+  } else if (ln.includes("super lig")) {
+    slugs.push("tur.1");
+  } else if (ln.includes("scottish")) {
+    slugs.push("sco.1");
+  } else if (ln.includes("primera division") || ln.includes("liga profesional") || ln.includes("argentin")) {
+    slugs.push("arg.1");
+  } else if (ln.includes("nwsl")) {
+    slugs.push("usa.nwsl");
+  } else if (ln.includes("mls")) {
+    slugs.push("usa.1");
+  } else if (ln.includes("liga mx") || ln.includes("mexico")) {
+    slugs.push("mex.1");
+  } else if (ln.includes("roshn") || ln.includes("saudi")) {
+    slugs.push("ksa.1");
+  } else if (ln.includes("libertadores")) {
+    slugs.push("conmebol.libertadores");
+  } else if (ln.includes("sudamericana")) {
+    slugs.push("conmebol.sudamericana");
+  } else if (ln.includes("champions")) {
+    slugs.push("uefa.champions");
+  }
+
+  const defaults = [
+    "eng.1",
+    "esp.1",
+    "ita.1",
+    "ger.1",
+    "fra.1",
+    "bra.1",
+    "por.1",
+    "ned.1",
+    "arg.1",
+    "usa.1",
+  ];
+  return [...new Set([...slugs, ...defaults])];
+}
+
+async function fetchEspnLeagueTeams(slug) {
+  if (_espnLeagueTeamsCache.has(slug)) return _espnLeagueTeamsCache.get(slug);
+  const res = await fetch(`${ESPN_SITE_BASE}/${encodeURIComponent(slug)}/teams?limit=100`);
+  if (!res.ok) return [];
+  const data = await res.json();
+  const rawList =
+    data?.sports?.[0]?.leagues?.[0]?.teams || data?.teams || [];
+  const list = rawList
+    .map((entry) => entry?.team || entry)
+    .filter((t) => t && t.id && (t.displayName || t.name || t.shortDisplayName))
+    .map((t) => ({
+      id: String(t.id),
+      slug,
+      name: t.displayName || t.name || t.shortDisplayName,
+      altNames: [t.displayName, t.name, t.shortDisplayName, t.nickname, t.abbreviation].filter(Boolean),
+    }));
+  _espnLeagueTeamsCache.set(slug, list);
+  return list;
+}
+
+function matchEspnTeam(candidates, teamName) {
+  const targetNorm = normText(teamName);
+  const targetCore = normalizeClubLookupKey(teamName, true);
+  if (!targetCore) return null;
+
+  for (const cand of candidates) {
+    const names = cand.altNames || [cand.name];
+    if (names.some((n) => normText(n) === targetNorm)) return cand;
+  }
+  for (const cand of candidates) {
+    const names = cand.altNames || [cand.name];
+    if (names.some((n) => normalizeClubLookupKey(n, true) === targetCore)) return cand;
+  }
+  for (const cand of candidates) {
+    const names = cand.altNames || [cand.name];
+    if (
+      targetCore.length >= 4 &&
+      names.some((n) => {
+        const nc = normalizeClubLookupKey(n, true);
+        return nc.length >= 4 && (nc.includes(targetCore) || targetCore.includes(nc));
+      })
+    ) {
+      return cand;
+    }
+  }
+  return null;
+}
+
+/**
+ * Busca elenco ao vivo via API pública da ESPN (CORS habilitado e sem API key).
+ */
+export async function fetchSquadFromESPN(teamName, leagueHint = "") {
+  if (!teamName) throw new Error("Nome do time inválido.");
+
+  const candidateSlugs = resolveEspnLeagueSlugs(leagueHint);
+  let matchedTeam = null;
+
+  // Se houver dica de liga, tenta primeiro a liga exata (1 única chamada)
+  const initialLimit = leagueHint ? 1 : 6;
+  for (const slug of candidateSlugs.slice(0, initialLimit)) {
+    try {
+      const teams = await fetchEspnLeagueTeams(slug);
+      matchedTeam = matchEspnTeam(teams, teamName);
+      if (matchedTeam) break;
+    } catch {
+      // ignora erro pontual de slug
+    }
+  }
+
+  // Fallback: busca global de times na ESPN ou demais ligas principais
+  if (!matchedTeam) {
+    try {
+      const searchRes = await fetch(
+        `${ESPN_SEARCH_BASE}?query=${encodeURIComponent(teamName)}&limit=8&type=team`,
+      );
+      if (searchRes.ok) {
+        const searchJson = await searchRes.json();
+        const items = searchJson?.items || [];
+        const soccerItems = items
+          .filter((it) => String(it?.sport || "").toLowerCase() === "soccer")
+          .map((it) => ({
+            id: String(it.id),
+            slug: it.league || "all",
+            name: it.displayName || it.name || "",
+            altNames: [it.displayName, it.name, it.abbreviation].filter(Boolean),
+          }));
+        matchedTeam = matchEspnTeam(soccerItems, teamName);
+      }
+    } catch {
+      // ignora falha de busca global
+    }
+  }
+
+  if (!matchedTeam) {
+    for (const slug of candidateSlugs.slice(initialLimit)) {
+      try {
+        const teams = await fetchEspnLeagueTeams(slug);
+        matchedTeam = matchEspnTeam(teams, teamName);
+        if (matchedTeam) break;
+      } catch {
+        // continua
+      }
+    }
+  }
+
+  if (!matchedTeam) {
+    throw new Error(`Time "${teamName}" não encontrado na ESPN.`);
+  }
+
+  const rosterUrl = `${ESPN_SITE_BASE}/${encodeURIComponent(matchedTeam.slug)}/teams/${encodeURIComponent(matchedTeam.id)}/roster`;
+  const rosterRes = await fetch(rosterUrl);
+  if (!rosterRes.ok) {
+    throw new Error(`ESPN indisponível (HTTP ${rosterRes.status}).`);
+  }
+  const rosterJson = await rosterRes.json();
+
+  const rawGroups = Array.isArray(rosterJson?.athletes) ? rosterJson.athletes : [];
+  const flatAthletes = [];
+  for (const entry of rawGroups) {
+    if (!entry) continue;
+    if (Array.isArray(entry.items)) {
+      flatAthletes.push(...entry.items);
+    } else {
+      flatAthletes.push(entry);
+    }
+  }
+
+  if (flatAthletes.length === 0) {
+    throw new Error(`Nenhum jogador encontrado para "${matchedTeam.name}" na ESPN.`);
+  }
+
+  return flatAthletes
+    .filter((a) => a && (a.fullName || a.displayName || a.shortName))
+    .map((a) => {
+      const posRaw =
+        a.position?.displayName || a.position?.name || a.position?.abbreviation || "MC";
+      const ageNum = parseInt(a.age, 10);
+      return {
+        apiId: a.id || null,
+        name: String(a.fullName || a.displayName || a.shortName).trim(),
+        position: mapGenericPosition(posRaw),
+        number: parseInt(a.jersey, 10) || 0,
+        age: Number.isFinite(ageNum) && ageNum >= 15 && ageNum <= 48 ? ageNum : 25,
+        nationality: a.citizenship || a.citizenshipCountry?.abbreviation || a.flag?.alt || "INT",
+        foot: null,
         rating: null,
       };
     });
@@ -784,7 +1036,8 @@ function lookupInSqlite(db, playerName) {
 export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {}) {
   const apiKey = getApiFootballKey();
   let rawPlayers = null;
-  let usedSource = "TheSportsDB (Gratuito)";
+  let usedSource = "ESPN Live API (Gratuito)";
+  let lastFetchError = null;
 
   if (apiKey && options.forceFree !== true) {
     try {
@@ -794,13 +1047,58 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
       if (options.allowFallback === false) {
         throw apiErr;
       }
-      dbgToast("⚠️ API-Football indisponível, usando TheSportsDB gratuito...", "#ffaa00");
+      lastFetchError = apiErr;
+      dbgToast("⚠️ API-Football indisponível, tentando fontes gratuitas...", "#ffaa00");
+    }
+  }
+
+  if (!rawPlayers) {
+    try {
+      dbgToast("🌐 Buscando elenco gratuito...", "#00aaff");
       rawPlayers = await fetchSquadFromTheSportsDB(teamName);
       usedSource = "TheSportsDB (Gratuito)";
+    } catch (tsdbErr) {
+      lastFetchError = tsdbErr;
+      try {
+        dbgToast("🌐 Conectando à base ao vivo da ESPN...", "#00aaff");
+        rawPlayers = await fetchSquadFromESPN(teamName, options.league || "");
+        usedSource = "ESPN Live API (Gratuito)";
+      } catch (espnErr) {
+        lastFetchError = espnErr;
+      }
     }
-  } else {
-    dbgToast("🌐 Buscando elenco gratuito no TheSportsDB...", "#00aaff");
-    rawPlayers = await fetchSquadFromTheSportsDB(teamName);
+  }
+
+  if (!rawPlayers && options.allowLocalFallback !== false) {
+    const csvAll = await loadLocalCsvCandidates();
+    const isFem = isFemaleLeague(options.league || "");
+    const targetCore = normalizeClubLookupKey(teamName, true);
+    const localMatched = csvAll.filter((row) => {
+      const rTeam = getRowField(row, "Team", "club_name", "club", "team_name", "team");
+      if (!rTeam) return false;
+      const rLeague = getRowField(row, "League", "league_name", "league") || "";
+      if (isFem !== isFemaleLeague(rLeague)) return false;
+      return (
+        normText(rTeam) === normText(teamName) ||
+        normalizeClubLookupKey(rTeam, true) === targetCore
+      );
+    });
+    const mappedLocal = localMatched
+      .map((row, idx) => mapCsvRowToPlayer(row, idx, baseTeamOvr, true))
+      .filter(Boolean);
+    if (mappedLocal.length >= 11 && mappedLocal.some((p) => p.aptitude?.[0] === "GOL")) {
+      const localRes = finalizeSquadOrdering(mappedLocal);
+      localRes.source = "Base Global EA FC (Local)";
+      logWarn(
+        "SYNC",
+        `APIs online indisponíveis para "${teamName}" (${lastFetchError?.message || "offline"}); aplicado fallback local (${localRes.length} atletas).`,
+      );
+      return localRes;
+    }
+  }
+
+  if (!rawPlayers) {
+    throw lastFetchError || new Error(`Não foi possível obter o elenco de "${teamName}".`);
   }
 
   let db = null;
@@ -1119,19 +1417,6 @@ export function computeSquadClubOvr(squadList, fallback = 75) {
   return Math.max(45, Math.min(99, Math.round(sum / base.length)));
 }
 
-const CLUB_NOISE_TOKENS = new Set([
-  "fc", "cf", "sc", "ac", "cr", "ec", "ca", "club", "clube",
-  "ud", "cd", "rc", "sv", "vfb", "bsc", "fk", "sk", "ss", "as", "afc",
-  "1899", "1904", "04", "05",
-]);
-
-function normalizeClubLookupKey(name, stripTokens = false) {
-  const n = normText(name);
-  if (!stripTokens || !n) return n;
-  const parts = n.split(" ").filter((tok) => tok && !CLUB_NOISE_TOKENS.has(tok));
-  return parts.join(" ") || n;
-}
-
 /**
  * Constrói um mapa { [teamFile]: { squad, ovr, name, source } } para todos os clubes
  * suportados pela base CSV/JSON importada ou pela base local all_players.csv.
@@ -1343,7 +1628,10 @@ export async function syncLeagueClubsWithAPI(
         }
 
         try {
-          const players = await syncSquadWithAPI(team.name, team.ovr || 75);
+          const players = await syncSquadWithAPI(team.name, team.ovr || 75, {
+            league: team.league || "",
+            allowLocalFallback: false,
+          });
           if (Array.isArray(players) && players.length >= 11) {
             const ovr = computeSquadClubOvr(players, team.ovr);
             const src = players.source || "API Online";

@@ -6,17 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Política de Segurança para o Electron -->
     <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://*.api-sports.io https://*.api-football.com https://flagcdn.com https://*.thesportsdb.com; connect-src 'self' https://v3.football.api-sports.io https://www.thesportsdb.com; font-src 'self' https://fonts.gstatic.com;">
+        content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://*.api-sports.io https://*.api-football.com https://flagcdn.com https://*.thesportsdb.com https://*.espncdn.com; connect-src 'self' https://v3.football.api-sports.io https://www.thesportsdb.com https://site.api.espn.com https://site.web.api.espn.com https://sports.core.api.espn.com; font-src 'self' https://fonts.gstatic.com;">
     <title>Corner Tactical Manager</title>
     <!-- CSS do Sistema -->
-    <link rel="stylesheet" href="css/base.css">
-    <link rel="stylesheet" href="css/sidebar.css">
-    <link rel="stylesheet" href="css/pitch.css">
-    <link rel="stylesheet" href="css/views.css">
-    <link rel="stylesheet" href="css/components.css">
-    <link rel="stylesheet" href="css/ui.css">
-    <link rel="stylesheet" href="css/league.css">
-    <link rel="stylesheet" href="css/simulation.css">
+    <link rel="stylesheet" href="css/base.css?v=2.6.0">
+    <link rel="stylesheet" href="css/sidebar.css?v=2.6.0">
+    <link rel="stylesheet" href="css/pitch.css?v=2.6.0">
+    <link rel="stylesheet" href="css/views.css?v=2.6.0">
+    <link rel="stylesheet" href="css/components.css?v=2.6.0">
+    <link rel="stylesheet" href="css/ui.css?v=2.6.0">
+    <link rel="stylesheet" href="css/league.css?v=2.6.0">
+    <link rel="stylesheet" href="css/simulation.css?v=2.6.0">
 
     <!-- SUPER ALARME ANTI-CRASH -->
     <script>
@@ -75,7 +75,7 @@
                     <i data-lucide="log-out"></i> SAIR
                 </button>
             </div>
-            <p class="footer-version">Corner Tactical Manager &bull; Versão 2.5 Pro</p>
+            <p class="footer-version">Corner Tactical Manager &bull; Versão 2.6 Pro</p>
         </div>
     </div>
 
@@ -1625,12 +1625,12 @@
 
     <!-- DEPENDÊNCIAS EXTERNAS -->
     <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js" onload="lucide.createIcons()"></script>
-    <script src="script/core/idbKeyval.js?v=2"></script>
+    <script src="script/core/idbKeyval.js?v=2.6.0"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <!-- PONTO DE ENTRADA DO SISTEMA -->
     <script type="module">
-        import { main } from "./script/ui/uiMain.js";
+        import { main } from "./script/ui/uiMain.js?v=2.6.0";
         main();
     </script>
 </body>
