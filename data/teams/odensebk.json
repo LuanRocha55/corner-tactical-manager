@@ -1022,6 +1022,66 @@
     },
     {
       "id": 18,
+      "number": 17,
+      "name": "Christian Gammelgaard",
+      "ovr": 63,
+      "rating": 63,
+      "marketValue": 3142675,
+      "status": "reserva",
+      "aptitude": [
+        "PD",
+        "MEI",
+        "MD"
+      ],
+      "age": 23,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Denmark",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 74,
+        "fin": 57,
+        "pas": 59,
+        "dri": 61,
+        "def": 36,
+        "fis": 55,
+        "sta": 54
+      },
+      "detailedStats": {
+        "acceleration": 74,
+        "sprintSpeed": 74,
+        "positioning": 58,
+        "finishing": 59,
+        "shotPower": 54,
+        "longShots": 58,
+        "volleys": 48,
+        "penalties": 50,
+        "vision": 59,
+        "crossing": 62,
+        "freeKickAccuracy": 45,
+        "shortPassing": 60,
+        "longPassing": 57,
+        "curve": 52,
+        "agility": 72,
+        "balance": 70,
+        "reactions": 60,
+        "ballControl": 63,
+        "composure": 53,
+        "interceptions": 38,
+        "headingAccuracy": 39,
+        "defAwareness": 38,
+        "standingTackle": 34,
+        "slidingTackle": 28,
+        "jumping": 56,
+        "strength": 59,
+        "aggression": 44,
+        "stamina": 54
+      }
+    },
+    {
+      "id": 19,
       "number": 21,
       "name": "William Martin",
       "ovr": 60,
@@ -1079,7 +1139,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 24,
       "name": "Marcus McCoy",
       "ovr": 59,
@@ -1138,7 +1198,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 23,
       "name": "Elias Hansborg-Sørensen",
       "ovr": 59,
@@ -1196,7 +1256,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 7,
       "name": "Magnus Andersen",
       "ovr": 57,
@@ -1255,7 +1315,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 26,
       "name": "Yaya Bojang",
       "ovr": 56,
@@ -1315,7 +1375,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 27,
       "name": "Julius Berthel Askou",
       "ovr": 56,
@@ -1374,7 +1434,7 @@
       }
     },
     {
-      "id": 24,
+      "id": 25,
       "number": 28,
       "name": "Marcus Eskildsen",
       "ovr": 55,

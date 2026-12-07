@@ -904,7 +904,65 @@
     },
     {
       "id": 16,
-      "number": 16,
+      "number": 12,
+      "name": "Robin Wallinder",
+      "ovr": 63,
+      "rating": 63,
+      "marketValue": 2417442,
+      "status": "reserva",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 27,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Sweden",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 62,
+        "seg": 60,
+        "esp": 63,
+        "ref": 63,
+        "pos": 62,
+        "vel": 19,
+        "sta": 22
+      },
+      "detailedStats": {
+        "acceleration": 33,
+        "sprintSpeed": 19,
+        "positioning": 10,
+        "finishing": 10,
+        "shotPower": 46,
+        "longShots": 10,
+        "volleys": 10,
+        "penalties": 19,
+        "vision": 32,
+        "crossing": 11,
+        "freeKickAccuracy": 13,
+        "shortPassing": 20,
+        "longPassing": 25,
+        "curve": 12,
+        "agility": 25,
+        "balance": 38,
+        "reactions": 61,
+        "ballControl": 12,
+        "composure": 27,
+        "interceptions": 15,
+        "headingAccuracy": 12,
+        "defAwareness": 10,
+        "standingTackle": 11,
+        "slidingTackle": 14,
+        "jumping": 57,
+        "strength": 65,
+        "aggression": 22,
+        "stamina": 22
+      }
+    },
+    {
+      "id": 17,
+      "number": 17,
       "name": "Silas Nwankwo",
       "ovr": 62,
       "rating": 62,
@@ -961,8 +1019,8 @@
       }
     },
     {
-      "id": 17,
-      "number": 17,
+      "id": 18,
+      "number": 31,
       "name": "Bork Bang-Kittilsen",
       "ovr": 62,
       "rating": 62,
@@ -1021,7 +1079,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 21,
       "name": "Tony Miettinen",
       "ovr": 62,
@@ -1080,7 +1138,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 5,
       "name": "Manasse Kusu",
       "ovr": 60,
@@ -1139,8 +1197,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 12,
+      "id": 21,
+      "number": 22,
       "name": "Alexander Lundin",
       "ovr": 60,
       "rating": 60,
@@ -1197,8 +1255,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 22,
+      "id": 22,
+      "number": 23,
       "name": "Ludvig Svanberg",
       "ovr": 60,
       "rating": 60,
@@ -1257,8 +1315,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 23,
+      "id": 23,
+      "number": 24,
       "name": "Adam Petersson",
       "ovr": 59,
       "rating": 59,
@@ -1315,7 +1373,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 30,
       "name": "Ludvig Tidstrand",
       "ovr": 57,
@@ -1374,8 +1432,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 24,
+      "id": 25,
+      "number": 26,
       "name": "Romeo Leandersson",
       "ovr": 57,
       "rating": 57,
@@ -1432,8 +1490,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 26,
+      "id": 26,
+      "number": 27,
       "name": "Måns Isaksson",
       "ovr": 54,
       "rating": 54,

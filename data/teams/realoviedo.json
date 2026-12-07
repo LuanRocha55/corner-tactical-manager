@@ -1,0 +1,126 @@
+{
+  "matchInfo": {
+    "home": "Real Oviedo",
+    "away": "Adversário",
+    "tournament": "LALIGA HYPERMOTION",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 1,
+      "name": "Dani Jiménez",
+      "ovr": 72,
+      "rating": 72,
+      "marketValue": 2303370,
+      "status": "titular",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 36,
+      "foot": "Destro",
+      "captain": true,
+      "nationality": "Spain",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 72,
+        "seg": 70,
+        "esp": 72,
+        "ref": 71,
+        "pos": 73,
+        "vel": 52,
+        "sta": 40
+      },
+      "detailedStats": {
+        "acceleration": 49,
+        "sprintSpeed": 52,
+        "positioning": 15,
+        "finishing": 13,
+        "shotPower": 53,
+        "longShots": 10,
+        "volleys": 19,
+        "penalties": 25,
+        "vision": 56,
+        "crossing": 29,
+        "freeKickAccuracy": 10,
+        "shortPassing": 34,
+        "longPassing": 23,
+        "curve": 24,
+        "agility": 68,
+        "balance": 58,
+        "reactions": 66,
+        "ballControl": 20,
+        "composure": 47,
+        "interceptions": 25,
+        "headingAccuracy": 13,
+        "defAwareness": 16,
+        "standingTackle": 13,
+        "slidingTackle": 12,
+        "jumping": 65,
+        "strength": 67,
+        "aggression": 31,
+        "stamina": 40
+      }
+    },
+    {
+      "id": 2,
+      "number": 9,
+      "name": "Carlos Fernández",
+      "ovr": 68,
+      "rating": 68,
+      "marketValue": 3971462,
+      "status": "titular",
+      "aptitude": [
+        "CA"
+      ],
+      "age": 30,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Spain",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 65,
+        "fin": 69,
+        "pas": 62,
+        "dri": 68,
+        "def": 26,
+        "fis": 67,
+        "sta": 54
+      },
+      "detailedStats": {
+        "acceleration": 57,
+        "sprintSpeed": 71,
+        "positioning": 66,
+        "finishing": 68,
+        "shotPower": 71,
+        "longShots": 70,
+        "volleys": 68,
+        "penalties": 75,
+        "vision": 68,
+        "crossing": 47,
+        "freeKickAccuracy": 56,
+        "shortPassing": 70,
+        "longPassing": 66,
+        "curve": 43,
+        "agility": 69,
+        "balance": 47,
+        "reactions": 68,
+        "ballControl": 70,
+        "composure": 64,
+        "interceptions": 22,
+        "headingAccuracy": 66,
+        "defAwareness": 21,
+        "standingTackle": 21,
+        "slidingTackle": 22,
+        "jumping": 71,
+        "strength": 72,
+        "aggression": 68,
+        "stamina": 54
+      }
+    }
+  ]
+}

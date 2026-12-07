@@ -1,0 +1,70 @@
+{
+  "matchInfo": {
+    "home": "Benevento",
+    "away": "Adversário",
+    "tournament": "Serie BKT",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 11,
+      "name": "Pietro Beruatto",
+      "ovr": 69,
+      "rating": 69,
+      "marketValue": 4366783,
+      "status": "titular",
+      "aptitude": [
+        "ME",
+        "LE"
+      ],
+      "age": 27,
+      "foot": "Canhoto",
+      "captain": true,
+      "nationality": "Italy",
+      "playstyles": [
+        "Whipped Pass",
+        "Relentless"
+      ],
+      "stats": {
+        "vel": 78,
+        "fin": 55,
+        "pas": 63,
+        "dri": 69,
+        "def": 67,
+        "fis": 70,
+        "sta": 80
+      },
+      "detailedStats": {
+        "acceleration": 75,
+        "sprintSpeed": 80,
+        "positioning": 69,
+        "finishing": 48,
+        "shotPower": 67,
+        "longShots": 58,
+        "volleys": 51,
+        "penalties": 53,
+        "vision": 52,
+        "crossing": 69,
+        "freeKickAccuracy": 50,
+        "shortPassing": 68,
+        "longPassing": 65,
+        "curve": 60,
+        "agility": 71,
+        "balance": 56,
+        "reactions": 69,
+        "ballControl": 68,
+        "composure": 66,
+        "interceptions": 67,
+        "headingAccuracy": 64,
+        "defAwareness": 67,
+        "standingTackle": 68,
+        "slidingTackle": 68,
+        "jumping": 75,
+        "strength": 68,
+        "aggression": 61,
+        "stamina": 80
+      }
+    }
+  ]
+}

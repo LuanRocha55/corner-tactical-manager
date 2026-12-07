@@ -1,0 +1,69 @@
+{
+  "matchInfo": {
+    "home": "Saint-Malo (Fem)",
+    "away": "Adversário",
+    "tournament": "Arkema PL",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 2,
+      "name": "Morgane Belkhiter",
+      "ovr": 70,
+      "rating": 70,
+      "marketValue": 4794902,
+      "status": "titular",
+      "aptitude": [
+        "LD",
+        "MD"
+      ],
+      "age": 31,
+      "foot": "Destro",
+      "captain": true,
+      "nationality": "Algeria",
+      "playstyles": [
+        "Relentless"
+      ],
+      "stats": {
+        "vel": 76,
+        "fin": 57,
+        "pas": 60,
+        "dri": 63,
+        "def": 67,
+        "fis": 68,
+        "sta": 73
+      },
+      "detailedStats": {
+        "acceleration": 69,
+        "sprintSpeed": 82,
+        "positioning": 67,
+        "finishing": 63,
+        "shotPower": 47,
+        "longShots": 61,
+        "volleys": 39,
+        "penalties": 42,
+        "vision": 52,
+        "crossing": 63,
+        "freeKickAccuracy": 40,
+        "shortPassing": 69,
+        "longPassing": 57,
+        "curve": 51,
+        "agility": 61,
+        "balance": 61,
+        "reactions": 67,
+        "ballControl": 68,
+        "composure": 52,
+        "interceptions": 68,
+        "headingAccuracy": 67,
+        "defAwareness": 66,
+        "standingTackle": 69,
+        "slidingTackle": 65,
+        "jumping": 72,
+        "strength": 67,
+        "aggression": 65,
+        "stamina": 73
+      }
+    }
+  ]
+}

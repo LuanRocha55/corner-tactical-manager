@@ -1,0 +1,70 @@
+{
+  "matchInfo": {
+    "home": "Mallorca",
+    "away": "Adversário",
+    "tournament": "LALIGA HYPERMOTION",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 10,
+      "name": "Daniel Luna",
+      "ovr": 65,
+      "rating": 65,
+      "marketValue": 3850549,
+      "status": "titular",
+      "aptitude": [
+        "MEI",
+        "MC",
+        "MD"
+      ],
+      "age": 23,
+      "foot": "Canhoto",
+      "captain": true,
+      "nationality": "Colombia",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 68,
+        "fin": 57,
+        "pas": 58,
+        "dri": 65,
+        "def": 33,
+        "fis": 42,
+        "sta": 59
+      },
+      "detailedStats": {
+        "acceleration": 68,
+        "sprintSpeed": 68,
+        "positioning": 72,
+        "finishing": 61,
+        "shotPower": 46,
+        "longShots": 58,
+        "volleys": 43,
+        "penalties": 52,
+        "vision": 71,
+        "crossing": 39,
+        "freeKickAccuracy": 55,
+        "shortPassing": 63,
+        "longPassing": 59,
+        "curve": 41,
+        "agility": 64,
+        "balance": 63,
+        "reactions": 59,
+        "ballControl": 68,
+        "composure": 60,
+        "interceptions": 26,
+        "headingAccuracy": 40,
+        "defAwareness": 30,
+        "standingTackle": 36,
+        "slidingTackle": 43,
+        "jumping": 38,
+        "strength": 31,
+        "aggression": 50,
+        "stamina": 59
+      }
+    }
+  ]
+}

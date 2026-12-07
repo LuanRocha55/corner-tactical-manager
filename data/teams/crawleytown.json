@@ -1019,6 +1019,67 @@
     },
     {
       "id": 18,
+      "number": 23,
+      "name": "Stephen Duke-McKenna",
+      "ovr": 59,
+      "rating": 59,
+      "marketValue": 1578267,
+      "status": "reserva",
+      "aptitude": [
+        "MEI",
+        "MD",
+        "ME",
+        "MC"
+      ],
+      "age": 26,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Guyana",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 80,
+        "fin": 48,
+        "pas": 58,
+        "dri": 61,
+        "def": 54,
+        "fis": 43,
+        "sta": 53
+      },
+      "detailedStats": {
+        "acceleration": 84,
+        "sprintSpeed": 76,
+        "positioning": 54,
+        "finishing": 45,
+        "shotPower": 55,
+        "longShots": 47,
+        "volleys": 40,
+        "penalties": 54,
+        "vision": 55,
+        "crossing": 56,
+        "freeKickAccuracy": 44,
+        "shortPassing": 63,
+        "longPassing": 61,
+        "curve": 52,
+        "agility": 81,
+        "balance": 83,
+        "reactions": 57,
+        "ballControl": 58,
+        "composure": 54,
+        "interceptions": 54,
+        "headingAccuracy": 55,
+        "defAwareness": 53,
+        "standingTackle": 55,
+        "slidingTackle": 54,
+        "jumping": 56,
+        "strength": 32,
+        "aggression": 53,
+        "stamina": 53
+      }
+    },
+    {
+      "id": 19,
       "number": 28,
       "name": "Ade Adeyemo",
       "ovr": 59,
@@ -1078,7 +1139,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 21,
       "name": "Ben Radcliffe",
       "ovr": 59,
@@ -1137,7 +1198,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 22,
       "name": "Kaheim Dixon",
       "ovr": 59,
@@ -1195,8 +1256,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 23,
+      "id": 22,
+      "number": 24,
       "name": "Antony Papadopoulos",
       "ovr": 58,
       "rating": 58,
@@ -1255,8 +1316,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 24,
+      "id": 23,
+      "number": 26,
       "name": "Kyle Scott",
       "ovr": 58,
       "rating": 58,
@@ -1313,7 +1374,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 29,
       "name": "Danny Cashman",
       "ovr": 58,
@@ -1373,8 +1434,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 26,
+      "id": 25,
+      "number": 30,
       "name": "Geraldo Bajrami",
       "ovr": 58,
       "rating": 58,
@@ -1432,8 +1493,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 30,
+      "id": 26,
+      "number": 31,
       "name": "Tola Showunmi",
       "ovr": 58,
       "rating": 58,
@@ -1490,8 +1551,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 31,
+      "id": 27,
+      "number": 32,
       "name": "Louis Flower",
       "ovr": 54,
       "rating": 54,

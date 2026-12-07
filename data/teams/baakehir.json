@@ -914,6 +914,66 @@
     },
     {
       "id": 16,
+      "number": 20,
+      "name": "Berkay Özcan",
+      "ovr": 69,
+      "rating": 69,
+      "marketValue": 4366783,
+      "status": "reserva",
+      "aptitude": [
+        "MC",
+        "VOL",
+        "CA"
+      ],
+      "age": 28,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Turkey",
+      "playstyles": [
+        "Technical"
+      ],
+      "stats": {
+        "vel": 70,
+        "fin": 64,
+        "pas": 70,
+        "dri": 72,
+        "def": 54,
+        "fis": 69,
+        "sta": 80
+      },
+      "detailedStats": {
+        "acceleration": 72,
+        "sprintSpeed": 68,
+        "positioning": 68,
+        "finishing": 64,
+        "shotPower": 68,
+        "longShots": 65,
+        "volleys": 53,
+        "penalties": 58,
+        "vision": 70,
+        "crossing": 67,
+        "freeKickAccuracy": 62,
+        "shortPassing": 72,
+        "longPassing": 70,
+        "curve": 73,
+        "agility": 71,
+        "balance": 75,
+        "reactions": 68,
+        "ballControl": 71,
+        "composure": 70,
+        "interceptions": 60,
+        "headingAccuracy": 43,
+        "defAwareness": 54,
+        "standingTackle": 57,
+        "slidingTackle": 47,
+        "jumping": 62,
+        "strength": 69,
+        "aggression": 59,
+        "stamina": 80
+      }
+    },
+    {
+      "id": 17,
       "number": 21,
       "name": "Umut Güneş",
       "ovr": 69,
@@ -973,7 +1033,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 27,
       "name": "Ivan Brnić",
       "ovr": 69,
@@ -1033,7 +1093,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 2,
       "name": "Ömer Ali Şahiner",
       "ovr": 68,
@@ -1094,7 +1154,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 13,
       "name": "Onur Bulut",
       "ovr": 68,
@@ -1153,7 +1213,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 23,
       "name": "Onur Ergün",
       "ovr": 67,
@@ -1212,7 +1272,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 30,
       "name": "Ömer Beyaz",
       "ovr": 65,
@@ -1273,7 +1333,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 22,
       "name": "Deniz Dilmen",
       "ovr": 64,
@@ -1331,7 +1391,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 24,
       "name": "Hamza Güreler",
       "ovr": 64,

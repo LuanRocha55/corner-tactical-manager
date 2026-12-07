@@ -667,12 +667,71 @@
     },
     {
       "id": 12,
+      "number": 14,
+      "name": "Teresa Mérida",
+      "ovr": 71,
+      "rating": 71,
+      "marketValue": 6835419,
+      "status": "titular",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 24,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Spain",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 63,
+        "fin": 35,
+        "pas": 55,
+        "dri": 50,
+        "def": 71,
+        "fis": 73,
+        "sta": 68
+      },
+      "detailedStats": {
+        "acceleration": 68,
+        "sprintSpeed": 58,
+        "positioning": 25,
+        "finishing": 30,
+        "shotPower": 46,
+        "longShots": 38,
+        "volleys": 29,
+        "penalties": 41,
+        "vision": 40,
+        "crossing": 33,
+        "freeKickAccuracy": 50,
+        "shortPassing": 71,
+        "longPassing": 69,
+        "curve": 45,
+        "agility": 68,
+        "balance": 65,
+        "reactions": 65,
+        "ballControl": 70,
+        "composure": 65,
+        "interceptions": 68,
+        "headingAccuracy": 73,
+        "defAwareness": 70,
+        "standingTackle": 74,
+        "slidingTackle": 72,
+        "jumping": 82,
+        "strength": 76,
+        "aggression": 70,
+        "stamina": 68
+      }
+    },
+    {
+      "id": 13,
       "number": 3,
       "name": "Clara Rodríguez",
       "ovr": 65,
       "rating": 65,
       "marketValue": 3850549,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "LE",
         "ME"
@@ -725,8 +784,8 @@
       }
     },
     {
-      "id": 13,
-      "number": 14,
+      "id": 14,
+      "number": 25,
       "name": "Yolanda Sierra",
       "ovr": 64,
       "rating": 64,
@@ -784,7 +843,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 22,
       "name": "Andrea Romero",
       "ovr": 63,
@@ -842,7 +901,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 19,
       "name": "María Barquero",
       "ovr": 60,

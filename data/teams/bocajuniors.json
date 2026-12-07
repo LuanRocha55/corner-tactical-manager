@@ -1524,6 +1524,66 @@
     {
       "id": 26,
       "number": 30,
+      "name": "Diego González",
+      "ovr": 70,
+      "rating": 70,
+      "marketValue": 479490,
+      "status": "reserva",
+      "aptitude": [
+        "MC",
+        "MEI",
+        "VOL"
+      ],
+      "age": 38,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 54,
+        "fin": 66,
+        "pas": 70,
+        "dri": 64,
+        "def": 70,
+        "fis": 71,
+        "sta": 70
+      },
+      "detailedStats": {
+        "acceleration": 55,
+        "sprintSpeed": 54,
+        "positioning": 70,
+        "finishing": 65,
+        "shotPower": 72,
+        "longShots": 66,
+        "volleys": 50,
+        "penalties": 57,
+        "vision": 71,
+        "crossing": 67,
+        "freeKickAccuracy": 56,
+        "shortPassing": 74,
+        "longPassing": 69,
+        "curve": 60,
+        "agility": 66,
+        "balance": 49,
+        "reactions": 69,
+        "ballControl": 70,
+        "composure": 71,
+        "interceptions": 73,
+        "headingAccuracy": 64,
+        "defAwareness": 67,
+        "standingTackle": 72,
+        "slidingTackle": 68,
+        "jumping": 69,
+        "strength": 71,
+        "aggression": 75,
+        "stamina": 70
+      }
+    },
+    {
+      "id": 27,
+      "number": 31,
       "name": "Marco Pellegrino",
       "ovr": 70,
       "rating": 70,
@@ -1581,8 +1641,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 31,
+      "id": 28,
+      "number": 32,
       "name": "Ignacio Miramón",
       "ovr": 69,
       "rating": 69,
@@ -1640,8 +1700,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 32,
+      "id": 29,
+      "number": 33,
       "name": "Javier García",
       "ovr": 69,
       "rating": 69,
@@ -1698,7 +1758,7 @@
       }
     },
     {
-      "id": 29,
+      "id": 30,
       "number": 7,
       "name": "Brian Aguirre",
       "ovr": 69,
@@ -1758,8 +1818,8 @@
       }
     },
     {
-      "id": 30,
-      "number": 33,
+      "id": 31,
+      "number": 34,
       "name": "Leandro Brey",
       "ovr": 69,
       "rating": 69,
@@ -1816,8 +1876,8 @@
       }
     },
     {
-      "id": 31,
-      "number": 34,
+      "id": 32,
+      "number": 35,
       "name": "Lautaro Di Lollo",
       "ovr": 66,
       "rating": 66,
@@ -1876,8 +1936,8 @@
       }
     },
     {
-      "id": 32,
-      "number": 35,
+      "id": 33,
+      "number": 36,
       "name": "Milton Delgado",
       "ovr": 65,
       "rating": 65,
@@ -1937,8 +1997,8 @@
       }
     },
     {
-      "id": 33,
-      "number": 36,
+      "id": 34,
+      "number": 37,
       "name": "Camilo Rey Domenech",
       "ovr": 64,
       "rating": 64,
@@ -1996,8 +2056,8 @@
       }
     },
     {
-      "id": 34,
-      "number": 37,
+      "id": 35,
+      "number": 38,
       "name": "Dylan Gorosito",
       "ovr": 59,
       "rating": 59,
@@ -2055,8 +2115,8 @@
       }
     },
     {
-      "id": 35,
-      "number": 38,
+      "id": 36,
+      "number": 39,
       "name": "Mateo Mendía",
       "ovr": 58,
       "rating": 58,

@@ -245,6 +245,65 @@
     },
     {
       "id": 5,
+      "number": 21,
+      "name": "Tom Ducrocq",
+      "ovr": 70,
+      "rating": 70,
+      "marketValue": 4794902,
+      "status": "titular",
+      "aptitude": [
+        "VOL",
+        "MC"
+      ],
+      "age": 27,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "France",
+      "playstyles": [
+        "Intercept"
+      ],
+      "stats": {
+        "vel": 74,
+        "fin": 60,
+        "pas": 65,
+        "dri": 64,
+        "def": 69,
+        "fis": 71,
+        "sta": 91
+      },
+      "detailedStats": {
+        "acceleration": 71,
+        "sprintSpeed": 76,
+        "positioning": 59,
+        "finishing": 64,
+        "shotPower": 55,
+        "longShots": 59,
+        "volleys": 52,
+        "penalties": 64,
+        "vision": 70,
+        "crossing": 51,
+        "freeKickAccuracy": 55,
+        "shortPassing": 72,
+        "longPassing": 64,
+        "curve": 57,
+        "agility": 87,
+        "balance": 80,
+        "reactions": 63,
+        "ballControl": 68,
+        "composure": 67,
+        "interceptions": 71,
+        "headingAccuracy": 62,
+        "defAwareness": 67,
+        "standingTackle": 72,
+        "slidingTackle": 66,
+        "jumping": 72,
+        "strength": 64,
+        "aggression": 61,
+        "stamina": 91
+      }
+    },
+    {
+      "id": 6,
       "number": 1,
       "name": "Adrián Ortolá",
       "ovr": 70,
@@ -302,7 +361,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 7,
       "number": 19,
       "name": "Louis Mafouta",
       "ovr": 70,
@@ -360,7 +419,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "number": 4,
       "name": "Donatien Gomis",
       "ovr": 70,
@@ -420,7 +479,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 8,
       "name": "Dylan Louiserre",
       "ovr": 68,
@@ -479,7 +538,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 13,
       "name": "Erwin Koffi",
       "ovr": 68,
@@ -539,7 +598,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 14,
       "name": "Sohaïb Nair",
       "ovr": 68,
@@ -598,13 +657,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 3,
       "name": "Abdel Hakim Abdallah",
       "ovr": 66,
       "rating": 66,
       "marketValue": 3270982,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "LE",
         "ME"
@@ -657,7 +716,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 11,
       "name": "Amadou Sagna",
       "ovr": 66,
@@ -717,7 +776,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 16,
       "name": "Dylan Ourega",
       "ovr": 65,
@@ -776,7 +835,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 23,
       "name": "Darly Nlandu",
       "ovr": 63,
@@ -835,7 +894,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 20,
       "name": "Brown Irabor",
       "ovr": 61,
@@ -893,7 +952,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 17,
       "name": "Freddy Mbemba",
       "ovr": 61,
@@ -951,7 +1010,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 24,
       "name": "Jérémie Matumona",
       "ovr": 61,
@@ -1011,7 +1070,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 27,
       "name": "Jérémy Hatchi",
       "ovr": 61,
@@ -1070,7 +1129,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 25,
       "name": "Albin Démouchy",
       "ovr": 61,
@@ -1129,7 +1188,66 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
+      "number": 28,
+      "name": "Teddy Andami Averlant",
+      "ovr": 60,
+      "rating": 60,
+      "marketValue": 1760458,
+      "status": "reserva",
+      "aptitude": [
+        "MD",
+        "PD"
+      ],
+      "age": 27,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Gabon",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 68,
+        "fin": 54,
+        "pas": 58,
+        "dri": 61,
+        "def": 26,
+        "fis": 52,
+        "sta": 55
+      },
+      "detailedStats": {
+        "acceleration": 70,
+        "sprintSpeed": 66,
+        "positioning": 58,
+        "finishing": 55,
+        "shotPower": 59,
+        "longShots": 46,
+        "volleys": 45,
+        "penalties": 52,
+        "vision": 50,
+        "crossing": 66,
+        "freeKickAccuracy": 40,
+        "shortPassing": 61,
+        "longPassing": 60,
+        "curve": 41,
+        "agility": 71,
+        "balance": 68,
+        "reactions": 41,
+        "ballControl": 62,
+        "composure": 51,
+        "interceptions": 21,
+        "headingAccuracy": 33,
+        "defAwareness": 26,
+        "standingTackle": 26,
+        "slidingTackle": 25,
+        "jumping": 50,
+        "strength": 58,
+        "aggression": 33,
+        "stamina": 55
+      }
+    },
+    {
+      "id": 22,
       "number": 12,
       "name": "Teddy Bartouche-Selbonne",
       "ovr": 59,
@@ -1187,8 +1305,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 21,
+      "id": 23,
+      "number": 26,
       "name": "Tanguy Ahile",
       "ovr": 58,
       "rating": 58,
@@ -1246,8 +1364,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 22,
+      "id": 24,
+      "number": 29,
       "name": "Youssef Njoya",
       "ovr": 58,
       "rating": 58,
@@ -1305,8 +1423,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 26,
+      "id": 25,
+      "number": 22,
       "name": "Noah Marec",
       "ovr": 57,
       "rating": 57,
@@ -1363,8 +1481,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 28,
+      "id": 26,
+      "number": 30,
       "name": "Eden Gassama",
       "ovr": 57,
       "rating": 57,
@@ -1422,8 +1540,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 29,
+      "id": 27,
+      "number": 31,
       "name": "Idriss Planeix",
       "ovr": 56,
       "rating": 56,

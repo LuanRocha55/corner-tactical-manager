@@ -663,6 +663,66 @@
     },
     {
       "id": 12,
+      "number": 11,
+      "name": "Facundo Altamira",
+      "ovr": 69,
+      "rating": 69,
+      "marketValue": 5676818,
+      "status": "reserva",
+      "aptitude": [
+        "MD",
+        "PD",
+        "CA"
+      ],
+      "age": 25,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 87,
+        "fin": 68,
+        "pas": 63,
+        "dri": 70,
+        "def": 40,
+        "fis": 55,
+        "sta": 47
+      },
+      "detailedStats": {
+        "acceleration": 84,
+        "sprintSpeed": 89,
+        "positioning": 67,
+        "finishing": 68,
+        "shotPower": 73,
+        "longShots": 65,
+        "volleys": 64,
+        "penalties": 59,
+        "vision": 55,
+        "crossing": 71,
+        "freeKickAccuracy": 40,
+        "shortPassing": 67,
+        "longPassing": 63,
+        "curve": 49,
+        "agility": 81,
+        "balance": 59,
+        "reactions": 60,
+        "ballControl": 67,
+        "composure": 51,
+        "interceptions": 30,
+        "headingAccuracy": 58,
+        "defAwareness": 41,
+        "standingTackle": 40,
+        "slidingTackle": 41,
+        "jumping": 75,
+        "strength": 64,
+        "aggression": 39,
+        "stamina": 47
+      }
+    },
+    {
+      "id": 13,
       "number": 9,
       "name": "Abiel Osorio",
       "ovr": 69,
@@ -721,8 +781,8 @@
       }
     },
     {
-      "id": 13,
-      "number": 11,
+      "id": 14,
+      "number": 19,
       "name": "Juan Manuel Gutiérrez",
       "ovr": 69,
       "rating": 69,
@@ -782,7 +842,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 21,
       "name": "César Pérez",
       "ovr": 68,
@@ -841,7 +901,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 30,
       "name": "Nicolás Stefanelli",
       "ovr": 68,
@@ -902,8 +962,8 @@
       }
     },
     {
-      "id": 16,
-      "number": 19,
+      "id": 17,
+      "number": 27,
       "name": "Lenny Lobato",
       "ovr": 68,
       "rating": 68,
@@ -961,7 +1021,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 2,
       "name": "Tobías Rubio",
       "ovr": 68,
@@ -1021,7 +1081,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 20,
       "name": "Juan Bautista Miritello",
       "ovr": 68,
@@ -1079,7 +1139,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 13,
       "name": "Lucas Souto",
       "ovr": 67,
@@ -1138,7 +1198,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 24,
       "name": "Ezequiel Cannavó",
       "ovr": 66,
@@ -1197,7 +1257,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 22,
       "name": "Matías Miranda",
       "ovr": 65,
@@ -1258,8 +1318,125 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 12,
+      "name": "Matías Borgogno",
+      "ovr": 65,
+      "rating": 65,
+      "marketValue": 2961961,
+      "status": "reserva",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 28,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 62,
+        "seg": 65,
+        "esp": 63,
+        "ref": 64,
+        "pos": 66,
+        "vel": 44,
+        "sta": 35
+      },
+      "detailedStats": {
+        "acceleration": 40,
+        "sprintSpeed": 44,
+        "positioning": 12,
+        "finishing": 10,
+        "shotPower": 45,
+        "longShots": 10,
+        "volleys": 11,
+        "penalties": 13,
+        "vision": 41,
+        "crossing": 11,
+        "freeKickAccuracy": 24,
+        "shortPassing": 32,
+        "longPassing": 30,
+        "curve": 25,
+        "agility": 42,
+        "balance": 47,
+        "reactions": 60,
+        "ballControl": 24,
+        "composure": 45,
+        "interceptions": 20,
+        "headingAccuracy": 11,
+        "defAwareness": 20,
+        "standingTackle": 20,
+        "slidingTackle": 22,
+        "jumping": 56,
+        "strength": 57,
+        "aggression": 33,
+        "stamina": 35
+      }
+    },
+    {
+      "id": 24,
+      "number": 28,
+      "name": "Maximiliano Porcel",
+      "ovr": 64,
+      "rating": 64,
+      "marketValue": 4284818,
+      "status": "reserva",
+      "aptitude": [
+        "ME",
+        "PE"
+      ],
+      "age": 20,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 72,
+        "fin": 43,
+        "pas": 63,
+        "dri": 71,
+        "def": 50,
+        "fis": 54,
+        "sta": 61
+      },
+      "detailedStats": {
+        "acceleration": 74,
+        "sprintSpeed": 71,
+        "positioning": 45,
+        "finishing": 40,
+        "shotPower": 58,
+        "longShots": 36,
+        "volleys": 38,
+        "penalties": 47,
+        "vision": 69,
+        "crossing": 47,
+        "freeKickAccuracy": 55,
+        "shortPassing": 70,
+        "longPassing": 71,
+        "curve": 43,
+        "agility": 73,
+        "balance": 68,
+        "reactions": 57,
+        "ballControl": 72,
+        "composure": 65,
+        "interceptions": 51,
+        "headingAccuracy": 40,
+        "defAwareness": 45,
+        "standingTackle": 57,
+        "slidingTackle": 51,
+        "jumping": 52,
+        "strength": 52,
+        "aggression": 49,
+        "stamina": 61
+      }
+    },
+    {
+      "id": 25,
+      "number": 29,
       "name": "Roberto León",
       "ovr": 64,
       "rating": 64,
@@ -1316,8 +1493,68 @@
       }
     },
     {
-      "id": 23,
-      "number": 27,
+      "id": 26,
+      "number": 31,
+      "name": "Ayrton Portillo",
+      "ovr": 62,
+      "rating": 62,
+      "marketValue": 2178655,
+      "status": "reserva",
+      "aptitude": [
+        "MD",
+        "LD",
+        "PD"
+      ],
+      "age": 26,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 77,
+        "fin": 55,
+        "pas": 54,
+        "dri": 64,
+        "def": 54,
+        "fis": 64,
+        "sta": 75
+      },
+      "detailedStats": {
+        "acceleration": 75,
+        "sprintSpeed": 79,
+        "positioning": 63,
+        "finishing": 55,
+        "shotPower": 62,
+        "longShots": 44,
+        "volleys": 52,
+        "penalties": 61,
+        "vision": 45,
+        "crossing": 62,
+        "freeKickAccuracy": 44,
+        "shortPassing": 60,
+        "longPassing": 45,
+        "curve": 54,
+        "agility": 65,
+        "balance": 64,
+        "reactions": 50,
+        "ballControl": 62,
+        "composure": 48,
+        "interceptions": 54,
+        "headingAccuracy": 46,
+        "defAwareness": 53,
+        "standingTackle": 57,
+        "slidingTackle": 54,
+        "jumping": 64,
+        "strength": 66,
+        "aggression": 46,
+        "stamina": 75
+      }
+    },
+    {
+      "id": 27,
+      "number": 32,
       "name": "Facundo Masuero",
       "ovr": 62,
       "rating": 62,
@@ -1374,8 +1611,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 28,
+      "id": 28,
+      "number": 33,
       "name": "Agustin Hausch",
       "ovr": 61,
       "rating": 61,
@@ -1433,7 +1670,7 @@
       }
     },
     {
-      "id": 25,
+      "id": 29,
       "number": 18,
       "name": "Benjamín Schamine",
       "ovr": 61,
@@ -1492,8 +1729,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 29,
+      "id": 30,
+      "number": 34,
       "name": "Matías Sosa",
       "ovr": 61,
       "rating": 61,
@@ -1552,8 +1789,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 31,
+      "id": 31,
+      "number": 35,
       "name": "Josué Reinatti",
       "ovr": 60,
       "rating": 60,
@@ -1610,8 +1847,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 32,
+      "id": 32,
+      "number": 36,
       "name": "Santiago Sosa",
       "ovr": 60,
       "rating": 60,
@@ -1669,8 +1906,8 @@
       }
     },
     {
-      "id": 29,
-      "number": 33,
+      "id": 33,
+      "number": 37,
       "name": "Samuel Lucero",
       "ovr": 56,
       "rating": 56,
@@ -1728,8 +1965,8 @@
       }
     },
     {
-      "id": 30,
-      "number": 34,
+      "id": 34,
+      "number": 38,
       "name": "Mateo Aguiar",
       "ovr": 50,
       "rating": 50,

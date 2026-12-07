@@ -488,6 +488,65 @@
     },
     {
       "id": 9,
+      "number": 10,
+      "name": "Otso Liimatta",
+      "ovr": 65,
+      "rating": 65,
+      "marketValue": 3850549,
+      "status": "titular",
+      "aptitude": [
+        "MEI",
+        "MC"
+      ],
+      "age": 22,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Finland",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 69,
+        "fin": 57,
+        "pas": 67,
+        "dri": 67,
+        "def": 45,
+        "fis": 39,
+        "sta": 43
+      },
+      "detailedStats": {
+        "acceleration": 69,
+        "sprintSpeed": 69,
+        "positioning": 58,
+        "finishing": 54,
+        "shotPower": 62,
+        "longShots": 57,
+        "volleys": 55,
+        "penalties": 61,
+        "vision": 68,
+        "crossing": 62,
+        "freeKickAccuracy": 56,
+        "shortPassing": 70,
+        "longPassing": 68,
+        "curve": 63,
+        "agility": 60,
+        "balance": 89,
+        "reactions": 64,
+        "ballControl": 69,
+        "composure": 67,
+        "interceptions": 31,
+        "headingAccuracy": 53,
+        "defAwareness": 40,
+        "standingTackle": 52,
+        "slidingTackle": 55,
+        "jumping": 48,
+        "strength": 35,
+        "aggression": 41,
+        "stamina": 43
+      }
+    },
+    {
+      "id": 10,
       "number": 1,
       "name": "Ismael Diawara",
       "ovr": 65,
@@ -545,8 +604,8 @@
       }
     },
     {
-      "id": 10,
-      "number": 10,
+      "id": 11,
+      "number": 23,
       "name": "Marcus Lindberg",
       "ovr": 65,
       "rating": 65,
@@ -605,13 +664,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 3,
       "name": "Dennis Widgren",
       "ovr": 64,
       "rating": 64,
       "marketValue": 2678011,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "LE",
         "ME"
@@ -665,7 +724,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 16,
       "name": "Oscar Krusnell",
       "ovr": 64,
@@ -725,7 +784,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 25,
       "name": "Tobias Anker",
       "ovr": 64,
@@ -784,7 +843,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 13,
       "name": "Jakob Voelkerling Persson",
       "ovr": 64,
@@ -845,8 +904,8 @@
       }
     },
     {
-      "id": 15,
-      "number": 15,
+      "id": 16,
+      "number": 19,
       "name": "Tobias Carlsson",
       "ovr": 64,
       "rating": 64,
@@ -904,7 +963,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 20,
       "name": "Adam Wikman",
       "ovr": 63,
@@ -963,7 +1022,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 7,
       "name": "Isak Bjerkebo",
       "ovr": 63,
@@ -1024,8 +1083,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 19,
+      "id": 19,
+      "number": 21,
       "name": "Michael Martin",
       "ovr": 62,
       "rating": 62,
@@ -1083,7 +1142,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 27,
       "name": "August Ljungberg",
       "ovr": 62,
@@ -1142,7 +1201,65 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
+      "number": 22,
+      "name": "Joel Voelkerling Persson",
+      "ovr": 62,
+      "rating": 62,
+      "marketValue": 2832252,
+      "status": "reserva",
+      "aptitude": [
+        "CA"
+      ],
+      "age": 23,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Sweden",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 54,
+        "fin": 61,
+        "pas": 44,
+        "dri": 61,
+        "def": 31,
+        "fis": 69,
+        "sta": 48
+      },
+      "detailedStats": {
+        "acceleration": 42,
+        "sprintSpeed": 64,
+        "positioning": 62,
+        "finishing": 63,
+        "shotPower": 61,
+        "longShots": 55,
+        "volleys": 56,
+        "penalties": 65,
+        "vision": 48,
+        "crossing": 32,
+        "freeKickAccuracy": 30,
+        "shortPassing": 56,
+        "longPassing": 32,
+        "curve": 44,
+        "agility": 46,
+        "balance": 37,
+        "reactions": 59,
+        "ballControl": 62,
+        "composure": 52,
+        "interceptions": 28,
+        "headingAccuracy": 72,
+        "defAwareness": 27,
+        "standingTackle": 25,
+        "slidingTackle": 26,
+        "jumping": 77,
+        "strength": 82,
+        "aggression": 59,
+        "stamina": 48
+      }
+    },
+    {
+      "id": 22,
       "number": 28,
       "name": "Herman Sjögrell",
       "ovr": 61,
@@ -1201,7 +1318,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 23,
       "number": 12,
       "name": "David Ćelić",
       "ovr": 60,
@@ -1259,8 +1376,66 @@
       }
     },
     {
-      "id": 22,
-      "number": 23,
+      "id": 24,
+      "number": 24,
+      "name": "Åke Andersson",
+      "ovr": 58,
+      "rating": 58,
+      "marketValue": 2259667,
+      "status": "reserva",
+      "aptitude": [
+        "MC"
+      ],
+      "age": 19,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Sweden",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 63,
+        "fin": 54,
+        "pas": 52,
+        "dri": 56,
+        "def": 54,
+        "fis": 55,
+        "sta": 57
+      },
+      "detailedStats": {
+        "acceleration": 65,
+        "sprintSpeed": 62,
+        "positioning": 57,
+        "finishing": 56,
+        "shotPower": 51,
+        "longShots": 55,
+        "volleys": 48,
+        "penalties": 41,
+        "vision": 58,
+        "crossing": 39,
+        "freeKickAccuracy": 37,
+        "shortPassing": 59,
+        "longPassing": 58,
+        "curve": 33,
+        "agility": 50,
+        "balance": 65,
+        "reactions": 58,
+        "ballControl": 57,
+        "composure": 54,
+        "interceptions": 57,
+        "headingAccuracy": 51,
+        "defAwareness": 49,
+        "standingTackle": 57,
+        "slidingTackle": 53,
+        "jumping": 57,
+        "strength": 55,
+        "aggression": 52,
+        "stamina": 57
+      }
+    },
+    {
+      "id": 25,
+      "number": 30,
       "name": "Hugo Andersson Mella",
       "ovr": 55,
       "rating": 55,

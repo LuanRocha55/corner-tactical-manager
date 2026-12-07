@@ -1146,6 +1146,65 @@
     {
       "id": 20,
       "number": 20,
+      "name": "Johan Bakke",
+      "ovr": 60,
+      "rating": 60,
+      "marketValue": 2288595,
+      "status": "reserva",
+      "aptitude": [
+        "MC",
+        "VOL"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Norway",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 56,
+        "fin": 54,
+        "pas": 59,
+        "dri": 57,
+        "def": 55,
+        "fis": 45,
+        "sta": 62
+      },
+      "detailedStats": {
+        "acceleration": 59,
+        "sprintSpeed": 54,
+        "positioning": 58,
+        "finishing": 56,
+        "shotPower": 48,
+        "longShots": 57,
+        "volleys": 45,
+        "penalties": 47,
+        "vision": 59,
+        "crossing": 55,
+        "freeKickAccuracy": 45,
+        "shortPassing": 62,
+        "longPassing": 60,
+        "curve": 56,
+        "agility": 66,
+        "balance": 64,
+        "reactions": 59,
+        "ballControl": 60,
+        "composure": 52,
+        "interceptions": 58,
+        "headingAccuracy": 52,
+        "defAwareness": 49,
+        "standingTackle": 59,
+        "slidingTackle": 55,
+        "jumping": 41,
+        "strength": 32,
+        "aggression": 56,
+        "stamina": 62
+      }
+    },
+    {
+      "id": 21,
+      "number": 21,
       "name": "Noah Donovan Sahsah",
       "ovr": 60,
       "rating": 60,
@@ -1203,7 +1262,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 25,
       "name": "Håkon Volden",
       "ovr": 59,
@@ -1262,8 +1321,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 22,
+      "id": 23,
+      "number": 23,
       "name": "Tobias Solheim Dahl",
       "ovr": 58,
       "rating": 58,

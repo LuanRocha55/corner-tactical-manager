@@ -496,6 +496,65 @@
     },
     {
       "id": 9,
+      "number": 9,
+      "name": "Gonzalo Petit",
+      "ovr": 69,
+      "rating": 69,
+      "marketValue": 6986853,
+      "status": "titular",
+      "aptitude": [
+        "CA",
+        "MEI"
+      ],
+      "age": 20,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Uruguay",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 62,
+        "fin": 68,
+        "pas": 61,
+        "dri": 65,
+        "def": 27,
+        "fis": 65,
+        "sta": 68
+      },
+      "detailedStats": {
+        "acceleration": 63,
+        "sprintSpeed": 61,
+        "positioning": 71,
+        "finishing": 68,
+        "shotPower": 66,
+        "longShots": 70,
+        "volleys": 65,
+        "penalties": 69,
+        "vision": 71,
+        "crossing": 38,
+        "freeKickAccuracy": 54,
+        "shortPassing": 70,
+        "longPassing": 60,
+        "curve": 57,
+        "agility": 75,
+        "balance": 67,
+        "reactions": 71,
+        "ballControl": 74,
+        "composure": 54,
+        "interceptions": 23,
+        "headingAccuracy": 76,
+        "defAwareness": 22,
+        "standingTackle": 22,
+        "slidingTackle": 20,
+        "jumping": 82,
+        "strength": 74,
+        "aggression": 35,
+        "stamina": 68
+      }
+    },
+    {
+      "id": 10,
       "number": 18,
       "name": "Youssouf Diarra",
       "ovr": 68,
@@ -555,7 +614,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 20,
       "name": "Sergio Ortuño",
       "ovr": 68,
@@ -614,13 +673,13 @@
       }
     },
     {
-      "id": 11,
-      "number": 9,
+      "id": 12,
+      "number": 10,
       "name": "Roger Martí",
       "ovr": 68,
       "rating": 68,
       "marketValue": 2184304,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "CA"
       ],
@@ -672,7 +731,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 25,
       "name": "Bojan Kovačević",
       "ovr": 68,
@@ -731,8 +790,8 @@
       }
     },
     {
-      "id": 13,
-      "number": 13,
+      "id": 14,
+      "number": 15,
       "name": "Jorge Moreno",
       "ovr": 67,
       "rating": 67,
@@ -792,7 +851,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 5,
       "name": "Moussa Diakité",
       "ovr": 65,
@@ -851,8 +910,8 @@
       }
     },
     {
-      "id": 15,
-      "number": 15,
+      "id": 16,
+      "number": 16,
       "name": "De la Rosa",
       "ovr": 65,
       "rating": 65,
@@ -911,8 +970,8 @@
       }
     },
     {
-      "id": 16,
-      "number": 16,
+      "id": 17,
+      "number": 17,
       "name": "Pelayo",
       "ovr": 65,
       "rating": 65,
@@ -970,8 +1029,8 @@
       }
     },
     {
-      "id": 17,
-      "number": 10,
+      "id": 18,
+      "number": 21,
       "name": "Álvaro Pascual",
       "ovr": 65,
       "rating": 65,
@@ -1028,7 +1087,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 12,
       "name": "Víctor Aznar",
       "ovr": 63,
@@ -1086,8 +1145,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 21,
+      "id": 20,
+      "number": 22,
       "name": "Iker Recio",
       "ovr": 63,
       "rating": 63,
@@ -1146,7 +1205,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 3,
       "name": "Alfred Caicedo",
       "ovr": 61,

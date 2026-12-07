@@ -68,6 +68,71 @@
     },
     {
       "id": 2,
+      "number": 5,
+      "name": "Salvatore Esposito",
+      "ovr": 74,
+      "rating": 74,
+      "marketValue": 6880955,
+      "status": "titular",
+      "aptitude": [
+        "VOL",
+        "MC"
+      ],
+      "age": 26,
+      "foot": "Ambidestro",
+      "captain": false,
+      "nationality": "Italy",
+      "playstyles": [
+        "Dead Ball",
+        "Long Ball Pass",
+        "Inventive",
+        "Jockey",
+        "Intercept",
+        "Anticipate",
+        "Relentless"
+      ],
+      "stats": {
+        "vel": 68,
+        "fin": 61,
+        "pas": 74,
+        "dri": 67,
+        "def": 68,
+        "fis": 67,
+        "sta": 87
+      },
+      "detailedStats": {
+        "acceleration": 68,
+        "sprintSpeed": 68,
+        "positioning": 66,
+        "finishing": 55,
+        "shotPower": 65,
+        "longShots": 68,
+        "volleys": 51,
+        "penalties": 69,
+        "vision": 79,
+        "crossing": 60,
+        "freeKickAccuracy": 80,
+        "shortPassing": 78,
+        "longPassing": 75,
+        "curve": 78,
+        "agility": 75,
+        "balance": 76,
+        "reactions": 74,
+        "ballControl": 74,
+        "composure": 69,
+        "interceptions": 71,
+        "headingAccuracy": 51,
+        "defAwareness": 71,
+        "standingTackle": 69,
+        "slidingTackle": 69,
+        "jumping": 61,
+        "strength": 58,
+        "aggression": 67,
+        "stamina": 87
+      }
+    },
+    {
+      "id": 3,
       "number": 9,
       "name": "Massimo Coda",
       "ovr": 74,
@@ -127,8 +192,8 @@
       }
     },
     {
-      "id": 3,
-      "number": 5,
+      "id": 4,
+      "number": 21,
       "name": "Jordan Ferri",
       "ovr": 73,
       "rating": 73,
@@ -186,7 +251,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 5,
       "number": 3,
       "name": "Nikolas Ioannou",
       "ovr": 71,
@@ -245,7 +310,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "number": 11,
       "name": "Fabio Depaoli",
       "ovr": 71,
@@ -306,7 +371,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 7,
       "number": 2,
       "name": "Lorenzo Venuti",
       "ovr": 71,
@@ -366,7 +431,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "number": 18,
       "name": "Alessandro Bellemo",
       "ovr": 71,
@@ -425,7 +490,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 20,
       "name": "Liam Henderson",
       "ovr": 70,
@@ -484,7 +549,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 10,
       "name": "Oliver Abildgaard",
       "ovr": 70,
@@ -545,13 +610,13 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 4,
       "name": "Simone Romagnoli",
       "ovr": 70,
       "rating": 70,
       "marketValue": 1917961,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "ZD",
         "ZE"
@@ -604,7 +669,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 1,
       "name": "Simone Ghidotti",
       "ovr": 69,
@@ -662,7 +727,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 19,
       "name": "Estanis Pedrola",
       "ovr": 69,
@@ -722,7 +787,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 14,
       "name": "Alex Ferrari",
       "ovr": 69,
@@ -781,7 +846,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 25,
       "name": "Giorgio Altare",
       "ovr": 69,
@@ -844,7 +909,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 16,
       "name": "Simone Giordano",
       "ovr": 68,
@@ -903,7 +968,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 12,
       "name": "Gaëtan Coucke",
       "ovr": 68,
@@ -961,7 +1026,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 23,
       "name": "Simone Pafundi",
       "ovr": 68,
@@ -1022,8 +1087,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 21,
+      "id": 19,
+      "number": 22,
       "name": "Matteo Ricci",
       "ovr": 67,
       "rating": 67,
@@ -1081,8 +1146,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 22,
+      "id": 20,
+      "number": 24,
       "name": "Leonardo Benedetti",
       "ovr": 67,
       "rating": 67,
@@ -1140,8 +1205,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 24,
+      "id": 21,
+      "number": 26,
       "name": "Marvin Çuni",
       "ovr": 67,
       "rating": 67,
@@ -1198,8 +1263,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 26,
+      "id": 22,
+      "number": 27,
       "name": "Stipe Vulikić",
       "ovr": 67,
       "rating": 67,
@@ -1257,8 +1322,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 27,
+      "id": 23,
+      "number": 28,
       "name": "Nicola Ravaglia",
       "ovr": 66,
       "rating": 66,
@@ -1315,7 +1380,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 30,
       "name": "Luigi Cherubini",
       "ovr": 66,
@@ -1375,8 +1440,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 28,
+      "id": 25,
+      "number": 29,
       "name": "Alessandro Riccio",
       "ovr": 66,
       "rating": 66,
@@ -1434,8 +1499,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 29,
+      "id": 26,
+      "number": 31,
       "name": "Stefano Girelli",
       "ovr": 62,
       "rating": 62,

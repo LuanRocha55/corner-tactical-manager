@@ -68,6 +68,65 @@
     },
     {
       "id": 2,
+      "number": 3,
+      "name": "Dani Tasende",
+      "ovr": 71,
+      "rating": 71,
+      "marketValue": 5258015,
+      "status": "titular",
+      "aptitude": [
+        "LE",
+        "ME"
+      ],
+      "age": 26,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Spain",
+      "playstyles": [
+        "Intercept"
+      ],
+      "stats": {
+        "vel": 77,
+        "fin": 70,
+        "pas": 69,
+        "dri": 70,
+        "def": 64,
+        "fis": 66,
+        "sta": 74
+      },
+      "detailedStats": {
+        "acceleration": 78,
+        "sprintSpeed": 76,
+        "positioning": 73,
+        "finishing": 66,
+        "shotPower": 78,
+        "longShots": 75,
+        "volleys": 77,
+        "penalties": 49,
+        "vision": 74,
+        "crossing": 74,
+        "freeKickAccuracy": 80,
+        "shortPassing": 62,
+        "longPassing": 68,
+        "curve": 70,
+        "agility": 78,
+        "balance": 67,
+        "reactions": 65,
+        "ballControl": 73,
+        "composure": 60,
+        "interceptions": 68,
+        "headingAccuracy": 65,
+        "defAwareness": 58,
+        "standingTackle": 65,
+        "slidingTackle": 74,
+        "jumping": 72,
+        "strength": 55,
+        "aggression": 82,
+        "stamina": 74
+      }
+    },
+    {
+      "id": 3,
       "number": 1,
       "name": "Carlos Marín",
       "ovr": 71,
@@ -125,7 +184,7 @@
       }
     },
     {
-      "id": 3,
+      "id": 4,
       "number": 8,
       "name": "Isma Ruiz",
       "ovr": 70,
@@ -184,7 +243,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 5,
       "number": 18,
       "name": "Pedro Ortiz",
       "ovr": 70,
@@ -243,8 +302,8 @@
       }
     },
     {
-      "id": 5,
-      "number": 3,
+      "id": 6,
+      "number": 16,
       "name": "Vilarrasa",
       "ovr": 70,
       "rating": 70,
@@ -302,7 +361,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 7,
       "number": 4,
       "name": "Rubén Alves",
       "ovr": 70,
@@ -361,7 +420,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "number": 9,
       "name": "Sergi Guardiola",
       "ovr": 70,
@@ -419,7 +478,66 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
+      "number": 14,
+      "name": "Juan Gutiérrez",
+      "ovr": 70,
+      "rating": 70,
+      "marketValue": 4794902,
+      "status": "titular",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 26,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Spain",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 72,
+        "fin": 32,
+        "pas": 48,
+        "dri": 35,
+        "def": 69,
+        "fis": 79,
+        "sta": 76
+      },
+      "detailedStats": {
+        "acceleration": 72,
+        "sprintSpeed": 72,
+        "positioning": 32,
+        "finishing": 26,
+        "shotPower": 45,
+        "longShots": 28,
+        "volleys": 34,
+        "penalties": 48,
+        "vision": 34,
+        "crossing": 40,
+        "freeKickAccuracy": 36,
+        "shortPassing": 63,
+        "longPassing": 50,
+        "curve": 33,
+        "agility": 55,
+        "balance": 54,
+        "reactions": 60,
+        "ballControl": 64,
+        "composure": 61,
+        "interceptions": 66,
+        "headingAccuracy": 65,
+        "defAwareness": 71,
+        "standingTackle": 71,
+        "slidingTackle": 67,
+        "jumping": 82,
+        "strength": 83,
+        "aggression": 73,
+        "stamina": 76
+      }
+    },
+    {
+      "id": 10,
       "number": 20,
       "name": "Théo",
       "ovr": 68,
@@ -479,7 +597,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 11,
       "number": 2,
       "name": "Carlos Isaac",
       "ovr": 68,
@@ -538,13 +656,13 @@
       }
     },
     {
-      "id": 10,
+      "id": 12,
       "number": 7,
       "name": "Jacobo González",
       "ovr": 68,
       "rating": 68,
       "marketValue": 3971462,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "PE",
         "ME"
@@ -597,13 +715,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 13,
       "number": 29,
       "name": "Adilson",
       "ovr": 68,
       "rating": 68,
       "marketValue": 3971462,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "PE",
         "ME"
@@ -656,8 +774,8 @@
       }
     },
     {
-      "id": 12,
-      "number": 12,
+      "id": 14,
+      "number": 15,
       "name": "Kevin",
       "ovr": 68,
       "rating": 68,
@@ -716,8 +834,8 @@
       }
     },
     {
-      "id": 13,
-      "number": 14,
+      "id": 15,
+      "number": 25,
       "name": "Xavi Sintes",
       "ovr": 68,
       "rating": 68,
@@ -775,7 +893,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 16,
       "number": 13,
       "name": "Albarrán",
       "ovr": 67,
@@ -835,8 +953,8 @@
       }
     },
     {
-      "id": 15,
-      "number": 22,
+      "id": 17,
+      "number": 12,
       "name": "Iker Álvarez",
       "ovr": 67,
       "rating": 67,
@@ -893,7 +1011,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 18,
       "number": 10,
       "name": "Nikolay Obolskii",
       "ovr": 67,
@@ -951,7 +1069,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 19,
       "number": 19,
       "name": "Alberto del Moral",
       "ovr": 66,
@@ -1011,8 +1129,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 16,
+      "id": 20,
+      "number": 26,
       "name": "Alcedo",
       "ovr": 66,
       "rating": 66,
@@ -1072,7 +1190,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 21,
       "number": 21,
       "name": "Dani Requena",
       "ovr": 64,
@@ -1132,8 +1250,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 25,
+      "id": 22,
+      "number": 22,
       "name": "Álex Martín",
       "ovr": 64,
       "rating": 64,
@@ -1191,7 +1309,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 23,
       "number": 31,
       "name": "Diego Bri",
       "ovr": 62,
@@ -1252,8 +1370,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 23,
+      "id": 24,
+      "number": 24,
       "name": "Jan Salas",
       "ovr": 60,
       "rating": 60,
@@ -1311,8 +1429,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 24,
+      "id": 25,
+      "number": 27,
       "name": "Alejandro Arévalo",
       "ovr": 55,
       "rating": 55,

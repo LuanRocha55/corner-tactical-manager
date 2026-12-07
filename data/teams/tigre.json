@@ -1736,6 +1736,66 @@
     {
       "id": 30,
       "number": 34,
+      "name": "Sebastián Gonzalez",
+      "ovr": 63,
+      "rating": 63,
+      "marketValue": 1692210,
+      "status": "reserva",
+      "aptitude": [
+        "MEI",
+        "CA",
+        "MC"
+      ],
+      "age": 34,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 58,
+        "fin": 59,
+        "pas": 66,
+        "dri": 65,
+        "def": 36,
+        "fis": 55,
+        "sta": 62
+      },
+      "detailedStats": {
+        "acceleration": 61,
+        "sprintSpeed": 55,
+        "positioning": 58,
+        "finishing": 59,
+        "shotPower": 59,
+        "longShots": 61,
+        "volleys": 50,
+        "penalties": 59,
+        "vision": 58,
+        "crossing": 66,
+        "freeKickAccuracy": 67,
+        "shortPassing": 70,
+        "longPassing": 68,
+        "curve": 65,
+        "agility": 72,
+        "balance": 69,
+        "reactions": 54,
+        "ballControl": 69,
+        "composure": 58,
+        "interceptions": 27,
+        "headingAccuracy": 35,
+        "defAwareness": 55,
+        "standingTackle": 25,
+        "slidingTackle": 27,
+        "jumping": 51,
+        "strength": 63,
+        "aggression": 25,
+        "stamina": 62
+      }
+    },
+    {
+      "id": 31,
+      "number": 35,
       "name": "Federico Álvarez",
       "ovr": 63,
       "rating": 63,
@@ -1793,8 +1853,8 @@
       }
     },
     {
-      "id": 31,
-      "number": 35,
+      "id": 32,
+      "number": 36,
       "name": "Ángelo Marchese",
       "ovr": 63,
       "rating": 63,

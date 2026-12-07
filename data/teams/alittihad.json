@@ -1465,6 +1465,68 @@
     {
       "id": 25,
       "number": 29,
+      "name": "Sanousi Hawsawi",
+      "ovr": 61,
+      "rating": 61,
+      "marketValue": 1960137,
+      "status": "reserva",
+      "aptitude": [
+        "LD",
+        "LE",
+        "MD"
+      ],
+      "age": 28,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Saudi Arabia",
+      "playstyles": [
+        "Slide Tackle",
+        "Rapid",
+        "Relentless"
+      ],
+      "stats": {
+        "vel": 89,
+        "fin": 30,
+        "pas": 46,
+        "dri": 57,
+        "def": 52,
+        "fis": 78,
+        "sta": 88
+      },
+      "detailedStats": {
+        "acceleration": 89,
+        "sprintSpeed": 89,
+        "positioning": 49,
+        "finishing": 29,
+        "shotPower": 32,
+        "longShots": 27,
+        "volleys": 30,
+        "penalties": 21,
+        "vision": 40,
+        "crossing": 50,
+        "freeKickAccuracy": 27,
+        "shortPassing": 52,
+        "longPassing": 40,
+        "curve": 41,
+        "agility": 87,
+        "balance": 69,
+        "reactions": 51,
+        "ballControl": 52,
+        "composure": 44,
+        "interceptions": 54,
+        "headingAccuracy": 40,
+        "defAwareness": 49,
+        "standingTackle": 55,
+        "slidingTackle": 56,
+        "jumping": 79,
+        "strength": 71,
+        "aggression": 84,
+        "stamina": 88
+      }
+    },
+    {
+      "id": 26,
+      "number": 30,
       "name": "Muath Faqihi",
       "ovr": 60,
       "rating": 60,
@@ -1522,8 +1584,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 30,
+      "id": 27,
+      "number": 31,
       "name": "Awadh Al Nashri",
       "ovr": 59,
       "rating": 59,
@@ -1581,8 +1643,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 31,
+      "id": 28,
+      "number": 32,
       "name": "Farha Al Shamrani",
       "ovr": 58,
       "rating": 58,
@@ -1640,8 +1702,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 32,
+      "id": 29,
+      "number": 33,
       "name": "Ahmed Al Julaydan",
       "ovr": 57,
       "rating": 57,
@@ -1699,8 +1761,8 @@
       }
     },
     {
-      "id": 29,
-      "number": 33,
+      "id": 30,
+      "number": 34,
       "name": "Osama Al Mermesh",
       "ovr": 55,
       "rating": 55,
@@ -1757,8 +1819,8 @@
       }
     },
     {
-      "id": 30,
-      "number": 34,
+      "id": 31,
+      "number": 35,
       "name": "Mohammed Al Absi",
       "ovr": 55,
       "rating": 55,

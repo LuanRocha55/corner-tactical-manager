@@ -843,6 +843,66 @@
     },
     {
       "id": 15,
+      "number": 15,
+      "name": "Tomás Fernández",
+      "ovr": 66,
+      "rating": 66,
+      "marketValue": 3270982,
+      "status": "reserva",
+      "aptitude": [
+        "MD",
+        "MEI",
+        "PD"
+      ],
+      "age": 28,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 67,
+        "fin": 61,
+        "pas": 60,
+        "dri": 73,
+        "def": 30,
+        "fis": 63,
+        "sta": 70
+      },
+      "detailedStats": {
+        "acceleration": 68,
+        "sprintSpeed": 67,
+        "positioning": 57,
+        "finishing": 64,
+        "shotPower": 65,
+        "longShots": 60,
+        "volleys": 39,
+        "penalties": 51,
+        "vision": 52,
+        "crossing": 62,
+        "freeKickAccuracy": 63,
+        "shortPassing": 64,
+        "longPassing": 53,
+        "curve": 68,
+        "agility": 68,
+        "balance": 69,
+        "reactions": 70,
+        "ballControl": 69,
+        "composure": 50,
+        "interceptions": 25,
+        "headingAccuracy": 49,
+        "defAwareness": 34,
+        "standingTackle": 28,
+        "slidingTackle": 18,
+        "jumping": 62,
+        "strength": 68,
+        "aggression": 40,
+        "stamina": 70
+      }
+    },
+    {
+      "id": 16,
       "number": 27,
       "name": "Natanael Guzmán",
       "ovr": 66,
@@ -902,7 +962,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 20,
       "name": "Tobías Cervera",
       "ovr": 65,
@@ -962,7 +1022,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 25,
       "name": "Santiago Moya",
       "ovr": 61,
@@ -1018,6 +1078,65 @@
         "strength": 72,
         "aggression": 56,
         "stamina": 50
+      }
+    },
+    {
+      "id": 19,
+      "number": 23,
+      "name": "Lucas Acosta",
+      "ovr": 58,
+      "rating": 58,
+      "marketValue": 2259667,
+      "status": "reserva",
+      "aptitude": [
+        "MEI",
+        "MC"
+      ],
+      "age": 21,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 63,
+        "fin": 53,
+        "pas": 55,
+        "dri": 68,
+        "def": 37,
+        "fis": 45,
+        "sta": 42
+      },
+      "detailedStats": {
+        "acceleration": 54,
+        "sprintSpeed": 70,
+        "positioning": 48,
+        "finishing": 50,
+        "shotPower": 68,
+        "longShots": 48,
+        "volleys": 51,
+        "penalties": 54,
+        "vision": 53,
+        "crossing": 49,
+        "freeKickAccuracy": 49,
+        "shortPassing": 61,
+        "longPassing": 55,
+        "curve": 53,
+        "agility": 58,
+        "balance": 67,
+        "reactions": 52,
+        "ballControl": 67,
+        "composure": 67,
+        "interceptions": 33,
+        "headingAccuracy": 40,
+        "defAwareness": 40,
+        "standingTackle": 34,
+        "slidingTackle": 42,
+        "jumping": 38,
+        "strength": 46,
+        "aggression": 49,
+        "stamina": 42
       }
     }
   ]

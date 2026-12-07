@@ -967,6 +967,65 @@
     },
     {
       "id": 17,
+      "number": 18,
+      "name": "Baran Ali Gezek",
+      "ovr": 61,
+      "rating": 61,
+      "marketValue": 3136219,
+      "status": "reserva",
+      "aptitude": [
+        "MC",
+        "VOL"
+      ],
+      "age": 21,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Turkey",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 41,
+        "fin": 49,
+        "pas": 61,
+        "dri": 60,
+        "def": 58,
+        "fis": 43,
+        "sta": 47
+      },
+      "detailedStats": {
+        "acceleration": 49,
+        "sprintSpeed": 34,
+        "positioning": 58,
+        "finishing": 48,
+        "shotPower": 51,
+        "longShots": 47,
+        "volleys": 51,
+        "penalties": 50,
+        "vision": 64,
+        "crossing": 52,
+        "freeKickAccuracy": 51,
+        "shortPassing": 66,
+        "longPassing": 60,
+        "curve": 58,
+        "agility": 57,
+        "balance": 72,
+        "reactions": 58,
+        "ballControl": 65,
+        "composure": 59,
+        "interceptions": 64,
+        "headingAccuracy": 58,
+        "defAwareness": 51,
+        "standingTackle": 61,
+        "slidingTackle": 56,
+        "jumping": 44,
+        "strength": 38,
+        "aggression": 50,
+        "stamina": 47
+      }
+    },
+    {
+      "id": 18,
       "number": 22,
       "name": "Yusuf Karagöz",
       "ovr": 60,
@@ -1024,7 +1083,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 23,
       "name": "Eren Altıntaş",
       "ovr": 59,
@@ -1083,7 +1142,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 30,
       "name": "İzzet Çelik",
       "ovr": 59,
@@ -1142,7 +1201,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 13,
       "name": "Batuhan Yavuz",
       "ovr": 57,
@@ -1201,8 +1260,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 18,
+      "id": 22,
+      "number": 20,
       "name": "Enes Keskin",
       "ovr": 57,
       "rating": 57,
@@ -1260,8 +1319,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 20,
+      "id": 23,
+      "number": 24,
       "name": "Buluthan Bulut",
       "ovr": 55,
       "rating": 55,
@@ -1318,8 +1377,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 24,
+      "id": 24,
+      "number": 26,
       "name": "Arda Usluoğlu",
       "ovr": 52,
       "rating": 52,
@@ -1376,8 +1435,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 26,
+      "id": 25,
+      "number": 27,
       "name": "Mert Bayram",
       "ovr": 50,
       "rating": 50,

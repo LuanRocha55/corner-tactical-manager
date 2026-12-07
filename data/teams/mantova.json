@@ -724,6 +724,69 @@
     },
     {
       "id": 13,
+      "number": 14,
+      "name": "Andrea Meroni",
+      "ovr": 67,
+      "rating": 67,
+      "marketValue": 3606855,
+      "status": "reserva",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 29,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Italy",
+      "playstyles": [
+        "Long Ball Pass",
+        "Block",
+        "Slide Tackle",
+        "Aerial Fortress",
+        "Bruiser"
+      ],
+      "stats": {
+        "vel": 47,
+        "fin": 39,
+        "pas": 45,
+        "dri": 40,
+        "def": 67,
+        "fis": 75,
+        "sta": 76
+      },
+      "detailedStats": {
+        "acceleration": 43,
+        "sprintSpeed": 51,
+        "positioning": 30,
+        "finishing": 31,
+        "shotPower": 67,
+        "longShots": 30,
+        "volleys": 33,
+        "penalties": 40,
+        "vision": 40,
+        "crossing": 35,
+        "freeKickAccuracy": 27,
+        "shortPassing": 57,
+        "longPassing": 45,
+        "curve": 31,
+        "agility": 46,
+        "balance": 57,
+        "reactions": 64,
+        "ballControl": 51,
+        "composure": 55,
+        "interceptions": 64,
+        "headingAccuracy": 68,
+        "defAwareness": 70,
+        "standingTackle": 67,
+        "slidingTackle": 63,
+        "jumping": 66,
+        "strength": 72,
+        "aggression": 82,
+        "stamina": 76
+      }
+    },
+    {
+      "id": 14,
       "number": 12,
       "name": "Lorenzo Andrenacci",
       "ovr": 66,
@@ -781,7 +844,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 18,
       "name": "David Wieser",
       "ovr": 66,
@@ -840,7 +903,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 5,
       "name": "Simone Trimboli",
       "ovr": 66,
@@ -899,7 +962,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 2,
       "name": "Nicolò Radaelli",
       "ovr": 66,
@@ -957,7 +1020,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 13,
       "name": "Tommaso Maggioni",
       "ovr": 66,
@@ -1016,7 +1079,65 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
+      "number": 21,
+      "name": "Vanja Vlahović",
+      "ovr": 66,
+      "rating": 66,
+      "marketValue": 4252276,
+      "status": "reserva",
+      "aptitude": [
+        "CA"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Serbia",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 66,
+        "fin": 68,
+        "pas": 53,
+        "dri": 65,
+        "def": 25,
+        "fis": 59,
+        "sta": 65
+      },
+      "detailedStats": {
+        "acceleration": 66,
+        "sprintSpeed": 66,
+        "positioning": 65,
+        "finishing": 71,
+        "shotPower": 67,
+        "longShots": 66,
+        "volleys": 61,
+        "penalties": 72,
+        "vision": 57,
+        "crossing": 38,
+        "freeKickAccuracy": 45,
+        "shortPassing": 61,
+        "longPassing": 50,
+        "curve": 60,
+        "agility": 61,
+        "balance": 63,
+        "reactions": 61,
+        "ballControl": 69,
+        "composure": 61,
+        "interceptions": 21,
+        "headingAccuracy": 65,
+        "defAwareness": 24,
+        "standingTackle": 17,
+        "slidingTackle": 22,
+        "jumping": 67,
+        "strength": 59,
+        "aggression": 50,
+        "stamina": 65
+      }
+    },
+    {
+      "id": 20,
       "number": 24,
       "name": "Giacomo Fedel",
       "ovr": 65,
@@ -1075,8 +1196,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 14,
+      "id": 21,
+      "number": 25,
       "name": "Stefano Cella",
       "ovr": 65,
       "rating": 65,
@@ -1134,8 +1255,67 @@
       }
     },
     {
-      "id": 20,
-      "number": 21,
+      "id": 22,
+      "number": 22,
+      "name": "Rachid Kouda",
+      "ovr": 64,
+      "rating": 64,
+      "marketValue": 3481414,
+      "status": "reserva",
+      "aptitude": [
+        "MC",
+        "MEI"
+      ],
+      "age": 24,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Italy",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 83,
+        "fin": 49,
+        "pas": 58,
+        "dri": 67,
+        "def": 53,
+        "fis": 69,
+        "sta": 71
+      },
+      "detailedStats": {
+        "acceleration": 81,
+        "sprintSpeed": 85,
+        "positioning": 63,
+        "finishing": 47,
+        "shotPower": 56,
+        "longShots": 48,
+        "volleys": 36,
+        "penalties": 39,
+        "vision": 62,
+        "crossing": 47,
+        "freeKickAccuracy": 34,
+        "shortPassing": 66,
+        "longPassing": 63,
+        "curve": 38,
+        "agility": 66,
+        "balance": 60,
+        "reactions": 68,
+        "ballControl": 67,
+        "composure": 61,
+        "interceptions": 56,
+        "headingAccuracy": 51,
+        "defAwareness": 45,
+        "standingTackle": 58,
+        "slidingTackle": 56,
+        "jumping": 73,
+        "strength": 70,
+        "aggression": 64,
+        "stamina": 71
+      }
+    },
+    {
+      "id": 23,
+      "number": 26,
       "name": "Federico Artioli",
       "ovr": 63,
       "rating": 63,
@@ -1195,7 +1375,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 24,
       "number": 7,
       "name": "Maat Daniel Caprini",
       "ovr": 61,
@@ -1255,8 +1435,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 22,
+      "id": 25,
+      "number": 29,
       "name": "Federico Botti",
       "ovr": 59,
       "rating": 59,

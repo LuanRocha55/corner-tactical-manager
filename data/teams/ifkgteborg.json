@@ -1088,6 +1088,64 @@
     {
       "id": 19,
       "number": 22,
+      "name": "Viktor Andersson",
+      "ovr": 61,
+      "rating": 61,
+      "marketValue": 2548178,
+      "status": "reserva",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Sweden",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 59,
+        "seg": 58,
+        "esp": 61,
+        "ref": 63,
+        "pos": 59,
+        "vel": 26,
+        "sta": 28
+      },
+      "detailedStats": {
+        "acceleration": 27,
+        "sprintSpeed": 26,
+        "positioning": 10,
+        "finishing": 10,
+        "shotPower": 48,
+        "longShots": 10,
+        "volleys": 10,
+        "penalties": 16,
+        "vision": 56,
+        "crossing": 10,
+        "freeKickAccuracy": 13,
+        "shortPassing": 42,
+        "longPassing": 45,
+        "curve": 14,
+        "agility": 56,
+        "balance": 51,
+        "reactions": 58,
+        "ballControl": 21,
+        "composure": 38,
+        "interceptions": 15,
+        "headingAccuracy": 14,
+        "defAwareness": 10,
+        "standingTackle": 12,
+        "slidingTackle": 11,
+        "jumping": 55,
+        "strength": 65,
+        "aggression": 28,
+        "stamina": 28
+      }
+    },
+    {
+      "id": 20,
+      "number": 23,
       "name": "Rockson Yeboah",
       "ovr": 60,
       "rating": 60,
@@ -1145,8 +1203,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 23,
+      "id": 21,
+      "number": 24,
       "name": "Linus Carlstrand",
       "ovr": 59,
       "rating": 59,
@@ -1204,8 +1262,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 24,
+      "id": 22,
+      "number": 26,
       "name": "Benjamin Brantlind",
       "ovr": 57,
       "rating": 57,

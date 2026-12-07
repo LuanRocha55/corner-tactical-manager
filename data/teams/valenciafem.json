@@ -1,0 +1,69 @@
+{
+  "matchInfo": {
+    "home": "Valencia (Fem)",
+    "away": "Adversário",
+    "tournament": "Liga F Moeve",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 8,
+      "name": "Carol Marín",
+      "ovr": 72,
+      "rating": 72,
+      "marketValue": 5758425,
+      "status": "titular",
+      "aptitude": [
+        "MC",
+        "VOL"
+      ],
+      "age": 30,
+      "foot": "Destro",
+      "captain": true,
+      "nationality": "Spain",
+      "playstyles": [
+        "Dead Ball"
+      ],
+      "stats": {
+        "vel": 78,
+        "fin": 67,
+        "pas": 72,
+        "dri": 73,
+        "def": 61,
+        "fis": 69,
+        "sta": 81
+      },
+      "detailedStats": {
+        "acceleration": 77,
+        "sprintSpeed": 78,
+        "positioning": 69,
+        "finishing": 70,
+        "shotPower": 67,
+        "longShots": 65,
+        "volleys": 53,
+        "penalties": 65,
+        "vision": 69,
+        "crossing": 72,
+        "freeKickAccuracy": 73,
+        "shortPassing": 75,
+        "longPassing": 70,
+        "curve": 72,
+        "agility": 78,
+        "balance": 75,
+        "reactions": 61,
+        "ballControl": 80,
+        "composure": 61,
+        "interceptions": 61,
+        "headingAccuracy": 55,
+        "defAwareness": 55,
+        "standingTackle": 70,
+        "slidingTackle": 59,
+        "jumping": 72,
+        "strength": 65,
+        "aggression": 64,
+        "stamina": 81
+      }
+    }
+  ]
+}

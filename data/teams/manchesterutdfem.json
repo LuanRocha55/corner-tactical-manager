@@ -1045,7 +1045,67 @@
     },
     {
       "id": 18,
-      "number": 18,
+      "number": 12,
+      "name": "Janina Leitzig",
+      "ovr": 74,
+      "rating": 74,
+      "marketValue": 6880955,
+      "status": "reserva",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 27,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Germany",
+      "playstyles": [
+        "Far Throw",
+        "Footwork",
+        "Far Reach"
+      ],
+      "stats": {
+        "alc": 72,
+        "seg": 72,
+        "esp": 73,
+        "ref": 74,
+        "pos": 75,
+        "vel": 36,
+        "sta": 25
+      },
+      "detailedStats": {
+        "acceleration": 38,
+        "sprintSpeed": 36,
+        "positioning": 14,
+        "finishing": 11,
+        "shotPower": 56,
+        "longShots": 10,
+        "volleys": 11,
+        "penalties": 25,
+        "vision": 64,
+        "crossing": 10,
+        "freeKickAccuracy": 12,
+        "shortPassing": 36,
+        "longPassing": 35,
+        "curve": 11,
+        "agility": 40,
+        "balance": 35,
+        "reactions": 71,
+        "ballControl": 23,
+        "composure": 48,
+        "interceptions": 16,
+        "headingAccuracy": 10,
+        "defAwareness": 17,
+        "standingTackle": 15,
+        "slidingTackle": 12,
+        "jumping": 65,
+        "strength": 74,
+        "aggression": 18,
+        "stamina": 25
+      }
+    },
+    {
+      "id": 19,
+      "number": 22,
       "name": "Lisa Fjeldstad Naalsund",
       "ovr": 73,
       "rating": 73,
@@ -1104,8 +1164,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 12,
+      "id": 20,
+      "number": 24,
       "name": "Kayla Rendell",
       "ovr": 72,
       "rating": 72,
@@ -1162,8 +1222,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 22,
+      "id": 21,
+      "number": 25,
       "name": "Anna Sandberg",
       "ovr": 71,
       "rating": 71,
@@ -1221,8 +1281,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 24,
+      "id": 22,
+      "number": 18,
       "name": "Simi Awujo",
       "ovr": 69,
       "rating": 69,
@@ -1280,8 +1340,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 25,
+      "id": 23,
+      "number": 27,
       "name": "Safia Middleton-Patel",
       "ovr": 62,
       "rating": 62,
@@ -1338,8 +1398,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 27,
+      "id": 24,
+      "number": 29,
       "name": "Evie Rabjohn",
       "ovr": 60,
       "rating": 60,
@@ -1399,8 +1459,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 29,
+      "id": 25,
+      "number": 30,
       "name": "Keira Barry",
       "ovr": 59,
       "rating": 59,

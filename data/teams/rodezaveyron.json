@@ -1,0 +1,69 @@
+{
+  "matchInfo": {
+    "home": "Rodez Aveyron",
+    "away": "Adversário",
+    "tournament": "Ligue 2 BKT",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 11,
+      "name": "Mathis Touho",
+      "ovr": 59,
+      "rating": 59,
+      "marketValue": 2051748,
+      "status": "titular",
+      "aptitude": [
+        "ME",
+        "PE"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": true,
+      "nationality": "France",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 72,
+        "fin": 59,
+        "pas": 51,
+        "dri": 65,
+        "def": 35,
+        "fis": 48,
+        "sta": 50
+      },
+      "detailedStats": {
+        "acceleration": 74,
+        "sprintSpeed": 71,
+        "positioning": 55,
+        "finishing": 58,
+        "shotPower": 70,
+        "longShots": 55,
+        "volleys": 56,
+        "penalties": 55,
+        "vision": 55,
+        "crossing": 55,
+        "freeKickAccuracy": 55,
+        "shortPassing": 49,
+        "longPassing": 45,
+        "curve": 55,
+        "agility": 61,
+        "balance": 64,
+        "reactions": 44,
+        "ballControl": 62,
+        "composure": 55,
+        "interceptions": 25,
+        "headingAccuracy": 45,
+        "defAwareness": 30,
+        "standingTackle": 40,
+        "slidingTackle": 40,
+        "jumping": 55,
+        "strength": 50,
+        "aggression": 40,
+        "stamina": 50
+      }
+    }
+  ]
+}

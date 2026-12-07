@@ -1,0 +1,69 @@
+{
+  "matchInfo": {
+    "home": "Sochaux",
+    "away": "Adversário",
+    "tournament": "Ligue 2 BKT",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 8,
+      "name": "Victor Lobry",
+      "ovr": 66,
+      "rating": 66,
+      "marketValue": 3270982,
+      "status": "titular",
+      "aptitude": [
+        "MC",
+        "MEI"
+      ],
+      "age": 31,
+      "foot": "Canhoto",
+      "captain": true,
+      "nationality": "France",
+      "playstyles": [
+        "Finesse Shot"
+      ],
+      "stats": {
+        "vel": 74,
+        "fin": 63,
+        "pas": 68,
+        "dri": 68,
+        "def": 54,
+        "fis": 66,
+        "sta": 72
+      },
+      "detailedStats": {
+        "acceleration": 76,
+        "sprintSpeed": 72,
+        "positioning": 64,
+        "finishing": 63,
+        "shotPower": 65,
+        "longShots": 61,
+        "volleys": 59,
+        "penalties": 62,
+        "vision": 69,
+        "crossing": 65,
+        "freeKickAccuracy": 67,
+        "shortPassing": 69,
+        "longPassing": 68,
+        "curve": 69,
+        "agility": 69,
+        "balance": 69,
+        "reactions": 61,
+        "ballControl": 69,
+        "composure": 64,
+        "interceptions": 56,
+        "headingAccuracy": 57,
+        "defAwareness": 48,
+        "standingTackle": 59,
+        "slidingTackle": 48,
+        "jumping": 72,
+        "strength": 65,
+        "aggression": 59,
+        "stamina": 72
+      }
+    }
+  ]
+}

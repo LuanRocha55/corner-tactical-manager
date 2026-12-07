@@ -307,6 +307,65 @@
     },
     {
       "id": 6,
+      "number": 25,
+      "name": "Stefan Velkov",
+      "ovr": 66,
+      "rating": 66,
+      "marketValue": 3270982,
+      "status": "titular",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 29,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Bulgaria",
+      "playstyles": [
+        "Aerial Fortress"
+      ],
+      "stats": {
+        "vel": 50,
+        "fin": 41,
+        "pas": 50,
+        "dri": 55,
+        "def": 64,
+        "fis": 75,
+        "sta": 67
+      },
+      "detailedStats": {
+        "acceleration": 48,
+        "sprintSpeed": 51,
+        "positioning": 43,
+        "finishing": 34,
+        "shotPower": 60,
+        "longShots": 39,
+        "volleys": 35,
+        "penalties": 46,
+        "vision": 45,
+        "crossing": 42,
+        "freeKickAccuracy": 40,
+        "shortPassing": 58,
+        "longPassing": 56,
+        "curve": 37,
+        "agility": 62,
+        "balance": 37,
+        "reactions": 67,
+        "ballControl": 60,
+        "composure": 55,
+        "interceptions": 66,
+        "headingAccuracy": 62,
+        "defAwareness": 66,
+        "standingTackle": 63,
+        "slidingTackle": 62,
+        "jumping": 72,
+        "strength": 82,
+        "aggression": 69,
+        "stamina": 67
+      }
+    },
+    {
+      "id": 7,
       "number": 11,
       "name": "Tobias Klysner",
       "ovr": 65,
@@ -366,7 +425,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "number": 1,
       "name": "Marcus Bundgaard",
       "ovr": 65,
@@ -424,7 +483,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 2,
       "name": "Andreas Oggesen",
       "ovr": 64,
@@ -484,7 +543,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 10,
       "name": "Kristall Máni Ingason",
       "ovr": 64,
@@ -543,7 +602,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 12,
       "name": "Nicolai Flø",
       "ovr": 64,
@@ -601,7 +660,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 7,
       "name": "Mads Agger",
       "ovr": 64,
@@ -662,13 +721,13 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 17,
       "name": "Alexander Lyng",
       "ovr": 64,
       "rating": 64,
       "marketValue": 3481414,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "PD",
         "PE",
@@ -723,7 +782,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 19,
       "name": "Matthew Hoppe",
       "ovr": 63,
@@ -782,8 +841,8 @@
       }
     },
     {
-      "id": 14,
-      "number": 25,
+      "id": 15,
+      "number": 15,
       "name": "Maxime Soulas",
       "ovr": 63,
       "rating": 63,
@@ -843,7 +902,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 21,
       "name": "Tobias Sommer",
       "ovr": 62,
@@ -904,7 +963,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 29,
       "name": "Olti Hyseni",
       "ovr": 62,
@@ -964,7 +1023,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 3,
       "name": "Ebube Duru",
       "ovr": 61,
@@ -1023,7 +1082,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 23,
       "name": "Mohamed Cherif",
       "ovr": 61,
@@ -1082,7 +1141,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 18,
       "name": "Ivan Nikolov",
       "ovr": 59,
@@ -1140,7 +1199,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 30,
       "name": "Albert Rrahmani",
       "ovr": 59,
@@ -1199,7 +1258,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 13,
       "name": "Simon Wæver",
       "ovr": 58,
@@ -1258,7 +1317,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 16,
       "name": "Alberto Vogtmann",
       "ovr": 57,
@@ -1317,7 +1376,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 22,
       "name": "Benicio Peña",
       "ovr": 57,
@@ -1375,8 +1434,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 24,
+      "id": 25,
+      "number": 26,
       "name": "Pachanga Kristensen",
       "ovr": 57,
       "rating": 57,

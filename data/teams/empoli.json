@@ -131,6 +131,65 @@
     },
     {
       "id": 3,
+      "number": 8,
+      "name": "Filippo Bandinelli",
+      "ovr": 70,
+      "rating": 70,
+      "marketValue": 4794902,
+      "status": "titular",
+      "aptitude": [
+        "MC",
+        "MEI"
+      ],
+      "age": 31,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Italy",
+      "playstyles": [
+        "Whipped Pass"
+      ],
+      "stats": {
+        "vel": 68,
+        "fin": 70,
+        "pas": 68,
+        "dri": 68,
+        "def": 68,
+        "fis": 67,
+        "sta": 79
+      },
+      "detailedStats": {
+        "acceleration": 70,
+        "sprintSpeed": 67,
+        "positioning": 70,
+        "finishing": 65,
+        "shotPower": 76,
+        "longShots": 75,
+        "volleys": 75,
+        "penalties": 61,
+        "vision": 69,
+        "crossing": 65,
+        "freeKickAccuracy": 66,
+        "shortPassing": 70,
+        "longPassing": 68,
+        "curve": 64,
+        "agility": 76,
+        "balance": 82,
+        "reactions": 67,
+        "ballControl": 71,
+        "composure": 71,
+        "interceptions": 69,
+        "headingAccuracy": 66,
+        "defAwareness": 69,
+        "standingTackle": 67,
+        "slidingTackle": 65,
+        "jumping": 70,
+        "strength": 60,
+        "aggression": 68,
+        "stamina": 79
+      }
+    },
+    {
+      "id": 4,
       "number": 1,
       "name": "Andrea Fulignati",
       "ovr": 70,
@@ -189,7 +248,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 5,
       "number": 13,
       "name": "Salvatore Elia",
       "ovr": 69,
@@ -250,7 +309,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "number": 12,
       "name": "Samuele Perisan",
       "ovr": 69,
@@ -308,8 +367,8 @@
       }
     },
     {
-      "id": 6,
-      "number": 8,
+      "id": 7,
+      "number": 18,
       "name": "Andrea Ghion",
       "ovr": 69,
       "rating": 69,
@@ -366,7 +425,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "number": 11,
       "name": "Rareș Ilie",
       "ovr": 69,
@@ -428,7 +487,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 4,
       "name": "Marco Curto",
       "ovr": 69,
@@ -487,8 +546,8 @@
       }
     },
     {
-      "id": 9,
-      "number": 18,
+      "id": 10,
+      "number": 20,
       "name": "Nicolas Haas",
       "ovr": 68,
       "rating": 68,
@@ -546,7 +605,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 14,
       "name": "Matteo Lovato",
       "ovr": 68,
@@ -605,7 +664,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 9,
       "name": "Pietro Pellegri",
       "ovr": 68,
@@ -663,13 +722,13 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 19,
       "name": "Joseph Ceesay",
       "ovr": 67,
       "rating": 67,
       "marketValue": 3606855,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "MD",
         "LD",
@@ -724,8 +783,8 @@
       }
     },
     {
-      "id": 13,
-      "number": 20,
+      "id": 14,
+      "number": 15,
       "name": "Duccio Degli Innocenti",
       "ovr": 67,
       "rating": 67,
@@ -784,8 +843,8 @@
       }
     },
     {
-      "id": 14,
-      "number": 15,
+      "id": 15,
+      "number": 16,
       "name": "Luca Belardinelli",
       "ovr": 66,
       "rating": 66,
@@ -842,7 +901,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 10,
       "name": "Marco Nasti",
       "ovr": 66,
@@ -900,7 +959,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 25,
       "name": "Nosa Edward Obaretin",
       "ovr": 66,
@@ -959,8 +1018,8 @@
       }
     },
     {
-      "id": 17,
-      "number": 17,
+      "id": 18,
+      "number": 21,
       "name": "Stiven Shpendi",
       "ovr": 65,
       "rating": 65,
@@ -1019,8 +1078,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 21,
+      "id": 19,
+      "number": 22,
       "name": "Gabriele Guarino",
       "ovr": 65,
       "rating": 65,
@@ -1078,8 +1137,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 22,
+      "id": 20,
+      "number": 23,
       "name": "Lorenzo Ignacchiti",
       "ovr": 64,
       "rating": 64,
@@ -1136,7 +1195,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 3,
       "name": "Franco Carboni",
       "ovr": 63,
@@ -1195,8 +1254,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 23,
+      "id": 22,
+      "number": 24,
       "name": "Thomas Campaniello",
       "ovr": 56,
       "rating": 56,

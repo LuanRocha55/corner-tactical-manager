@@ -1,0 +1,71 @@
+{
+  "matchInfo": {
+    "home": "Dux Logroño (Fem)",
+    "away": "Adversário",
+    "tournament": "Liga F Moeve",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 11,
+      "name": "Ana Franco",
+      "ovr": 72,
+      "rating": 72,
+      "marketValue": 5758425,
+      "status": "titular",
+      "aptitude": [
+        "ME",
+        "CA",
+        "MD",
+        "PE"
+      ],
+      "age": 27,
+      "foot": "Destro",
+      "captain": true,
+      "nationality": "Spain",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 79,
+        "fin": 70,
+        "pas": 68,
+        "dri": 74,
+        "def": 46,
+        "fis": 68,
+        "sta": 66
+      },
+      "detailedStats": {
+        "acceleration": 79,
+        "sprintSpeed": 79,
+        "positioning": 70,
+        "finishing": 71,
+        "shotPower": 65,
+        "longShots": 71,
+        "volleys": 70,
+        "penalties": 70,
+        "vision": 68,
+        "crossing": 63,
+        "freeKickAccuracy": 70,
+        "shortPassing": 73,
+        "longPassing": 60,
+        "curve": 69,
+        "agility": 76,
+        "balance": 54,
+        "reactions": 65,
+        "ballControl": 74,
+        "composure": 67,
+        "interceptions": 45,
+        "headingAccuracy": 58,
+        "defAwareness": 35,
+        "standingTackle": 54,
+        "slidingTackle": 45,
+        "jumping": 77,
+        "strength": 72,
+        "aggression": 56,
+        "stamina": 66
+      }
+    }
+  ]
+}

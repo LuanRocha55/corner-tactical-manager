@@ -613,6 +613,64 @@
     },
     {
       "id": 11,
+      "number": 12,
+      "name": "Juan Pérez",
+      "ovr": 67,
+      "rating": 67,
+      "marketValue": 3606855,
+      "status": "reserva",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 30,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Spain",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 68,
+        "seg": 65,
+        "esp": 70,
+        "ref": 71,
+        "pos": 67,
+        "vel": 35,
+        "sta": 28
+      },
+      "detailedStats": {
+        "acceleration": 32,
+        "sprintSpeed": 35,
+        "positioning": 20,
+        "finishing": 17,
+        "shotPower": 46,
+        "longShots": 13,
+        "volleys": 19,
+        "penalties": 24,
+        "vision": 30,
+        "crossing": 16,
+        "freeKickAccuracy": 19,
+        "shortPassing": 26,
+        "longPassing": 25,
+        "curve": 17,
+        "agility": 34,
+        "balance": 33,
+        "reactions": 56,
+        "ballControl": 12,
+        "composure": 41,
+        "interceptions": 22,
+        "headingAccuracy": 18,
+        "defAwareness": 15,
+        "standingTackle": 14,
+        "slidingTackle": 20,
+        "jumping": 61,
+        "strength": 69,
+        "aggression": 23,
+        "stamina": 28
+      }
+    },
+    {
+      "id": 12,
       "number": 27,
       "name": "Brian Cipenga",
       "ovr": 66,
@@ -672,7 +730,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 25,
       "name": "Óscar Gil",
       "ovr": 66,
@@ -733,7 +791,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 5,
       "name": "Diego Barri",
       "ovr": 65,
@@ -792,7 +850,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 15,
       "name": "Nicholas Markanich",
       "ovr": 65,
@@ -851,7 +909,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 16,
       "name": "Ousmane Camara",
       "ovr": 65,
@@ -911,7 +969,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 21,
       "name": "Marc-Olivier Doué",
       "ovr": 64,
@@ -971,7 +1029,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 3,
       "name": "Lucas Alcázar",
       "ovr": 64,
@@ -1030,8 +1088,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 18,
+      "id": 19,
+      "number": 22,
       "name": "Salva Ruíz",
       "ovr": 64,
       "rating": 64,
@@ -1091,8 +1149,67 @@
       }
     },
     {
-      "id": 19,
-      "number": 22,
+      "id": 20,
+      "number": 23,
+      "name": "Iker Córdoba",
+      "ovr": 64,
+      "rating": 64,
+      "marketValue": 4284818,
+      "status": "reserva",
+      "aptitude": [
+        "ZE",
+        "ZD"
+      ],
+      "age": 21,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Spain",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 55,
+        "fin": 40,
+        "pas": 51,
+        "dri": 54,
+        "def": 64,
+        "fis": 63,
+        "sta": 58
+      },
+      "detailedStats": {
+        "acceleration": 57,
+        "sprintSpeed": 53,
+        "positioning": 30,
+        "finishing": 35,
+        "shotPower": 50,
+        "longShots": 40,
+        "volleys": 45,
+        "penalties": 41,
+        "vision": 50,
+        "crossing": 37,
+        "freeKickAccuracy": 39,
+        "shortPassing": 60,
+        "longPassing": 56,
+        "curve": 36,
+        "agility": 49,
+        "balance": 51,
+        "reactions": 58,
+        "ballControl": 56,
+        "composure": 58,
+        "interceptions": 65,
+        "headingAccuracy": 68,
+        "defAwareness": 60,
+        "standingTackle": 66,
+        "slidingTackle": 65,
+        "jumping": 67,
+        "strength": 64,
+        "aggression": 68,
+        "stamina": 58
+      }
+    },
+    {
+      "id": 21,
+      "number": 24,
       "name": "Agustín Sienra",
       "ovr": 63,
       "rating": 63,
@@ -1151,8 +1268,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 12,
+      "id": 22,
+      "number": 26,
       "name": "Romain Matthys",
       "ovr": 63,
       "rating": 63,
@@ -1209,7 +1326,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 23,
       "number": 13,
       "name": "Charbel Wehbe",
       "ovr": 62,

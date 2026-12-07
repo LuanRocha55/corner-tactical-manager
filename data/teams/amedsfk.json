@@ -1,0 +1,72 @@
+{
+  "matchInfo": {
+    "home": "Amed SFK",
+    "away": "Adversário",
+    "tournament": "Trendyol Süper Lig",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 8,
+      "name": "Furkan Soyalp",
+      "ovr": 68,
+      "rating": 68,
+      "marketValue": 3971462,
+      "status": "titular",
+      "aptitude": [
+        "MC",
+        "VOL",
+        "MEI",
+        "ZE",
+        "ZD"
+      ],
+      "age": 31,
+      "foot": "Destro",
+      "captain": true,
+      "nationality": "Turkey",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 69,
+        "fin": 62,
+        "pas": 69,
+        "dri": 72,
+        "def": 54,
+        "fis": 64,
+        "sta": 69
+      },
+      "detailedStats": {
+        "acceleration": 68,
+        "sprintSpeed": 70,
+        "positioning": 66,
+        "finishing": 59,
+        "shotPower": 68,
+        "longShots": 64,
+        "volleys": 60,
+        "penalties": 51,
+        "vision": 69,
+        "crossing": 63,
+        "freeKickAccuracy": 50,
+        "shortPassing": 74,
+        "longPassing": 70,
+        "curve": 66,
+        "agility": 69,
+        "balance": 68,
+        "reactions": 59,
+        "ballControl": 71,
+        "composure": 62,
+        "interceptions": 55,
+        "headingAccuracy": 50,
+        "defAwareness": 58,
+        "standingTackle": 53,
+        "slidingTackle": 46,
+        "jumping": 63,
+        "strength": 65,
+        "aggression": 55,
+        "stamina": 69
+      }
+    }
+  ]
+}

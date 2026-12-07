@@ -1376,6 +1376,65 @@
     {
       "id": 24,
       "number": 28,
+      "name": "Kerr Smith",
+      "ovr": 58,
+      "rating": 58,
+      "marketValue": 2259667,
+      "status": "reserva",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 21,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Scotland",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 64,
+        "fin": 28,
+        "pas": 41,
+        "dri": 46,
+        "def": 56,
+        "fis": 67,
+        "sta": 54
+      },
+      "detailedStats": {
+        "acceleration": 61,
+        "sprintSpeed": 66,
+        "positioning": 32,
+        "finishing": 26,
+        "shotPower": 33,
+        "longShots": 25,
+        "volleys": 26,
+        "penalties": 36,
+        "vision": 33,
+        "crossing": 31,
+        "freeKickAccuracy": 28,
+        "shortPassing": 53,
+        "longPassing": 42,
+        "curve": 29,
+        "agility": 52,
+        "balance": 51,
+        "reactions": 54,
+        "ballControl": 52,
+        "composure": 51,
+        "interceptions": 56,
+        "headingAccuracy": 53,
+        "defAwareness": 56,
+        "standingTackle": 57,
+        "slidingTackle": 55,
+        "jumping": 66,
+        "strength": 74,
+        "aggression": 64,
+        "stamina": 54
+      }
+    },
+    {
+      "id": 25,
+      "number": 29,
       "name": "Ollie Kensdale",
       "ovr": 58,
       "rating": 58,
@@ -1433,8 +1492,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 29,
+      "id": 26,
+      "number": 30,
       "name": "Joe Kizzi",
       "ovr": 57,
       "rating": 57,
@@ -1494,8 +1553,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 30,
+      "id": 27,
+      "number": 31,
       "name": "Joe Wright",
       "ovr": 57,
       "rating": 57,
@@ -1552,8 +1611,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 31,
+      "id": 28,
+      "number": 32,
       "name": "Patrick Matejko",
       "ovr": 53,
       "rating": 53,
@@ -1610,8 +1669,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 32,
+      "id": 29,
+      "number": 33,
       "name": "Jack Blower",
       "ovr": 52,
       "rating": 52,
@@ -1668,8 +1727,8 @@
       }
     },
     {
-      "id": 29,
-      "number": 33,
+      "id": 30,
+      "number": 34,
       "name": "Rohat Matyar",
       "ovr": 51,
       "rating": 51,

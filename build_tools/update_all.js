@@ -13,6 +13,10 @@ const {
   CANONICAL_HEADERS,
 } = require("./fetch_ea_ratings.js");
 const { migrateCsvToSqlite } = require("../database/migrate_db.js");
+const {
+  backfillMissingTeamsFromEspn,
+  loadKnownTeamsByLeague,
+} = require("./backfill_espn_teams.js");
 
 function readCsvMetrics(csvPath) {
   if (!csvPath || !fs.existsSync(csvPath)) {
@@ -97,16 +101,20 @@ async function runFullUpdate({
   keepOrphans = false,
   skipSqlite = false,
   strictSqlite = false,
+  backfillEspn = undefined,
   fetchImpl = globalThis.fetch,
   onProgress = null,
 } = {}) {
   const prevCsv = readCsvMetrics(csvPath);
   const prevTeamsCount = readTeamsListCount(listPath);
+  const useEspnBackfill =
+    backfillEspn !== undefined ? Boolean(backfillEspn) : !skipFetch;
 
   let fetchResult = null;
   let fetchedRows = null;
   let emptyTeamCount = 0;
-  const emptyTeamSamples = [];
+  let emptyTeamSamples = [];
+  let espnBackfillResult = null;
 
   if (!skipFetch) {
     const src = String(source || "ea").toLowerCase();
@@ -156,11 +164,25 @@ async function runFullUpdate({
       const idxTeam = CANONICAL_HEADERS.indexOf("Team");
       const idxName = CANONICAL_HEADERS.indexOf("Name");
       const idxLeague = CANONICAL_HEADERS.indexOf("League");
-      fetchedRows = players.map((p, idx) => {
-        const row = mapEaPlayerToCsvRow(p, idx, { teamNameById });
-        if (!row[idxTeam]) {
+      fetchedRows = players.map((p, idx) => mapEaPlayerToCsvRow(p, idx, { teamNameById }));
+
+      const countBeforeBackfill = fetchedRows.filter((r) => !String(r[idxTeam] || "").trim()).length;
+      if (useEspnBackfill && countBeforeBackfill > 0) {
+        espnBackfillResult = await backfillMissingTeamsFromEspn({
+          rows: fetchedRows,
+          headers: CANONICAL_HEADERS,
+          knownTeamsByLeague: loadKnownTeamsByLeague(outDir),
+          fetchImpl,
+        });
+      }
+
+      emptyTeamCount = 0;
+      emptyTeamSamples = [];
+      fetchedRows.forEach((row, idx) => {
+        if (!String(row[idxTeam] || "").trim()) {
           emptyTeamCount++;
           if (emptyTeamSamples.length < 3) {
+            const p = players[idx];
             emptyTeamSamples.push({
               id: p?.id,
               name: row[idxName],
@@ -170,7 +192,6 @@ async function runFullUpdate({
             });
           }
         }
-        return row;
       });
     }
 
@@ -181,6 +202,42 @@ async function runFullUpdate({
       dryRun,
       minPlayers,
     });
+  } else if (useEspnBackfill) {
+    if (!fs.existsSync(csvPath)) {
+      throw new Error(`CSV não encontrado para backfill ESPN: ${csvPath}`);
+    }
+    fetchedRows = normalizeExternalCsvText(fs.readFileSync(csvPath, "utf8"));
+    const idxTeam = CANONICAL_HEADERS.indexOf("Team");
+    const idxName = CANONICAL_HEADERS.indexOf("Name");
+    const idxLeague = CANONICAL_HEADERS.indexOf("League");
+    espnBackfillResult = await backfillMissingTeamsFromEspn({
+      rows: fetchedRows,
+      headers: CANONICAL_HEADERS,
+      knownTeamsByLeague: loadKnownTeamsByLeague(outDir),
+      fetchImpl,
+    });
+    emptyTeamCount = 0;
+    emptyTeamSamples = [];
+    for (const row of fetchedRows) {
+      if (!String(row[idxTeam] || "").trim()) {
+        emptyTeamCount++;
+        if (emptyTeamSamples.length < 3) {
+          emptyTeamSamples.push({
+            name: row[idxName],
+            leagueName: row[idxLeague],
+          });
+        }
+      }
+    }
+    if (espnBackfillResult.filledCount > 0) {
+      fetchResult = writeCanonicalCsv({
+        rows: fetchedRows,
+        outPath: csvPath,
+        backup,
+        dryRun,
+        minPlayers: 1,
+      });
+    }
   }
 
   let teamsResult;
@@ -248,6 +305,7 @@ async function runFullUpdate({
     teamsSimulated: Boolean(teamsResult.simulatedWithoutDiskCsv),
     emptyTeamCount,
     emptyTeamSamples,
+    espnBackfillResult,
     fetchResult,
     sqliteResult,
     topPlayers: nextCsv.topPlayers,
@@ -272,6 +330,8 @@ Opções de coleta / CSV:
 
 Opções de pipeline:
   --skip-fetch           Pula a coleta e regenera times + SQLite usando o CSV atual
+  --backfill-espn        Preenche clubes vazios via API da ESPN (mesmo com --skip-fetch)
+  --no-espn-backfill     Desativa o preenchimento automático de clubes vazios via ESPN
   --keep-orphans         Mantém arquivos JSON antigos em data/teams/ fora do novo CSV
   --skip-sqlite          Pula a migração para database/players.db
   --strict-sqlite        Falha se better-sqlite3 não estiver instalado
@@ -290,6 +350,11 @@ function printReport(summary) {
       `• Clubes no teamsList.json: ${summary.prevTeamsCount} → ${summary.nextTeamsCount} (${summary.teamsGenerated} gerados)`,
     );
     console.log(`• Arquivos órfãos removidos: ${summary.orphansRemoved.length}`);
+  }
+  if (summary.espnBackfillResult) {
+    console.log(
+      `• Backfill ESPN: +${summary.espnBackfillResult.filledCount} jogadores recuperados (${summary.espnBackfillResult.teamsRecovered} clubes em ${summary.espnBackfillResult.leaguesProcessed} ligas)`,
+    );
   }
   if (summary.emptyTeamCount > 0) {
     console.warn(
@@ -344,6 +409,11 @@ if (require.main === module) {
     keepOrphans: Boolean(opts["keep-orphans"]),
     skipSqlite: Boolean(opts["skip-sqlite"]),
     strictSqlite: Boolean(opts["strict-sqlite"]),
+    backfillEspn: opts["no-espn-backfill"]
+      ? false
+      : opts["backfill-espn"] !== undefined
+        ? Boolean(opts["backfill-espn"])
+        : undefined,
     onProgress: ({ page, fetched, totalItems }) => {
       const totalLabel = totalItems ? `/${totalItems}` : "";
       console.log(`  Página ${page}: ${fetched}${totalLabel} jogadores coletados...`);

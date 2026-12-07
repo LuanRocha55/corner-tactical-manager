@@ -254,6 +254,64 @@
     },
     {
       "id": 5,
+      "number": 9,
+      "name": "Wu Chengshu",
+      "ovr": 74,
+      "rating": 74,
+      "marketValue": 6880955,
+      "status": "titular",
+      "aptitude": [
+        "CA"
+      ],
+      "age": 30,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "China PR",
+      "playstyles": [
+        "Rapid"
+      ],
+      "stats": {
+        "vel": 85,
+        "fin": 73,
+        "pas": 65,
+        "dri": 72,
+        "def": 49,
+        "fis": 66,
+        "sta": 74
+      },
+      "detailedStats": {
+        "acceleration": 82,
+        "sprintSpeed": 88,
+        "positioning": 74,
+        "finishing": 77,
+        "shotPower": 69,
+        "longShots": 73,
+        "volleys": 65,
+        "penalties": 59,
+        "vision": 60,
+        "crossing": 55,
+        "freeKickAccuracy": 52,
+        "shortPassing": 75,
+        "longPassing": 65,
+        "curve": 65,
+        "agility": 71,
+        "balance": 71,
+        "reactions": 69,
+        "ballControl": 76,
+        "composure": 67,
+        "interceptions": 41,
+        "headingAccuracy": 67,
+        "defAwareness": 38,
+        "standingTackle": 58,
+        "slidingTackle": 48,
+        "jumping": 79,
+        "strength": 68,
+        "aggression": 47,
+        "stamina": 74
+      }
+    },
+    {
+      "id": 6,
       "number": 8,
       "name": "Karen Araya",
       "ovr": 74,
@@ -313,7 +371,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 7,
       "number": 17,
       "name": "Imane Saoud",
       "ovr": 74,
@@ -373,7 +431,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "number": 1,
       "name": "Emily Burns",
       "ovr": 73,
@@ -431,7 +489,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 14,
       "name": "Maureen Cosson",
       "ovr": 73,
@@ -492,7 +550,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 19,
       "name": "Lucie Calba",
       "ovr": 72,
@@ -552,7 +610,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 3,
       "name": "Izarne Sarasola",
       "ovr": 71,
@@ -612,13 +670,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 18,
       "name": "Lalia Storti",
       "ovr": 71,
       "rating": 71,
       "marketValue": 4469312,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "MC",
         "MEI",
@@ -672,7 +730,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 20,
       "name": "Eva Sumo",
       "ovr": 70,
@@ -733,7 +791,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 25,
       "name": "Nelly Rodrigues",
       "ovr": 70,
@@ -794,7 +852,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 23,
       "name": "Juliette Mossard",
       "ovr": 70,
@@ -854,8 +912,8 @@
       }
     },
     {
-      "id": 15,
-      "number": 15,
+      "id": 16,
+      "number": 16,
       "name": "Caitlin Cosme",
       "ovr": 70,
       "rating": 70,
@@ -913,8 +971,8 @@
       }
     },
     {
-      "id": 16,
-      "number": 9,
+      "id": 17,
+      "number": 21,
       "name": "Mariam Toloba",
       "ovr": 70,
       "rating": 70,
@@ -971,8 +1029,8 @@
       }
     },
     {
-      "id": 17,
-      "number": 21,
+      "id": 18,
+      "number": 22,
       "name": "Roseline Éloissaint",
       "ovr": 69,
       "rating": 69,
@@ -1029,7 +1087,127 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
+      "number": 26,
+      "name": "Margaux Vairon",
+      "ovr": 68,
+      "rating": 68,
+      "marketValue": 5162901,
+      "status": "reserva",
+      "aptitude": [
+        "LE",
+        "LD",
+        "MD"
+      ],
+      "age": 23,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "France",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 68,
+        "fin": 42,
+        "pas": 55,
+        "dri": 43,
+        "def": 69,
+        "fis": 60,
+        "sta": 64
+      },
+      "detailedStats": {
+        "acceleration": 69,
+        "sprintSpeed": 68,
+        "positioning": 43,
+        "finishing": 40,
+        "shotPower": 48,
+        "longShots": 41,
+        "volleys": 38,
+        "penalties": 41,
+        "vision": 41,
+        "crossing": 56,
+        "freeKickAccuracy": 37,
+        "shortPassing": 69,
+        "longPassing": 47,
+        "curve": 54,
+        "agility": 62,
+        "balance": 73,
+        "reactions": 64,
+        "ballControl": 59,
+        "composure": 58,
+        "interceptions": 68,
+        "headingAccuracy": 66,
+        "defAwareness": 65,
+        "standingTackle": 73,
+        "slidingTackle": 69,
+        "jumping": 68,
+        "strength": 59,
+        "aggression": 53,
+        "stamina": 64
+      }
+    },
+    {
+      "id": 20,
+      "number": 24,
+      "name": "Adèle Connesson",
+      "ovr": 62,
+      "rating": 62,
+      "marketValue": 2832252,
+      "status": "reserva",
+      "aptitude": [
+        "CA",
+        "MD",
+        "PD"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "France",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 64,
+        "fin": 60,
+        "pas": 50,
+        "dri": 67,
+        "def": 27,
+        "fis": 50,
+        "sta": 45
+      },
+      "detailedStats": {
+        "acceleration": 51,
+        "sprintSpeed": 74,
+        "positioning": 63,
+        "finishing": 63,
+        "shotPower": 58,
+        "longShots": 61,
+        "volleys": 57,
+        "penalties": 45,
+        "vision": 52,
+        "crossing": 39,
+        "freeKickAccuracy": 38,
+        "shortPassing": 60,
+        "longPassing": 46,
+        "curve": 44,
+        "agility": 57,
+        "balance": 52,
+        "reactions": 60,
+        "ballControl": 70,
+        "composure": 52,
+        "interceptions": 23,
+        "headingAccuracy": 58,
+        "defAwareness": 20,
+        "standingTackle": 27,
+        "slidingTackle": 20,
+        "jumping": 60,
+        "strength": 60,
+        "aggression": 29,
+        "stamina": 45
+      }
+    },
+    {
+      "id": 21,
       "number": 12,
       "name": "Kateryna Boklach",
       "ovr": 61,

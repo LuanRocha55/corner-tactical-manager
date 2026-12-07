@@ -1142,6 +1142,65 @@
     },
     {
       "id": 20,
+      "number": 30,
+      "name": "Giacomo Olzer",
+      "ovr": 64,
+      "rating": 64,
+      "marketValue": 3481414,
+      "status": "reserva",
+      "aptitude": [
+        "MEI",
+        "CA"
+      ],
+      "age": 25,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Italy",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 72,
+        "fin": 62,
+        "pas": 63,
+        "dri": 64,
+        "def": 36,
+        "fis": 63,
+        "sta": 52
+      },
+      "detailedStats": {
+        "acceleration": 71,
+        "sprintSpeed": 72,
+        "positioning": 61,
+        "finishing": 60,
+        "shotPower": 68,
+        "longShots": 60,
+        "volleys": 61,
+        "penalties": 58,
+        "vision": 64,
+        "crossing": 60,
+        "freeKickAccuracy": 56,
+        "shortPassing": 66,
+        "longPassing": 61,
+        "curve": 62,
+        "agility": 70,
+        "balance": 65,
+        "reactions": 62,
+        "ballControl": 66,
+        "composure": 66,
+        "interceptions": 31,
+        "headingAccuracy": 50,
+        "defAwareness": 29,
+        "standingTackle": 42,
+        "slidingTackle": 38,
+        "jumping": 70,
+        "strength": 72,
+        "aggression": 51,
+        "stamina": 52
+      }
+    },
+    {
+      "id": 21,
       "number": 13,
       "name": "Gady-Pierre Beyuku",
       "ovr": 62,
@@ -1201,7 +1260,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 12,
       "name": "Fabrizio Bagheria",
       "ovr": 61,

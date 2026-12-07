@@ -1265,6 +1265,64 @@
     {
       "id": 22,
       "number": 23,
+      "name": "Onurcan Piri",
+      "ovr": 64,
+      "rating": 64,
+      "marketValue": 2678011,
+      "status": "reserva",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 32,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Turkey",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 65,
+        "seg": 64,
+        "esp": 65,
+        "ref": 65,
+        "pos": 64,
+        "vel": 20,
+        "sta": 26
+      },
+      "detailedStats": {
+        "acceleration": 18,
+        "sprintSpeed": 20,
+        "positioning": 10,
+        "finishing": 10,
+        "shotPower": 43,
+        "longShots": 10,
+        "volleys": 10,
+        "penalties": 28,
+        "vision": 15,
+        "crossing": 10,
+        "freeKickAccuracy": 10,
+        "shortPassing": 33,
+        "longPassing": 18,
+        "curve": 10,
+        "agility": 23,
+        "balance": 22,
+        "reactions": 58,
+        "ballControl": 10,
+        "composure": 34,
+        "interceptions": 10,
+        "headingAccuracy": 13,
+        "defAwareness": 10,
+        "standingTackle": 11,
+        "slidingTackle": 10,
+        "jumping": 46,
+        "strength": 53,
+        "aggression": 18,
+        "stamina": 26
+      }
+    },
+    {
+      "id": 23,
+      "number": 24,
       "name": "Ahmet Sağat",
       "ovr": 63,
       "rating": 63,
@@ -1321,7 +1379,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 7,
       "name": "Furkan Gedik",
       "ovr": 61,
@@ -1381,7 +1439,7 @@
       }
     },
     {
-      "id": 24,
+      "id": 25,
       "number": 16,
       "name": "Muharrem Cinan",
       "ovr": 60,
@@ -1440,7 +1498,7 @@
       }
     },
     {
-      "id": 25,
+      "id": 26,
       "number": 26,
       "name": "Samet Yalçın",
       "ovr": 57,
@@ -1499,7 +1557,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 27,
       "number": 27,
       "name": "Ahmet Hasan Göcen",
       "ovr": 53,
@@ -1557,7 +1615,7 @@
       }
     },
     {
-      "id": 27,
+      "id": 28,
       "number": 29,
       "name": "Serhat Öztaşdelen",
       "ovr": 51,

@@ -854,6 +854,64 @@
     {
       "id": 15,
       "number": 12,
+      "name": "Moataz Al Baqawi",
+      "ovr": 59,
+      "rating": 59,
+      "marketValue": 1578267,
+      "status": "reserva",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 28,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Saudi Arabia",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 61,
+        "seg": 57,
+        "esp": 61,
+        "ref": 61,
+        "pos": 55,
+        "vel": 30,
+        "sta": 27
+      },
+      "detailedStats": {
+        "acceleration": 33,
+        "sprintSpeed": 30,
+        "positioning": 10,
+        "finishing": 10,
+        "shotPower": 42,
+        "longShots": 10,
+        "volleys": 10,
+        "penalties": 11,
+        "vision": 39,
+        "crossing": 12,
+        "freeKickAccuracy": 13,
+        "shortPassing": 35,
+        "longPassing": 27,
+        "curve": 12,
+        "agility": 37,
+        "balance": 42,
+        "reactions": 51,
+        "ballControl": 20,
+        "composure": 35,
+        "interceptions": 10,
+        "headingAccuracy": 14,
+        "defAwareness": 15,
+        "standingTackle": 14,
+        "slidingTackle": 12,
+        "jumping": 59,
+        "strength": 54,
+        "aggression": 27,
+        "stamina": 27
+      }
+    },
+    {
+      "id": 16,
+      "number": 22,
       "name": "Abdelraouf Al Duqail",
       "ovr": 59,
       "rating": 59,
@@ -910,7 +968,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 21,
       "name": "Rakan Kaabi",
       "ovr": 58,
@@ -971,7 +1029,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 27,
       "name": "Sattam Al Rouqi",
       "ovr": 57,
@@ -1031,7 +1089,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 13,
       "name": "Abdulrahman Al Enazi",
       "ovr": 56,
@@ -1091,7 +1149,68 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
+      "number": 20,
+      "name": "Abdullah Al Qahtani",
+      "ovr": 56,
+      "rating": 56,
+      "marketValue": 1124255,
+      "status": "reserva",
+      "aptitude": [
+        "ME",
+        "MD",
+        "CA",
+        "PE"
+      ],
+      "age": 27,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Saudi Arabia",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 69,
+        "fin": 48,
+        "pas": 49,
+        "dri": 57,
+        "def": 26,
+        "fis": 54,
+        "sta": 58
+      },
+      "detailedStats": {
+        "acceleration": 70,
+        "sprintSpeed": 69,
+        "positioning": 50,
+        "finishing": 51,
+        "shotPower": 50,
+        "longShots": 43,
+        "volleys": 39,
+        "penalties": 46,
+        "vision": 48,
+        "crossing": 49,
+        "freeKickAccuracy": 34,
+        "shortPassing": 54,
+        "longPassing": 49,
+        "curve": 42,
+        "agility": 74,
+        "balance": 72,
+        "reactions": 48,
+        "ballControl": 59,
+        "composure": 48,
+        "interceptions": 23,
+        "headingAccuracy": 35,
+        "defAwareness": 26,
+        "standingTackle": 27,
+        "slidingTackle": 20,
+        "jumping": 51,
+        "strength": 60,
+        "aggression": 34,
+        "stamina": 58
+      }
+    },
+    {
+      "id": 21,
       "number": 16,
       "name": "Muteb Al Khaldi",
       "ovr": 55,
@@ -1150,8 +1269,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 20,
+      "id": 22,
+      "number": 23,
       "name": "Ali Al Hussain",
       "ovr": 54,
       "rating": 54,
@@ -1209,8 +1328,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 22,
+      "id": 23,
+      "number": 24,
       "name": "Malek Al Abdulmunem",
       "ovr": 54,
       "rating": 54,

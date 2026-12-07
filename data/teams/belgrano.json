@@ -552,6 +552,67 @@
     },
     {
       "id": 10,
+      "number": 18,
+      "name": "Nicolás Fernández",
+      "ovr": 71,
+      "rating": 71,
+      "marketValue": 5258015,
+      "status": "titular",
+      "aptitude": [
+        "MC",
+        "VOL",
+        "MEI"
+      ],
+      "age": 28,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Uruguay",
+      "playstyles": [
+        "Aerial Fortress",
+        "Rapid"
+      ],
+      "stats": {
+        "vel": 80,
+        "fin": 62,
+        "pas": 70,
+        "dri": 71,
+        "def": 64,
+        "fis": 80,
+        "sta": 83
+      },
+      "detailedStats": {
+        "acceleration": 74,
+        "sprintSpeed": 85,
+        "positioning": 63,
+        "finishing": 61,
+        "shotPower": 69,
+        "longShots": 62,
+        "volleys": 50,
+        "penalties": 54,
+        "vision": 73,
+        "crossing": 59,
+        "freeKickAccuracy": 67,
+        "shortPassing": 72,
+        "longPassing": 73,
+        "curve": 72,
+        "agility": 76,
+        "balance": 81,
+        "reactions": 71,
+        "ballControl": 74,
+        "composure": 69,
+        "interceptions": 67,
+        "headingAccuracy": 58,
+        "defAwareness": 65,
+        "standingTackle": 65,
+        "slidingTackle": 59,
+        "jumping": 77,
+        "strength": 79,
+        "aggression": 80,
+        "stamina": 83
+      }
+    },
+    {
+      "id": 11,
       "number": 1,
       "name": "Thiago Cardozo",
       "ovr": 71,
@@ -609,13 +670,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 27,
       "name": "Bryan Reyna",
       "ovr": 71,
       "rating": 71,
       "marketValue": 5258015,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "ME",
         "CA",
@@ -671,7 +732,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 14,
       "name": "Lisandro López",
       "ovr": 71,
@@ -730,7 +791,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 3,
       "name": "Adrían Spörle",
       "ovr": 70,
@@ -789,7 +850,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 21,
       "name": "Santiago Longo",
       "ovr": 70,
@@ -850,7 +911,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 12,
       "name": "Ignacio Chicco",
       "ovr": 69,
@@ -908,7 +969,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 25,
       "name": "Federico Ricca",
       "ovr": 69,
@@ -967,7 +1028,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 2,
       "name": "Elías López",
       "ovr": 68,
@@ -1026,8 +1087,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 18,
+      "id": 19,
+      "number": 22,
       "name": "Rodrigo Saravia",
       "ovr": 68,
       "rating": 68,
@@ -1085,7 +1146,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 16,
       "name": "Tobias Ostchega",
       "ovr": 68,
@@ -1145,8 +1206,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 22,
+      "id": 21,
+      "number": 24,
       "name": "Aníbal Leguizamón",
       "ovr": 68,
       "rating": 68,
@@ -1204,7 +1265,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 13,
       "name": "Gabriel Compagnucci",
       "ovr": 65,
@@ -1265,8 +1326,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 24,
+      "id": 23,
+      "number": 26,
       "name": "Agustín Baldi",
       "ovr": 65,
       "rating": 65,
@@ -1327,8 +1388,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 26,
+      "id": 24,
+      "number": 28,
       "name": "Juan Martín Velázquez",
       "ovr": 65,
       "rating": 65,
@@ -1386,8 +1447,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 28,
+      "id": 25,
+      "number": 29,
       "name": "Gerónimo Heredia",
       "ovr": 64,
       "rating": 64,
@@ -1446,8 +1507,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 29,
+      "id": 26,
+      "number": 30,
       "name": "Manuel Vicentini",
       "ovr": 64,
       "rating": 64,
@@ -1504,8 +1565,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 30,
+      "id": 27,
+      "number": 31,
       "name": "Jeremías Lucco",
       "ovr": 60,
       "rating": 60,
@@ -1565,8 +1626,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 31,
+      "id": 28,
+      "number": 32,
       "name": "Julian Mavilla",
       "ovr": 59,
       "rating": 59,
@@ -1624,8 +1685,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 32,
+      "id": 29,
+      "number": 33,
       "name": "Ramiro Hernándes",
       "ovr": 58,
       "rating": 58,
@@ -1683,8 +1744,8 @@
       }
     },
     {
-      "id": 29,
-      "number": 33,
+      "id": 30,
+      "number": 34,
       "name": "Lucas Bernabéu",
       "ovr": 57,
       "rating": 57,
@@ -1742,8 +1803,8 @@
       }
     },
     {
-      "id": 30,
-      "number": 34,
+      "id": 31,
+      "number": 35,
       "name": "Matías Daniele",
       "ovr": 54,
       "rating": 54,
@@ -1800,8 +1861,8 @@
       }
     },
     {
-      "id": 31,
-      "number": 35,
+      "id": 32,
+      "number": 36,
       "name": "Gonzalo Zelarayán",
       "ovr": 50,
       "rating": 50,

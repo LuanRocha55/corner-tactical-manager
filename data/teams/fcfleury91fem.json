@@ -918,6 +918,64 @@
     },
     {
       "id": 16,
+      "number": 22,
+      "name": "Katriina Talaslahti",
+      "ovr": 74,
+      "rating": 74,
+      "marketValue": 6880955,
+      "status": "reserva",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 26,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Finland",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 73,
+        "seg": 71,
+        "esp": 75,
+        "ref": 77,
+        "pos": 74,
+        "vel": 53,
+        "sta": 30
+      },
+      "detailedStats": {
+        "acceleration": 45,
+        "sprintSpeed": 53,
+        "positioning": 10,
+        "finishing": 14,
+        "shotPower": 53,
+        "longShots": 12,
+        "volleys": 10,
+        "penalties": 15,
+        "vision": 37,
+        "crossing": 14,
+        "freeKickAccuracy": 13,
+        "shortPassing": 28,
+        "longPassing": 27,
+        "curve": 20,
+        "agility": 37,
+        "balance": 53,
+        "reactions": 65,
+        "ballControl": 25,
+        "composure": 45,
+        "interceptions": 19,
+        "headingAccuracy": 10,
+        "defAwareness": 18,
+        "standingTackle": 14,
+        "slidingTackle": 10,
+        "jumping": 63,
+        "strength": 67,
+        "aggression": 31,
+        "stamina": 30
+      }
+    },
+    {
+      "id": 17,
       "number": 3,
       "name": "Morgane Martins",
       "ovr": 74,
@@ -979,7 +1037,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 18,
       "name": "Hillary Diaz",
       "ovr": 72,
@@ -1040,8 +1098,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 22,
+      "id": 19,
+      "number": 20,
       "name": "Emma Francart",
       "ovr": 66,
       "rating": 66,
@@ -1095,6 +1153,65 @@
         "strength": 70,
         "aggression": 27,
         "stamina": 33
+      }
+    },
+    {
+      "id": 20,
+      "number": 21,
+      "name": "Aleksandra Gajić",
+      "ovr": 62,
+      "rating": 62,
+      "marketValue": 3485848,
+      "status": "reserva",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 20,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Serbia",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 52,
+        "fin": 24,
+        "pas": 47,
+        "dri": 44,
+        "def": 63,
+        "fis": 64,
+        "sta": 59
+      },
+      "detailedStats": {
+        "acceleration": 55,
+        "sprintSpeed": 50,
+        "positioning": 22,
+        "finishing": 20,
+        "shotPower": 33,
+        "longShots": 21,
+        "volleys": 21,
+        "penalties": 34,
+        "vision": 25,
+        "crossing": 44,
+        "freeKickAccuracy": 35,
+        "shortPassing": 60,
+        "longPassing": 59,
+        "curve": 25,
+        "agility": 52,
+        "balance": 59,
+        "reactions": 60,
+        "ballControl": 49,
+        "composure": 42,
+        "interceptions": 62,
+        "headingAccuracy": 64,
+        "defAwareness": 65,
+        "standingTackle": 63,
+        "slidingTackle": 58,
+        "jumping": 66,
+        "strength": 66,
+        "aggression": 67,
+        "stamina": 59
       }
     }
   ]

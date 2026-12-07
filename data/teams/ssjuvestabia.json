@@ -8,6 +8,65 @@
   "squad": [
     {
       "id": 1,
+      "number": 9,
+      "name": "Giuseppe Sibilli",
+      "ovr": 70,
+      "rating": 70,
+      "marketValue": 4794902,
+      "status": "titular",
+      "aptitude": [
+        "CA",
+        "MEI"
+      ],
+      "age": 30,
+      "foot": "Destro",
+      "captain": true,
+      "nationality": "Italy",
+      "playstyles": [
+        "Incisive Pass"
+      ],
+      "stats": {
+        "vel": 79,
+        "fin": 70,
+        "pas": 65,
+        "dri": 74,
+        "def": 37,
+        "fis": 66,
+        "sta": 77
+      },
+      "detailedStats": {
+        "acceleration": 77,
+        "sprintSpeed": 80,
+        "positioning": 67,
+        "finishing": 74,
+        "shotPower": 65,
+        "longShots": 69,
+        "volleys": 63,
+        "penalties": 59,
+        "vision": 66,
+        "crossing": 62,
+        "freeKickAccuracy": 54,
+        "shortPassing": 71,
+        "longPassing": 61,
+        "curve": 62,
+        "agility": 79,
+        "balance": 72,
+        "reactions": 66,
+        "ballControl": 75,
+        "composure": 68,
+        "interceptions": 36,
+        "headingAccuracy": 60,
+        "defAwareness": 40,
+        "standingTackle": 30,
+        "slidingTackle": 27,
+        "jumping": 74,
+        "strength": 63,
+        "aggression": 59,
+        "stamina": 77
+      }
+    },
+    {
+      "id": 2,
       "number": 8,
       "name": "Giuseppe Leone",
       "ovr": 69,
@@ -20,7 +79,7 @@
       ],
       "age": 25,
       "foot": "Destro",
-      "captain": true,
+      "captain": false,
       "nationality": "Italy",
       "playstyles": [
         "Dead Ball",
@@ -68,7 +127,7 @@
       }
     },
     {
-      "id": 2,
+      "id": 3,
       "number": 4,
       "name": "Marco Varnier",
       "ovr": 69,
@@ -127,7 +186,7 @@
       }
     },
     {
-      "id": 3,
+      "id": 4,
       "number": 14,
       "name": "Marco Ruggero",
       "ovr": 69,
@@ -186,7 +245,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 5,
       "number": 25,
       "name": "Marco Bellich",
       "ovr": 69,
@@ -245,7 +304,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "number": 10,
       "name": "Kevin Piscopo",
       "ovr": 68,
@@ -304,7 +363,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 7,
       "number": 23,
       "name": "Fabio Maistro",
       "ovr": 68,
@@ -364,8 +423,8 @@
       }
     },
     {
-      "id": 7,
-      "number": 9,
+      "id": 8,
+      "number": 19,
       "name": "Leonardo Candellone",
       "ovr": 68,
       "rating": 68,
@@ -424,8 +483,8 @@
       }
     },
     {
-      "id": 8,
-      "number": 19,
+      "id": 9,
+      "number": 20,
       "name": "Alessandro Gabrielloni",
       "ovr": 68,
       "rating": 68,
@@ -482,7 +541,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 11,
       "name": "Andrea Giorgini",
       "ovr": 68,
@@ -541,13 +600,13 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 18,
       "name": "Christian Pierobon",
       "ovr": 67,
       "rating": 67,
       "marketValue": 4688912,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "MC",
         "MEI"
@@ -600,7 +659,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 30,
       "name": "Nicola Mosti",
       "ovr": 67,
@@ -659,7 +718,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 17,
       "name": "Giacomo De Pieri",
       "ovr": 65,
@@ -718,7 +777,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 2,
       "name": "Mattia Mannini",
       "ovr": 65,
@@ -778,7 +837,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 15,
       "name": "Lorenzo Carissoni",
       "ovr": 64,
@@ -840,8 +899,8 @@
       }
     },
     {
-      "id": 15,
-      "number": 20,
+      "id": 16,
+      "number": 16,
       "name": "Thomas Battistella",
       "ovr": 64,
       "rating": 64,
@@ -899,7 +958,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 1,
       "name": "Alessandro Confente",
       "ovr": 64,
@@ -957,7 +1016,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 21,
       "name": "Gregorio Morachioli",
       "ovr": 64,
@@ -1017,7 +1076,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 12,
       "name": "Pietro Boer",
       "ovr": 63,
@@ -1075,7 +1134,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 22,
       "name": "Filippo Reale",
       "ovr": 63,
@@ -1135,7 +1194,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 24,
       "name": "Aaron Ciammaglichella",
       "ovr": 62,
@@ -1194,7 +1253,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 26,
       "name": "Rares Burnete",
       "ovr": 62,
@@ -1252,7 +1311,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 13,
       "name": "Matteo Baldi",
       "ovr": 61,
@@ -1313,7 +1372,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 27,
       "name": "Alessandro Signorini",
       "ovr": 56,

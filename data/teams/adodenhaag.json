@@ -1,0 +1,69 @@
+{
+  "matchInfo": {
+    "home": "ADO Den Haag",
+    "away": "Adversário",
+    "tournament": "Eredivisie",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 5,
+      "name": "Jan Žambůrek",
+      "ovr": 66,
+      "rating": 66,
+      "marketValue": 4252276,
+      "status": "titular",
+      "aptitude": [
+        "VOL",
+        "MC"
+      ],
+      "age": 25,
+      "foot": "Destro",
+      "captain": true,
+      "nationality": "Czech Republic",
+      "playstyles": [
+        "Long Ball Pass"
+      ],
+      "stats": {
+        "vel": 53,
+        "fin": 58,
+        "pas": 61,
+        "dri": 64,
+        "def": 60,
+        "fis": 69,
+        "sta": 79
+      },
+      "detailedStats": {
+        "acceleration": 65,
+        "sprintSpeed": 43,
+        "positioning": 64,
+        "finishing": 58,
+        "shotPower": 58,
+        "longShots": 59,
+        "volleys": 45,
+        "penalties": 53,
+        "vision": 66,
+        "crossing": 45,
+        "freeKickAccuracy": 43,
+        "shortPassing": 69,
+        "longPassing": 67,
+        "curve": 50,
+        "agility": 79,
+        "balance": 81,
+        "reactions": 66,
+        "ballControl": 65,
+        "composure": 63,
+        "interceptions": 63,
+        "headingAccuracy": 58,
+        "defAwareness": 58,
+        "standingTackle": 62,
+        "slidingTackle": 59,
+        "jumping": 66,
+        "strength": 65,
+        "aggression": 68,
+        "stamina": 79
+      }
+    }
+  ]
+}

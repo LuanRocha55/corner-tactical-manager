@@ -250,6 +250,67 @@
     },
     {
       "id": 5,
+      "number": 11,
+      "name": "Jérémy Sebas",
+      "ovr": 66,
+      "rating": 66,
+      "marketValue": 4252276,
+      "status": "titular",
+      "aptitude": [
+        "ME",
+        "CA",
+        "MD",
+        "PE"
+      ],
+      "age": 23,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "France",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 72,
+        "fin": 62,
+        "pas": 58,
+        "dri": 71,
+        "def": 29,
+        "fis": 67,
+        "sta": 66
+      },
+      "detailedStats": {
+        "acceleration": 77,
+        "sprintSpeed": 67,
+        "positioning": 65,
+        "finishing": 64,
+        "shotPower": 65,
+        "longShots": 59,
+        "volleys": 49,
+        "penalties": 52,
+        "vision": 56,
+        "crossing": 55,
+        "freeKickAccuracy": 41,
+        "shortPassing": 64,
+        "longPassing": 58,
+        "curve": 58,
+        "agility": 63,
+        "balance": 55,
+        "reactions": 59,
+        "ballControl": 73,
+        "composure": 63,
+        "interceptions": 27,
+        "headingAccuracy": 55,
+        "defAwareness": 19,
+        "standingTackle": 33,
+        "slidingTackle": 21,
+        "jumping": 79,
+        "strength": 78,
+        "aggression": 36,
+        "stamina": 66
+      }
+    },
+    {
+      "id": 6,
       "number": 18,
       "name": "Steeve Beusnard",
       "ovr": 65,
@@ -308,7 +369,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 7,
       "number": 1,
       "name": "Esteban Salles",
       "ovr": 65,
@@ -366,7 +427,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "number": 25,
       "name": "Ousmane Kanté",
       "ovr": 65,
@@ -425,7 +486,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 9,
       "name": "Daylam Meddah",
       "ovr": 64,
@@ -485,8 +546,8 @@
       }
     },
     {
-      "id": 9,
-      "number": 11,
+      "id": 10,
+      "number": 19,
       "name": "Kyliane Dong",
       "ovr": 64,
       "rating": 64,
@@ -545,7 +606,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 10,
       "name": "Kyllian Gasnier",
       "ovr": 63,
@@ -605,13 +666,13 @@
       }
     },
     {
-      "id": 11,
-      "number": 19,
+      "id": 12,
+      "number": 20,
       "name": "Omar Sadik",
       "ovr": 63,
       "rating": 63,
       "marketValue": 3142675,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "CA"
       ],
@@ -663,7 +724,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 3,
       "name": "Joseph Kalulu",
       "ovr": 62,
@@ -722,7 +783,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 23,
       "name": "Edhy Zuliani",
       "ovr": 62,
@@ -782,7 +843,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 27,
       "name": "Rayane Messi",
       "ovr": 62,
@@ -841,8 +902,8 @@
       }
     },
     {
-      "id": 15,
-      "number": 20,
+      "id": 16,
+      "number": 16,
       "name": "Rayan Touzghar",
       "ovr": 61,
       "rating": 61,
@@ -899,7 +960,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 12,
       "name": "Tao Paradowski",
       "ovr": 61,
@@ -957,8 +1018,8 @@
       }
     },
     {
-      "id": 17,
-      "number": 17,
+      "id": 18,
+      "number": 21,
       "name": "Omar Sissoko",
       "ovr": 60,
       "rating": 60,
@@ -1015,7 +1076,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 22,
       "name": "Noah Raveyre",
       "ovr": 59,
@@ -1073,8 +1134,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 21,
+      "id": 20,
+      "number": 24,
       "name": "Setigui Karamoko",
       "ovr": 59,
       "rating": 59,
@@ -1132,7 +1193,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 28,
       "name": "Salif Lebouath",
       "ovr": 58,
@@ -1192,8 +1253,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 24,
+      "id": 22,
+      "number": 26,
       "name": "Cheikh Fall",
       "ovr": 57,
       "rating": 57,

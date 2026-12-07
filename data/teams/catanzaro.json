@@ -191,6 +191,65 @@
     },
     {
       "id": 4,
+      "number": 2,
+      "name": "Antonio Candela",
+      "ovr": 70,
+      "rating": 70,
+      "marketValue": 4794902,
+      "status": "titular",
+      "aptitude": [
+        "LD",
+        "MD"
+      ],
+      "age": 26,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Italy",
+      "playstyles": [
+        "Whipped Pass"
+      ],
+      "stats": {
+        "vel": 80,
+        "fin": 54,
+        "pas": 62,
+        "dri": 66,
+        "def": 64,
+        "fis": 74,
+        "sta": 79
+      },
+      "detailedStats": {
+        "acceleration": 77,
+        "sprintSpeed": 83,
+        "positioning": 55,
+        "finishing": 50,
+        "shotPower": 64,
+        "longShots": 52,
+        "volleys": 53,
+        "penalties": 52,
+        "vision": 60,
+        "crossing": 68,
+        "freeKickAccuracy": 50,
+        "shortPassing": 63,
+        "longPassing": 60,
+        "curve": 66,
+        "agility": 74,
+        "balance": 64,
+        "reactions": 66,
+        "ballControl": 67,
+        "composure": 63,
+        "interceptions": 66,
+        "headingAccuracy": 60,
+        "defAwareness": 63,
+        "standingTackle": 64,
+        "slidingTackle": 64,
+        "jumping": 79,
+        "strength": 74,
+        "aggression": 65,
+        "stamina": 79
+      }
+    },
+    {
+      "id": 5,
       "number": 11,
       "name": "Marco D'Alessandro",
       "ovr": 70,
@@ -250,7 +309,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "number": 3,
       "name": "Gianluca Di Chiara",
       "ovr": 69,
@@ -309,7 +368,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 7,
       "number": 8,
       "name": "Marco Pompetti",
       "ovr": 69,
@@ -369,7 +428,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "number": 17,
       "name": "Rémi Oudin",
       "ovr": 69,
@@ -429,7 +488,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 5,
       "name": "Jacopo Petriccione",
       "ovr": 69,
@@ -488,7 +547,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 18,
       "name": "Simone Pontisso",
       "ovr": 68,
@@ -549,7 +608,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 20,
       "name": "Davide Buglio",
       "ovr": 68,
@@ -608,13 +667,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 10,
       "name": "Filippo Pittarello",
       "ovr": 67,
       "rating": 67,
       "marketValue": 3606855,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "CA",
         "MEI"
@@ -670,7 +729,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 29,
       "name": "Nicolò Buso",
       "ovr": 67,
@@ -730,7 +789,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 4,
       "name": "Nicolò Brighenti",
       "ovr": 67,
@@ -789,8 +848,8 @@
       }
     },
     {
-      "id": 14,
-      "number": 2,
+      "id": 15,
+      "number": 13,
       "name": "Tommaso Cassandro",
       "ovr": 66,
       "rating": 66,
@@ -848,7 +907,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 19,
       "name": "Costantino Favasuli",
       "ovr": 65,
@@ -907,7 +966,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 14,
       "name": "Matias Antonini",
       "ovr": 65,
@@ -968,7 +1027,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 31,
       "name": "Mattia Liberali",
       "ovr": 65,
@@ -1028,7 +1087,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 25,
       "name": "Ervin Bashi",
       "ovr": 65,
@@ -1087,7 +1146,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 21,
       "name": "Davide Bettella",
       "ovr": 65,
@@ -1146,7 +1205,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 23,
       "name": "Alphadjo Cissè",
       "ovr": 64,
@@ -1205,7 +1264,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 22,
       "name": "Patrick Nuamah",
       "ovr": 61,
@@ -1264,7 +1323,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 12,
       "name": "Edoardo Borrelli",
       "ovr": 60,

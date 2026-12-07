@@ -1195,6 +1195,65 @@
     {
       "id": 21,
       "number": 21,
+      "name": "Sebastian Starke Hedlund",
+      "ovr": 61,
+      "rating": 61,
+      "marketValue": 1960137,
+      "status": "reserva",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 31,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Sweden",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 50,
+        "fin": 27,
+        "pas": 41,
+        "dri": 49,
+        "def": 60,
+        "fis": 65,
+        "sta": 57
+      },
+      "detailedStats": {
+        "acceleration": 49,
+        "sprintSpeed": 50,
+        "positioning": 27,
+        "finishing": 24,
+        "shotPower": 37,
+        "longShots": 22,
+        "volleys": 27,
+        "penalties": 36,
+        "vision": 28,
+        "crossing": 35,
+        "freeKickAccuracy": 26,
+        "shortPassing": 54,
+        "longPassing": 48,
+        "curve": 24,
+        "agility": 52,
+        "balance": 62,
+        "reactions": 59,
+        "ballControl": 55,
+        "composure": 58,
+        "interceptions": 57,
+        "headingAccuracy": 61,
+        "defAwareness": 59,
+        "standingTackle": 63,
+        "slidingTackle": 60,
+        "jumping": 66,
+        "strength": 71,
+        "aggression": 61,
+        "stamina": 57
+      }
+    },
+    {
+      "id": 22,
+      "number": 23,
       "name": "Leo Östman",
       "ovr": 60,
       "rating": 60,
@@ -1251,7 +1310,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 24,
       "name": "Frode Aronsson",
       "ovr": 58,

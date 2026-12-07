@@ -1081,6 +1081,65 @@
     {
       "id": 19,
       "number": 22,
+      "name": "Riccardo Pagano",
+      "ovr": 61,
+      "rating": 61,
+      "marketValue": 2548178,
+      "status": "reserva",
+      "aptitude": [
+        "MC",
+        "MEI"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Italy",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 55,
+        "fin": 58,
+        "pas": 62,
+        "dri": 63,
+        "def": 46,
+        "fis": 38,
+        "sta": 39
+      },
+      "detailedStats": {
+        "acceleration": 53,
+        "sprintSpeed": 56,
+        "positioning": 64,
+        "finishing": 59,
+        "shotPower": 59,
+        "longShots": 55,
+        "volleys": 49,
+        "penalties": 58,
+        "vision": 64,
+        "crossing": 48,
+        "freeKickAccuracy": 63,
+        "shortPassing": 67,
+        "longPassing": 65,
+        "curve": 61,
+        "agility": 62,
+        "balance": 73,
+        "reactions": 64,
+        "ballControl": 67,
+        "composure": 59,
+        "interceptions": 29,
+        "headingAccuracy": 49,
+        "defAwareness": 44,
+        "standingTackle": 53,
+        "slidingTackle": 59,
+        "jumping": 38,
+        "strength": 35,
+        "aggression": 45,
+        "stamina": 39
+      }
+    },
+    {
+      "id": 20,
+      "number": 23,
       "name": "Peter Amoran",
       "ovr": 61,
       "rating": 61,
@@ -1138,7 +1197,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 12,
       "name": "Alessandro Siano",
       "ovr": 56,

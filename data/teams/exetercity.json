@@ -1264,6 +1264,64 @@
     },
     {
       "id": 22,
+      "number": 27,
+      "name": "Josh Gordon",
+      "ovr": 59,
+      "rating": 59,
+      "marketValue": 1578267,
+      "status": "reserva",
+      "aptitude": [
+        "CA"
+      ],
+      "age": 32,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "England",
+      "playstyles": [
+        "Relentless"
+      ],
+      "stats": {
+        "vel": 77,
+        "fin": 57,
+        "pas": 50,
+        "dri": 58,
+        "def": 46,
+        "fis": 73,
+        "sta": 73
+      },
+      "detailedStats": {
+        "acceleration": 76,
+        "sprintSpeed": 78,
+        "positioning": 59,
+        "finishing": 57,
+        "shotPower": 60,
+        "longShots": 54,
+        "volleys": 54,
+        "penalties": 62,
+        "vision": 54,
+        "crossing": 47,
+        "freeKickAccuracy": 43,
+        "shortPassing": 54,
+        "longPassing": 41,
+        "curve": 45,
+        "agility": 80,
+        "balance": 82,
+        "reactions": 57,
+        "ballControl": 56,
+        "composure": 59,
+        "interceptions": 47,
+        "headingAccuracy": 55,
+        "defAwareness": 45,
+        "standingTackle": 44,
+        "slidingTackle": 39,
+        "jumping": 82,
+        "strength": 69,
+        "aggression": 81,
+        "stamina": 73
+      }
+    },
+    {
+      "id": 23,
       "number": 12,
       "name": "Jack Bycroft",
       "ovr": 59,
@@ -1321,8 +1379,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 27,
+      "id": 24,
+      "number": 29,
       "name": "Pedro Borges",
       "ovr": 58,
       "rating": 58,
@@ -1381,8 +1439,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 29,
+      "id": 25,
+      "number": 30,
       "name": "Luca Woodhouse",
       "ovr": 58,
       "rating": 58,
@@ -1442,8 +1500,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 30,
+      "id": 26,
+      "number": 31,
       "name": "Tom Dean",
       "ovr": 58,
       "rating": 58,
@@ -1502,8 +1560,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 31,
+      "id": 27,
+      "number": 32,
       "name": "Charlie Cummins",
       "ovr": 53,
       "rating": 53,
@@ -1560,8 +1618,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 32,
+      "id": 28,
+      "number": 33,
       "name": "Frankie Phillips",
       "ovr": 53,
       "rating": 53,
@@ -1618,8 +1676,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 33,
+      "id": 29,
+      "number": 34,
       "name": "Ed James",
       "ovr": 53,
       "rating": 53,
@@ -1677,8 +1735,8 @@
       }
     },
     {
-      "id": 29,
-      "number": 34,
+      "id": 30,
+      "number": 35,
       "name": "Liam Oakes",
       "ovr": 52,
       "rating": 52,
@@ -1736,8 +1794,8 @@
       }
     },
     {
-      "id": 30,
-      "number": 35,
+      "id": 31,
+      "number": 36,
       "name": "George Birch",
       "ovr": 52,
       "rating": 52,
@@ -1795,8 +1853,8 @@
       }
     },
     {
-      "id": 31,
-      "number": 36,
+      "id": 32,
+      "number": 37,
       "name": "Kieran Wilson",
       "ovr": 52,
       "rating": 52,

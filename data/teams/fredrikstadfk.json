@@ -1141,6 +1141,64 @@
     {
       "id": 20,
       "number": 22,
+      "name": "Jasper Silva Torkildsen",
+      "ovr": 58,
+      "rating": 58,
+      "marketValue": 1835980,
+      "status": "reserva",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Norway",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 58,
+        "seg": 59,
+        "esp": 58,
+        "ref": 57,
+        "pos": 56,
+        "vel": 26,
+        "sta": 27
+      },
+      "detailedStats": {
+        "acceleration": 26,
+        "sprintSpeed": 26,
+        "positioning": 10,
+        "finishing": 10,
+        "shotPower": 43,
+        "longShots": 10,
+        "volleys": 10,
+        "penalties": 13,
+        "vision": 36,
+        "crossing": 14,
+        "freeKickAccuracy": 11,
+        "shortPassing": 26,
+        "longPassing": 29,
+        "curve": 10,
+        "agility": 34,
+        "balance": 24,
+        "reactions": 57,
+        "ballControl": 12,
+        "composure": 24,
+        "interceptions": 11,
+        "headingAccuracy": 12,
+        "defAwareness": 10,
+        "standingTackle": 12,
+        "slidingTackle": 11,
+        "jumping": 52,
+        "strength": 60,
+        "aggression": 16,
+        "stamina": 27
+      }
+    },
+    {
+      "id": 21,
+      "number": 21,
       "name": "Ole Langbråten",
       "ovr": 57,
       "rating": 57,
@@ -1197,7 +1255,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 24,
       "name": "Imre Bech Hermansen",
       "ovr": 56,

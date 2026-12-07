@@ -1,0 +1,71 @@
+{
+  "matchInfo": {
+    "home": "Tromso",
+    "away": "Adversário",
+    "tournament": "Eliteserien",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 17,
+      "name": "Troy Engseth Nyhammer",
+      "ovr": 61,
+      "rating": 61,
+      "marketValue": 3136219,
+      "status": "titular",
+      "aptitude": [
+        "PD",
+        "MEI",
+        "MC",
+        "MD"
+      ],
+      "age": 20,
+      "foot": "Destro",
+      "captain": true,
+      "nationality": "Norway",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 55,
+        "fin": 58,
+        "pas": 58,
+        "dri": 61,
+        "def": 25,
+        "fis": 57,
+        "sta": 57
+      },
+      "detailedStats": {
+        "acceleration": 56,
+        "sprintSpeed": 55,
+        "positioning": 63,
+        "finishing": 59,
+        "shotPower": 59,
+        "longShots": 58,
+        "volleys": 49,
+        "penalties": 54,
+        "vision": 61,
+        "crossing": 63,
+        "freeKickAccuracy": 40,
+        "shortPassing": 59,
+        "longPassing": 56,
+        "curve": 48,
+        "agility": 73,
+        "balance": 58,
+        "reactions": 59,
+        "ballControl": 62,
+        "composure": 55,
+        "interceptions": 13,
+        "headingAccuracy": 57,
+        "defAwareness": 22,
+        "standingTackle": 25,
+        "slidingTackle": 21,
+        "jumping": 60,
+        "strength": 59,
+        "aggression": 51,
+        "stamina": 57
+      }
+    }
+  ]
+}

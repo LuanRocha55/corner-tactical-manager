@@ -132,6 +132,65 @@
     },
     {
       "id": 3,
+      "number": 18,
+      "name": "Matthias Braunöder",
+      "ovr": 69,
+      "rating": 69,
+      "marketValue": 5676818,
+      "status": "titular",
+      "aptitude": [
+        "MC",
+        "VOL"
+      ],
+      "age": 24,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Austria",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 76,
+        "fin": 57,
+        "pas": 69,
+        "dri": 69,
+        "def": 63,
+        "fis": 57,
+        "sta": 78
+      },
+      "detailedStats": {
+        "acceleration": 79,
+        "sprintSpeed": 74,
+        "positioning": 60,
+        "finishing": 45,
+        "shotPower": 67,
+        "longShots": 70,
+        "volleys": 65,
+        "penalties": 54,
+        "vision": 68,
+        "crossing": 67,
+        "freeKickAccuracy": 66,
+        "shortPassing": 72,
+        "longPassing": 67,
+        "curve": 69,
+        "agility": 86,
+        "balance": 82,
+        "reactions": 72,
+        "ballControl": 71,
+        "composure": 70,
+        "interceptions": 64,
+        "headingAccuracy": 46,
+        "defAwareness": 65,
+        "standingTackle": 66,
+        "slidingTackle": 64,
+        "jumping": 53,
+        "strength": 42,
+        "aggression": 71,
+        "stamina": 78
+      }
+    },
+    {
+      "id": 4,
       "number": 19,
       "name": "Simone Zanon",
       "ovr": 69,
@@ -192,7 +251,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 5,
       "number": 9,
       "name": "Mattia Finotto",
       "ovr": 68,
@@ -250,7 +309,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "number": 1,
       "name": "Vincenzo Fiorillo",
       "ovr": 68,
@@ -308,7 +367,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 7,
       "number": 10,
       "name": "Ernesto Torregrossa",
       "ovr": 68,
@@ -369,7 +428,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "number": 4,
       "name": "Bartosz Salamon",
       "ovr": 68,
@@ -430,7 +489,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 14,
       "name": "Julián Illanes",
       "ovr": 68,
@@ -489,7 +548,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 25,
       "name": "Marco Imperiale",
       "ovr": 67,
@@ -548,7 +607,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 20,
       "name": "Fabio Abiuso",
       "ovr": 67,
@@ -606,13 +665,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 12,
       "name": "Filippo Oliana",
       "ovr": 67,
       "rating": 67,
       "marketValue": 3606855,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "ZD",
         "ZE"
@@ -665,8 +724,8 @@
       }
     },
     {
-      "id": 12,
-      "number": 18,
+      "id": 13,
+      "number": 13,
       "name": "Emanuele Zuelli",
       "ovr": 66,
       "rating": 66,
@@ -724,7 +783,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 23,
       "name": "Alessandro Arena",
       "ovr": 66,
@@ -784,7 +843,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 22,
       "name": "Marco Bleve",
       "ovr": 66,
@@ -842,7 +901,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 30,
       "name": "Kleis Bozhanaj",
       "ovr": 65,
@@ -901,8 +960,8 @@
       }
     },
     {
-      "id": 16,
-      "number": 16,
+      "id": 17,
+      "number": 17,
       "name": "Leonardo Capezzi",
       "ovr": 65,
       "rating": 65,
@@ -960,7 +1019,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 28,
       "name": "Devid Eugene Bouah",
       "ovr": 65,
@@ -1021,7 +1080,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 21,
       "name": "Nikola Sekulov",
       "ovr": 65,
@@ -1082,7 +1141,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 24,
       "name": "Luis Hasa",
       "ovr": 65,
@@ -1140,7 +1199,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 26,
       "name": "Filippo Melegoni",
       "ovr": 65,
@@ -1199,7 +1258,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 27,
       "name": "Filippo Distefano",
       "ovr": 65,
@@ -1257,7 +1316,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 29,
       "name": "Niccoló Belloni",
       "ovr": 64,
@@ -1317,7 +1376,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 31,
       "name": "Giovanni Garofani",
       "ovr": 63,
@@ -1375,7 +1434,7 @@
       }
     },
     {
-      "id": 24,
+      "id": 25,
       "number": 32,
       "name": "Fabio Ruggeri",
       "ovr": 63,
@@ -1434,7 +1493,7 @@
       }
     },
     {
-      "id": 25,
+      "id": 26,
       "number": 7,
       "name": "Federico Accornero",
       "ovr": 61,
@@ -1494,7 +1553,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 27,
       "number": 33,
       "name": "Stefano Mazzini",
       "ovr": 59,

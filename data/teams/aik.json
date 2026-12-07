@@ -913,6 +913,65 @@
     },
     {
       "id": 16,
+      "number": 16,
+      "name": "Lukas Bergquist",
+      "ovr": 62,
+      "rating": 62,
+      "marketValue": 2178655,
+      "status": "reserva",
+      "aptitude": [
+        "LE",
+        "ME"
+      ],
+      "age": 26,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Sweden",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 67,
+        "fin": 43,
+        "pas": 55,
+        "dri": 57,
+        "def": 58,
+        "fis": 63,
+        "sta": 74
+      },
+      "detailedStats": {
+        "acceleration": 64,
+        "sprintSpeed": 69,
+        "positioning": 58,
+        "finishing": 45,
+        "shotPower": 32,
+        "longShots": 47,
+        "volleys": 28,
+        "penalties": 44,
+        "vision": 56,
+        "crossing": 59,
+        "freeKickAccuracy": 42,
+        "shortPassing": 57,
+        "longPassing": 52,
+        "curve": 35,
+        "agility": 66,
+        "balance": 63,
+        "reactions": 56,
+        "ballControl": 61,
+        "composure": 56,
+        "interceptions": 58,
+        "headingAccuracy": 52,
+        "defAwareness": 56,
+        "standingTackle": 61,
+        "slidingTackle": 59,
+        "jumping": 61,
+        "strength": 60,
+        "aggression": 57,
+        "stamina": 74
+      }
+    },
+    {
+      "id": 17,
       "number": 27,
       "name": "Taha Ayari",
       "ovr": 62,
@@ -972,8 +1031,8 @@
       }
     },
     {
-      "id": 17,
-      "number": 17,
+      "id": 18,
+      "number": 21,
       "name": "Victor Gonçalves Andersson",
       "ovr": 61,
       "rating": 61,
@@ -1033,8 +1092,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 21,
+      "id": 19,
+      "number": 22,
       "name": "Abdihakim Ali",
       "ovr": 60,
       "rating": 60,
@@ -1092,8 +1151,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 22,
+      "id": 20,
+      "number": 23,
       "name": "Fredrik Nissen",
       "ovr": 60,
       "rating": 60,
@@ -1151,8 +1210,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 23,
+      "id": 21,
+      "number": 24,
       "name": "Andreas Redkin",
       "ovr": 59,
       "rating": 59,
@@ -1209,8 +1268,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 24,
+      "id": 22,
+      "number": 26,
       "name": "Alexander Fesshaie",
       "ovr": 59,
       "rating": 59,
@@ -1268,8 +1327,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 26,
+      "id": 23,
+      "number": 28,
       "name": "Linus Järeteg",
       "ovr": 56,
       "rating": 56,

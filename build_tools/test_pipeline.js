@@ -19,6 +19,10 @@ const {
 const { parseCSVLine, buildColumnIndex, generateFromCsv } = require("./gerador.js");
 const { buildDbRow } = require("../database/migrate_db.js");
 const { runFullUpdate } = require("./update_all.js");
+const {
+  resolveCanonicalTeamName,
+  backfillMissingTeamsFromEspn,
+} = require("./backfill_espn_teams.js");
 
 function rowToRecord(row) {
   const rec = {};
@@ -473,4 +477,207 @@ test("gerador.js classifica Ceska Liga Žen como feminino mesmo sem coluna Gende
 
   assert.equal(res.teamsGenerated, 1);
   assert.equal(res.entries[0].name, "Slavia Praha (Fem)");
+});
+
+test("resolveCanonicalTeamName preserva nomes conhecidos do jogo", () => {
+  const known = new Set([
+    "Ajax",
+    "PSV",
+    "Feyenoord",
+    "AZ",
+    "SS Juve Stabia",
+    "CD Castellón",
+    "R. Valladolid CF",
+    "Manchester Utd",
+    "Argentinos Jrs.",
+  ]);
+  assert.equal(
+    resolveCanonicalTeamName({ displayName: "Ajax Amsterdam", shortDisplayName: "Ajax" }, known),
+    "Ajax",
+  );
+  assert.equal(
+    resolveCanonicalTeamName({ displayName: "PSV Eindhoven", shortDisplayName: "PSV" }, known),
+    "PSV",
+  );
+  assert.equal(
+    resolveCanonicalTeamName({ displayName: "AZ Alkmaar", shortDisplayName: "AZ Alkmaar" }, known),
+    "AZ",
+  );
+  assert.equal(
+    resolveCanonicalTeamName({ displayName: "Juve Stabia", shortDisplayName: "Juve Stabia" }, known),
+    "SS Juve Stabia",
+  );
+  assert.equal(
+    resolveCanonicalTeamName({ displayName: "Castellón", shortDisplayName: "Castellón" }, known),
+    "CD Castellón",
+  );
+  assert.equal(
+    resolveCanonicalTeamName({ displayName: "Real Valladolid", shortDisplayName: "Valladolid" }, known),
+    "R. Valladolid CF",
+  );
+  assert.equal(
+    resolveCanonicalTeamName({ displayName: "Manchester United", shortDisplayName: "Man United" }, known),
+    "Manchester Utd",
+  );
+  assert.equal(
+    resolveCanonicalTeamName({ displayName: "Argentinos Juniors", shortDisplayName: "Argentinos" }, known),
+    "Argentinos Jrs.",
+  );
+  assert.equal(
+    resolveCanonicalTeamName({ displayName: "Telstar", shortDisplayName: "Telstar" }, known),
+    "Telstar",
+  );
+});
+
+test("backfillMissingTeamsFromEspn preenche clubes vazios com segurança sem sobrescrever nem casar ambíguos", async () => {
+  const headers = ["Name", "League", "Team"];
+  const rows = [
+    ["Ivan Perišić", "Eredivisie", ""],
+    ["Jorrel Hato", "Eredivisie", ""],
+    ["Davy Klaassen", "Eredivisie", "Clube Existente"],
+    ["Lucas Bakker", "Eredivisie", ""],
+    ["Sem Liga Desconhecida", "Liga Inventada", ""],
+  ];
+
+  const knownTeamsByLeague = new Map([["eredivisie", new Set(["Ajax", "PSV", "Feyenoord"])]]);
+
+  const mockFetch = async (url) => {
+    if (url.endsWith("/ned.1/teams?limit=100")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          sports: [
+            {
+              leagues: [
+                {
+                  teams: [
+                    { team: { id: "139", displayName: "Ajax Amsterdam", shortDisplayName: "Ajax" } },
+                    { team: { id: "148", displayName: "PSV Eindhoven", shortDisplayName: "PSV" } },
+                    { team: { id: "142", displayName: "Feyenoord Rotterdam", shortDisplayName: "Feyenoord" } },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+      };
+    }
+    if (url.endsWith("/ned.1/teams/139/roster")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          athletes: [
+            { fullName: "J. Hato" },
+            { fullName: "Liam Bakker" },
+          ],
+        }),
+      };
+    }
+    if (url.endsWith("/ned.1/teams/148/roster")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          athletes: [
+            { items: [{ fullName: "Ivan Perisic" }, { fullName: "Luuk Bakker" }] },
+          ],
+        }),
+      };
+    }
+    return { ok: false, status: 500, json: async () => ({}) };
+  };
+
+  const stats = await backfillMissingTeamsFromEspn({
+    rows,
+    headers,
+    knownTeamsByLeague,
+    fetchImpl: mockFetch,
+  });
+
+  assert.equal(stats.filledCount, 2);
+  assert.equal(rows[0][2], "PSV");
+  assert.equal(rows[1][2], "Ajax");
+  assert.equal(rows[2][2], "Clube Existente");
+  assert.equal(rows[3][2], "");
+  assert.equal(rows[4][2], "");
+});
+
+test("runFullUpdate integra backfill ESPN quando API da EA retorna team: null", async (t) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "corner-espn-int-test-"));
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+
+  const csvPath = path.join(tmpDir, "all_players.csv");
+  const teamsDir = path.join(tmpDir, "teams");
+  const listPath = path.join(tmpDir, "teamsList.json");
+  const dbPath = path.join(tmpDir, "players.db");
+
+  fs.mkdirSync(teamsDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(teamsDir, "psv.json"),
+    JSON.stringify({ matchInfo: { home: "PSV", tournament: "Eredivisie" }, squad: [] }),
+  );
+
+  const mockFetch = async (url) => {
+    if (url.includes("drop-api.ea.com") && url.includes("/filters")) {
+      return { ok: true, status: 200, json: async () => ({ teams: [] }) };
+    }
+    if (url.includes("drop-api.ea.com")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          totalItems: 1,
+          items: [
+            {
+              id: 181458,
+              commonName: "Ivan Perišić",
+              overallRating: 81,
+              position: { shortLabel: "LM" },
+              age: 37,
+              nationality: { label: "Croatia" },
+              leagueName: "Eredivisie",
+              team: null,
+              stats: { pac: 75, sho: 79, pas: 82, dri: 81, def: 62, phy: 76 },
+            },
+          ],
+        }),
+      };
+    }
+    if (url.includes("/ned.1/teams?limit=100")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          sports: [{ leagues: [{ teams: [{ team: { id: "148", displayName: "PSV Eindhoven", shortDisplayName: "PSV" } }] }] }],
+        }),
+      };
+    }
+    if (url.includes("/ned.1/teams/148/roster")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ athletes: [{ fullName: "Ivan Perisic" }] }),
+      };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+
+  const summary = await runFullUpdate({
+    csvPath,
+    outDir: teamsDir,
+    listPath,
+    dbPath,
+    minPlayers: 1,
+    delayMs: 1,
+    skipSqlite: true,
+    fetchImpl: mockFetch,
+  });
+
+  assert.equal(summary.espnBackfillResult.filledCount, 1);
+  assert.equal(summary.emptyTeamCount, 0);
+  assert.equal(summary.nextTeamsCount, 1);
+  const teamsList = JSON.parse(fs.readFileSync(listPath, "utf8"));
+  assert.equal(teamsList[0].name, "PSV");
 });

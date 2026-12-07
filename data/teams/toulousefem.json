@@ -1,0 +1,127 @@
+{
+  "matchInfo": {
+    "home": "Toulouse (Fem)",
+    "away": "Adversário",
+    "tournament": "Arkema PL",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 3,
+      "name": "Chloé Tapia",
+      "ovr": 72,
+      "rating": 72,
+      "marketValue": 7485953,
+      "status": "titular",
+      "aptitude": [
+        "LE",
+        "ME"
+      ],
+      "age": 24,
+      "foot": "Canhoto",
+      "captain": true,
+      "nationality": "France",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 70,
+        "fin": 54,
+        "pas": 62,
+        "dri": 71,
+        "def": 69,
+        "fis": 70,
+        "sta": 87
+      },
+      "detailedStats": {
+        "acceleration": 60,
+        "sprintSpeed": 78,
+        "positioning": 58,
+        "finishing": 54,
+        "shotPower": 55,
+        "longShots": 53,
+        "volleys": 39,
+        "penalties": 55,
+        "vision": 55,
+        "crossing": 68,
+        "freeKickAccuracy": 44,
+        "shortPassing": 69,
+        "longPassing": 55,
+        "curve": 63,
+        "agility": 69,
+        "balance": 81,
+        "reactions": 66,
+        "ballControl": 71,
+        "composure": 70,
+        "interceptions": 74,
+        "headingAccuracy": 52,
+        "defAwareness": 69,
+        "standingTackle": 72,
+        "slidingTackle": 67,
+        "jumping": 62,
+        "strength": 64,
+        "aggression": 68,
+        "stamina": 87
+      }
+    },
+    {
+      "id": 2,
+      "number": 8,
+      "name": "Lina Gay",
+      "ovr": 67,
+      "rating": 67,
+      "marketValue": 5770969,
+      "status": "titular",
+      "aptitude": [
+        "MC"
+      ],
+      "age": 19,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "France",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 68,
+        "fin": 54,
+        "pas": 60,
+        "dri": 71,
+        "def": 50,
+        "fis": 57,
+        "sta": 67
+      },
+      "detailedStats": {
+        "acceleration": 71,
+        "sprintSpeed": 66,
+        "positioning": 60,
+        "finishing": 58,
+        "shotPower": 50,
+        "longShots": 57,
+        "volleys": 30,
+        "penalties": 45,
+        "vision": 66,
+        "crossing": 38,
+        "freeKickAccuracy": 38,
+        "shortPassing": 72,
+        "longPassing": 68,
+        "curve": 35,
+        "agility": 59,
+        "balance": 59,
+        "reactions": 56,
+        "ballControl": 76,
+        "composure": 50,
+        "interceptions": 57,
+        "headingAccuracy": 50,
+        "defAwareness": 33,
+        "standingTackle": 62,
+        "slidingTackle": 46,
+        "jumping": 60,
+        "strength": 54,
+        "aggression": 50,
+        "stamina": 67
+      }
+    }
+  ]
+}

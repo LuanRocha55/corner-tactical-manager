@@ -841,6 +841,65 @@
     },
     {
       "id": 15,
+      "number": 17,
+      "name": "Isaac Fletcher",
+      "ovr": 59,
+      "rating": 59,
+      "marketValue": 2051748,
+      "status": "reserva",
+      "aptitude": [
+        "MC",
+        "MEI"
+      ],
+      "age": 24,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "England",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 60,
+        "fin": 55,
+        "pas": 58,
+        "dri": 59,
+        "def": 51,
+        "fis": 66,
+        "sta": 68
+      },
+      "detailedStats": {
+        "acceleration": 67,
+        "sprintSpeed": 55,
+        "positioning": 54,
+        "finishing": 55,
+        "shotPower": 60,
+        "longShots": 54,
+        "volleys": 47,
+        "penalties": 44,
+        "vision": 60,
+        "crossing": 53,
+        "freeKickAccuracy": 48,
+        "shortPassing": 60,
+        "longPassing": 61,
+        "curve": 57,
+        "agility": 47,
+        "balance": 44,
+        "reactions": 58,
+        "ballControl": 61,
+        "composure": 59,
+        "interceptions": 56,
+        "headingAccuracy": 43,
+        "defAwareness": 49,
+        "standingTackle": 54,
+        "slidingTackle": 47,
+        "jumping": 60,
+        "strength": 75,
+        "aggression": 41,
+        "stamina": 68
+      }
+    },
+    {
+      "id": 16,
       "number": 19,
       "name": "Bradley Ihionvien",
       "ovr": 58,
@@ -898,8 +957,8 @@
       }
     },
     {
-      "id": 16,
-      "number": 17,
+      "id": 17,
+      "number": 21,
       "name": "Callum Stewart",
       "ovr": 58,
       "rating": 58,
@@ -956,7 +1015,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 1,
       "name": "Elyh Harrison",
       "ovr": 57,
@@ -1014,8 +1073,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 21,
+      "id": 19,
+      "number": 22,
       "name": "Tommy McDermott",
       "ovr": 55,
       "rating": 55,

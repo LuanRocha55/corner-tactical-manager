@@ -1,0 +1,70 @@
+{
+  "matchInfo": {
+    "home": "KFUM Oslo",
+    "away": "Adversário",
+    "tournament": "Eliteserien",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 3,
+      "name": "Eirik Saunes",
+      "ovr": 65,
+      "rating": 65,
+      "marketValue": 2961961,
+      "status": "titular",
+      "aptitude": [
+        "LE",
+        "MD",
+        "ME"
+      ],
+      "age": 28,
+      "foot": "Canhoto",
+      "captain": true,
+      "nationality": "Norway",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 69,
+        "fin": 29,
+        "pas": 54,
+        "dri": 59,
+        "def": 62,
+        "fis": 67,
+        "sta": 68
+      },
+      "detailedStats": {
+        "acceleration": 69,
+        "sprintSpeed": 69,
+        "positioning": 54,
+        "finishing": 26,
+        "shotPower": 26,
+        "longShots": 31,
+        "volleys": 30,
+        "penalties": 34,
+        "vision": 54,
+        "crossing": 60,
+        "freeKickAccuracy": 32,
+        "shortPassing": 59,
+        "longPassing": 47,
+        "curve": 43,
+        "agility": 57,
+        "balance": 54,
+        "reactions": 60,
+        "ballControl": 61,
+        "composure": 52,
+        "interceptions": 62,
+        "headingAccuracy": 57,
+        "defAwareness": 61,
+        "standingTackle": 63,
+        "slidingTackle": 62,
+        "jumping": 71,
+        "strength": 71,
+        "aggression": 56,
+        "stamina": 68
+      }
+    }
+  ]
+}

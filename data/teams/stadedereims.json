@@ -1030,6 +1030,64 @@
     },
     {
       "id": 18,
+      "number": 22,
+      "name": "Alexis Sauvage",
+      "ovr": 66,
+      "rating": 66,
+      "marketValue": 1799040,
+      "status": "reserva",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 35,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "France",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 69,
+        "seg": 67,
+        "esp": 68,
+        "ref": 66,
+        "pos": 63,
+        "vel": 43,
+        "sta": 34
+      },
+      "detailedStats": {
+        "acceleration": 45,
+        "sprintSpeed": 43,
+        "positioning": 13,
+        "finishing": 10,
+        "shotPower": 47,
+        "longShots": 11,
+        "volleys": 13,
+        "penalties": 23,
+        "vision": 26,
+        "crossing": 10,
+        "freeKickAccuracy": 15,
+        "shortPassing": 20,
+        "longPassing": 19,
+        "curve": 11,
+        "agility": 41,
+        "balance": 34,
+        "reactions": 52,
+        "ballControl": 24,
+        "composure": 45,
+        "interceptions": 23,
+        "headingAccuracy": 12,
+        "defAwareness": 11,
+        "standingTackle": 11,
+        "slidingTackle": 12,
+        "jumping": 65,
+        "strength": 71,
+        "aggression": 27,
+        "stamina": 34
+      }
+    },
+    {
+      "id": 19,
       "number": 21,
       "name": "Norman Bassette",
       "ovr": 66,
@@ -1087,8 +1145,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 22,
+      "id": 20,
+      "number": 24,
       "name": "Adama Bojang",
       "ovr": 64,
       "rating": 64,
@@ -1146,8 +1204,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 24,
+      "id": 21,
+      "number": 25,
       "name": "Abdoul Koné",
       "ovr": 63,
       "rating": 63,
@@ -1207,8 +1265,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 25,
+      "id": 22,
+      "number": 26,
       "name": "Soumaïla Sylla",
       "ovr": 60,
       "rating": 60,
@@ -1265,7 +1323,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 30,
       "name": "Ange Martial Tia",
       "ovr": 60,

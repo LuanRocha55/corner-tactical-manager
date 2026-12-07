@@ -198,6 +198,66 @@
     },
     {
       "id": 4,
+      "number": 1,
+      "name": "Franco Petroli",
+      "ovr": 74,
+      "rating": 74,
+      "marketValue": 6880955,
+      "status": "titular",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 28,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Long Ball Pass",
+        "Footwork",
+        "Rush Out"
+      ],
+      "stats": {
+        "alc": 72,
+        "seg": 72,
+        "esp": 74,
+        "ref": 75,
+        "pos": 74,
+        "vel": 45,
+        "sta": 38
+      },
+      "detailedStats": {
+        "acceleration": 47,
+        "sprintSpeed": 45,
+        "positioning": 10,
+        "finishing": 10,
+        "shotPower": 53,
+        "longShots": 10,
+        "volleys": 16,
+        "penalties": 20,
+        "vision": 45,
+        "crossing": 11,
+        "freeKickAccuracy": 21,
+        "shortPassing": 37,
+        "longPassing": 43,
+        "curve": 25,
+        "agility": 51,
+        "balance": 44,
+        "reactions": 70,
+        "ballControl": 30,
+        "composure": 39,
+        "interceptions": 12,
+        "headingAccuracy": 20,
+        "defAwareness": 11,
+        "standingTackle": 20,
+        "slidingTackle": 21,
+        "jumping": 68,
+        "strength": 68,
+        "aggression": 37,
+        "stamina": 38
+      }
+    },
+    {
+      "id": 5,
       "number": 4,
       "name": "Carlos Izquierdoz",
       "ovr": 74,
@@ -259,7 +319,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "number": 9,
       "name": "Walter Bou",
       "ovr": 73,
@@ -318,13 +378,13 @@
       }
     },
     {
-      "id": 6,
-      "number": 1,
+      "id": 7,
+      "number": 12,
       "name": "Nahuel Losada",
       "ovr": 73,
       "rating": 73,
       "marketValue": 5353774,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "GOL"
       ],
@@ -378,7 +438,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "number": 23,
       "name": "Lautaro Acosta",
       "ovr": 72,
@@ -439,7 +499,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 19,
       "name": "Alexis Canelo",
       "ovr": 72,
@@ -499,7 +559,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 20,
       "name": "Rodrigo Castillo",
       "ovr": 72,
@@ -558,7 +618,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 3,
       "name": "Sasha Marcich",
       "ovr": 72,
@@ -618,7 +678,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 5,
       "name": "Agustín Cardozo",
       "ovr": 71,
@@ -679,7 +739,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 2,
       "name": "Armando Méndez",
       "ovr": 71,
@@ -739,7 +799,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 21,
       "name": "Raúl Loaiza",
       "ovr": 71,
@@ -798,7 +858,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 18,
       "name": "Juan Ramírez",
       "ovr": 70,
@@ -858,8 +918,8 @@
       }
     },
     {
-      "id": 15,
-      "number": 15,
+      "id": 16,
+      "number": 16,
       "name": "Felipe Peña Biafore",
       "ovr": 70,
       "rating": 70,
@@ -920,8 +980,8 @@
       }
     },
     {
-      "id": 16,
-      "number": 12,
+      "id": 17,
+      "number": 22,
       "name": "Lautaro Morales",
       "ovr": 70,
       "rating": 70,
@@ -978,7 +1038,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 30,
       "name": "Franco Watson",
       "ovr": 70,
@@ -1038,8 +1098,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 22,
+      "id": 19,
+      "number": 24,
       "name": "Gonzalo Pérez",
       "ovr": 70,
       "rating": 70,
@@ -1100,7 +1160,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 14,
       "name": "José Canale",
       "ovr": 69,
@@ -1159,7 +1219,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 25,
       "name": "Ezequiel Muñoz",
       "ovr": 69,
@@ -1218,7 +1278,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 13,
       "name": "Nicolás Morgantini",
       "ovr": 67,
@@ -1278,8 +1338,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 24,
+      "id": 23,
+      "number": 26,
       "name": "Ronaldo Dejesús",
       "ovr": 66,
       "rating": 66,
@@ -1337,7 +1397,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 28,
       "name": "Alexis Segovia",
       "ovr": 63,
@@ -1397,8 +1457,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 26,
+      "id": 25,
+      "number": 27,
       "name": "Bruno Cabrera",
       "ovr": 62,
       "rating": 62,
@@ -1457,8 +1517,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 16,
+      "id": 26,
+      "number": 29,
       "name": "Octavio Ontivero",
       "ovr": 62,
       "rating": 62,
@@ -1516,8 +1576,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 27,
+      "id": 27,
+      "number": 31,
       "name": "Dylan Aquino",
       "ovr": 62,
       "rating": 62,
@@ -1575,8 +1635,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 29,
+      "id": 28,
+      "number": 32,
       "name": "Brian Aguilar",
       "ovr": 62,
       "rating": 62,
@@ -1635,8 +1695,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 31,
+      "id": 29,
+      "number": 33,
       "name": "Agustín Rodríguez",
       "ovr": 61,
       "rating": 61,
@@ -1696,8 +1756,8 @@
       }
     },
     {
-      "id": 29,
-      "number": 32,
+      "id": 30,
+      "number": 34,
       "name": "Agustín Medina",
       "ovr": 58,
       "rating": 58,
@@ -1757,8 +1817,8 @@
       }
     },
     {
-      "id": 30,
-      "number": 33,
+      "id": 31,
+      "number": 35,
       "name": "Leonel Cardozo",
       "ovr": 58,
       "rating": 58,
@@ -1816,8 +1876,8 @@
       }
     },
     {
-      "id": 31,
-      "number": 34,
+      "id": 32,
+      "number": 36,
       "name": "Elías Brito",
       "ovr": 57,
       "rating": 57,
@@ -1875,8 +1935,8 @@
       }
     },
     {
-      "id": 32,
-      "number": 35,
+      "id": 33,
+      "number": 37,
       "name": "Mariano Gerez",
       "ovr": 57,
       "rating": 57,
@@ -1934,8 +1994,8 @@
       }
     },
     {
-      "id": 33,
-      "number": 36,
+      "id": 34,
+      "number": 38,
       "name": "Lucas Irusta",
       "ovr": 56,
       "rating": 56,
@@ -1994,8 +2054,8 @@
       }
     },
     {
-      "id": 34,
-      "number": 37,
+      "id": 35,
+      "number": 39,
       "name": "Jeremias Chavero",
       "ovr": 55,
       "rating": 55,

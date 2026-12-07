@@ -1289,6 +1289,65 @@
     {
       "id": 22,
       "number": 26,
+      "name": "João Afonso",
+      "ovr": 69,
+      "rating": 69,
+      "marketValue": 1746713,
+      "status": "reserva",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 36,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Portugal",
+      "playstyles": [
+        "Precision Header"
+      ],
+      "stats": {
+        "vel": 40,
+        "fin": 31,
+        "pas": 52,
+        "dri": 51,
+        "def": 69,
+        "fis": 73,
+        "sta": 58
+      },
+      "detailedStats": {
+        "acceleration": 44,
+        "sprintSpeed": 36,
+        "positioning": 24,
+        "finishing": 29,
+        "shotPower": 45,
+        "longShots": 21,
+        "volleys": 28,
+        "penalties": 46,
+        "vision": 32,
+        "crossing": 48,
+        "freeKickAccuracy": 30,
+        "shortPassing": 67,
+        "longPassing": 64,
+        "curve": 27,
+        "agility": 37,
+        "balance": 63,
+        "reactions": 64,
+        "ballControl": 55,
+        "composure": 62,
+        "interceptions": 64,
+        "headingAccuracy": 72,
+        "defAwareness": 69,
+        "standingTackle": 71,
+        "slidingTackle": 67,
+        "jumping": 75,
+        "strength": 80,
+        "aggression": 72,
+        "stamina": 58
+      }
+    },
+    {
+      "id": 23,
+      "number": 27,
       "name": "Pedro Lima",
       "ovr": 68,
       "rating": 68,
@@ -1346,7 +1405,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 17,
       "name": "William Gomes",
       "ovr": 68,
@@ -1406,8 +1465,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 27,
+      "id": 25,
+      "number": 28,
       "name": "Deniz Gül",
       "ovr": 66,
       "rating": 66,
@@ -1464,8 +1523,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 28,
+      "id": 26,
+      "number": 29,
       "name": "Tomás Pérez",
       "ovr": 65,
       "rating": 65,
@@ -1523,8 +1582,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 29,
+      "id": 27,
+      "number": 31,
       "name": "Diogo Fernandes",
       "ovr": 63,
       "rating": 63,

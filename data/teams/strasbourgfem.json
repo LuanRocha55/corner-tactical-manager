@@ -70,6 +70,69 @@
     },
     {
       "id": 2,
+      "number": 5,
+      "name": "Léa Declercq",
+      "ovr": 76,
+      "rating": 76,
+      "marketValue": 8183345,
+      "status": "titular",
+      "aptitude": [
+        "VOL",
+        "MC",
+        "ZE",
+        "ZD"
+      ],
+      "age": 31,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "France",
+      "playstyles": [
+        "Dead Ball",
+        "Long Ball Pass",
+        "Intercept"
+      ],
+      "stats": {
+        "vel": 71,
+        "fin": 69,
+        "pas": 74,
+        "dri": 74,
+        "def": 72,
+        "fis": 76,
+        "sta": 86
+      },
+      "detailedStats": {
+        "acceleration": 63,
+        "sprintSpeed": 77,
+        "positioning": 64,
+        "finishing": 69,
+        "shotPower": 71,
+        "longShots": 73,
+        "volleys": 55,
+        "penalties": 67,
+        "vision": 69,
+        "crossing": 72,
+        "freeKickAccuracy": 81,
+        "shortPassing": 78,
+        "longPassing": 73,
+        "curve": 68,
+        "agility": 79,
+        "balance": 78,
+        "reactions": 75,
+        "ballControl": 76,
+        "composure": 72,
+        "interceptions": 74,
+        "headingAccuracy": 51,
+        "defAwareness": 74,
+        "standingTackle": 77,
+        "slidingTackle": 70,
+        "jumping": 67,
+        "strength": 74,
+        "aggression": 70,
+        "stamina": 86
+      }
+    },
+    {
+      "id": 3,
       "number": 2,
       "name": "Grace Kazadi",
       "ovr": 73,
@@ -128,7 +191,66 @@
       }
     },
     {
-      "id": 3,
+      "id": 4,
+      "number": 4,
+      "name": "Marion Haelewyn",
+      "ovr": 73,
+      "rating": 73,
+      "marketValue": 8188125,
+      "status": "titular",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "France",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 62,
+        "fin": 39,
+        "pas": 57,
+        "dri": 46,
+        "def": 74,
+        "fis": 73,
+        "sta": 64
+      },
+      "detailedStats": {
+        "acceleration": 57,
+        "sprintSpeed": 66,
+        "positioning": 41,
+        "finishing": 38,
+        "shotPower": 49,
+        "longShots": 31,
+        "volleys": 34,
+        "penalties": 40,
+        "vision": 43,
+        "crossing": 51,
+        "freeKickAccuracy": 29,
+        "shortPassing": 71,
+        "longPassing": 60,
+        "curve": 48,
+        "agility": 49,
+        "balance": 61,
+        "reactions": 69,
+        "ballControl": 62,
+        "composure": 62,
+        "interceptions": 69,
+        "headingAccuracy": 76,
+        "defAwareness": 73,
+        "standingTackle": 80,
+        "slidingTackle": 69,
+        "jumping": 81,
+        "strength": 79,
+        "aggression": 68,
+        "stamina": 64
+      }
+    },
+    {
+      "id": 5,
       "number": 8,
       "name": "Fátima Pinto",
       "ovr": 72,
@@ -186,7 +308,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 6,
       "number": 1,
       "name": "Manon Wahl",
       "ovr": 72,
@@ -244,8 +366,8 @@
       }
     },
     {
-      "id": 5,
-      "number": 4,
+      "id": 7,
+      "number": 14,
       "name": "Amanda Chaney",
       "ovr": 72,
       "rating": 72,
@@ -303,7 +425,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 8,
       "number": 12,
       "name": "Catalina Pérez",
       "ovr": 71,
@@ -361,7 +483,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 9,
       "number": 17,
       "name": "Manssita Traoré",
       "ovr": 71,
@@ -420,8 +542,8 @@
       }
     },
     {
-      "id": 8,
-      "number": 14,
+      "id": 10,
+      "number": 25,
       "name": "Annaëlle Tchakounté",
       "ovr": 70,
       "rating": 70,
@@ -479,8 +601,8 @@
       }
     },
     {
-      "id": 9,
-      "number": 25,
+      "id": 11,
+      "number": 11,
       "name": "Élise Bonet",
       "ovr": 70,
       "rating": 70,
@@ -538,8 +660,8 @@
       }
     },
     {
-      "id": 10,
-      "number": 11,
+      "id": 12,
+      "number": 19,
       "name": "Inès Konan",
       "ovr": 70,
       "rating": 70,
@@ -597,13 +719,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 13,
       "number": 13,
       "name": "Bruna Lourenço",
       "ovr": 70,
       "rating": 70,
       "marketValue": 4794902,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "ZD",
         "ZE"
@@ -656,13 +778,13 @@
       }
     },
     {
-      "id": 12,
-      "number": 5,
+      "id": 14,
+      "number": 21,
       "name": "Sierra Enge",
       "ovr": 69,
       "rating": 69,
       "marketValue": 4366783,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "VOL",
         "MC",
@@ -717,7 +839,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 15,
       "number": 10,
       "name": "Laurine Hannequin",
       "ovr": 69,
@@ -777,7 +899,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 16,
       "number": 18,
       "name": "Mégane Hoeltzel",
       "ovr": 69,
@@ -836,7 +958,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 17,
       "number": 24,
       "name": "Amandine Béché",
       "ovr": 67,
@@ -896,7 +1018,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 18,
       "number": 22,
       "name": "Manon Le Page",
       "ovr": 67,
@@ -954,7 +1076,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 19,
       "number": 9,
       "name": "Ananée Yeboah",
       "ovr": 61,
@@ -1009,6 +1131,67 @@
         "strength": 68,
         "aggression": 29,
         "stamina": 40
+      }
+    },
+    {
+      "id": 20,
+      "number": 20,
+      "name": "Emmi Siren",
+      "ovr": 60,
+      "rating": 60,
+      "marketValue": 2288595,
+      "status": "reserva",
+      "aptitude": [
+        "ZE",
+        "ZD",
+        "LE",
+        "ME"
+      ],
+      "age": 25,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Finland",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 60,
+        "fin": 26,
+        "pas": 36,
+        "dri": 22,
+        "def": 62,
+        "fis": 57,
+        "sta": 55
+      },
+      "detailedStats": {
+        "acceleration": 60,
+        "sprintSpeed": 60,
+        "positioning": 24,
+        "finishing": 24,
+        "shotPower": 39,
+        "longShots": 16,
+        "volleys": 25,
+        "penalties": 32,
+        "vision": 30,
+        "crossing": 25,
+        "freeKickAccuracy": 24,
+        "shortPassing": 53,
+        "longPassing": 30,
+        "curve": 22,
+        "agility": 48,
+        "balance": 58,
+        "reactions": 56,
+        "ballControl": 54,
+        "composure": 45,
+        "interceptions": 62,
+        "headingAccuracy": 53,
+        "defAwareness": 61,
+        "standingTackle": 67,
+        "slidingTackle": 63,
+        "jumping": 58,
+        "strength": 58,
+        "aggression": 57,
+        "stamina": 55
       }
     }
   ]

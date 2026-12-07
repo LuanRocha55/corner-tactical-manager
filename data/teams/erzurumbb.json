@@ -1,0 +1,74 @@
+{
+  "matchInfo": {
+    "home": "Erzurum BB",
+    "away": "Adversário",
+    "tournament": "Trendyol Süper Lig",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 11,
+      "name": "Miguel Cardoso",
+      "ovr": 70,
+      "rating": 70,
+      "marketValue": 4794902,
+      "status": "titular",
+      "aptitude": [
+        "ME",
+        "MEI",
+        "MC",
+        "PE"
+      ],
+      "age": 32,
+      "foot": "Destro",
+      "captain": true,
+      "nationality": "Portugal",
+      "playstyles": [
+        "Power Shot",
+        "Low Driven Shot",
+        "Whipped Pass",
+        "Aerial Fortress"
+      ],
+      "stats": {
+        "vel": 74,
+        "fin": 68,
+        "pas": 66,
+        "dri": 73,
+        "def": 39,
+        "fis": 60,
+        "sta": 59
+      },
+      "detailedStats": {
+        "acceleration": 73,
+        "sprintSpeed": 74,
+        "positioning": 69,
+        "finishing": 66,
+        "shotPower": 74,
+        "longShots": 69,
+        "volleys": 54,
+        "penalties": 68,
+        "vision": 68,
+        "crossing": 66,
+        "freeKickAccuracy": 54,
+        "shortPassing": 67,
+        "longPassing": 65,
+        "curve": 63,
+        "agility": 71,
+        "balance": 74,
+        "reactions": 68,
+        "ballControl": 72,
+        "composure": 70,
+        "interceptions": 31,
+        "headingAccuracy": 43,
+        "defAwareness": 48,
+        "standingTackle": 34,
+        "slidingTackle": 34,
+        "jumping": 61,
+        "strength": 65,
+        "aggression": 46,
+        "stamina": 59
+      }
+    }
+  ]
+}

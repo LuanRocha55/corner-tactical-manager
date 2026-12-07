@@ -1029,6 +1029,66 @@
     },
     {
       "id": 18,
+      "number": 21,
+      "name": "Thiago Ezequiel Ojeda",
+      "ovr": 64,
+      "rating": 64,
+      "marketValue": 3481414,
+      "status": "reserva",
+      "aptitude": [
+        "VOL",
+        "MC",
+        "ME"
+      ],
+      "age": 23,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 60,
+        "fin": 61,
+        "pas": 60,
+        "dri": 64,
+        "def": 62,
+        "fis": 62,
+        "sta": 64
+      },
+      "detailedStats": {
+        "acceleration": 62,
+        "sprintSpeed": 58,
+        "positioning": 66,
+        "finishing": 60,
+        "shotPower": 60,
+        "longShots": 61,
+        "volleys": 59,
+        "penalties": 62,
+        "vision": 61,
+        "crossing": 58,
+        "freeKickAccuracy": 49,
+        "shortPassing": 63,
+        "longPassing": 59,
+        "curve": 55,
+        "agility": 64,
+        "balance": 54,
+        "reactions": 63,
+        "ballControl": 64,
+        "composure": 49,
+        "interceptions": 64,
+        "headingAccuracy": 56,
+        "defAwareness": 62,
+        "standingTackle": 63,
+        "slidingTackle": 61,
+        "jumping": 62,
+        "strength": 59,
+        "aggression": 65,
+        "stamina": 64
+      }
+    },
+    {
+      "id": 19,
       "number": 16,
       "name": "Iván Garriel",
       "ovr": 64,
@@ -1087,7 +1147,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 20,
       "name": "Arnu",
       "ovr": 62,
@@ -1145,7 +1205,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 2,
       "name": "Koke",
       "ovr": 62,
@@ -1204,7 +1264,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 18,
       "name": "Mario Maroto",
       "ovr": 60,

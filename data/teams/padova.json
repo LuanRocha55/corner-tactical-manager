@@ -542,12 +542,70 @@
     },
     {
       "id": 10,
+      "number": 19,
+      "name": "Gabriele Artistico",
+      "ovr": 65,
+      "rating": 65,
+      "marketValue": 3850549,
+      "status": "titular",
+      "aptitude": [
+        "CA"
+      ],
+      "age": 24,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Italy",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 64,
+        "fin": 67,
+        "pas": 50,
+        "dri": 68,
+        "def": 21,
+        "fis": 52,
+        "sta": 54
+      },
+      "detailedStats": {
+        "acceleration": 68,
+        "sprintSpeed": 61,
+        "positioning": 70,
+        "finishing": 71,
+        "shotPower": 67,
+        "longShots": 61,
+        "volleys": 48,
+        "penalties": 70,
+        "vision": 48,
+        "crossing": 40,
+        "freeKickAccuracy": 40,
+        "shortPassing": 56,
+        "longPassing": 48,
+        "curve": 62,
+        "agility": 65,
+        "balance": 75,
+        "reactions": 67,
+        "ballControl": 66,
+        "composure": 51,
+        "interceptions": 11,
+        "headingAccuracy": 59,
+        "defAwareness": 16,
+        "standingTackle": 21,
+        "slidingTackle": 21,
+        "jumping": 57,
+        "strength": 46,
+        "aggression": 65,
+        "stamina": 54
+      }
+    },
+    {
+      "id": 11,
       "number": 12,
       "name": "Filippo Sgarbi",
       "ovr": 65,
       "rating": 65,
       "marketValue": 2961961,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "ZD",
         "ZE"
@@ -600,7 +658,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 1,
       "name": "Alessandro Sorrentino",
       "ovr": 64,
@@ -658,7 +716,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 7,
       "name": "Simone Russini",
       "ovr": 62,
@@ -718,7 +776,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 18,
       "name": "Jonas Harder",
       "ovr": 60,

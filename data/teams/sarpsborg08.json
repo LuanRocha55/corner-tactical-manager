@@ -719,6 +719,68 @@
     },
     {
       "id": 13,
+      "number": 13,
+      "name": "Claus Niyukuri",
+      "ovr": 65,
+      "rating": 65,
+      "marketValue": 2961961,
+      "status": "reserva",
+      "aptitude": [
+        "LD",
+        "ZE",
+        "ZD",
+        "LE",
+        "MD"
+      ],
+      "age": 26,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Burundi",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 80,
+        "fin": 35,
+        "pas": 54,
+        "dri": 60,
+        "def": 62,
+        "fis": 75,
+        "sta": 66
+      },
+      "detailedStats": {
+        "acceleration": 77,
+        "sprintSpeed": 82,
+        "positioning": 52,
+        "finishing": 26,
+        "shotPower": 58,
+        "longShots": 30,
+        "volleys": 26,
+        "penalties": 28,
+        "vision": 48,
+        "crossing": 57,
+        "freeKickAccuracy": 27,
+        "shortPassing": 58,
+        "longPassing": 56,
+        "curve": 54,
+        "agility": 61,
+        "balance": 74,
+        "reactions": 59,
+        "ballControl": 59,
+        "composure": 56,
+        "interceptions": 59,
+        "headingAccuracy": 63,
+        "defAwareness": 63,
+        "standingTackle": 64,
+        "slidingTackle": 59,
+        "jumping": 85,
+        "strength": 84,
+        "aggression": 63,
+        "stamina": 66
+      }
+    },
+    {
+      "id": 14,
       "number": 1,
       "name": "Mamour Ndiaye",
       "ovr": 65,
@@ -776,7 +838,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 30,
       "name": "Victor Emanuel Halvorsen",
       "ovr": 64,
@@ -835,7 +897,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 19,
       "name": "Frederik Carstensen",
       "ovr": 64,
@@ -895,7 +957,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 20,
       "name": "Sveinn Aron Guðjohnsen",
       "ovr": 64,
@@ -953,7 +1015,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 25,
       "name": "Magnar Ødegaard",
       "ovr": 64,
@@ -1013,8 +1075,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 13,
+      "id": 19,
+      "number": 24,
       "name": "Peter Reinhardsen",
       "ovr": 63,
       "rating": 63,
@@ -1073,7 +1135,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 26,
       "name": "Anders Hiim",
       "ovr": 63,
@@ -1132,7 +1194,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 28,
       "name": "Alagie Sanyang",
       "ovr": 63,
@@ -1193,7 +1255,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 22,
       "name": "Momodou Lion Njie",
       "ovr": 63,
@@ -1252,7 +1314,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 12,
       "name": "Håvar Grøntvedt Jenssen",
       "ovr": 62,
@@ -1310,7 +1372,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 8,
       "name": "Heine Gikling Bruseth",
       "ovr": 60,
@@ -1368,8 +1430,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 24,
+      "id": 25,
+      "number": 27,
       "name": "Daniel Job",
       "ovr": 59,
       "rating": 59,
@@ -1427,8 +1489,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 27,
+      "id": 26,
+      "number": 29,
       "name": "Adam Kaszuba",
       "ovr": 57,
       "rating": 57,
@@ -1486,8 +1548,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 29,
+      "id": 27,
+      "number": 31,
       "name": "Szymon Roguski",
       "ovr": 55,
       "rating": 55,
@@ -1545,7 +1607,7 @@
       }
     },
     {
-      "id": 27,
+      "id": 28,
       "number": 18,
       "name": "Mathias Svenningsen-Grønn",
       "ovr": 54,

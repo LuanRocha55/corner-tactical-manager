@@ -850,6 +850,67 @@
     },
     {
       "id": 15,
+      "number": 16,
+      "name": "Fabio Ferraro",
+      "ovr": 67,
+      "rating": 67,
+      "marketValue": 4688912,
+      "status": "reserva",
+      "aptitude": [
+        "LE",
+        "ME",
+        "PE"
+      ],
+      "age": 24,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Belgium",
+      "playstyles": [
+        "Anticipate",
+        "Slide Tackle"
+      ],
+      "stats": {
+        "vel": 68,
+        "fin": 57,
+        "pas": 60,
+        "dri": 63,
+        "def": 57,
+        "fis": 46,
+        "sta": 67
+      },
+      "detailedStats": {
+        "acceleration": 69,
+        "sprintSpeed": 68,
+        "positioning": 61,
+        "finishing": 60,
+        "shotPower": 54,
+        "longShots": 53,
+        "volleys": 49,
+        "penalties": 54,
+        "vision": 51,
+        "crossing": 68,
+        "freeKickAccuracy": 43,
+        "shortPassing": 68,
+        "longPassing": 55,
+        "curve": 46,
+        "agility": 79,
+        "balance": 75,
+        "reactions": 70,
+        "ballControl": 75,
+        "composure": 52,
+        "interceptions": 55,
+        "headingAccuracy": 67,
+        "defAwareness": 50,
+        "standingTackle": 59,
+        "slidingTackle": 69,
+        "jumping": 56,
+        "strength": 37,
+        "aggression": 38,
+        "stamina": 67
+      }
+    },
+    {
+      "id": 16,
       "number": 27,
       "name": "Josimar Alcócer",
       "ovr": 67,
@@ -910,7 +971,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 9,
       "name": "Nacho Ferri",
       "ovr": 67,
@@ -968,7 +1029,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 10,
       "name": "Kyan Vaesen",
       "ovr": 66,
@@ -1026,7 +1087,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 28,
       "name": "Adedire Mebude",
       "ovr": 64,
@@ -1085,7 +1146,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 22,
       "name": "Andreas Jungdal",
       "ovr": 64,
@@ -1143,7 +1204,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 30,
       "name": "Ján Bernát",
       "ovr": 63,
@@ -1203,7 +1264,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 25,
       "name": "Amando Lapage",
       "ovr": 62,
@@ -1262,7 +1323,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 20,
       "name": "Fernand Goure",
       "ovr": 62,
@@ -1320,7 +1381,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 18,
       "name": "Reda Laalaoui",
       "ovr": 61,
@@ -1378,8 +1439,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 24,
+      "id": 25,
+      "number": 26,
       "name": "Bakary Haidara",
       "ovr": 61,
       "rating": 61,
@@ -1437,8 +1498,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 26,
+      "id": 26,
+      "number": 29,
       "name": "Eliot Bujupi",
       "ovr": 60,
       "rating": 60,
@@ -1495,8 +1556,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 29,
+      "id": 27,
+      "number": 31,
       "name": "Seiji Kimura",
       "ovr": 59,
       "rating": 59,
@@ -1554,8 +1615,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 31,
+      "id": 28,
+      "number": 32,
       "name": "Raf Smekens",
       "ovr": 56,
       "rating": 56,
@@ -1613,8 +1674,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 32,
+      "id": 29,
+      "number": 33,
       "name": "Oskar Annell",
       "ovr": 55,
       "rating": 55,
@@ -1671,8 +1732,8 @@
       }
     },
     {
-      "id": 29,
-      "number": 33,
+      "id": 30,
+      "number": 34,
       "name": "Isa Sakamoto",
       "ovr": 54,
       "rating": 54,
@@ -1730,8 +1791,8 @@
       }
     },
     {
-      "id": 30,
-      "number": 34,
+      "id": 31,
+      "number": 35,
       "name": "Julian Placias",
       "ovr": 51,
       "rating": 51,

@@ -1553,6 +1553,65 @@
     },
     {
       "id": 27,
+      "number": 13,
+      "name": "Santiago Salle",
+      "ovr": 62,
+      "rating": 62,
+      "marketValue": 2832252,
+      "status": "reserva",
+      "aptitude": [
+        "LD",
+        "MD"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 64,
+        "fin": 53,
+        "pas": 60,
+        "dri": 65,
+        "def": 58,
+        "fis": 65,
+        "sta": 53
+      },
+      "detailedStats": {
+        "acceleration": 60,
+        "sprintSpeed": 67,
+        "positioning": 61,
+        "finishing": 50,
+        "shotPower": 65,
+        "longShots": 47,
+        "volleys": 47,
+        "penalties": 51,
+        "vision": 58,
+        "crossing": 64,
+        "freeKickAccuracy": 46,
+        "shortPassing": 64,
+        "longPassing": 54,
+        "curve": 61,
+        "agility": 59,
+        "balance": 48,
+        "reactions": 65,
+        "ballControl": 60,
+        "composure": 58,
+        "interceptions": 56,
+        "headingAccuracy": 62,
+        "defAwareness": 56,
+        "standingTackle": 60,
+        "slidingTackle": 61,
+        "jumping": 71,
+        "strength": 72,
+        "aggression": 61,
+        "stamina": 53
+      }
+    },
+    {
+      "id": 28,
       "number": 30,
       "name": "Matías Rosales",
       "ovr": 60,
@@ -1612,8 +1671,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 13,
+      "id": 29,
+      "number": 31,
       "name": "Jeremías Vallejos",
       "ovr": 60,
       "rating": 60,
@@ -1671,8 +1730,8 @@
       }
     },
     {
-      "id": 29,
-      "number": 31,
+      "id": 30,
+      "number": 32,
       "name": "Agustín Seyral",
       "ovr": 60,
       "rating": 60,
@@ -1730,8 +1789,8 @@
       }
     },
     {
-      "id": 30,
-      "number": 32,
+      "id": 31,
+      "number": 33,
       "name": "Agustín Molina",
       "ovr": 59,
       "rating": 59,
@@ -1788,8 +1847,8 @@
       }
     },
     {
-      "id": 31,
-      "number": 33,
+      "id": 32,
+      "number": 34,
       "name": "Joel Godoy",
       "ovr": 59,
       "rating": 59,

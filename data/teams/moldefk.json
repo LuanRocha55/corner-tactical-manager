@@ -736,6 +736,67 @@
     },
     {
       "id": 13,
+      "number": 14,
+      "name": "Fredrik Dahl",
+      "ovr": 67,
+      "rating": 67,
+      "marketValue": 3606855,
+      "status": "reserva",
+      "aptitude": [
+        "ZE",
+        "ZD",
+        "LE"
+      ],
+      "age": 27,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Norway",
+      "playstyles": [
+        "Block",
+        "Anticipate"
+      ],
+      "stats": {
+        "vel": 68,
+        "fin": 42,
+        "pas": 55,
+        "dri": 60,
+        "def": 67,
+        "fis": 68,
+        "sta": 64
+      },
+      "detailedStats": {
+        "acceleration": 69,
+        "sprintSpeed": 68,
+        "positioning": 49,
+        "finishing": 39,
+        "shotPower": 52,
+        "longShots": 38,
+        "volleys": 35,
+        "penalties": 36,
+        "vision": 48,
+        "crossing": 56,
+        "freeKickAccuracy": 35,
+        "shortPassing": 62,
+        "longPassing": 56,
+        "curve": 49,
+        "agility": 70,
+        "balance": 72,
+        "reactions": 65,
+        "ballControl": 62,
+        "composure": 56,
+        "interceptions": 66,
+        "headingAccuracy": 66,
+        "defAwareness": 68,
+        "standingTackle": 68,
+        "slidingTackle": 66,
+        "jumping": 75,
+        "strength": 71,
+        "aggression": 62,
+        "stamina": 64
+      }
+    },
+    {
+      "id": 14,
       "number": 19,
       "name": "Caleb Zady Sery",
       "ovr": 67,
@@ -796,8 +857,8 @@
       }
     },
     {
-      "id": 14,
-      "number": 14,
+      "id": 15,
+      "number": 25,
       "name": "Eirik Haugan",
       "ovr": 67,
       "rating": 67,
@@ -857,7 +918,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 22,
       "name": "Sean McDermott",
       "ovr": 66,
@@ -915,8 +976,8 @@
       }
     },
     {
-      "id": 16,
-      "number": 25,
+      "id": 17,
+      "number": 17,
       "name": "Isak Helstad Amundsen",
       "ovr": 66,
       "rating": 66,
@@ -974,8 +1035,8 @@
       }
     },
     {
-      "id": 17,
-      "number": 17,
+      "id": 18,
+      "number": 18,
       "name": "Casper Øyvann",
       "ovr": 66,
       "rating": 66,
@@ -1033,7 +1094,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 20,
       "name": "Jalal Abdullai",
       "ovr": 65,
@@ -1094,7 +1155,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 3,
       "name": "Samukele Kabini",
       "ovr": 63,
@@ -1155,7 +1216,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 7,
       "name": "Sondre Granaas",
       "ovr": 62,
@@ -1215,7 +1276,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 26,
       "name": "Daniel Daga",
       "ovr": 61,
@@ -1271,6 +1332,65 @@
         "strength": 60,
         "aggression": 61,
         "stamina": 62
+      }
+    },
+    {
+      "id": 23,
+      "number": 16,
+      "name": "Mathias Bakken Myklebust",
+      "ovr": 55,
+      "rating": 55,
+      "marketValue": 1600000,
+      "status": "reserva",
+      "aptitude": [
+        "LE",
+        "ME"
+      ],
+      "age": 20,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Norway",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 57,
+        "fin": 36,
+        "pas": 46,
+        "dri": 54,
+        "def": 50,
+        "fis": 53,
+        "sta": 59
+      },
+      "detailedStats": {
+        "acceleration": 58,
+        "sprintSpeed": 57,
+        "positioning": 48,
+        "finishing": 31,
+        "shotPower": 46,
+        "longShots": 34,
+        "volleys": 32,
+        "penalties": 34,
+        "vision": 42,
+        "crossing": 54,
+        "freeKickAccuracy": 30,
+        "shortPassing": 49,
+        "longPassing": 41,
+        "curve": 39,
+        "agility": 69,
+        "balance": 68,
+        "reactions": 55,
+        "ballControl": 48,
+        "composure": 39,
+        "interceptions": 51,
+        "headingAccuracy": 45,
+        "defAwareness": 49,
+        "standingTackle": 51,
+        "slidingTackle": 53,
+        "jumping": 47,
+        "strength": 52,
+        "aggression": 51,
+        "stamina": 59
       }
     }
   ]

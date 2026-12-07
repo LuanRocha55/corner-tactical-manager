@@ -60,6 +60,12 @@
     "ovr": 64
   },
   {
+    "name": "ADO Den Haag",
+    "file": "adodenhaag.json",
+    "league": "Eredivisie",
+    "ovr": 66
+  },
+  {
     "name": "AEK Athens",
     "file": "aekathens.json",
     "league": "Hellas Liga",
@@ -96,6 +102,12 @@
     "ovr": 73
   },
   {
+    "name": "Ajax",
+    "file": "ajax.json",
+    "league": "Eredivisie",
+    "ovr": 73
+  },
+  {
     "name": "Ajax (Fem)",
     "file": "ajaxfem.json",
     "league": "Nederland Vrouwen Liga",
@@ -118,6 +130,12 @@
     "file": "alettifaq.json",
     "league": "ROSHN Saudi League",
     "ovr": 72
+  },
+  {
+    "name": "Al Faisaly",
+    "file": "alfaisaly.json",
+    "league": "ROSHN Saudi League",
+    "ovr": 70
   },
   {
     "name": "Al Fateh",
@@ -222,6 +240,12 @@
     "ovr": 71
   },
   {
+    "name": "Amed SFK",
+    "file": "amedsfk.json",
+    "league": "Trendyol Süper Lig",
+    "ovr": 68
+  },
+  {
     "name": "América de Cali",
     "file": "amricadecali.json",
     "league": "Sudamericana",
@@ -244,6 +268,12 @@
     "file": "apoelfc.json",
     "league": "Liga Cyprus",
     "ovr": 70
+  },
+  {
+    "name": "Arezzo",
+    "file": "arezzo.json",
+    "league": "Serie BKT",
+    "ovr": 66
   },
   {
     "name": "Argentinos Jrs.",
@@ -298,6 +328,12 @@
     "file": "assainttienne.json",
     "league": "Ligue 2 BKT",
     "ovr": 72
+  },
+  {
+    "name": "Ascoli",
+    "file": "ascoli.json",
+    "league": "Serie BKT",
+    "ovr": 63
   },
   {
     "name": "Aston Villa",
@@ -378,6 +414,12 @@
     "ovr": 68
   },
   {
+    "name": "AZ",
+    "file": "az.json",
+    "league": "Eredivisie",
+    "ovr": 73
+  },
+  {
     "name": "Badalona Women (Fem)",
     "file": "badalonawomenfem.json",
     "league": "Liga F Moeve",
@@ -436,6 +478,12 @@
     "file": "belgrano.json",
     "league": "LPF",
     "ovr": 73
+  },
+  {
+    "name": "Benevento",
+    "file": "benevento.json",
+    "league": "Serie BKT",
+    "ovr": 69
   },
   {
     "name": "Bengaluru FC",
@@ -702,10 +750,22 @@
     "ovr": 68
   },
   {
+    "name": "CD Eldense",
+    "file": "cdeldense.json",
+    "league": "LALIGA HYPERMOTION",
+    "ovr": 63
+  },
+  {
     "name": "CD Leganés",
     "file": "cdlegans.json",
     "league": "LALIGA HYPERMOTION",
     "ovr": 72
+  },
+  {
+    "name": "CD Tenerife",
+    "file": "cdtenerife.json",
+    "league": "LALIGA HYPERMOTION",
+    "ovr": 63
   },
   {
     "name": "Celta",
@@ -930,6 +990,12 @@
     "ovr": 80
   },
   {
+    "name": "Crystal Palace (Fem)",
+    "file": "crystalpalacefem.json",
+    "league": "Barclays WSL",
+    "ovr": 73
+  },
+  {
     "name": "D. Alavés",
     "file": "dalavs.json",
     "league": "LALIGA EA SPORTS",
@@ -984,6 +1050,12 @@
     "ovr": 67
   },
   {
+    "name": "Deportivo Riestra",
+    "file": "deportivoriestra.json",
+    "league": "LPF",
+    "ovr": 65
+  },
+  {
     "name": "Derby County",
     "file": "derbycounty.json",
     "league": "EFL Championship",
@@ -994,6 +1066,12 @@
     "file": "derrycity.json",
     "league": "SSE Airtricity PD",
     "ovr": 62
+  },
+  {
+    "name": "Dijon FCO",
+    "file": "dijonfco.json",
+    "league": "Ligue 2 BKT",
+    "ovr": 65
   },
   {
     "name": "Dinamo Zagreb",
@@ -1038,6 +1116,12 @@
     "ovr": 70
   },
   {
+    "name": "Dux Logroño (Fem)",
+    "file": "duxlogroofem.json",
+    "league": "Liga F Moeve",
+    "ovr": 72
+  },
+  {
     "name": "Dynamo Dresden",
     "file": "dynamodresden.json",
     "league": "Bundesliga 2",
@@ -1071,7 +1155,7 @@
     "name": "En Avant Guingamp",
     "file": "enavantguingamp.json",
     "league": "Ligue 2 BKT",
-    "ovr": 69
+    "ovr": 70
   },
   {
     "name": "Energie Cottbus",
@@ -1084,6 +1168,12 @@
     "file": "entella.json",
     "league": "Serie BKT",
     "ovr": 66
+  },
+  {
+    "name": "Erzurum BB",
+    "file": "erzurumbb.json",
+    "league": "Trendyol Süper Lig",
+    "ovr": 70
   },
   {
     "name": "ESTAC Troyes",
@@ -1120,6 +1210,12 @@
     "file": "evertonfem.json",
     "league": "Barclays WSL",
     "ovr": 78
+  },
+  {
+    "name": "Excelsior",
+    "file": "excelsior.json",
+    "league": "Eredivisie",
+    "ovr": 65
   },
   {
     "name": "Exeter City",
@@ -1266,10 +1362,22 @@
     "ovr": 64
   },
   {
+    "name": "FC Groningen",
+    "file": "fcgroningen.json",
+    "league": "Eredivisie",
+    "ovr": 67
+  },
+  {
     "name": "FC Hansa Rostock",
     "file": "fchansarostock.json",
     "league": "3. Liga",
     "ovr": 67
+  },
+  {
+    "name": "FC Hermannstadt",
+    "file": "fchermannstadt.json",
+    "league": "SUPERLIGA",
+    "ovr": 66
   },
   {
     "name": "FC Ingolstadt 04",
@@ -1317,7 +1425,7 @@
     "name": "FC Nantes (Fem)",
     "file": "fcnantesfem.json",
     "league": "Arkema PL",
-    "ovr": 74
+    "ovr": 75
   },
   {
     "name": "FC Nordsjælland",
@@ -1386,10 +1494,22 @@
     "ovr": 66
   },
   {
+    "name": "FC Twente",
+    "file": "fctwente.json",
+    "league": "Eredivisie",
+    "ovr": 72
+  },
+  {
     "name": "FC Univ. Cluj",
     "file": "fcunivcluj.json",
     "league": "SUPERLIGA",
     "ovr": 68
+  },
+  {
+    "name": "FC Utrecht",
+    "file": "fcutrecht.json",
+    "league": "Eredivisie",
+    "ovr": 70
   },
   {
     "name": "FC Zürich",
@@ -1422,6 +1542,12 @@
     "ovr": 73
   },
   {
+    "name": "Feyenoord",
+    "file": "feyenoord.json",
+    "league": "Eredivisie",
+    "ovr": 74
+  },
+  {
     "name": "Fiorentina",
     "file": "fiorentina.json",
     "league": "Serie A Enilive",
@@ -1450,6 +1576,12 @@
     "file": "fleetwoodtown.json",
     "league": "EFL League Two",
     "ovr": 63
+  },
+  {
+    "name": "Fortuna Sittard",
+    "file": "fortunasittard.json",
+    "league": "Eredivisie",
+    "ovr": 68
   },
   {
     "name": "Frankfurt",
@@ -1584,6 +1716,12 @@
     "ovr": 71
   },
   {
+    "name": "Go Ahead Eagles",
+    "file": "goaheadeagles.json",
+    "league": "Eredivisie",
+    "ovr": 70
+  },
+  {
     "name": "Górnik Zabrze",
     "file": "grnikzabrze.json",
     "league": "PKO BP Ekstraklasa",
@@ -1660,6 +1798,12 @@
     "file": "halmstadsbk.json",
     "league": "Allsvenskan",
     "ovr": 64
+  },
+  {
+    "name": "Hamarkameratene",
+    "file": "hamarkameratene.json",
+    "league": "Eliteserien",
+    "ovr": 66
   },
   {
     "name": "Hamburger SV",
@@ -1896,6 +2040,12 @@
     "ovr": 70
   },
   {
+    "name": "Kalmar FF",
+    "file": "kalmarff.json",
+    "league": "Allsvenskan",
+    "ovr": 64
+  },
+  {
     "name": "Karlsruher SC",
     "file": "karlsruhersc.json",
     "league": "Bundesliga 2",
@@ -1918,6 +2068,12 @@
     "file": "keralablasters.json",
     "league": "ISL",
     "ovr": 58
+  },
+  {
+    "name": "KFUM Oslo",
+    "file": "kfumoslo.json",
+    "league": "Eliteserien",
+    "ovr": 65
   },
   {
     "name": "KFUM-Kameratene",
@@ -2142,6 +2298,12 @@
     "ovr": 71
   },
   {
+    "name": "Lyngby BK",
+    "file": "lyngbybk.json",
+    "league": "3F Superliga",
+    "ovr": 61
+  },
+  {
     "name": "M'gladbach",
     "file": "mgladbach.json",
     "league": "Bundesliga",
@@ -2164,6 +2326,12 @@
     "file": "mlagacf.json",
     "league": "LALIGA HYPERMOTION",
     "ovr": 69
+  },
+  {
+    "name": "Mallorca",
+    "file": "mallorca.json",
+    "league": "LALIGA HYPERMOTION",
+    "ovr": 65
   },
   {
     "name": "Malmö FF",
@@ -2226,6 +2394,12 @@
     "ovr": 66
   },
   {
+    "name": "Metaloglobus",
+    "file": "metaloglobus.json",
+    "league": "SUPERLIGA",
+    "ovr": 62
+  },
+  {
     "name": "Middlesbrough",
     "file": "middlesbrough.json",
     "league": "EFL Championship",
@@ -2284,6 +2458,12 @@
     "file": "montpellier.json",
     "league": "Ligue 2 BKT",
     "ovr": 71
+  },
+  {
+    "name": "Montpellier (Fem)",
+    "file": "montpellierfem.json",
+    "league": "Arkema PL",
+    "ovr": 73
   },
   {
     "name": "Montpellier FC (Fem)",
@@ -2356,6 +2536,12 @@
     "file": "nccouragefem.json",
     "league": "NWSL",
     "ovr": 78
+  },
+  {
+    "name": "NEC Nijmegen",
+    "file": "necnijmegen.json",
+    "league": "Eredivisie",
+    "ovr": 68
   },
   {
     "name": "Neom",
@@ -2571,7 +2757,13 @@
     "name": "Pau FC",
     "file": "paufc.json",
     "league": "Ligue 2 BKT",
-    "ovr": 65
+    "ovr": 66
+  },
+  {
+    "name": "PEC Zwolle",
+    "file": "peczwolle.json",
+    "league": "Eredivisie",
+    "ovr": 68
   },
   {
     "name": "Peñarol",
@@ -2668,6 +2860,12 @@
     "file": "preuenmnster.json",
     "league": "Bundesliga 2",
     "ovr": 69
+  },
+  {
+    "name": "PSV",
+    "file": "psv.json",
+    "league": "Eredivisie",
+    "ovr": 78
   },
   {
     "name": "Puerto Cabello",
@@ -2868,6 +3066,12 @@
     "ovr": 83
   },
   {
+    "name": "Real Oviedo",
+    "file": "realoviedo.json",
+    "league": "LALIGA HYPERMOTION",
+    "ovr": 70
+  },
+  {
     "name": "Real Salt Lake",
     "file": "realsaltlake.json",
     "league": "MLS",
@@ -2922,6 +3126,12 @@
     "ovr": 66
   },
   {
+    "name": "Rodez Aveyron",
+    "file": "rodezaveyron.json",
+    "league": "Ligue 2 BKT",
+    "ovr": 59
+  },
+  {
     "name": "Roma (Fem)",
     "file": "romafem.json",
     "league": "Calcio A Femminile",
@@ -2970,6 +3180,12 @@
     "ovr": 67
   },
   {
+    "name": "Saint-Malo (Fem)",
+    "file": "saintmalofem.json",
+    "league": "Arkema PL",
+    "ovr": 70
+  },
+  {
     "name": "Salford City",
     "file": "salfordcity.json",
     "league": "EFL League Two",
@@ -2979,7 +3195,7 @@
     "name": "Sampdoria",
     "file": "sampdoria.json",
     "league": "Serie BKT",
-    "ovr": 71
+    "ovr": 72
   },
   {
     "name": "Samsunspor",
@@ -3048,6 +3264,12 @@
     "ovr": 76
   },
   {
+    "name": "SC Cambuur",
+    "file": "sccambuur.json",
+    "league": "Eredivisie",
+    "ovr": 63
+  },
+  {
     "name": "SC Freiburg",
     "file": "scfreiburg.json",
     "league": "Bundesliga",
@@ -3058,6 +3280,12 @@
     "file": "scfreiburgfem.json",
     "league": "GPFBL",
     "ovr": 76
+  },
+  {
+    "name": "sc Heerenveen",
+    "file": "scheerenveen.json",
+    "league": "Eredivisie",
+    "ovr": 69
   },
   {
     "name": "SC Oțelul Galați",
@@ -3234,10 +3462,16 @@
     "ovr": 59
   },
   {
+    "name": "Sochaux",
+    "file": "sochaux.json",
+    "league": "Ligue 2 BKT",
+    "ovr": 66
+  },
+  {
     "name": "Sønderjyske",
     "file": "snderjyske.json",
     "league": "3F Superliga",
-    "ovr": 65
+    "ovr": 66
   },
   {
     "name": "Sounders FC",
@@ -3262,6 +3496,12 @@
     "file": "spartapraha.json",
     "league": "Česká Liga",
     "ovr": 75
+  },
+  {
+    "name": "Sparta Rotterdam",
+    "file": "spartarotterdam.json",
+    "league": "Eredivisie",
+    "ovr": 67
   },
   {
     "name": "Sporting CP",
@@ -3348,6 +3588,12 @@
     "ovr": 72
   },
   {
+    "name": "Stade Laval",
+    "file": "stadelaval.json",
+    "league": "Ligue 2 BKT",
+    "ovr": 65
+  },
+  {
     "name": "Stade Rennais FC",
     "file": "staderennaisfc.json",
     "league": "Ligue 1 McDonald's",
@@ -3387,7 +3633,7 @@
     "name": "Strasbourg (Fem)",
     "file": "strasbourgfem.json",
     "league": "Arkema PL",
-    "ovr": 71
+    "ovr": 72
   },
   {
     "name": "STVV",
@@ -3474,6 +3720,12 @@
     "ovr": 74
   },
   {
+    "name": "Telstar",
+    "file": "telstar.json",
+    "league": "Eredivisie",
+    "ovr": 63
+  },
+  {
     "name": "Tianjin JMT FC",
     "file": "tianjinjmtfc.json",
     "league": "CSL",
@@ -3498,6 +3750,12 @@
     "ovr": 69
   },
   {
+    "name": "Toulouse (Fem)",
+    "file": "toulousefem.json",
+    "league": "Arkema PL",
+    "ovr": 70
+  },
+  {
     "name": "Toulouse FC",
     "file": "toulousefc.json",
     "league": "Ligue 1 McDonald's",
@@ -3514,6 +3772,12 @@
     "file": "tranmererovers.json",
     "league": "EFL League Two",
     "ovr": 63
+  },
+  {
+    "name": "Tromso",
+    "file": "tromso.json",
+    "league": "Eliteserien",
+    "ovr": 61
   },
   {
     "name": "Tromsø IL",
@@ -3618,6 +3882,12 @@
     "ovr": 67
   },
   {
+    "name": "Unirea Slobozia",
+    "file": "unireaslobozia.json",
+    "league": "SUPERLIGA",
+    "ovr": 64
+  },
+  {
     "name": "Univ. Craiova",
     "file": "univcraiova.json",
     "league": "SUPERLIGA",
@@ -3654,6 +3924,12 @@
     "ovr": 77
   },
   {
+    "name": "Valencia (Fem)",
+    "file": "valenciafem.json",
+    "league": "Liga F Moeve",
+    "ovr": 72
+  },
+  {
     "name": "Valencia CF",
     "file": "valenciacf.json",
     "league": "LALIGA EA SPORTS",
@@ -3664,6 +3940,12 @@
     "file": "vlerengafotball.json",
     "league": "Eliteserien",
     "ovr": 67
+  },
+  {
+    "name": "Västerås SK",
+    "file": "vsterssk.json",
+    "league": "Allsvenskan",
+    "ovr": 64
   },
   {
     "name": "Vélez Sarsfield",
@@ -3718,6 +4000,12 @@
     "file": "viborgff.json",
     "league": "3F Superliga",
     "ovr": 67
+  },
+  {
+    "name": "Vicenza",
+    "file": "vicenza.json",
+    "league": "Serie BKT",
+    "ovr": 68
   },
   {
     "name": "Viking FK",
@@ -3819,6 +4107,18 @@
     "name": "Wigan Athletic",
     "file": "wiganathletic.json",
     "league": "EFL League One",
+    "ovr": 66
+  },
+  {
+    "name": "Willem II",
+    "file": "willemii.json",
+    "league": "Eredivisie",
+    "ovr": 66
+  },
+  {
+    "name": "Winterthur",
+    "file": "winterthur.json",
+    "league": "Brack Super League",
     "ovr": 66
   },
   {

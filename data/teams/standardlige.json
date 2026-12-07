@@ -784,6 +784,66 @@
     {
       "id": 14,
       "number": 20,
+      "name": "Bruny Nsimba",
+      "ovr": 68,
+      "rating": 68,
+      "marketValue": 3971462,
+      "status": "reserva",
+      "aptitude": [
+        "CA",
+        "MEI"
+      ],
+      "age": 26,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Belgium",
+      "playstyles": [
+        "Gamechanger",
+        "Rapid"
+      ],
+      "stats": {
+        "vel": 87,
+        "fin": 67,
+        "pas": 55,
+        "dri": 71,
+        "def": 32,
+        "fis": 56,
+        "sta": 33
+      },
+      "detailedStats": {
+        "acceleration": 89,
+        "sprintSpeed": 86,
+        "positioning": 65,
+        "finishing": 70,
+        "shotPower": 73,
+        "longShots": 60,
+        "volleys": 58,
+        "penalties": 60,
+        "vision": 49,
+        "crossing": 54,
+        "freeKickAccuracy": 45,
+        "shortPassing": 66,
+        "longPassing": 44,
+        "curve": 46,
+        "agility": 77,
+        "balance": 70,
+        "reactions": 63,
+        "ballControl": 67,
+        "composure": 58,
+        "interceptions": 31,
+        "headingAccuracy": 50,
+        "defAwareness": 26,
+        "standingTackle": 33,
+        "slidingTackle": 29,
+        "jumping": 75,
+        "strength": 70,
+        "aggression": 43,
+        "stamina": 33
+      }
+    },
+    {
+      "id": 15,
+      "number": 15,
       "name": "Grejohn Kyei",
       "ovr": 68,
       "rating": 68,
@@ -840,7 +900,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 22,
       "name": "Lucas Pirard",
       "ovr": 67,
@@ -898,7 +958,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 13,
       "name": "Nayel Mehssatou",
       "ovr": 67,
@@ -959,7 +1019,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 25,
       "name": "Josué Homawoo",
       "ovr": 67,
@@ -1018,7 +1078,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 16,
       "name": "Boli Bolingoli",
       "ovr": 65,
@@ -1078,7 +1138,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 8,
       "name": "Léandre Kuavita",
       "ovr": 65,
@@ -1137,7 +1197,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 23,
       "name": "Henry Lawrence",
       "ovr": 65,
@@ -1199,7 +1259,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 24,
       "name": "Daan Dierckx",
       "ovr": 65,
@@ -1258,7 +1318,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 26,
       "name": "Hakim Sahabo",
       "ovr": 63,
@@ -1318,7 +1378,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 28,
       "name": "Ibrahim Karamoko",
       "ovr": 61,
@@ -1379,7 +1439,7 @@
       }
     },
     {
-      "id": 24,
+      "id": 25,
       "number": 29,
       "name": "Alexandro Calut",
       "ovr": 60,
@@ -1438,7 +1498,7 @@
       }
     },
     {
-      "id": 25,
+      "id": 26,
       "number": 17,
       "name": "Adnane Abid",
       "ovr": 58,
@@ -1498,7 +1558,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 27,
       "number": 30,
       "name": "Matteo Godfroid",
       "ovr": 52,
@@ -1556,7 +1616,7 @@
       }
     },
     {
-      "id": 27,
+      "id": 28,
       "number": 18,
       "name": "James Nam",
       "ovr": 51,

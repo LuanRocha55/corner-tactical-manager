@@ -1,0 +1,68 @@
+{
+  "matchInfo": {
+    "home": "Hamarkameratene",
+    "away": "Adversário",
+    "tournament": "Eliteserien",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 9,
+      "name": "Duarte Moreira",
+      "ovr": 66,
+      "rating": 66,
+      "marketValue": 4252276,
+      "status": "titular",
+      "aptitude": [
+        "CA"
+      ],
+      "age": 25,
+      "foot": "Destro",
+      "captain": true,
+      "nationality": "Portugal",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 72,
+        "fin": 65,
+        "pas": 52,
+        "dri": 64,
+        "def": 19,
+        "fis": 64,
+        "sta": 69
+      },
+      "detailedStats": {
+        "acceleration": 71,
+        "sprintSpeed": 73,
+        "positioning": 66,
+        "finishing": 66,
+        "shotPower": 65,
+        "longShots": 64,
+        "volleys": 63,
+        "penalties": 61,
+        "vision": 58,
+        "crossing": 28,
+        "freeKickAccuracy": 48,
+        "shortPassing": 63,
+        "longPassing": 58,
+        "curve": 35,
+        "agility": 62,
+        "balance": 61,
+        "reactions": 64,
+        "ballControl": 66,
+        "composure": 60,
+        "interceptions": 19,
+        "headingAccuracy": 63,
+        "defAwareness": 14,
+        "standingTackle": 13,
+        "slidingTackle": 12,
+        "jumping": 73,
+        "strength": 66,
+        "aggression": 51,
+        "stamina": 69
+      }
+    }
+  ]
+}

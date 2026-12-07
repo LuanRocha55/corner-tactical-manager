@@ -67,6 +67,64 @@
     },
     {
       "id": 2,
+      "number": 12,
+      "name": "Andrea Tarazona",
+      "ovr": 77,
+      "rating": 77,
+      "marketValue": 11581787,
+      "status": "reserva",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Spain",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 77,
+        "seg": 74,
+        "esp": 79,
+        "ref": 81,
+        "pos": 78,
+        "vel": 33,
+        "sta": 18
+      },
+      "detailedStats": {
+        "acceleration": 35,
+        "sprintSpeed": 33,
+        "positioning": 10,
+        "finishing": 10,
+        "shotPower": 56,
+        "longShots": 10,
+        "volleys": 11,
+        "penalties": 12,
+        "vision": 25,
+        "crossing": 10,
+        "freeKickAccuracy": 11,
+        "shortPassing": 15,
+        "longPassing": 15,
+        "curve": 10,
+        "agility": 57,
+        "balance": 40,
+        "reactions": 69,
+        "ballControl": 11,
+        "composure": 33,
+        "interceptions": 17,
+        "headingAccuracy": 15,
+        "defAwareness": 11,
+        "standingTackle": 20,
+        "slidingTackle": 12,
+        "jumping": 48,
+        "strength": 34,
+        "aggression": 22,
+        "stamina": 18
+      }
+    },
+    {
+      "id": 3,
       "number": 17,
       "name": "Ainhoa Marín",
       "ovr": 76,
@@ -128,7 +186,7 @@
       }
     },
     {
-      "id": 3,
+      "id": 4,
       "number": 9,
       "name": "Millene Cabral",
       "ovr": 74,
@@ -187,7 +245,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 5,
       "number": 8,
       "name": "Esperanza Pizarro",
       "ovr": 73,
@@ -249,7 +307,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "number": 5,
       "name": "Lucía Martínez",
       "ovr": 72,
@@ -310,7 +368,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 7,
       "number": 10,
       "name": "Olaya Rodríguez",
       "ovr": 72,
@@ -370,7 +428,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "number": 4,
       "name": "Merle Barth",
       "ovr": 72,
@@ -429,7 +487,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 7,
       "name": "Bárbara Latorre",
       "ovr": 71,
@@ -488,8 +546,67 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 14,
+      "name": "Eva Alonso",
+      "ovr": 71,
+      "rating": 71,
+      "marketValue": 6835419,
+      "status": "titular",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 24,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Spain",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 63,
+        "fin": 60,
+        "pas": 65,
+        "dri": 66,
+        "def": 71,
+        "fis": 70,
+        "sta": 71
+      },
+      "detailedStats": {
+        "acceleration": 64,
+        "sprintSpeed": 62,
+        "positioning": 69,
+        "finishing": 61,
+        "shotPower": 54,
+        "longShots": 71,
+        "volleys": 35,
+        "penalties": 41,
+        "vision": 66,
+        "crossing": 51,
+        "freeKickAccuracy": 49,
+        "shortPassing": 75,
+        "longPassing": 70,
+        "curve": 41,
+        "agility": 61,
+        "balance": 67,
+        "reactions": 74,
+        "ballControl": 72,
+        "composure": 61,
+        "interceptions": 75,
+        "headingAccuracy": 64,
+        "defAwareness": 73,
+        "standingTackle": 71,
+        "slidingTackle": 66,
+        "jumping": 73,
+        "strength": 72,
+        "aggression": 65,
+        "stamina": 71
+      }
+    },
+    {
+      "id": 11,
+      "number": 25,
       "name": "Vera Martínez",
       "ovr": 71,
       "rating": 71,
@@ -547,7 +664,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 12,
       "number": 21,
       "name": "Henar Muiña",
       "ovr": 70,
@@ -606,13 +723,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 13,
       "number": 18,
       "name": "Eva Dios",
       "ovr": 69,
       "rating": 69,
       "marketValue": 5676818,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "MC",
         "VOL"
@@ -665,8 +782,8 @@
       }
     },
     {
-      "id": 12,
-      "number": 25,
+      "id": 14,
+      "number": 15,
       "name": "Raquel García",
       "ovr": 69,
       "rating": 69,
@@ -724,7 +841,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 15,
       "number": 20,
       "name": "Paula Gutiérrez",
       "ovr": 68,
@@ -783,7 +900,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 16,
       "number": 2,
       "name": "Samara Ortiz",
       "ovr": 68,
@@ -843,8 +960,8 @@
       }
     },
     {
-      "id": 15,
-      "number": 12,
+      "id": 17,
+      "number": 22,
       "name": "Yohana Gómez",
       "ovr": 67,
       "rating": 67,
@@ -901,7 +1018,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 18,
       "number": 3,
       "name": "Paula Monteagudo",
       "ovr": 66,
@@ -960,7 +1077,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 19,
       "number": 16,
       "name": "Colette Cavanagh",
       "ovr": 65,
@@ -1019,7 +1136,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 20,
       "number": 13,
       "name": "Cris Martínez",
       "ovr": 65,
@@ -1078,8 +1195,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 19,
+      "id": 21,
+      "number": 23,
       "name": "Marina Artero",
       "ovr": 63,
       "rating": 63,
@@ -1139,8 +1256,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 22,
+      "id": 22,
+      "number": 24,
       "name": "Elena Vázquez",
       "ovr": 60,
       "rating": 60,
@@ -1198,8 +1315,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 23,
+      "id": 23,
+      "number": 19,
       "name": "Marisa Garcia",
       "ovr": 56,
       "rating": 56,

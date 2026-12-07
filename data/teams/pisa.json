@@ -1441,6 +1441,64 @@
     {
       "id": 25,
       "number": 31,
+      "name": "Leonardo Loria",
+      "ovr": 63,
+      "rating": 63,
+      "marketValue": 2417442,
+      "status": "reserva",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 27,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Italy",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 65,
+        "seg": 63,
+        "esp": 65,
+        "ref": 65,
+        "pos": 63,
+        "vel": 29,
+        "sta": 15
+      },
+      "detailedStats": {
+        "acceleration": 23,
+        "sprintSpeed": 29,
+        "positioning": 11,
+        "finishing": 11,
+        "shotPower": 45,
+        "longShots": 11,
+        "volleys": 10,
+        "penalties": 11,
+        "vision": 40,
+        "crossing": 14,
+        "freeKickAccuracy": 13,
+        "shortPassing": 26,
+        "longPassing": 25,
+        "curve": 12,
+        "agility": 38,
+        "balance": 30,
+        "reactions": 51,
+        "ballControl": 21,
+        "composure": 31,
+        "interceptions": 15,
+        "headingAccuracy": 17,
+        "defAwareness": 10,
+        "standingTackle": 22,
+        "slidingTackle": 19,
+        "jumping": 57,
+        "strength": 68,
+        "aggression": 21,
+        "stamina": 15
+      }
+    },
+    {
+      "id": 26,
+      "number": 32,
       "name": "İsak Vural",
       "ovr": 62,
       "rating": 62,
@@ -1497,7 +1555,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 27,
       "number": 17,
       "name": "Mert Durmush",
       "ovr": 60,

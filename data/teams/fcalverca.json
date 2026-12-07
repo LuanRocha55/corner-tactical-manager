@@ -599,12 +599,72 @@
     },
     {
       "id": 11,
+      "number": 13,
+      "name": "Diogo Spencer",
+      "ovr": 64,
+      "rating": 64,
+      "marketValue": 3481414,
+      "status": "titular",
+      "aptitude": [
+        "LD",
+        "MD",
+        "LE"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Portugal",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 73,
+        "fin": 49,
+        "pas": 64,
+        "dri": 72,
+        "def": 55,
+        "fis": 50,
+        "sta": 77
+      },
+      "detailedStats": {
+        "acceleration": 74,
+        "sprintSpeed": 73,
+        "positioning": 49,
+        "finishing": 48,
+        "shotPower": 54,
+        "longShots": 52,
+        "volleys": 34,
+        "penalties": 40,
+        "vision": 65,
+        "crossing": 62,
+        "freeKickAccuracy": 37,
+        "shortPassing": 70,
+        "longPassing": 63,
+        "curve": 54,
+        "agility": 68,
+        "balance": 50,
+        "reactions": 58,
+        "ballControl": 70,
+        "composure": 62,
+        "interceptions": 57,
+        "headingAccuracy": 43,
+        "defAwareness": 54,
+        "standingTackle": 58,
+        "slidingTackle": 57,
+        "jumping": 44,
+        "strength": 37,
+        "aggression": 52,
+        "stamina": 77
+      }
+    },
+    {
+      "id": 12,
       "number": 20,
       "name": "Nabil Touaizi",
       "ovr": 64,
       "rating": 64,
       "marketValue": 3481414,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "CA",
         "MD"
@@ -658,7 +718,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 16,
       "name": "Isaac James",
       "ovr": 63,
@@ -717,7 +777,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 12,
       "name": "André Paulo",
       "ovr": 63,
@@ -775,7 +835,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 18,
       "name": "Sabit Abdulai",
       "ovr": 62,
@@ -834,7 +894,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 14,
       "name": "Bastien Meupiyou",
       "ovr": 61,
@@ -893,7 +953,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 17,
       "name": "Tomás Mendes",
       "ovr": 60,
@@ -952,7 +1012,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 25,
       "name": "Talisca",
       "ovr": 57,

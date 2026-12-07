@@ -1079,6 +1079,66 @@
     },
     {
       "id": 19,
+      "number": 11,
+      "name": "Reece Smith",
+      "ovr": 59,
+      "rating": 59,
+      "marketValue": 2051748,
+      "status": "reserva",
+      "aptitude": [
+        "ME",
+        "MEI",
+        "PE"
+      ],
+      "age": 24,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "England",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 80,
+        "fin": 54,
+        "pas": 52,
+        "dri": 60,
+        "def": 34,
+        "fis": 56,
+        "sta": 63
+      },
+      "detailedStats": {
+        "acceleration": 81,
+        "sprintSpeed": 79,
+        "positioning": 51,
+        "finishing": 53,
+        "shotPower": 61,
+        "longShots": 55,
+        "volleys": 38,
+        "penalties": 49,
+        "vision": 54,
+        "crossing": 56,
+        "freeKickAccuracy": 47,
+        "shortPassing": 53,
+        "longPassing": 44,
+        "curve": 54,
+        "agility": 74,
+        "balance": 71,
+        "reactions": 55,
+        "ballControl": 57,
+        "composure": 58,
+        "interceptions": 32,
+        "headingAccuracy": 41,
+        "defAwareness": 35,
+        "standingTackle": 35,
+        "slidingTackle": 29,
+        "jumping": 60,
+        "strength": 59,
+        "aggression": 40,
+        "stamina": 63
+      }
+    },
+    {
+      "id": 20,
       "number": 1,
       "name": "Sam Hornby",
       "ovr": 58,
@@ -1136,7 +1196,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 12,
       "name": "Myles Roberts",
       "ovr": 58,
@@ -1194,7 +1254,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 23,
       "name": "Rico Richards",
       "ovr": 58,
@@ -1255,7 +1315,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 30,
       "name": "Ronan Maher",
       "ovr": 57,
@@ -1315,7 +1375,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 24,
       "name": "Dan Cox",
       "ovr": 57,
@@ -1374,7 +1434,7 @@
       }
     },
     {
-      "id": 24,
+      "id": 25,
       "number": 27,
       "name": "Rico Browne",
       "ovr": 56,
@@ -1433,7 +1493,7 @@
       }
     },
     {
-      "id": 25,
+      "id": 26,
       "number": 22,
       "name": "Jenson Kilroy",
       "ovr": 48,

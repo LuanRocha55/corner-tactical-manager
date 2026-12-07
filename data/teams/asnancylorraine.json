@@ -126,6 +126,66 @@
     },
     {
       "id": 3,
+      "number": 11,
+      "name": "Nordine Kandil",
+      "ovr": 69,
+      "rating": 69,
+      "marketValue": 5676818,
+      "status": "titular",
+      "aptitude": [
+        "ME",
+        "MD",
+        "PE"
+      ],
+      "age": 25,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "Morocco",
+      "playstyles": [
+        "Finesse Shot"
+      ],
+      "stats": {
+        "vel": 74,
+        "fin": 56,
+        "pas": 69,
+        "dri": 72,
+        "def": 42,
+        "fis": 49,
+        "sta": 84
+      },
+      "detailedStats": {
+        "acceleration": 73,
+        "sprintSpeed": 74,
+        "positioning": 56,
+        "finishing": 56,
+        "shotPower": 59,
+        "longShots": 55,
+        "volleys": 54,
+        "penalties": 59,
+        "vision": 67,
+        "crossing": 65,
+        "freeKickAccuracy": 64,
+        "shortPassing": 73,
+        "longPassing": 69,
+        "curve": 68,
+        "agility": 88,
+        "balance": 91,
+        "reactions": 61,
+        "ballControl": 70,
+        "composure": 69,
+        "interceptions": 28,
+        "headingAccuracy": 54,
+        "defAwareness": 39,
+        "standingTackle": 45,
+        "slidingTackle": 56,
+        "jumping": 51,
+        "strength": 32,
+        "aggression": 46,
+        "stamina": 84
+      }
+    },
+    {
+      "id": 4,
       "number": 9,
       "name": "Adrian Dabasse",
       "ovr": 66,
@@ -183,7 +243,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 5,
       "number": 10,
       "name": "Walid Bouabdeli",
       "ovr": 65,
@@ -243,7 +303,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "number": 4,
       "name": "Nicolas Saint-Ruf",
       "ovr": 65,
@@ -302,7 +362,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 7,
       "number": 12,
       "name": "Martin Sourzac",
       "ovr": 64,
@@ -360,7 +420,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "number": 2,
       "name": "Rayan Bamba",
       "ovr": 63,
@@ -419,7 +479,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 5,
       "name": "Teddy Bouriaud",
       "ovr": 63,
@@ -478,7 +538,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 19,
       "name": "Brandon Bokangu",
       "ovr": 62,
@@ -537,8 +597,8 @@
       }
     },
     {
-      "id": 10,
-      "number": 11,
+      "id": 11,
+      "number": 28,
       "name": "Jimmy Evans",
       "ovr": 62,
       "rating": 62,
@@ -597,7 +657,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 16,
       "name": "Martin Expérience",
       "ovr": 62,
@@ -656,13 +716,13 @@
       }
     },
     {
-      "id": 12,
-      "number": 28,
+      "id": 13,
+      "number": 13,
       "name": "Oumar Sidibé",
       "ovr": 62,
       "rating": 62,
       "marketValue": 2832252,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "MD",
         "PD"
@@ -715,7 +775,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 14,
       "name": "Nehemiah Fernandez",
       "ovr": 62,
@@ -775,7 +835,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 20,
       "name": "Cheikh Touré",
       "ovr": 62,
@@ -833,7 +893,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 25,
       "name": "Yannis Nahounou",
       "ovr": 62,
@@ -892,7 +952,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 8,
       "name": "Ćazim Suljić",
       "ovr": 61,
@@ -951,7 +1011,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 21,
       "name": "Maxence Carlier",
       "ovr": 61,
@@ -1010,8 +1070,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 13,
+      "id": 19,
+      "number": 24,
       "name": "Adrien Julloux",
       "ovr": 61,
       "rating": 61,
@@ -1069,7 +1129,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 27,
       "name": "Zakaria Fdaouch",
       "ovr": 61,
@@ -1128,7 +1188,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 23,
       "name": "Bakari Camara",
       "ovr": 60,
@@ -1187,7 +1247,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 22,
       "name": "Patrick Ouotro",
       "ovr": 60,
@@ -1245,8 +1305,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 24,
+      "id": 23,
+      "number": 26,
       "name": "Chafik El Hansar",
       "ovr": 58,
       "rating": 58,
@@ -1306,8 +1366,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 26,
+      "id": 24,
+      "number": 29,
       "name": "Zakaria Ztouti",
       "ovr": 56,
       "rating": 56,

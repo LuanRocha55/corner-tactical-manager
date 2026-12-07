@@ -908,6 +908,65 @@
     },
     {
       "id": 16,
+      "number": 16,
+      "name": "Luc Marijnissen",
+      "ovr": 63,
+      "rating": 63,
+      "marketValue": 3142675,
+      "status": "reserva",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 23,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Holland",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 62,
+        "fin": 24,
+        "pas": 45,
+        "dri": 28,
+        "def": 61,
+        "fis": 66,
+        "sta": 57
+      },
+      "detailedStats": {
+        "acceleration": 61,
+        "sprintSpeed": 63,
+        "positioning": 27,
+        "finishing": 17,
+        "shotPower": 40,
+        "longShots": 20,
+        "volleys": 28,
+        "penalties": 35,
+        "vision": 33,
+        "crossing": 25,
+        "freeKickAccuracy": 29,
+        "shortPassing": 63,
+        "longPassing": 57,
+        "curve": 23,
+        "agility": 47,
+        "balance": 51,
+        "reactions": 60,
+        "ballControl": 63,
+        "composure": 47,
+        "interceptions": 64,
+        "headingAccuracy": 64,
+        "defAwareness": 53,
+        "standingTackle": 66,
+        "slidingTackle": 62,
+        "jumping": 72,
+        "strength": 71,
+        "aggression": 65,
+        "stamina": 57
+      }
+    },
+    {
+      "id": 17,
       "number": 11,
       "name": "Bill Antonio",
       "ovr": 62,
@@ -966,8 +1025,8 @@
       }
     },
     {
-      "id": 17,
-      "number": 17,
+      "id": 18,
+      "number": 18,
       "name": "Lovro Golič",
       "ovr": 62,
       "rating": 62,
@@ -1025,8 +1084,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 18,
+      "id": 19,
+      "number": 22,
       "name": "Ian Struyf",
       "ovr": 60,
       "rating": 60,
@@ -1084,8 +1143,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 22,
+      "id": 20,
+      "number": 24,
       "name": "Halil Özdemir",
       "ovr": 58,
       "rating": 58,
@@ -1143,8 +1202,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 24,
+      "id": 21,
+      "number": 26,
       "name": "Lukas Baert",
       "ovr": 58,
       "rating": 58,
@@ -1202,8 +1261,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 26,
+      "id": 22,
+      "number": 27,
       "name": "Tijn Van Ingelgom",
       "ovr": 57,
       "rating": 57,
@@ -1260,7 +1319,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 8,
       "name": "Elton Yeboah",
       "ovr": 57,
@@ -1318,8 +1377,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 27,
+      "id": 24,
+      "number": 28,
       "name": "Amine Ouahabi",
       "ovr": 55,
       "rating": 55,
@@ -1377,8 +1436,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 28,
+      "id": 25,
+      "number": 29,
       "name": "Axel Willockx",
       "ovr": 55,
       "rating": 55,

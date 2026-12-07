@@ -726,7 +726,66 @@
     },
     {
       "id": 13,
-      "number": 13,
+      "number": 3,
+      "name": "Raiderlín Carrasco",
+      "ovr": 71,
+      "rating": 71,
+      "marketValue": 6835419,
+      "status": "reserva",
+      "aptitude": [
+        "LE",
+        "ME"
+      ],
+      "age": 23,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Venezuela",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 81,
+        "fin": 58,
+        "pas": 65,
+        "dri": 71,
+        "def": 67,
+        "fis": 70,
+        "sta": 71
+      },
+      "detailedStats": {
+        "acceleration": 82,
+        "sprintSpeed": 80,
+        "positioning": 69,
+        "finishing": 48,
+        "shotPower": 71,
+        "longShots": 68,
+        "volleys": 52,
+        "penalties": 51,
+        "vision": 64,
+        "crossing": 66,
+        "freeKickAccuracy": 60,
+        "shortPassing": 71,
+        "longPassing": 57,
+        "curve": 51,
+        "agility": 76,
+        "balance": 74,
+        "reactions": 63,
+        "ballControl": 70,
+        "composure": 77,
+        "interceptions": 63,
+        "headingAccuracy": 65,
+        "defAwareness": 65,
+        "standingTackle": 73,
+        "slidingTackle": 68,
+        "jumping": 79,
+        "strength": 70,
+        "aggression": 67,
+        "stamina": 71
+      }
+    },
+    {
+      "id": 14,
+      "number": 15,
       "name": "Esther Laborde",
       "ovr": 69,
       "rating": 69,
@@ -785,8 +844,8 @@
       }
     },
     {
-      "id": 14,
-      "number": 15,
+      "id": 15,
+      "number": 16,
       "name": "Bárbara López",
       "ovr": 68,
       "rating": 68,
@@ -845,7 +904,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 18,
       "name": "Marina Rivas",
       "ovr": 66,
@@ -903,8 +962,8 @@
       }
     },
     {
-      "id": 16,
-      "number": 24,
+      "id": 17,
+      "number": 13,
       "name": "Alba Ruiz",
       "ovr": 60,
       "rating": 60,
@@ -964,7 +1023,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 12,
       "name": "Belén de Gracia",
       "ovr": 60,
@@ -1022,7 +1081,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 22,
       "name": "Mia León",
       "ovr": 55,

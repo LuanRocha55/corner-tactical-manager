@@ -962,6 +962,65 @@
     {
       "id": 17,
       "number": 17,
+      "name": "Tom Hill",
+      "ovr": 58,
+      "rating": 58,
+      "marketValue": 1835980,
+      "status": "reserva",
+      "aptitude": [
+        "MC",
+        "MEI"
+      ],
+      "age": 24,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Wales",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 64,
+        "fin": 50,
+        "pas": 56,
+        "dri": 56,
+        "def": 52,
+        "fis": 64,
+        "sta": 64
+      },
+      "detailedStats": {
+        "acceleration": 63,
+        "sprintSpeed": 65,
+        "positioning": 49,
+        "finishing": 47,
+        "shotPower": 56,
+        "longShots": 54,
+        "volleys": 35,
+        "penalties": 43,
+        "vision": 59,
+        "crossing": 48,
+        "freeKickAccuracy": 39,
+        "shortPassing": 60,
+        "longPassing": 60,
+        "curve": 49,
+        "agility": 60,
+        "balance": 54,
+        "reactions": 56,
+        "ballControl": 58,
+        "composure": 54,
+        "interceptions": 54,
+        "headingAccuracy": 47,
+        "defAwareness": 49,
+        "standingTackle": 55,
+        "slidingTackle": 52,
+        "jumping": 59,
+        "strength": 69,
+        "aggression": 53,
+        "stamina": 64
+      }
+    },
+    {
+      "id": 18,
+      "number": 21,
       "name": "Billy Waters",
       "ovr": 58,
       "rating": 58,
@@ -1018,7 +1077,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 16,
       "name": "Jake Leake",
       "ovr": 58,
@@ -1079,8 +1138,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 21,
+      "id": 20,
+      "number": 22,
       "name": "Kian Harratt",
       "ovr": 58,
       "rating": 58,
@@ -1137,8 +1196,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 22,
+      "id": 21,
+      "number": 23,
       "name": "Jack Stevens",
       "ovr": 58,
       "rating": 58,
@@ -1196,8 +1255,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 23,
+      "id": 22,
+      "number": 24,
       "name": "Will Sutton",
       "ovr": 58,
       "rating": 58,
@@ -1256,8 +1315,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 24,
+      "id": 23,
+      "number": 26,
       "name": "Oliver Hammond",
       "ovr": 57,
       "rating": 57,
@@ -1314,8 +1373,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 26,
+      "id": 24,
+      "number": 28,
       "name": "Tom Donaghy",
       "ovr": 57,
       "rating": 57,
@@ -1372,8 +1431,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 28,
+      "id": 25,
+      "number": 29,
       "name": "Kai Payne",
       "ovr": 56,
       "rating": 56,
@@ -1430,8 +1489,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 29,
+      "id": 26,
+      "number": 30,
       "name": "Kane Drummond",
       "ovr": 55,
       "rating": 55,

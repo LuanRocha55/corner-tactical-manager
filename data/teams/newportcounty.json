@@ -1487,6 +1487,64 @@
     {
       "id": 26,
       "number": 19,
+      "name": "Michael Adu-Poku",
+      "ovr": 55,
+      "rating": 55,
+      "marketValue": 1600000,
+      "status": "reserva",
+      "aptitude": [
+        "CA"
+      ],
+      "age": 21,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "England",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 80,
+        "fin": 51,
+        "pas": 40,
+        "dri": 59,
+        "def": 18,
+        "fis": 62,
+        "sta": 47
+      },
+      "detailedStats": {
+        "acceleration": 77,
+        "sprintSpeed": 83,
+        "positioning": 54,
+        "finishing": 54,
+        "shotPower": 47,
+        "longShots": 49,
+        "volleys": 41,
+        "penalties": 60,
+        "vision": 47,
+        "crossing": 31,
+        "freeKickAccuracy": 32,
+        "shortPassing": 47,
+        "longPassing": 28,
+        "curve": 39,
+        "agility": 60,
+        "balance": 52,
+        "reactions": 43,
+        "ballControl": 57,
+        "composure": 45,
+        "interceptions": 11,
+        "headingAccuracy": 51,
+        "defAwareness": 11,
+        "standingTackle": 18,
+        "slidingTackle": 19,
+        "jumping": 70,
+        "strength": 67,
+        "aggression": 67,
+        "stamina": 47
+      }
+    },
+    {
+      "id": 27,
+      "number": 28,
       "name": "Moses Alexander-Walker",
       "ovr": 51,
       "rating": 51,
@@ -1543,8 +1601,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 28,
+      "id": 28,
+      "number": 29,
       "name": "Corey Evans",
       "ovr": 50,
       "rating": 50,

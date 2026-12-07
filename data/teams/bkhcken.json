@@ -1206,6 +1206,64 @@
     },
     {
       "id": 21,
+      "number": 23,
+      "name": "David Andersson",
+      "ovr": 62,
+      "rating": 62,
+      "marketValue": 2832252,
+      "status": "reserva",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 23,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Sweden",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 61,
+        "seg": 59,
+        "esp": 62,
+        "ref": 63,
+        "pos": 61,
+        "vel": 31,
+        "sta": 24
+      },
+      "detailedStats": {
+        "acceleration": 30,
+        "sprintSpeed": 31,
+        "positioning": 10,
+        "finishing": 10,
+        "shotPower": 44,
+        "longShots": 10,
+        "volleys": 10,
+        "penalties": 18,
+        "vision": 30,
+        "crossing": 11,
+        "freeKickAccuracy": 11,
+        "shortPassing": 22,
+        "longPassing": 21,
+        "curve": 11,
+        "agility": 35,
+        "balance": 58,
+        "reactions": 60,
+        "ballControl": 12,
+        "composure": 25,
+        "interceptions": 10,
+        "headingAccuracy": 10,
+        "defAwareness": 10,
+        "standingTackle": 14,
+        "slidingTackle": 12,
+        "jumping": 49,
+        "strength": 54,
+        "aggression": 24,
+        "stamina": 24
+      }
+    },
+    {
+      "id": 22,
       "number": 9,
       "name": "John Paul Dembe",
       "ovr": 62,
@@ -1263,7 +1321,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 31,
       "name": "Isak Brusberg",
       "ovr": 61,
@@ -1322,7 +1380,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 24,
       "name": "Filip Öhman",
       "ovr": 60,
@@ -1381,8 +1439,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 23,
+      "id": 25,
+      "number": 26,
       "name": "Sigge Jansson",
       "ovr": 59,
       "rating": 59,
@@ -1440,8 +1498,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 26,
+      "id": 26,
+      "number": 28,
       "name": "Ben Engdahl",
       "ovr": 58,
       "rating": 58,
@@ -1499,8 +1557,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 28,
+      "id": 27,
+      "number": 29,
       "name": "Harry Hilvenius",
       "ovr": 58,
       "rating": 58,

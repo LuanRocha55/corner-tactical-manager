@@ -310,6 +310,67 @@
     },
     {
       "id": 6,
+      "number": 9,
+      "name": "Érika González",
+      "ovr": 75,
+      "rating": 75,
+      "marketValue": 9760770,
+      "status": "titular",
+      "aptitude": [
+        "CA",
+        "ME",
+        "MEI"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Spain",
+      "playstyles": [
+        "Gamechanger",
+        "Technical"
+      ],
+      "stats": {
+        "vel": 81,
+        "fin": 76,
+        "pas": 72,
+        "dri": 78,
+        "def": 48,
+        "fis": 61,
+        "sta": 62
+      },
+      "detailedStats": {
+        "acceleration": 79,
+        "sprintSpeed": 82,
+        "positioning": 79,
+        "finishing": 76,
+        "shotPower": 74,
+        "longShots": 77,
+        "volleys": 73,
+        "penalties": 78,
+        "vision": 73,
+        "crossing": 67,
+        "freeKickAccuracy": 65,
+        "shortPassing": 77,
+        "longPassing": 69,
+        "curve": 59,
+        "agility": 83,
+        "balance": 76,
+        "reactions": 72,
+        "ballControl": 77,
+        "composure": 61,
+        "interceptions": 51,
+        "headingAccuracy": 65,
+        "defAwareness": 40,
+        "standingTackle": 50,
+        "slidingTackle": 44,
+        "jumping": 77,
+        "strength": 70,
+        "aggression": 31,
+        "stamina": 62
+      }
+    },
+    {
+      "id": 7,
       "number": 3,
       "name": "Pisco",
       "ovr": 74,
@@ -369,7 +430,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "number": 14,
       "name": "Patri Gavira",
       "ovr": 74,
@@ -432,7 +493,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 2,
       "name": "Aleksandra Zaremba",
       "ovr": 74,
@@ -491,7 +552,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 23,
       "name": "Sandra Castelló",
       "ovr": 74,
@@ -553,7 +614,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 7,
       "name": "Mari José",
       "ovr": 72,
@@ -614,13 +675,13 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 13,
       "name": "Estella",
       "ovr": 72,
       "rating": 72,
       "marketValue": 5758425,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "LD",
         "ZE",
@@ -675,7 +736,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 16,
       "name": "Clau Blanco",
       "ovr": 72,
@@ -735,7 +796,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 25,
       "name": "Elba Vergés",
       "ovr": 72,
@@ -796,7 +857,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 15,
       "name": "Yerliane Moreno",
       "ovr": 72,
@@ -855,7 +916,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 18,
       "name": "Bicho",
       "ovr": 71,
@@ -914,7 +975,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 17,
       "number": 17,
       "name": "Sakina Ouzraoui Diki",
       "ovr": 71,
@@ -974,7 +1035,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 18,
       "number": 12,
       "name": "Nayluisa Cáceres",
       "ovr": 69,
@@ -1032,8 +1093,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 9,
+      "id": 19,
+      "number": 10,
       "name": "Carlota Suárez",
       "ovr": 69,
       "rating": 69,
@@ -1090,8 +1151,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 10,
+      "id": 20,
+      "number": 19,
       "name": "Ari Arias",
       "ovr": 67,
       "rating": 67,
@@ -1148,7 +1209,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 26,
       "name": "Milagros Martin",
       "ovr": 61,

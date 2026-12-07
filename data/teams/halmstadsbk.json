@@ -362,6 +362,66 @@
     },
     {
       "id": 7,
+      "number": 7,
+      "name": "Ajdin Zeljković",
+      "ovr": 64,
+      "rating": 64,
+      "marketValue": 2678011,
+      "status": "titular",
+      "aptitude": [
+        "PE",
+        "CA",
+        "ME"
+      ],
+      "age": 28,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Sweden",
+      "playstyles": [
+        "Technical"
+      ],
+      "stats": {
+        "vel": 73,
+        "fin": 64,
+        "pas": 60,
+        "dri": 64,
+        "def": 31,
+        "fis": 65,
+        "sta": 69
+      },
+      "detailedStats": {
+        "acceleration": 72,
+        "sprintSpeed": 74,
+        "positioning": 63,
+        "finishing": 64,
+        "shotPower": 67,
+        "longShots": 62,
+        "volleys": 59,
+        "penalties": 56,
+        "vision": 64,
+        "crossing": 57,
+        "freeKickAccuracy": 58,
+        "shortPassing": 62,
+        "longPassing": 57,
+        "curve": 61,
+        "agility": 74,
+        "balance": 67,
+        "reactions": 62,
+        "ballControl": 65,
+        "composure": 62,
+        "interceptions": 26,
+        "headingAccuracy": 56,
+        "defAwareness": 28,
+        "standingTackle": 31,
+        "slidingTackle": 28,
+        "jumping": 70,
+        "strength": 65,
+        "aggression": 57,
+        "stamina": 69
+      }
+    },
+    {
+      "id": 8,
       "number": 12,
       "name": "Tim Rönning",
       "ovr": 64,
@@ -419,8 +479,8 @@
       }
     },
     {
-      "id": 8,
-      "number": 7,
+      "id": 9,
+      "number": 17,
       "name": "Niilo Mäenpää",
       "ovr": 63,
       "rating": 63,
@@ -479,7 +539,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 11,
       "name": "Villiam Granath",
       "ovr": 63,
@@ -541,7 +601,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 8,
       "name": "Gísli Eyjólfsson",
       "ovr": 63,
@@ -601,7 +661,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 18,
       "name": "Joel Allansson",
       "ovr": 63,
@@ -660,13 +720,13 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 14,
       "name": "Bleon Kurtulus",
       "ovr": 63,
       "rating": 63,
       "marketValue": 3867907,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "ZD",
         "ZE"
@@ -719,7 +779,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 16,
       "name": "Gustav Friberg",
       "ovr": 63,
@@ -778,7 +838,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 25,
       "name": "Gabriel Wallentin",
       "ovr": 63,
@@ -837,7 +897,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 20,
       "name": "Rocco Ascone",
       "ovr": 62,
@@ -896,8 +956,8 @@
       }
     },
     {
-      "id": 16,
-      "number": 17,
+      "id": 17,
+      "number": 19,
       "name": "Aleksander Damnjanovic Nilsson",
       "ovr": 62,
       "rating": 62,
@@ -954,8 +1014,8 @@
       }
     },
     {
-      "id": 17,
-      "number": 19,
+      "id": 18,
+      "number": 21,
       "name": "Marcus Olsson",
       "ovr": 62,
       "rating": 62,
@@ -1015,8 +1075,8 @@
       }
     },
     {
-      "id": 18,
-      "number": 21,
+      "id": 19,
+      "number": 22,
       "name": "Filip Schyberg",
       "ovr": 62,
       "rating": 62,
@@ -1074,8 +1134,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 22,
+      "id": 20,
+      "number": 23,
       "name": "Emmanuel Yeboah",
       "ovr": 61,
       "rating": 61,
@@ -1135,7 +1195,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 31,
       "name": "Ludvig Arvidsson",
       "ovr": 60,
@@ -1195,8 +1255,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 23,
+      "id": 22,
+      "number": 24,
       "name": "Albin Ahlstrand",
       "ovr": 58,
       "rating": 58,
@@ -1253,8 +1313,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 24,
+      "id": 23,
+      "number": 26,
       "name": "Måns Andersson",
       "ovr": 57,
       "rating": 57,
@@ -1311,8 +1371,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 26,
+      "id": 24,
+      "number": 27,
       "name": "Marvin Illary",
       "ovr": 57,
       "rating": 57,
@@ -1369,7 +1429,7 @@
       }
     },
     {
-      "id": 24,
+      "id": 25,
       "number": 5,
       "name": "Iddrisu Moro",
       "ovr": 56,

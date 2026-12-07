@@ -549,6 +549,64 @@
     },
     {
       "id": 10,
+      "number": 1,
+      "name": "Wyll Stanway",
+      "ovr": 62,
+      "rating": 62,
+      "marketValue": 2832252,
+      "status": "titular",
+      "aptitude": [
+        "GOL"
+      ],
+      "age": 25,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "England",
+      "playstyles": [
+        "Goleiro Defensivo"
+      ],
+      "stats": {
+        "alc": 63,
+        "seg": 58,
+        "esp": 63,
+        "ref": 63,
+        "pos": 62,
+        "vel": 47,
+        "sta": 19
+      },
+      "detailedStats": {
+        "acceleration": 48,
+        "sprintSpeed": 47,
+        "positioning": 10,
+        "finishing": 10,
+        "shotPower": 46,
+        "longShots": 10,
+        "volleys": 10,
+        "penalties": 15,
+        "vision": 52,
+        "crossing": 12,
+        "freeKickAccuracy": 13,
+        "shortPassing": 35,
+        "longPassing": 40,
+        "curve": 14,
+        "agility": 34,
+        "balance": 22,
+        "reactions": 57,
+        "ballControl": 25,
+        "composure": 27,
+        "interceptions": 14,
+        "headingAccuracy": 10,
+        "defAwareness": 10,
+        "standingTackle": 14,
+        "slidingTackle": 14,
+        "jumping": 60,
+        "strength": 63,
+        "aggression": 28,
+        "stamina": 19
+      }
+    },
+    {
+      "id": 11,
       "number": 7,
       "name": "Josh Martin",
       "ovr": 62,
@@ -608,7 +666,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 13,
       "name": "Arkell Jude-Boyd",
       "ovr": 61,
@@ -667,7 +725,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 9,
       "name": "George Miller",
       "ovr": 61,
@@ -725,13 +783,13 @@
       }
     },
     {
-      "id": 13,
-      "number": 1,
+      "id": 14,
+      "number": 12,
       "name": "Joe Day",
       "ovr": 60,
       "rating": 60,
       "marketValue": 704183,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "GOL"
       ],
@@ -783,7 +841,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 24,
       "name": "Darragh Power",
       "ovr": 60,
@@ -842,7 +900,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 25,
       "name": "Scot Bennett",
       "ovr": 60,
@@ -904,8 +962,8 @@
       }
     },
     {
-      "id": 16,
-      "number": 16,
+      "id": 17,
+      "number": 17,
       "name": "Ibrahim Bakare",
       "ovr": 60,
       "rating": 60,
@@ -963,8 +1021,8 @@
       }
     },
     {
-      "id": 17,
-      "number": 17,
+      "id": 18,
+      "number": 18,
       "name": "Robbie Cundy",
       "ovr": 60,
       "rating": 60,
@@ -1022,7 +1080,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "number": 10,
       "name": "Lee Angol",
       "ovr": 59,
@@ -1081,7 +1139,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "number": 23,
       "name": "Tommy Backwell",
       "ovr": 58,
@@ -1141,8 +1199,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 26,
+      "id": 21,
+      "number": 16,
       "name": "Taine Anderson",
       "ovr": 58,
       "rating": 58,
@@ -1200,8 +1258,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 18,
+      "id": 22,
+      "number": 20,
       "name": "Harry Pell",
       "ovr": 57,
       "rating": 57,
@@ -1259,8 +1317,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 20,
+      "id": 23,
+      "number": 26,
       "name": "Jake Bickerstaff",
       "ovr": 57,
       "rating": 57,
@@ -1317,7 +1375,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 27,
       "name": "Harrison Sohna",
       "ovr": 56,
@@ -1376,7 +1434,7 @@
       }
     },
     {
-      "id": 24,
+      "id": 25,
       "number": 28,
       "name": "Jokūbas Mažionis",
       "ovr": 55,
@@ -1435,8 +1493,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 12,
+      "id": 26,
+      "number": 22,
       "name": "Mamadou Diallo",
       "ovr": 54,
       "rating": 54,
@@ -1493,8 +1551,67 @@
       }
     },
     {
-      "id": 26,
+      "id": 27,
       "number": 29,
+      "name": "Jack Evans",
+      "ovr": 53,
+      "rating": 53,
+      "marketValue": 786024,
+      "status": "reserva",
+      "aptitude": [
+        "MC",
+        "VOL"
+      ],
+      "age": 26,
+      "foot": "Canhoto",
+      "captain": false,
+      "nationality": "England",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 67,
+        "fin": 47,
+        "pas": 51,
+        "dri": 52,
+        "def": 53,
+        "fis": 65,
+        "sta": 70
+      },
+      "detailedStats": {
+        "acceleration": 68,
+        "sprintSpeed": 66,
+        "positioning": 52,
+        "finishing": 43,
+        "shotPower": 56,
+        "longShots": 53,
+        "volleys": 31,
+        "penalties": 41,
+        "vision": 56,
+        "crossing": 42,
+        "freeKickAccuracy": 32,
+        "shortPassing": 56,
+        "longPassing": 51,
+        "curve": 55,
+        "agility": 56,
+        "balance": 84,
+        "reactions": 49,
+        "ballControl": 48,
+        "composure": 43,
+        "interceptions": 50,
+        "headingAccuracy": 49,
+        "defAwareness": 52,
+        "standingTackle": 56,
+        "slidingTackle": 54,
+        "jumping": 59,
+        "strength": 62,
+        "aggression": 70,
+        "stamina": 70
+      }
+    },
+    {
+      "id": 28,
+      "number": 30,
       "name": "Harry Tustin",
       "ovr": 52,
       "rating": 52,
@@ -1552,8 +1669,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 30,
+      "id": 29,
+      "number": 31,
       "name": "Tom King",
       "ovr": 52,
       "rating": 52,
@@ -1610,8 +1727,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 31,
+      "id": 30,
+      "number": 32,
       "name": "Freddy Willcox",
       "ovr": 51,
       "rating": 51,

@@ -1090,6 +1090,65 @@
     },
     {
       "id": 19,
+      "number": 21,
+      "name": "Bobby Faulkner",
+      "ovr": 57,
+      "rating": 57,
+      "marketValue": 1639730,
+      "status": "reserva",
+      "aptitude": [
+        "ZD",
+        "ZE"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "England",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 66,
+        "fin": 27,
+        "pas": 37,
+        "dri": 25,
+        "def": 56,
+        "fis": 66,
+        "sta": 56
+      },
+      "detailedStats": {
+        "acceleration": 63,
+        "sprintSpeed": 68,
+        "positioning": 21,
+        "finishing": 22,
+        "shotPower": 38,
+        "longShots": 25,
+        "volleys": 28,
+        "penalties": 38,
+        "vision": 27,
+        "crossing": 20,
+        "freeKickAccuracy": 20,
+        "shortPassing": 47,
+        "longPassing": 56,
+        "curve": 27,
+        "agility": 63,
+        "balance": 61,
+        "reactions": 51,
+        "ballControl": 42,
+        "composure": 45,
+        "interceptions": 56,
+        "headingAccuracy": 58,
+        "defAwareness": 56,
+        "standingTackle": 56,
+        "slidingTackle": 55,
+        "jumping": 70,
+        "strength": 73,
+        "aggression": 59,
+        "stamina": 56
+      }
+    },
+    {
+      "id": 20,
       "number": 27,
       "name": "Billy Blacker",
       "ovr": 56,
@@ -1149,8 +1208,8 @@
       }
     },
     {
-      "id": 20,
-      "number": 21,
+      "id": 21,
+      "number": 22,
       "name": "Sol Solomon",
       "ovr": 55,
       "rating": 55,
@@ -1207,8 +1266,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 22,
+      "id": 22,
+      "number": 24,
       "name": "Josh Williams",
       "ovr": 51,
       "rating": 51,

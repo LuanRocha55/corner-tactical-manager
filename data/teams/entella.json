@@ -69,6 +69,64 @@
     },
     {
       "id": 2,
+      "number": 2,
+      "name": "Luca Vignali",
+      "ovr": 69,
+      "rating": 69,
+      "marketValue": 4366783,
+      "status": "titular",
+      "aptitude": [
+        "LD"
+      ],
+      "age": 30,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Italy",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 76,
+        "fin": 59,
+        "pas": 63,
+        "dri": 65,
+        "def": 64,
+        "fis": 66,
+        "sta": 81
+      },
+      "detailedStats": {
+        "acceleration": 70,
+        "sprintSpeed": 80,
+        "positioning": 62,
+        "finishing": 58,
+        "shotPower": 61,
+        "longShots": 62,
+        "volleys": 54,
+        "penalties": 57,
+        "vision": 63,
+        "crossing": 66,
+        "freeKickAccuracy": 50,
+        "shortPassing": 64,
+        "longPassing": 62,
+        "curve": 59,
+        "agility": 63,
+        "balance": 64,
+        "reactions": 65,
+        "ballControl": 66,
+        "composure": 60,
+        "interceptions": 62,
+        "headingAccuracy": 62,
+        "defAwareness": 63,
+        "standingTackle": 65,
+        "slidingTackle": 66,
+        "jumping": 69,
+        "strength": 60,
+        "aggression": 61,
+        "stamina": 81
+      }
+    },
+    {
+      "id": 3,
       "number": 9,
       "name": "Tommaso Fumagalli",
       "ovr": 69,
@@ -127,7 +185,7 @@
       }
     },
     {
-      "id": 3,
+      "id": 4,
       "number": 18,
       "name": "Nermin Karić",
       "ovr": 68,
@@ -185,7 +243,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 5,
       "number": 1,
       "name": "Federico Del Frate",
       "ovr": 68,
@@ -243,7 +301,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "number": 11,
       "name": "Davide Bariti",
       "ovr": 67,
@@ -302,13 +360,13 @@
       }
     },
     {
-      "id": 6,
+      "id": 7,
       "number": 12,
       "name": "Simone Colombi",
       "ovr": 67,
       "rating": 67,
       "marketValue": 1983770,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "GOL"
       ],
@@ -360,7 +418,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 8,
       "number": 10,
       "name": "Alessandro Debenedetti",
       "ovr": 66,
@@ -418,7 +476,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 4,
       "name": "Ivan Marconi",
       "ovr": 66,
@@ -477,7 +535,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 10,
       "number": 19,
       "name": "Flavio Russo",
       "ovr": 64,
@@ -535,7 +593,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 11,
       "number": 20,
       "name": "David Ankeye",
       "ovr": 61,
@@ -593,7 +651,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 12,
       "number": 14,
       "name": "Lorenzo Moretti",
       "ovr": 60,
