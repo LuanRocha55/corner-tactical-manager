@@ -4,6 +4,8 @@ const { generateFromCsv, parseCSVLine, buildColumnIndex } = require("./gerador.j
 const {
   DEFAULT_EA_ENDPOINT,
   fetchAllEaPlayers,
+  fetchEaFiltersTeamMap,
+  buildTeamNameMap,
   mapEaPlayerToCsvRow,
   normalizeExternalCsvText,
   writeCanonicalCsv,
@@ -103,6 +105,8 @@ async function runFullUpdate({
 
   let fetchResult = null;
   let fetchedRows = null;
+  let emptyTeamCount = 0;
+  const emptyTeamSamples = [];
 
   if (!skipFetch) {
     const src = String(source || "ea").toLowerCase();
@@ -131,6 +135,13 @@ async function runFullUpdate({
       }
       fetchedRows = normalizeExternalCsvText(rawText);
     } else {
+      const filtersTeamMap = await fetchEaFiltersTeamMap({
+        endpoint,
+        locale,
+        delayMs,
+        retries: 1,
+        fetchImpl,
+      });
       const players = await fetchAllEaPlayers({
         endpoint,
         locale,
@@ -141,7 +152,26 @@ async function runFullUpdate({
         fetchImpl,
         onProgress,
       });
-      fetchedRows = players.map((p, idx) => mapEaPlayerToCsvRow(p, idx));
+      const teamNameById = buildTeamNameMap(players, filtersTeamMap);
+      const idxTeam = CANONICAL_HEADERS.indexOf("Team");
+      const idxName = CANONICAL_HEADERS.indexOf("Name");
+      const idxLeague = CANONICAL_HEADERS.indexOf("League");
+      fetchedRows = players.map((p, idx) => {
+        const row = mapEaPlayerToCsvRow(p, idx, { teamNameById });
+        if (!row[idxTeam]) {
+          emptyTeamCount++;
+          if (emptyTeamSamples.length < 3) {
+            emptyTeamSamples.push({
+              id: p?.id,
+              name: row[idxName],
+              leagueName: row[idxLeague],
+              team: p?.team ?? null,
+              club: p?.club ?? null,
+            });
+          }
+        }
+        return row;
+      });
     }
 
     fetchResult = writeCanonicalCsv({
@@ -216,6 +246,8 @@ async function runFullUpdate({
     teamsGenerated: teamsResult.teamsGenerated,
     orphansRemoved: teamsResult.orphansRemoved || [],
     teamsSimulated: Boolean(teamsResult.simulatedWithoutDiskCsv),
+    emptyTeamCount,
+    emptyTeamSamples,
     fetchResult,
     sqliteResult,
     topPlayers: nextCsv.topPlayers,
@@ -258,6 +290,11 @@ function printReport(summary) {
       `• Clubes no teamsList.json: ${summary.prevTeamsCount} → ${summary.nextTeamsCount} (${summary.teamsGenerated} gerados)`,
     );
     console.log(`• Arquivos órfãos removidos: ${summary.orphansRemoved.length}`);
+  }
+  if (summary.emptyTeamCount > 0) {
+    console.warn(
+      `• ⚠️ Jogadores sem clube na coleta: ${summary.emptyTeamCount} (amostra: ${JSON.stringify(summary.emptyTeamSamples)})`,
+    );
   }
 
   if (summary.sqliteResult.status === "ok") {

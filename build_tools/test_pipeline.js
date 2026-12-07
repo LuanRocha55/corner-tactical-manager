@@ -9,11 +9,14 @@ const { pathToFileURL } = require("node:url");
 const {
   CANONICAL_HEADERS,
   mapEaPlayerToCsvRow,
+  extractTeamsFromFiltersPayload,
+  fetchEaFiltersTeamMap,
+  buildTeamNameMap,
   fetchAllEaPlayers,
   normalizeExternalCsvText,
   serializeCanonicalCsv,
 } = require("./fetch_ea_ratings.js");
-const { parseCSVLine, buildColumnIndex } = require("./gerador.js");
+const { parseCSVLine, buildColumnIndex, generateFromCsv } = require("./gerador.js");
 const { buildDbRow } = require("../database/migrate_db.js");
 const { runFullUpdate } = require("./update_all.js");
 
@@ -374,4 +377,100 @@ test("nationalSquads.js mantém sintaxe ESM válida e suporta cabeçalhos EA, sn
   assert.equal(femalePool.length, 1);
   assert.equal(femalePool[0].name, "Marta Test");
   assert.equal(femalePool[0].foot, "Canhoto");
+});
+
+test("fetchEaFiltersTeamMap e buildTeamNameMap recuperam clube vazio por team.id", async () => {
+  const filtersMap = extractTeamsFromFiltersPayload({
+    filters: {
+      teams: [
+        { id: 245, label: "Ajax" },
+        { id: 247, name: "PSV" },
+      ],
+    },
+  });
+  assert.equal(filtersMap.get("245"), "Ajax");
+  assert.equal(filtersMap.get("247"), "PSV");
+
+  const fetchedMap = await fetchEaFiltersTeamMap({
+    fetchImpl: async (url) => {
+      assert.ok(url.includes("/filters?locale=en"));
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ teams: [{ id: 246, label: "Feyenoord" }] }),
+      };
+    },
+  });
+  assert.equal(fetchedMap.get("246"), "Feyenoord");
+
+  const items = [
+    { id: 1, commonName: "Player Ajax", team: { id: 245, label: "" } },
+    { id: 2, commonName: "Player AZ A", team: { id: 1906, label: "AZ" } },
+    { id: 3, commonName: "Player AZ B", team: { id: 1906, label: "" } },
+  ];
+  const combined = buildTeamNameMap(items, filtersMap);
+
+  const rowAjax = rowToRecord(mapEaPlayerToCsvRow(items[0], 0, { teamNameById: combined }));
+  const rowAzB = rowToRecord(mapEaPlayerToCsvRow(items[2], 2, { teamNameById: combined }));
+  assert.equal(rowAjax.Team, "Ajax");
+  assert.equal(rowAzB.Team, "AZ");
+});
+
+test("leagueCatalog.js resolve LPF, Liga F Moeve, Brack Super League, Ceska Liga Žen e Liga Chile", async () => {
+  const modPath = path.resolve(__dirname, "../script/core/leagueCatalog.js");
+  execFileSync(process.execPath, ["--check", modPath]);
+  const { getLeagueInfo } = await import(`${pathToFileURL(modPath).href}?t=${Date.now()}`);
+
+  const lpf = getLeagueInfo("LPF");
+  assert.equal(lpf.country, "Argentina");
+  assert.equal(lpf.iso, "ar");
+  assert.equal(lpf.gender, "male");
+
+  const ligaF = getLeagueInfo("Liga F Moeve");
+  assert.equal(ligaF.country, "Espanha");
+  assert.equal(ligaF.iso, "es");
+  assert.equal(ligaF.gender, "female");
+
+  const swiss = getLeagueInfo("Brack Super League");
+  assert.equal(swiss.country, "Suíça");
+  assert.equal(swiss.iso, "ch");
+  assert.equal(swiss.gender, "male");
+
+  const czechFem = getLeagueInfo("Ceska Liga Žen");
+  assert.equal(czechFem.country, "República Tcheca");
+  assert.equal(czechFem.iso, "cz");
+  assert.equal(czechFem.gender, "female");
+
+  const chile = getLeagueInfo("Liga Chile");
+  assert.equal(chile.country, "Chile");
+  assert.equal(chile.iso, "cl");
+  assert.equal(chile.gender, "male");
+});
+
+test("gerador.js classifica Ceska Liga Žen como feminino mesmo sem coluna Gender", (t) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "corner-fem-league-test-"));
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+
+  const csvPath = path.join(tmpDir, "test.csv");
+  const outDir = path.join(tmpDir, "teams");
+  const listPath = path.join(tmpDir, "teamsList.json");
+  fs.writeFileSync(
+    csvPath,
+    [
+      "Name,OVR,Position,Age,Nation,League,Team",
+      "Eva Test,82,CM,25,Czech Republic,Ceska Liga Žen,Slavia Praha",
+    ].join("\n"),
+    "utf8",
+  );
+
+  const res = generateFromCsv({
+    teamQuery: "TODOS",
+    csvPath,
+    outDir,
+    listPath,
+    dryRun: false,
+  });
+
+  assert.equal(res.teamsGenerated, 1);
+  assert.equal(res.entries[0].name, "Slavia Praha (Fem)");
 });

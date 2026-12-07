@@ -295,10 +295,101 @@ function buildRowFromMap(index, record) {
   return CANONICAL_HEADERS.map((h) => (values[h] !== undefined && values[h] !== null ? values[h] : ""));
 }
 
+function extractDirectTeamName(item) {
+  return String(
+    item?.team?.label ||
+      item?.team?.name ||
+      item?.team?.shortLabel ||
+      item?.team?.displayName ||
+      item?.club?.label ||
+      item?.club?.name ||
+      item?.teamName ||
+      "",
+  ).trim();
+}
+
+function extractTeamId(item) {
+  const id = item?.team?.id ?? item?.teamId ?? item?.club?.id;
+  if (id === undefined || id === null || id === "") return "";
+  return String(id).trim();
+}
+
+/**
+ * Extrai mapa (teamId -> nome) de respostas do endpoint /filters da EA.
+ */
+function extractTeamsFromFiltersPayload(payload) {
+  const map = new Map();
+  if (!payload || typeof payload !== "object") return map;
+
+  const candidates = [
+    payload.teams,
+    payload.filters?.teams,
+    payload.team,
+    payload.data?.teams,
+  ];
+
+  for (const list of candidates) {
+    if (!Array.isArray(list)) continue;
+    for (const entry of list) {
+      if (!entry || typeof entry !== "object") continue;
+      const id = entry.id ?? entry.value ?? entry.teamId;
+      const label = String(
+        entry.label || entry.name || entry.shortLabel || entry.displayName || "",
+      ).trim();
+      if (id !== undefined && id !== null && id !== "" && label) {
+        map.set(String(id).trim(), label);
+      }
+    }
+  }
+
+  return map;
+}
+
+/**
+ * Consulta `${endpoint}/filters` em modo best-effort para recuperar nomes de clubes por teamId.
+ */
+async function fetchEaFiltersTeamMap({
+  endpoint = DEFAULT_EA_ENDPOINT,
+  locale = DEFAULT_LOCALE,
+  delayMs = DEFAULT_DELAY_MS,
+  retries = 1,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  if (typeof fetchImpl !== "function") return new Map();
+  try {
+    const cleanEndpoint = String(endpoint || DEFAULT_EA_ENDPOINT).replace(/\/+$/, "");
+    const filtersBase = cleanEndpoint.endsWith("/filters")
+      ? cleanEndpoint
+      : `${cleanEndpoint}/filters`;
+    const sep = filtersBase.includes("?") ? "&" : "?";
+    const url = `${filtersBase}${sep}locale=${encodeURIComponent(locale)}`;
+    const payload = await fetchJsonWithRetries(url, { fetchImpl, retries, delayMs });
+    return extractTeamsFromFiltersPayload(payload);
+  } catch {
+    return new Map();
+  }
+}
+
+/**
+ * Combina o mapa do /filters com qualquer par (teamId -> nome) presente nos próprios itens.
+ */
+function buildTeamNameMap(items, filtersTeamMap = new Map()) {
+  const map = new Map(filtersTeamMap instanceof Map ? filtersTeamMap : []);
+  if (!Array.isArray(items)) return map;
+  for (const item of items) {
+    const id = extractTeamId(item);
+    const label = extractDirectTeamName(item);
+    if (id && label && !map.has(id)) {
+      map.set(id, label);
+    }
+  }
+  return map;
+}
+
 /**
  * Converte um objeto de jogador da API da EA para uma linha na ordem de CANONICAL_HEADERS.
  */
-function mapEaPlayerToCsvRow(item, index = 0) {
+function mapEaPlayerToCsvRow(item, index = 0, options = {}) {
   const stats = item?.stats || item?.attributes || {};
   const name =
     item?.commonName ||
@@ -357,7 +448,11 @@ function mapEaPlayerToCsvRow(item, index = 0) {
     item?.team?.leagueName ||
     item?.team?.league?.label ||
     "";
-  const team = item?.team?.label || item?.team?.name || item?.club?.label || item?.club?.name || "";
+  const teamId = extractTeamId(item);
+  const team =
+    extractDirectTeamName(item) ||
+    (teamId && options?.teamNameById?.get(teamId)) ||
+    "";
   const url =
     item?.url ||
     (item?.id
@@ -529,7 +624,7 @@ async function fetchAllEaPlayers({
         [item?.firstName, item?.lastName].filter(Boolean).join(" ").trim() ||
         item?.name ||
         "";
-      const teamName = item?.team?.label || item?.team?.name || "";
+      const teamName = extractDirectTeamName(item);
       const key =
         item?.id !== undefined && item?.id !== null && item?.id !== ""
           ? `id:${item.id}`
@@ -858,19 +953,53 @@ async function runFetchCli(opts) {
     }
     rows = normalizeExternalCsvText(rawText);
   } else {
+    const endpoint = opts.endpoint || DEFAULT_EA_ENDPOINT;
+    const locale = opts.locale || DEFAULT_LOCALE;
+    const delayMs = opts.delay !== undefined ? parseInt(opts.delay, 10) : DEFAULT_DELAY_MS;
+    const retries = opts.retries !== undefined ? parseInt(opts.retries, 10) : DEFAULT_RETRIES;
+
+    const filtersTeamMap = await fetchEaFiltersTeamMap({
+      endpoint,
+      locale,
+      delayMs,
+      retries: 1,
+    });
     const players = await fetchAllEaPlayers({
-      endpoint: opts.endpoint || DEFAULT_EA_ENDPOINT,
-      locale: opts.locale || DEFAULT_LOCALE,
+      endpoint,
+      locale,
       limit: opts.limit !== undefined ? parseInt(opts.limit, 10) : DEFAULT_LIMIT,
-      delayMs: opts.delay !== undefined ? parseInt(opts.delay, 10) : DEFAULT_DELAY_MS,
-      retries: opts.retries !== undefined ? parseInt(opts.retries, 10) : DEFAULT_RETRIES,
+      delayMs,
+      retries,
       maxPages: opts["max-pages"] !== undefined ? parseInt(opts["max-pages"], 10) : Infinity,
       onProgress: ({ page, fetched, totalItems }) => {
         const totalLabel = totalItems ? `/${totalItems}` : "";
         console.log(`  Página ${page}: ${fetched}${totalLabel} jogadores coletados...`);
       },
     });
-    rows = players.map((p, idx) => mapEaPlayerToCsvRow(p, idx));
+    const teamNameById = buildTeamNameMap(players, filtersTeamMap);
+    const idxTeam = CANONICAL_HEADERS.indexOf("Team");
+    const emptySamples = [];
+    let emptyTeamCount = 0;
+    rows = players.map((p, idx) => {
+      const row = mapEaPlayerToCsvRow(p, idx, { teamNameById });
+      if (!row[idxTeam]) {
+        emptyTeamCount++;
+        if (emptySamples.length < 3) {
+          emptySamples.push({
+            id: p?.id,
+            name: row[CANONICAL_HEADERS.indexOf("Name")],
+            league: row[CANONICAL_HEADERS.indexOf("League")],
+            rawTeam: p?.team ?? null,
+          });
+        }
+      }
+      return row;
+    });
+    if (emptyTeamCount > 0) {
+      console.warn(
+        `⚠️ ${emptyTeamCount} jogadores permaneceram sem Team (amostra rawTeam): ${JSON.stringify(emptySamples)}`,
+      );
+    }
   }
 
   return writeCanonicalCsv({
@@ -910,6 +1039,9 @@ module.exports = {
   formatHeight,
   formatWeight,
   mapEaPlayerToCsvRow,
+  extractTeamsFromFiltersPayload,
+  fetchEaFiltersTeamMap,
+  buildTeamNameMap,
   fetchAllEaPlayers,
   normalizeExternalCsvText,
   serializeCanonicalCsv,

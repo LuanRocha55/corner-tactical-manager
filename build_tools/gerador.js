@@ -200,8 +200,8 @@ function isFemaleRow(row, cols) {
   if (gender === "f" || gender === "female" || gender === "fem" || gender === "women") {
     return true;
   }
-  const league = cols.idxLeague !== -1 ? String(row[cols.idxLeague] || "") : "";
-  return FEM_LEAGUES.some((fem) => league.includes(fem));
+  const leagueNorm = cols.idxLeague !== -1 ? normalizeString(row[cols.idxLeague]) : "";
+  return FEM_LEAGUES.some((fem) => leagueNorm.includes(normalizeString(fem)));
 }
 
 function extractAptitudes(rawPrimary, rawAlt) {
