@@ -1072,3 +1072,39 @@ test("Posições: ESPN (setor) + TheSportsDB (detalhe/lado) resolvem os casos do
   assert.equal(PE.matchTsdbPlayer("José Luis Rodríguez", [{ strPlayer: "Puma Rodríguez" }, { strPlayer: "Lucas Piton" }]).strPlayer, "Puma Rodríguez");
   assert.equal(PE.matchTsdbPlayer("Adson", [{ strPlayer: "Adson" }]).strPlayer, "Adson");
 });
+
+test("Posições: Wikidata vira elenco no formato da TheSportsDB e lateral sem lado é equilibrado", () => {
+  const PE = require("./position_enrichment.js");
+  const P = "http://wikiba.se/ontology#PreferredRank";
+  const N = "http://wikiba.se/ontology#NormalRank";
+  const row = (club, player, name, pos, rank, foot) => ({
+    club: { value: club },
+    player: { value: player },
+    nPt: { value: name },
+    posEn: { value: pos },
+    rank: { value: rank },
+    ...(foot ? { footEn: { value: foot } } : {}),
+  });
+  const squad = PE.parseWikidataSquad([
+    row("c1", "p1", "Cuesta", "centre-back", N),
+    row("c1", "p1", "Cuesta", "left-back", N),
+    row("c1", "p2", "Lucas Piton", "defender", N, "left-footedness"),
+    row("c1", "p2", "Lucas Piton", "left-back", P, "left-footedness"),
+    row("c2", "p9", "Outro", "forward", N), // homônimo com menos jogadores: ignorado
+  ]);
+  assert.equal(squad.length, 2);
+  const piton = squad.find((p) => p.strPlayer === "Lucas Piton");
+  assert.deepEqual(piton.positions, ["left-back", "defender"]);
+  assert.equal(piton.strSide, "Left");
+  assert.equal(PE.resolvePosition({ pos: "CB" }, piton).pos, "LB");
+  // Primeira posição no setor da ESPN vence
+  assert.equal(PE.resolvePosition({ pos: "LB" }, squad.find((p) => p.strPlayer === "Cuesta")).pos, "CB");
+
+  const fb = PE.resolvePosition({ pos: "CB" }, { positions: ["full-back"] });
+  assert.equal(fb.needsSide, "DEF");
+  const entries = [{ pos: "RB" }, { pos: fb.pos, needsSide: "DEF", foot: "Right" }];
+  PE.balanceSides(entries);
+  assert.equal(entries[1].pos, "LB");
+
+  assert.match(PE.buildWikidataSquadQuery(["Q1"], "Q155"), /wd:Q1[\s\S]*wdt:P17 wd:Q155/);
+});

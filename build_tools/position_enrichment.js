@@ -3,8 +3,9 @@
 /**
  * Posições detalhadas para elencos que vêm da ESPN.
  *
- * A ESPN muitas vezes só diz "D", "M" ou "F". A TheSportsDB costuma dizer
- * "Left-Back", "Right Winger" etc., mas também erra ou é vaga ("Midfielder").
+ * A ESPN muitas vezes só diz "D", "M" ou "F". O Wikidata (gratuito, sem chave)
+ * costuma dizer "left-back", "winger" etc., mas também pode ser vago ("defender").
+ * A TheSportsDB tem o mesmo formato, mas a chave gratuita quase não devolve dados.
  * Aqui as duas fontes são combinadas de forma automática:
  *  - o setor (goleiro/defesa/meio/ataque) vem da ESPN, que reflete o elenco atual;
  *  - o detalhe e o lado vêm da TheSportsDB (posição, depois a descrição em inglês);
@@ -52,6 +53,7 @@ function parsePositionText(text) {
   if (/(full|wing)? ?back\b/.test(t) && side) {
     return { pos: side === "L" ? "LB" : "RB", sector: "DEF", side, vague: false };
   }
+  if (/(full|wing) ?back\b/.test(t)) return { pos: null, sector: "DEF", side: null, vague: true, fullback: true };
   if (/defensive midfield|holding midfield/.test(t)) return { pos: "CDM", sector: "MID", side: null, vague: false };
   if (/attacking midfield/.test(t)) return { pos: "CAM", sector: "MID", side: null, vague: false };
   if (/(central|centre|center) midfield/.test(t)) return { pos: "CM", sector: "MID", side: null, vague: false };
@@ -88,9 +90,10 @@ function resolvePosition(espn, tsdb) {
   if (espn?.detailed || !tsdb) return { pos: espnPos, source: "espn" };
 
   const sector = SECTOR_OF[espnPos] || "MID";
-  const fromPos = parsePositionText(tsdb.strPosition);
+  const texts = Array.isArray(tsdb.positions) && tsdb.positions.length ? tsdb.positions : [tsdb.strPosition];
+  const fromPos = texts.map(parsePositionText);
   const fromDesc = parseDescriptionPosition(tsdb.strDescriptionEN);
-  const candidates = [fromPos, fromDesc].filter(Boolean);
+  const candidates = [...fromPos, fromDesc].filter(Boolean);
 
   if (sector === "GK") return { pos: "GK", source: "espn" };
 
@@ -102,6 +105,11 @@ function resolvePosition(espn, tsdb) {
   const sided = candidates.find((c) => c.side);
   if (sided && sector === "DEF") return { pos: sided.side === "L" ? "LB" : "RB", source: "thesportsdb-lado" };
   if (sided && sector === "FWD") return { pos: sided.side === "L" ? "LW" : "RW", source: "thesportsdb-lado" };
+
+  // 2b) Defensor que a fonte chama de lateral sem lado: lateral, lado a definir
+  if (sector === "DEF" && candidates.some((c) => c.fullback)) {
+    return { pos: espnPos === "LB" || espnPos === "RB" ? espnPos : "RB", needsSide: "DEF", source: "lateral" };
+  }
 
   // 3) Atacante que a TSDB chama de meia ofensivo/ponta sem lado: é ponta, lado a definir
   if (sector === "FWD" && candidates.some((c) => c.wide || c.pos === "CAM" || c.sector === "MID")) {
@@ -123,6 +131,14 @@ function resolvePosition(espn, tsdb) {
  */
 function balanceSides(entries) {
   const count = (p) => entries.filter((e) => e.pos === p && !e.needsSide).length;
+  for (const e of entries.filter((x) => x.needsSide === "DEF")) {
+    const left = count("LB");
+    const right = count("RB");
+    if (left < right) e.pos = "LB";
+    else if (right < left) e.pos = "RB";
+    else e.pos = e.foot === "Left" ? "LB" : "RB";
+    e.needsSide = null;
+  }
   for (const e of entries.filter((x) => x.needsSide === "FWD")) {
     const left = count("LW");
     const right = count("RW");
@@ -175,7 +191,82 @@ async function fetchTsdbSquad(teamName, { fetchJson, country = "Brazil" } = {}) 
   }
 }
 
+// ---------------------------------------------------------------------------
+// Wikidata (gratuito, sem chave): posição P413, pé P552, clube P54.
+const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
+const WIKIDATA_SPARQL = "https://query.wikidata.org/sparql";
+const COUNTRY_QID = { Brazil: "Q155", Argentina: "Q414", Uruguay: "Q77", Colombia: "Q739", Chile: "Q298" };
+
+function buildWikidataSquadQuery(clubQids, countryQid) {
+  const values = clubQids.map((q) => `wd:${q}`).join(" ");
+  return `SELECT ?club ?player ?nPt ?nEn ?posEn ?rank ?footEn WHERE {
+  VALUES ?club { ${values} }
+  ?club wdt:P31/wdt:P279* wd:Q476028 .
+  ${countryQid ? `?club wdt:P17 wd:${countryQid} .` : ""}
+  ?player wdt:P54 ?club .
+  ?player p:P413 ?st . ?st ps:P413 ?pos ; wikibase:rank ?rank .
+  FILTER(?rank != wikibase:DeprecatedRank)
+  ?pos rdfs:label ?posEn . FILTER(LANG(?posEn) = "en")
+  OPTIONAL { ?player rdfs:label ?nPt . FILTER(LANG(?nPt) = "pt") }
+  OPTIONAL { ?player rdfs:label ?nEn . FILTER(LANG(?nEn) = "en") }
+  OPTIONAL { ?player wdt:P552 ?foot . ?foot rdfs:label ?footEn . FILTER(LANG(?footEn) = "en") }
+}`;
+}
+
+/** Agrupa as linhas do SPARQL num elenco no mesmo formato que a TheSportsDB usa. */
+function parseWikidataSquad(bindings) {
+  const rows = Array.isArray(bindings) ? bindings : [];
+  // Fica com o clube que tem mais jogadores (a busca pode trazer homônimos)
+  const perClub = new Map();
+  for (const r of rows) {
+    const c = r.club?.value;
+    perClub.set(c, (perClub.get(c) || 0) + 1);
+  }
+  const club = [...perClub.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const players = new Map();
+  for (const r of rows) {
+    if (r.club?.value !== club) continue;
+    const id = r.player?.value;
+    const name = r.nPt?.value || r.nEn?.value;
+    if (!id || !name) continue;
+    if (!players.has(id)) players.set(id, { strPlayer: name, preferred: [], normal: [], strSide: null });
+    const p = players.get(id);
+    const label = r.posEn?.value;
+    const bucket = /PreferredRank$/.test(r.rank?.value || "") ? p.preferred : p.normal;
+    if (label && !p.preferred.includes(label) && !p.normal.includes(label)) bucket.push(label);
+    const foot = String(r.footEn?.value || "").toLowerCase();
+    if (/left/.test(foot)) p.strSide = "Left";
+    else if (/right/.test(foot)) p.strSide = "Right";
+  }
+  return [...players.values()].map((p) => {
+    const positions = [...p.preferred, ...p.normal];
+    return { strPlayer: p.strPlayer, strPosition: positions[0] || "", positions, strSide: p.strSide };
+  });
+}
+
+/**
+ * Busca jogadores ligados ao clube no Wikidata. Devolve [] se não encontrar; nunca lança.
+ */
+async function fetchWikidataSquad(teamName, { fetchJson, country = "Brazil" } = {}) {
+  try {
+    const search = await fetchJson(
+      `${WIKIDATA_API}?action=wbsearchentities&format=json&type=item&limit=10&language=pt&uselang=pt` +
+        `&search=${encodeURIComponent(teamName)}`,
+    );
+    const qids = (search?.search || []).map((x) => x.id).filter((id) => /^Q\d+$/.test(id));
+    if (!qids.length) return [];
+    const query = buildWikidataSquadQuery(qids, COUNTRY_QID[country] || null);
+    const res = await fetchJson(`${WIKIDATA_SPARQL}?format=json&query=${encodeURIComponent(query)}`);
+    return parseWikidataSquad(res?.results?.bindings);
+  } catch {
+    return [];
+  }
+}
+
 module.exports = {
+  buildWikidataSquadQuery,
+  parseWikidataSquad,
+  fetchWikidataSquad,
   THESPORTSDB_BASE,
   parsePositionText,
   parseDescriptionPosition,

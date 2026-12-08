@@ -587,13 +587,16 @@ function buildCsvRowFromValues(index, record) {
   return CANONICAL_HEADERS.map((h) => (full[h] !== undefined && full[h] !== null ? full[h] : ""));
 }
 
+const normalizeForDebug = (s) =>
+  String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
 async function fetchJsonBestEffort(url, { fetchImpl, retries = 1 }) {
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const res = await fetchImpl(url, {
         headers: {
           Accept: "application/json",
-          "User-Agent": "CornerTacticalManager/1.0",
+          "User-Agent": "CornerTacticalManager/1.0 (https://github.com/LuanRocha55/corner-tactical-manager)",
         },
       });
       if (res.ok) return await res.json();
@@ -728,14 +731,16 @@ async function fetchApiNativeLeagueFromEspn(
   const tsdbStats = { teams: 0, teamsFound: 0, players: 0, matched: 0, changed: 0 };
   if (enrichPositions) {
     const isRealFetch = fetchImpl === globalThis.fetch;
-    const tsdbDelay = tsdbDelayMs ?? (isRealFetch ? 2100 : 0);
+    const tsdbDelay = tsdbDelayMs ?? (isRealFetch ? 1000 : 0);
+    const debugTeam = normalizeForDebug(process.env.POSITION_DEBUG_TEAM || "");
     const fetchJson = async (url) => {
       if (tsdbDelay > 0) await sleep(tsdbDelay);
       return fetchJsonBestEffort(url, { fetchImpl, retries });
     };
     for (const bucket of allTeamBuckets) {
       tsdbStats.teams++;
-      const tsdbPlayers = await PositionEnrichment.fetchTsdbSquad(bucket.teamName, { fetchJson });
+      const tsdbPlayers = await PositionEnrichment.fetchWikidataSquad(bucket.teamName, { fetchJson });
+      const debug = debugTeam && normalizeForDebug(bucket.teamName).includes(debugTeam);
       if (tsdbPlayers.length > 0) tsdbStats.teamsFound++;
       const entries = [];
       for (const item of bucket.selected) {
@@ -750,6 +755,13 @@ async function fetchApiNativeLeagueFromEspn(
           { pos: item.posInfo.pos, detailed },
           tsdb,
         );
+        if (debug) {
+          console.log(
+            `      [debug] ${item.fullName}: ESPN ${item.posInfo.pos}${detailed ? " (detalhada)" : ""}` +
+              ` | Wikidata ${tsdb ? JSON.stringify(tsdb.positions) + " pé " + (tsdb.strSide || "?") : "não encontrado"}` +
+              ` | resultado ${resolved.pos}${resolved.needsSide ? " (lado a definir)" : ""}`,
+          );
+        }
         const side = String(tsdb?.strSide || "").toLowerCase();
         item.tsdbFoot = side === "left" ? "Left" : side === "right" ? "Right" : null;
         entries.push({
@@ -769,12 +781,12 @@ async function fetchApiNativeLeagueFromEspn(
         e.item.posInfo = { pos: e.pos, alt: ALT_POSITION_FOR[e.pos] ?? e.item.posInfo.alt };
       }
       console.log(
-        `   [posições] ${bucket.teamName}: TSDB ${tsdbPlayers.length} jogadores` +
+        `   [posições] ${bucket.teamName}: Wikidata ${tsdbPlayers.length} jogadores` +
           (changes.length ? ` | ${changes.join(", ")}` : " | sem mudanças"),
       );
     }
     console.log(
-      `   TheSportsDB (${leagueDef.leagueName}): ${tsdbStats.teamsFound}/${tsdbStats.teams} clubes, ` +
+      `   Wikidata (${leagueDef.leagueName}): ${tsdbStats.teamsFound}/${tsdbStats.teams} clubes, ` +
         `${tsdbStats.matched}/${tsdbStats.players} jogadores encontrados, ${tsdbStats.changed} posições ajustadas.`,
     );
   }
