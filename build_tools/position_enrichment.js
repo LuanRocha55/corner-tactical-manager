@@ -210,12 +210,13 @@ const FOTMOB_LEAGUE_PATTERN = /s[eé]rie [ab]\b|brasileir/i;
 
 const slugify = (s) => normalize(s).replace(/ /g, "-") || "team";
 
-/** Termos de busca: o nome da ESPN e, se houver, o nome sem o sufixo de estado ("Athletico-PR" -> "Athletico"). */
+/** Termos de busca: o nome da ESPN e a variante sem hífen. */
 function fotmobSearchTerms(teamName) {
   const name = String(teamName || "").trim();
   const terms = [name];
-  const noSuffix = name.replace(/[-\s]+[A-Z]{2}$/, "").trim();
-  if (noSuffix && noSuffix !== name) terms.push(noSuffix);
+  // "Botafogo-SP" -> "Botafogo SP" (nunca só "Botafogo", que é outro clube)
+  const spaced = name.replace(/-/g, " ").trim();
+  if (spaced !== name) terms.push(spaced);
   return terms;
 }
 
@@ -243,7 +244,8 @@ function parseFotmobSquadHtml(html) {
     if (!o || typeof o !== "object") return;
     if (Array.isArray(o)) return o.forEach(walk);
     if (o.name && o.id != null && ("positionIdsDesc" in o || "positionIds" in o || "positionId" in o) && !/coach/i.test(o.role?.key || "")) {
-      if (!out.has(o.id)) {
+      const prev = out.get(o.id);
+      if (!prev || (!prev.positions.length && o.positionIdsDesc)) {
         const positions = String(o.positionIdsDesc || "")
           .split(",")
           .map((x) => x.trim())
@@ -264,12 +266,21 @@ function parseFotmobSquadHtml(html) {
 async function fetchFotmobSquad(teamName, { fetchJson, fetchText } = {}) {
   try {
     let team = null;
+    const seen = [];
     for (const term of fotmobSearchTerms(teamName)) {
       const res = await fetchJson(`${FOTMOB_BASE}/api/data/search/suggest?term=${encodeURIComponent(term)}&lang=en`);
+      if (res === null) seen.push(`${term}: sem resposta`);
+      for (const g of Array.isArray(res) ? res : [res]) {
+        for (const x of g?.suggestions || []) if (x?.type === "team") seen.push(`${x.name} (${x.leagueName || "?"})`);
+      }
       team = pickFotmobTeam(res, teamName);
       if (team) break;
     }
-    if (!team) return [];
+    if (!team) {
+      const empty = [];
+      empty.fotmobCandidates = seen.slice(0, 6);
+      return empty;
+    }
     const html = await fetchText(`${FOTMOB_BASE}/teams/${encodeURIComponent(team.id)}/squad/${slugify(team.name)}`);
     const squad = parseFotmobSquadHtml(html);
     squad.fotmobTeam = team.name;

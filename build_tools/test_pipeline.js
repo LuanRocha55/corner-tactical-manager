@@ -1091,6 +1091,7 @@ test("Posições: FotMob (positionIdsDesc) resolve os casos do Vasco sem correç
                 member(4, "Lucas Piton", "LB"),
                 member(5, "Robert Renan", "CB"),
                 member(6, "Breno Sales", null),
+                member(2, "Carlos Cuesta", undefined), // repetido sem posição não apaga a primeira
               ],
             },
             {
@@ -1107,6 +1108,8 @@ test("Posições: FotMob (positionIdsDesc) resolve os casos do Vasco sem correç
     },
   };
   const html = `<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(next)}</script></html>`;
+  const html2 = `<script id="__NEXT_DATA__">${JSON.stringify({ a: { id: 4, name: "Lucas Piton", positionId: 4 }, b: next })}</script>`;
+  assert.deepEqual(PE.matchTsdbPlayer("Lucas Piton", PE.parseFotmobSquadHtml(html2)).positions, ["LB"]);
   const squad = PE.parseFotmobSquadHtml(html);
   assert.equal(squad.length, 8, "técnico fica de fora");
   const byName = (n) => PE.matchTsdbPlayer(n, squad);

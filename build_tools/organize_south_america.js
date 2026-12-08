@@ -801,6 +801,7 @@ async function fetchApiNativeLeagueFromEspn(
       }
       console.log(
         `   [posições] ${bucket.teamName}: FotMob ${tsdbPlayers.fotmobTeam ? `"${tsdbPlayers.fotmobTeam}" ` : ""}${tsdbPlayers.length} jogadores` +
+          (tsdbPlayers.fotmobCandidates ? ` | clube não achado; busca: ${tsdbPlayers.fotmobCandidates.join("; ") || "nada"}` : "") +
           (changes.length ? ` | ${changes.join(", ")}` : " | sem mudanças"),
       );
     }
