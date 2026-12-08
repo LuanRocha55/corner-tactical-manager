@@ -7,6 +7,25 @@ import { renderLeagueData } from "../league/leagueRenderer.js";
 import { escapeHtml, isGoalkeeper, formatMoney, formatGameDateShort } from "../core/appUtils.js";
 import { processMatchdayFinances } from "../core/financeEngine.js";
 
+/**
+ * Calcula a nota final pós-jogo (0.0 a 10.0) a partir da nota ao vivo,
+ * aplicando exatamente o mesmo critério usado no modal e histórico.
+ */
+export function computeFinalPlayerRating(
+  liveRating,
+  { isWin = false, isDraw = false, isDefOrGK = false, awayScore = 0 } = {},
+) {
+  let r = (Number(liveRating) || 6.0) * 10;
+  if (isWin) r += 3;
+  else if (!isDraw) r -= 3;
+
+  if (isDefOrGK) {
+    if (awayScore === 0) r += 6;
+    else r -= Math.min(8, awayScore * 2);
+  }
+  return Math.max(30, Math.min(100, Math.round(r))) / 10;
+}
+
 export const handleMatchPostGame = async ({
   homeScore,
   awayScore,
@@ -40,6 +59,7 @@ export const handleMatchPostGame = async ({
   applyMatchResults,
   registerMatchResult,
   liveRatings = null,
+  ratingsFinalized = false,
   penaltiesResult = null,
   matchStats = null,
 }) => {
@@ -75,21 +95,25 @@ export const handleMatchPostGame = async ({
     const p = validSquad.find((x) => x.id === id);
     if (!p) return;
 
-    let r;
+    let finalRating;
     if (liveRatings && Number.isFinite(liveRatings[id])) {
-      r = liveRatings[id] * 10;
-      if (isWin) r += 3;
-      else if (!isDraw) r -= 3;
-
-      const isDefOrGK =
-        isGoalkeeper(p) ||
-        (p.aptitude && ["ZE", "ZD", "LE", "LD", "VOL"].includes(p.aptitude[0]));
-      if (isDefOrGK) {
-        if (awayScore === 0) r += 6;
-        else r -= Math.min(8, awayScore * 2);
+      if (ratingsFinalized) {
+        finalRating = Math.max(30, Math.min(100, Math.round(liveRatings[id] * 10)));
+      } else {
+        const isDefOrGK =
+          isGoalkeeper(p) ||
+          (p.aptitude && ["ZE", "ZD", "LE", "LD", "VOL"].includes(p.aptitude[0]));
+        finalRating = Math.round(
+          computeFinalPlayerRating(liveRatings[id], {
+            isWin,
+            isDraw,
+            isDefOrGK,
+            awayScore,
+          }) * 10,
+        );
       }
     } else {
-      r = 60;
+      let r = 60;
       if (isWin) r += 5;
       else if (!isDraw) r -= 5;
 
@@ -112,9 +136,8 @@ export const handleMatchPostGame = async ({
       }
 
       r += Math.random() * 15 - 7.5;
+      finalRating = Math.max(30, Math.min(100, Math.round(r)));
     }
-
-    const finalRating = Math.max(30, Math.min(100, Math.round(r)));
     homePlayerRatings[id] = finalRating / 10;
 
     playersReport.push({ name: p.name, rating: finalRating });

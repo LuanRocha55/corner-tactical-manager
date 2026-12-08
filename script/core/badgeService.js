@@ -8,10 +8,23 @@
 import { Storage } from "./appStorage.js";
 import { API_KEYS_CONFIG } from "./apiConfig.js";
 import { normalizeStr } from "./appUtils.js";
-import { getLeagueInfo, getInstantLeagueBadgeUrl } from "./leagueCatalog.js";
-import { getInstantTeamBadgeUrl, expandTeamAlias } from "./teamBadgeMap.js";
+import {
+  getLeagueInfo,
+  getInstantLeagueBadgeUrl,
+  getLeagueBadgeFallbackUrls,
+} from "./leagueCatalog.js";
+import {
+  getInstantTeamBadgeUrl,
+  getTeamBadgeFallbackUrls,
+  expandTeamAlias,
+} from "./teamBadgeMap.js";
 
-export { getInstantTeamBadgeUrl, getInstantLeagueBadgeUrl };
+export {
+  getInstantTeamBadgeUrl,
+  getTeamBadgeFallbackUrls,
+  getInstantLeagueBadgeUrl,
+  getLeagueBadgeFallbackUrls,
+};
 
 function getApiFootballKey() {
   try {

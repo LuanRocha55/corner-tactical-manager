@@ -60,18 +60,17 @@ export function getCompetitionLogoHTML(name, size = 24) {
 
   const instantUrl = getInstantLeagueBadgeUrl(name);
   const srcAttr = instantUrl ? `src="${escapeHtml(instantUrl)}" data-instant="1"` : "";
-  const imgDisplay = instantUrl ? "block" : "none";
-  const fallbackDisplay = instantUrl ? "none" : "flex";
   const iconSize = Math.max(12, Math.round(size * 0.58));
 
+  // Fallback visível por padrão: a imagem só aparece quando onload confirmar naturalWidth > 1
   return `
     <div style="display: inline-flex; align-items: center; justify-content: center; width: ${size}px; height: ${size}px; margin-right: 8px; flex-shrink: 0; position: relative;">
       <img class="league-logo-img" data-league="${escapeHtml(name)}" ${srcAttr}
         referrerpolicy="no-referrer"
-        style="width: ${size}px; height: ${size}px; object-fit: contain; display: ${imgDisplay};" 
+        style="width: ${size}px; height: ${size}px; object-fit: contain; display: none;" 
         onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
-        onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';">
-      <div class="league-logo-fallback" style="width: ${size}px; height: ${size}px; background: ${color}; border-radius: 4px; display: ${fallbackDisplay}; align-items: center; justify-content: center; color: #fff;">
+        onload="if(this.naturalWidth>1){this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';}">
+      <div class="league-logo-fallback" style="width: ${size}px; height: ${size}px; background: ${color}; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #fff;">
         <i data-lucide="${icon}" style="width: ${iconSize}px; height: ${iconSize}px;"></i>
       </div>
     </div>
@@ -107,19 +106,22 @@ export function getFlag(nation) {
     "south korea": "kr", china: "cn", "china pr": "cn", australia: "au",
     morocco: "ma", senegal: "sn", nigeria: "ng", egypt: "eg", algeria: "dz",
     tunisia: "tn", ghana: "gh", cameroon: "cm", "ivory coast": "ci",
-    "cote d'ivoire": "ci", "south africa": "za", croatia: "hr", serbia: "rs",
+    "cote d'ivoire": "ci", "côte d'ivoire": "ci", "south africa": "za", croatia: "hr", serbia: "rs",
     switzerland: "ch", austria: "at", poland: "pl", denmark: "dk",
-    sweden: "se", norway: "no", turkey: "tr", "turkiye": "tr", ukraine: "ua",
+    sweden: "se", norway: "no", turkey: "tr", "turkiye": "tr", "türkiye": "tr", ukraine: "ua",
     "czech republic": "cz", czechia: "cz", ireland: "ie",
     "republic of ireland": "ie", greece: "gr", romania: "ro", hungary: "hu",
     slovakia: "sk", slovenia: "si", "bosnia and herzegovina": "ba",
     albania: "al", georgia: "ge", iceland: "is", finland: "fi",
     "saudi arabia": "sa", russia: "ru", bulgaria: "bg", "costa rica": "cr",
     jamaica: "jm", panama: "pa", mali: "ml", "burkina faso": "bf",
-    "dr congo": "cd", guinea: "gn", angola: "ao", mozambique: "mz",
-    "cape verde": "cv", "new zealand": "nz", iran: "ir", qatar: "qa",
+    "dr congo": "cd", "congo dr": "cd", guinea: "gn", angola: "ao", mozambique: "mz",
+    "cape verde": "cv", "cape verde islands": "cv", "new zealand": "nz", iran: "ir", qatar: "qa",
     "united arab emirates": "ae", israel: "il", luxembourg: "lu",
     montenegro: "me", "north macedonia": "mk", kosovo: "xk",
+    "trinidad and tobago": "tt", "antigua and barbuda": "ag", "dominican republic": "do",
+    "equatorial guinea": "gq", "guinea-bissau": "gw", "faroe islands": "fo",
+    "el salvador": "sv", honduras: "hn", guatemala: "gt", haiti: "ht", curacao: "cw", "curaçao": "cw",
   };
 
   let lowerCode =
@@ -460,18 +462,17 @@ export function getTeamLogoHTML(teamName, leagueName = "", size = 24) {
   const safeLeague = escapeHtml(leagueName);
   const instantUrl = getInstantTeamBadgeUrl(realName);
   const srcAttr = instantUrl ? `src="${escapeHtml(instantUrl)}" data-instant="1"` : "";
-  const imgDisplay = instantUrl ? "block" : "none";
-  const fallbackDisplay = instantUrl ? "none" : "flex";
   const fontSizePx = Math.max(9, Math.round(size * 0.4));
 
+  // Fallback com iniciais sempre visível até a imagem carregar com naturalWidth > 1
   return `
-    <div style="width: ${size}px; height: ${size}px; position: relative; flex-shrink: 0;">
+    <div style="width: ${size}px; height: ${size}px; position: relative; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;">
       <img class="team-badge-img" data-name="${safeReal}" data-league="${safeLeague}" ${srcAttr}
         referrerpolicy="no-referrer"
-        style="width: ${size}px; height: ${size}px; object-fit: contain; display: ${imgDisplay};" 
+        style="width: ${size}px; height: ${size}px; object-fit: contain; display: none;" 
         onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
-        onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';">
-      <div class="team-badge-fallback" style="width: ${size}px; height: ${size}px; border-radius: 50%; background: linear-gradient(135deg, ${color}, #111); color: #fff; display: ${fallbackDisplay}; align-items: center; justify-content: center; font-size: ${fontSizePx}px; font-weight: 900; border: 1px solid ${borderCol}; box-shadow: 0 2px 4px rgba(0,0,0,0.5);" title="${safeReal}">
+        onload="if(this.naturalWidth>1){this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';}">
+      <div class="team-badge-fallback" style="width: ${size}px; height: ${size}px; border-radius: 50%; background: linear-gradient(135deg, ${color}, #111); color: #fff; display: flex; align-items: center; justify-content: center; font-size: ${fontSizePx}px; font-weight: 900; border: 1px solid ${borderCol}; box-shadow: 0 2px 4px rgba(0,0,0,0.5);" title="${safeReal}">
         ${escapeHtml(initials)}
       </div>
     </div>

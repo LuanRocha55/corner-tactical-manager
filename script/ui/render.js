@@ -60,6 +60,12 @@ import {
 } from "../core/appUtils.js";
 import { getFIFAEvent, getSeasonWeek } from "../core/fifaCalendar.js";
 import {
+  formatTacticalStylePt,
+  formatNationalityPt,
+  formatPlaystylePt,
+  formatPlayerPlaystylesPt,
+} from "../core/i18nPtBr.js";
+import {
   FINANCE_CATEGORIES,
   calculateMonthlyPayroll,
   calculateClubAverageOvr,
@@ -941,8 +947,9 @@ export function updateTeamStatsUI(stats, titularesCount) {
   }
   const psEl = document.getElementById("teamPlaystyle");
   if (psEl) {
-    psEl.innerText = topStyle;
-    psEl.title = topStyle;
+    const displayTopStyle = topStyle === "--" ? "--" : formatPlaystylePt(topStyle);
+    psEl.innerText = displayTopStyle;
+    psEl.title = displayTopStyle;
   }
 }
 
@@ -1029,7 +1036,7 @@ export async function updateDashboardCoach(info) {
   const windowEl = document.getElementById("dashWindowStatus");
 
   if (nameEl) nameEl.innerText = `Treinador: ${info.name}`;
-  if (styleEl) styleEl.innerText = `DNA: ${info.playstyle}`;
+  if (styleEl) styleEl.innerText = `DNA: ${formatTacticalStylePt(info.playstyle)}`;
   if (teamEl) teamEl.innerText = normalizeTeamName(info.teamName) || "--";
   if (teamLogoEl && info.teamName) {
     teamLogoEl.innerHTML = getTeamLogoHTML(info.teamName, "", 32);
@@ -2188,10 +2195,8 @@ export async function renderPlayerDetail(playerId) {
       ? `<span style="background: rgba(255,255,255,0.06); border: 1px solid #333; color: #bbb; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;">${getFormHTML(p.form)} Base ${Math.round(p.baseOvr ?? pRating)} (${formDeltaStr})</span>`
       : `<span style="display: inline-flex; align-items: center;">${getFormHTML(p.form)}</span>`;
   const mainPos = p.aptitude?.[0] || "CA";
-  const styleText =
-    Array.isArray(p.playstyles) && p.playstyles.length > 0
-      ? p.playstyles.join(", ")
-      : p.playstyle || "N/A";
+  const styleText = formatPlayerPlaystylesPt(p, "N/A");
+  const natDisplay = formatNationalityPt(p.nationality || "Brasil");
 
   container.innerHTML = `
     <div style="height: 100%; display: flex; flex-direction: column; background: #080808; border-radius: 15px; overflow: hidden; border: 1px solid var(--border);">
@@ -2207,7 +2212,7 @@ export async function renderPlayerDetail(playerId) {
               <div style="display: flex; align-items: center; gap: 10px; margin-top: 5px;">
               ${renderPosPill(mainPos)}
               ${formBadgeHtml}
-              <span style="color: #666; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(p.nationality || "BR")} | ${p.age || 25} Anos | Camisa ${p.number || 99}</span>
+              <span style="color: #666; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(natDisplay)} | ${p.age || 25} Anos | Camisa ${p.number || 99}</span>
             </div>
           </div>
         </div>
@@ -2464,7 +2469,7 @@ export async function renderNegotiation(
             </div>
             <div style="padding: 40px 20px 20px 20px;">
               <h2 style="color: #fff; margin: 0; font-size: 1.4rem;">${escapeHtml(player.name)}</h2>
-              <div style="color: var(--accent); font-weight: 800; font-size: 0.8rem; margin-top: 5px; text-transform: uppercase;">${escapeHtml(player.aptitude ? player.aptitude[0] : "---")} | ${escapeHtml(player.nationality || "---")}</div>
+              <div style="color: var(--accent); font-weight: 800; font-size: 0.8rem; margin-top: 5px; text-transform: uppercase;">${escapeHtml(player.aptitude ? player.aptitude[0] : "---")} | ${escapeHtml(formatNationalityPt(player.nationality || "---"))}</div>
               
               <div style="margin-top: 25px; display: flex; flex-direction: column; gap: 12px;">
                 <div style="display: flex; justify-content: space-between; font-size: 0.8rem;">

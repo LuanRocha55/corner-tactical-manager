@@ -61,7 +61,9 @@ import {
   getTeamBadge,
   getCompetitionBadge,
   getInstantTeamBadgeUrl,
+  getTeamBadgeFallbackUrls,
   getInstantLeagueBadgeUrl,
+  getLeagueBadgeFallbackUrls,
 } from "../core/badgeService.js";
 import {
   getLeagueInfo,
@@ -219,9 +221,103 @@ export async function getLeagueBadgeMap() {
   return {};
 }
 
+function showImgWithFallback(img) {
+  if (!img) return;
+  const fallback = img.nextElementSibling;
+  if (img.naturalWidth > 1) {
+    img.style.display = "block";
+    if (fallback) fallback.style.display = "none";
+  } else {
+    img.style.display = "none";
+    if (fallback) fallback.style.display = "flex";
+  }
+}
+
+function getTriedUrlsSet(img) {
+  try {
+    return new Set(JSON.parse(img.dataset.triedUrls || "[]"));
+  } catch {
+    return new Set();
+  }
+}
+
+function recordTriedUrl(img, url) {
+  const set = getTriedUrlsSet(img);
+  if (url) set.add(url);
+  img.dataset.triedUrls = JSON.stringify(Array.from(set));
+  return set;
+}
+
+async function advanceTeamBadgeFallback(img) {
+  if (!img || !img.isConnected) return;
+  const currentSrc = img.getAttribute("src") || "";
+  const tried = recordTriedUrl(img, currentSrc);
+  const name = img.dataset.name;
+  const league = img.dataset.league || "";
+  const candidates = getTeamBadgeFallbackUrls(name);
+  const nextInstant = candidates.find((u) => !tried.has(u));
+  if (nextInstant) {
+    img.src = nextInstant;
+    return;
+  }
+  if (img.dataset.asyncTried === "1") return;
+  img.dataset.asyncTried = "1";
+  const asyncUrl = await getTeamBadge(name, league, { skipInstant: true });
+  if (asyncUrl && img.isConnected && !getTriedUrlsSet(img).has(asyncUrl)) {
+    img.src = asyncUrl;
+  }
+}
+
+async function advanceLeagueLogoFallback(img) {
+  if (!img || !img.isConnected) return;
+  const currentSrc = img.getAttribute("src") || "";
+  const tried = recordTriedUrl(img, currentSrc);
+  const name = img.dataset.league;
+  const candidates = getLeagueBadgeFallbackUrls(name);
+  const nextInstant = candidates.find((u) => !tried.has(u));
+  if (nextInstant) {
+    img.src = nextInstant;
+    return;
+  }
+  if (img.dataset.asyncTried === "1") return;
+  img.dataset.asyncTried = "1";
+  const asyncUrl = await getCompetitionBadge(name, { skipInstant: true });
+  if (asyncUrl && img.isConnected && !getTriedUrlsSet(img).has(asyncUrl)) {
+    img.src = asyncUrl;
+  }
+}
+
+function wireBadgeImg(img, onFail) {
+  if (!img || img.dataset.badgeWired === "1") return;
+  img.dataset.badgeWired = "1";
+  img.addEventListener("load", () => {
+    if (img.naturalWidth > 1) {
+      showImgWithFallback(img);
+    } else {
+      img.style.display = "none";
+      if (img.nextElementSibling) img.nextElementSibling.style.display = "flex";
+      onFail(img);
+    }
+  });
+  img.addEventListener("error", () => {
+    img.style.display = "none";
+    if (img.nextElementSibling) img.nextElementSibling.style.display = "flex";
+    onFail(img);
+  });
+
+  if (img.getAttribute("src") && img.complete) {
+    if (img.naturalWidth > 1) {
+      showImgWithFallback(img);
+    } else {
+      onFail(img);
+    }
+  }
+}
+
 export function loadBadgesLazy() {
   const imgs = document.querySelectorAll(".team-badge-img[data-name]");
   const queueImage = (img) => {
+    wireBadgeImg(img, advanceTeamBadgeFallback);
     const name = img.dataset.name;
     const league = img.dataset.league || "";
     const skipInstant = img.dataset.instantFailed === "1";
@@ -229,7 +325,7 @@ export function loadBadgesLazy() {
     if (img.dataset.loaded) return;
     img.dataset.loaded = "1";
     getTeamBadge(name, league, { skipInstant }).then((url) => {
-      if (url && img.isConnected) {
+      if (url && img.isConnected && !getTriedUrlsSet(img).has(url)) {
         img.dataset.instantFailed = "0";
         img.src = url;
       }
@@ -257,13 +353,14 @@ export function loadBadgesLazy() {
 export function loadLeagueLogosLazy() {
   const imgs = document.querySelectorAll(".league-logo-img[data-league]");
   imgs.forEach(async (img) => {
+    wireBadgeImg(img, advanceLeagueLogoFallback);
     const skipInstant = img.dataset.instantFailed === "1";
     if (!skipInstant && img.getAttribute("src")) return;
     if (img.dataset.loaded) return;
     img.dataset.loaded = "1";
     const name = img.dataset.league;
     const url = await getCompetitionBadge(name, { skipInstant });
-    if (url && img.isConnected) {
+    if (url && img.isConnected && !getTriedUrlsSet(img).has(url)) {
       img.dataset.instantFailed = "0";
       img.src = url;
     }
@@ -336,7 +433,7 @@ export function renderVisualTeams(teams) {
                 <h2 class="ts-gender-card-title">MASCULINO</h2>
                 <p class="ts-gender-card-desc">Ligas tradicionais, Champions, Libertadores e Brasileirão</p>
               </div>
-              <div class="ts-gender-meta">${maleLeaguesCount} ligas • ${maleTeamsCount} clubes</div>
+              <div class="ts-gender-meta">${maleLeaguesCount} ${maleLeaguesCount === 1 ? "liga" : "ligas"} • ${maleTeamsCount} ${maleTeamsCount === 1 ? "clube" : "clubes"}</div>
               <span class="ts-gender-cta">Explorar Ligas →</span>
             </div>
 
@@ -348,7 +445,7 @@ export function renderVisualTeams(teams) {
                 <h2 class="ts-gender-card-title">FEMININO</h2>
                 <p class="ts-gender-card-desc">NWSL, Barclays WSL, Liga F e estrelas mundiais</p>
               </div>
-              <div class="ts-gender-meta">${femaleLeaguesCount} ligas • ${femaleTeamsCount} clubes</div>
+              <div class="ts-gender-meta">${femaleLeaguesCount} ${femaleLeaguesCount === 1 ? "liga" : "ligas"} • ${femaleTeamsCount} ${femaleTeamsCount === 1 ? "clube" : "clubes"}</div>
               <span class="ts-gender-cta">Explorar Ligas →</span>
             </div>
           </div>
@@ -494,10 +591,10 @@ export function renderVisualTeams(teams) {
           <div class="ts-league-logo-box">
             <img class="league-logo-img ts-league-logo-img" data-league="${escapeHtml(l)}" ${srcAttr}
               referrerpolicy="no-referrer"
-              style="display:${instantLogo ? "block" : "none"};"
+              style="display:none;"
               onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
-              onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';">
-            <div class="league-logo-fallback ts-league-logo-fallback" style="display:${instantLogo ? "none" : "flex"};">
+              onload="if(this.naturalWidth>1){this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';}">
+            <div class="league-logo-fallback ts-league-logo-fallback" style="display:flex;">
               ${LEAGUE_EMOJIS[l] || escapeHtml(initials)}
             </div>
           </div>
@@ -505,7 +602,7 @@ export function renderVisualTeams(teams) {
           ${countryHtml}
           ${rawSubHtml}
           <div class="ts-league-pills">
-            <span class="ts-pill">${count} times</span>
+            <span class="ts-pill">${count} ${count === 1 ? "time" : "times"}</span>
             <span class="ts-pill ts-pill-ovr">OVR ${avgOvr}</span>
           </div>
         `;
@@ -574,17 +671,17 @@ export function renderVisualTeams(teams) {
               <div class="ts-league-header-badge">
                 <img class="league-logo-img" data-league="${escapeHtml(leagueName)}" ${instantLeagueLogo ? `src="${escapeHtml(instantLeagueLogo)}" data-instant="1"` : ""}
                   referrerpolicy="no-referrer"
-                  style="max-width:36px;max-height:36px;object-fit:contain;display:${instantLeagueLogo ? "block" : "none"};"
+                  style="max-width:36px;max-height:36px;object-fit:contain;display:none;"
                   onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
-                  onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';">
-                <div class="league-logo-fallback" style="width:6px;height:26px;background:${color};border-radius:3px;display:${instantLeagueLogo ? "none" : "flex"};"></div>
+                  onload="if(this.naturalWidth>1){this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';}">
+                <div class="league-logo-fallback" style="width:32px;height:32px;background:${color}22;border:1px solid ${color}66;color:${color};border-radius:8px;font-size:0.75rem;font-weight:900;display:flex;align-items:center;justify-content:center;">${escapeHtml(displayLeagueName.split(" ").map((w) => w[0]).filter(Boolean).join("").substring(0, 3).toUpperCase())}</div>
               </div>
               <div>
                 <h2 class="ts-league-header-title">${escapeHtml(displayLeagueName)}</h2>
                 <div class="ts-league-header-meta">
                   ${headerFlagHtml}
                   ${info.country ? `<span>${escapeHtml(info.country)}</span><span>•</span>` : ""}
-                  <span>${teamsList.length} clubes</span>
+                  <span>${teamsList.length} ${teamsList.length === 1 ? "clube" : "clubes"}</span>
                   <span>•</span>
                   <span style="color:${color};font-weight:800;">Média OVR ${avgLeagueOvr}</span>
                 </div>
@@ -598,7 +695,7 @@ export function renderVisualTeams(teams) {
               <i data-lucide="search" class="ts-search-icon"></i>
               <input type="text" id="teamSearchInput" class="ts-search-input ts-search-input--compact" placeholder="Buscar clube...">
             </div>
-            <span id="teamCountPill" class="ts-count-pill">${teamsList.length} clubes</span>
+            <span id="teamCountPill" class="ts-count-pill">${teamsList.length} ${teamsList.length === 1 ? "clube" : "clubes"}</span>
           </div>
         </div>
 
@@ -653,10 +750,10 @@ export function renderVisualTeams(teams) {
               data-league="${escapeHtml(leagueName)}"
               ${srcAttr}
               referrerpolicy="no-referrer"
-              style="width:52px;height:52px;object-fit:contain;display:${instantBadge ? "block" : "none"};"
+              style="width:52px;height:52px;object-fit:contain;display:none;"
               onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
-              onload="this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';">
-            <div class="team-badge-fallback" style="width:52px;height:52px;background:${tc}22;border:2px solid ${tc}55;border-radius:50%;display:${instantBadge ? "none" : "flex"};align-items:center;justify-content:center;font-size:0.9rem;font-weight:900;color:${tc};">${escapeHtml(initials)}</div>
+              onload="if(this.naturalWidth>1){this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';}">
+            <div class="team-badge-fallback" style="width:52px;height:52px;background:${tc}22;border:2px solid ${tc}55;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.9rem;font-weight:900;color:${tc};">${escapeHtml(initials)}</div>
           </div>
           <div class="ts-team-name">${escapeHtml(team.name)}</div>
           <div class="ts-ovr-badge" style="background:${badgeColor}1a;border:1px solid ${badgeColor}4d;color:${badgeColor};">OVR ${ovr}</div>

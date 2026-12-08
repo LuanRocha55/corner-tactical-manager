@@ -261,6 +261,15 @@ const squadSyncUrl = pathToFileURL(
 const teamBadgeMapUrl = pathToFileURL(
   path.resolve(__dirname, "../script/core/teamBadgeMap.js"),
 ).href;
+const matchPostGameUrl = pathToFileURL(
+  path.resolve(__dirname, "../script/match/matchPostGame.js"),
+).href;
+const uiGraphicsUrl = pathToFileURL(
+  path.resolve(__dirname, "../script/ui/uiGraphics.js"),
+).href;
+const i18nUrl = pathToFileURL(
+  path.resolve(__dirname, "../script/core/i18nPtBr.js"),
+).href;
 
 // Wait-free top-level references resolved inside tests
 let StorageMod;
@@ -270,6 +279,9 @@ let LeagueRendererMod;
 let LeagueCatalogMod;
 let SquadSyncMod;
 let TeamBadgeMapMod;
+let MatchPostGameMod;
+let UiGraphicsMod;
+let I18nMod;
 
 test.before(async () => {
   StorageMod = (await import(storageUrl)).Storage;
@@ -279,6 +291,9 @@ test.before(async () => {
   LeagueCatalogMod = await import(leagueCatalogUrl);
   SquadSyncMod = await import(squadSyncUrl);
   TeamBadgeMapMod = await import(teamBadgeMapUrl);
+  MatchPostGameMod = await import(matchPostGameUrl);
+  UiGraphicsMod = await import(uiGraphicsUrl);
+  I18nMod = await import(i18nUrl);
 });
 
 test("Storage: cria slots únicos mesmo no mesmo milissegundo e isola dados entre carreiras", async () => {
@@ -916,7 +931,76 @@ test("Escudos Brasil + Copa: todos os 40 clubes brasileiros (Série A + Série B
 
   assert.equal(
     LeagueCatalogMod.getInstantLeagueBadgeUrl("Copa do Brasil"),
-    "https://media.api-sports.io/football/leagues/73.png",
+    "https://a.espncdn.com/i/leaguelogos/soccer/500/528.png",
+  );
+  assert.deepEqual(
+    LeagueCatalogMod.getLeagueBadgeFallbackUrls("Copa do Brasil"),
+    [
+      "https://a.espncdn.com/i/leaguelogos/soccer/500/528.png",
+      "https://media.api-sports.io/football/leagues/73.png",
+    ],
+  );
+
+  // Os 13 clubes grandes listados no bug devem resolver primeiro via ESPN CDN + ter fallback API-Sports
+  const brGiants = [
+    "Flamengo",
+    "Palmeiras",
+    "Botafogo",
+    "Internacional",
+    "Bahia",
+    "Corinthians",
+    "Cruzeiro",
+    "Fluminense",
+    "São Paulo",
+    "Grêmio",
+    "Santos",
+    "Vasco da Gama",
+    "Athletico-PR",
+  ];
+  for (const club of brGiants) {
+    const primary = TeamBadgeMapMod.getInstantTeamBadgeUrl(club);
+    const fallbacks = TeamBadgeMapMod.getTeamBadgeFallbackUrls(club);
+    assert.ok(primary && primary.includes("a.espncdn.com"), `${club} deve priorizar ESPN CDN`);
+    assert.ok(fallbacks.length >= 2, `${club} deve possuir fallback secundário (${fallbacks.length})`);
+  }
+
+  // Fallback com iniciais deve ficar visível por padrão (display: flex) e <img> oculto até naturalWidth > 1
+  const teamHtml = UiGraphicsMod.getTeamLogoHTML("Flamengo");
+  assert.ok(teamHtml.includes('class="team-badge-fallback"') && teamHtml.includes("display: flex"));
+  assert.ok(teamHtml.includes('class="team-badge-img"') && teamHtml.includes("display: none"));
+
+  const compHtml = UiGraphicsMod.getCompetitionLogoHTML("Brasileirão Série A");
+  assert.ok(compHtml.includes('class="league-logo-fallback"') && compHtml.includes("display: flex"));
+  assert.ok(compHtml.includes('class="league-logo-img"') && compHtml.includes("display: none"));
+});
+
+test("Notas & i18n PT-BR: fonte única de nota pós-jogo e localização completa de estilos/nacionalidades", () => {
+  const note = MatchPostGameMod.computeFinalPlayerRating(9.5, {
+    isWin: true,
+    isDraw: false,
+    isDefOrGK: false,
+    awayScore: 1,
+  });
+  assert.equal(note, 9.8);
+
+  const defCleanSheet = MatchPostGameMod.computeFinalPlayerRating(7.0, {
+    isWin: true,
+    isDraw: false,
+    isDefOrGK: true,
+    awayScore: 0,
+  });
+  assert.equal(defCleanSheet, 7.9);
+
+  assert.equal(I18nMod.formatTacticalStylePt("possession"), "Posse de Bola");
+  assert.equal(I18nMod.formatTacticalStylePt("contra ataque"), "Contra-Ataque");
+  assert.equal(I18nMod.formatNationalityPt("Brazil"), "Brasil");
+  assert.equal(I18nMod.formatNationalityPt("England"), "Inglaterra");
+  assert.equal(I18nMod.formatNationalityPt("Côte d'Ivoire"), "Costa do Marfim");
+  assert.equal(I18nMod.formatPlaystylePt("Rapid+"), "Velocista+");
+  assert.equal(I18nMod.formatPlaystylePt("Incisive Pass"), "Passe em Profundidade");
+  assert.equal(
+    I18nMod.formatPlayerPlaystylesPt({ playstyles: ["Technical", "Finesse Shot+"] }),
+    "Técnico, Chute Colocado+",
   );
 });
 

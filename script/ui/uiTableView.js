@@ -21,6 +21,10 @@ import {
   isGoalkeeper,
   getEffectiveOvr,
 } from "../core/appUtils.js";
+import {
+  formatNationalityPt,
+  formatPlayerPlaystylesPt,
+} from "../core/i18nPtBr.js";
 
 export let isTableView = false;
 export let tableSortCol = "rating";
@@ -114,10 +118,7 @@ export function renderTable() {
     return matchName && matchPos;
   });
 
-  const getStyleText = (p) =>
-    Array.isArray(p.playstyles) && p.playstyles.length > 0
-      ? p.playstyles.join(", ")
-      : p.playstyle || "--";
+  const getStyleText = (p) => formatPlayerPlaystylesPt(p, "--");
 
   filteredPlayers.sort((a, b) => {
     let valA, valB;
@@ -155,8 +156,8 @@ export function renderTable() {
         valB = b.foot || "";
         break;
       case "nationality":
-        valA = a.nationality || "";
-        valB = b.nationality || "";
+        valA = formatNationalityPt(a.nationality || "");
+        valB = formatNationalityPt(b.nationality || "");
         break;
       case "playstyle":
         valA = getStyleText(a);
@@ -206,8 +207,9 @@ export function renderTable() {
     tr.setAttribute("tabindex", "0");
     tr.setAttribute("aria-label", `${p.name}, ${mainPos}, OVR ${pRating.toFixed(1)}`);
     const ratingColor = getRatingColor(pRating);
-    const nat = p.nationality || "--";
-    const flagHtml = getFlag(nat);
+    const rawNat = p.nationality || "--";
+    const natDisplay = formatNationalityPt(rawNat);
+    const flagHtml = getFlag(rawNat);
     const mStatusHtml = getMatchStatusHTML(p.matchStatus);
     const fitLevel = p.fitness !== undefined ? p.fitness : 100;
     const fitColor =
@@ -231,7 +233,7 @@ export function renderTable() {
       <td style="text-align: center; font-weight: bold; color: ${p.avgRating ? getMatchNoteColor(p.avgRating) : "#666"};">${p.avgRating ? p.avgRating.toFixed(1) : "--"}</td>
       <td>${p.age || "--"}</td>
       <td>${escapeHtml(p.foot || "--")}</td>
-      <td><span style="font-size: 0.7rem; border: 1px solid #444; padding: 2px 4px; border-radius: 4px; display: inline-flex; align-items: center;">${flagHtml}${escapeHtml(nat)}</span></td>
+      <td><span style="font-size: 0.7rem; border: 1px solid #444; padding: 2px 4px; border-radius: 4px; display: inline-flex; align-items: center;">${flagHtml}${escapeHtml(natDisplay)}</span></td>
       <td style="color: var(--accent); font-size: 0.75rem; font-weight: bold;">${escapeHtml(styleText)}</td>
       <td>
         <span style="font-size: 0.65rem; padding: 4px 8px; border-radius: 4px; font-weight: 800; border: 1px solid ${p.status === "titular" ? "var(--accent)" : "#555"}; color: ${p.status === "titular" ? "var(--accent)" : "#888"};">

@@ -363,29 +363,40 @@ for (const [name, id] of Object.entries(RAW_ESPN_TEAM_IDS)) {
   TEAM_ESPN_IDS.set(normalizeStr(name), id);
 }
 
-export function getInstantTeamBadgeUrl(teamName) {
-  if (!teamName) return null;
+export function getTeamBadgeFallbackUrls(teamName) {
+  if (!teamName) return [];
   const cleaned = cleanClubNameForKey(teamName);
   const normCleaned = normalizeStr(cleaned);
-
-  const direct = TEAM_APISPORTS_IDS.get(normCleaned);
-  if (direct) {
-    return `https://media.api-sports.io/football/teams/${direct}.png`;
-  }
-  const directEspn = TEAM_ESPN_IDS.get(normCleaned);
-  if (directEspn) {
-    return `https://a.espncdn.com/i/teamlogos/soccer/500/${directEspn}.png`;
-  }
-
   const expanded = expandTeamAlias(cleaned);
   const normExpanded = normalizeStr(expanded);
-  const byAlias = TEAM_APISPORTS_IDS.get(normExpanded);
-  if (byAlias) {
-    return `https://media.api-sports.io/football/teams/${byAlias}.png`;
+
+  const candidates = [];
+  const pushUnique = (url) => {
+    if (url && !candidates.includes(url)) candidates.push(url);
+  };
+
+  // Prioriza ESPN CDN (confiável e sem bloqueio cross-origin) antes da API-Sports
+  const directEspn = TEAM_ESPN_IDS.get(normCleaned);
+  if (directEspn) {
+    pushUnique(`https://a.espncdn.com/i/teamlogos/soccer/500/${directEspn}.png`);
   }
   const byAliasEspn = TEAM_ESPN_IDS.get(normExpanded);
   if (byAliasEspn) {
-    return `https://a.espncdn.com/i/teamlogos/soccer/500/${byAliasEspn}.png`;
+    pushUnique(`https://a.espncdn.com/i/teamlogos/soccer/500/${byAliasEspn}.png`);
   }
-  return null;
+
+  const direct = TEAM_APISPORTS_IDS.get(normCleaned);
+  if (direct) {
+    pushUnique(`https://media.api-sports.io/football/teams/${direct}.png`);
+  }
+  const byAlias = TEAM_APISPORTS_IDS.get(normExpanded);
+  if (byAlias) {
+    pushUnique(`https://media.api-sports.io/football/teams/${byAlias}.png`);
+  }
+
+  return candidates;
+}
+
+export function getInstantTeamBadgeUrl(teamName) {
+  return getTeamBadgeFallbackUrls(teamName)[0] || null;
 }
