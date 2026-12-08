@@ -1037,3 +1037,38 @@ test("ESPN Brasileirão: elenco forte não fica com OVR cravado, pé e posiçõe
   const styles = SA.inferPlayStyles("CB", "Léo Ortiz");
   assert.ok(styles.length > 0 && !styles.includes("Meia Versátil"));
 });
+
+test("Posições: ESPN (setor) + TheSportsDB (detalhe/lado) resolvem os casos do Vasco sem correção manual", () => {
+  const PE = require("./position_enrichment.js");
+  // Paulo Henrique: ESPN diz defensor; TSDB diz "Right Winger" -> lateral-direito
+  assert.equal(PE.resolvePosition({ pos: "CB" }, { strPosition: "Right Winger" }).pos, "RB");
+  // Cuesta: ESPN chutou lateral pela camisa; TSDB diz zagueiro
+  assert.equal(PE.resolvePosition({ pos: "LB" }, { strPosition: "Centre-Back" }).pos, "CB");
+  // Piton: TSDB vaga ("Defender"), mas a descrição diz lateral-esquerdo
+  assert.equal(
+    PE.resolvePosition({ pos: "CB" }, { strPosition: "Defender", strDescriptionEN: "He plays as a left-back for Vasco." }).pos,
+    "LB",
+  );
+  // Andrés Gómez: atacante, TSDB "Left Wing"
+  assert.equal(PE.resolvePosition({ pos: "ST" }, { strPosition: "Left Wing" }).pos, "LW");
+  // Adson/Rojas: atacantes que a TSDB chama de meia ofensivo -> ponta, lado equilibrado depois
+  const adson = PE.resolvePosition({ pos: "ST" }, { strPosition: "Attacking Midfield" });
+  assert.equal(adson.needsSide, "FWD");
+  // Posição detalhada da própria ESPN é mantida
+  assert.equal(PE.resolvePosition({ pos: "RB", detailed: true }, { strPosition: "Centre-Back" }).pos, "RB");
+  // Sem TheSportsDB, fica a ESPN
+  assert.equal(PE.resolvePosition({ pos: "CM" }, null).pos, "CM");
+
+  const entries = [
+    { pos: "LW" },
+    { pos: "LW", needsSide: "FWD", foot: "Right" },
+    { pos: "LW", needsSide: "FWD", foot: "Left" },
+  ];
+  PE.balanceSides(entries);
+  const lw = entries.filter((e) => e.pos === "LW").length;
+  const rw = entries.filter((e) => e.pos === "RW").length;
+  assert.ok(Math.abs(lw - rw) <= 1 && entries.every((e) => !e.needsSide), `pontas desequilibrados: ${lw} x ${rw}`);
+
+  assert.equal(PE.matchTsdbPlayer("José Luis Rodríguez", [{ strPlayer: "Puma Rodríguez" }, { strPlayer: "Lucas Piton" }]).strPlayer, "Puma Rodríguez");
+  assert.equal(PE.matchTsdbPlayer("Adson", [{ strPlayer: "Adson" }]).strPlayer, "Adson");
+});
