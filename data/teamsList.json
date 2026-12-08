@@ -423,7 +423,7 @@
     "name": "Atlético-MG",
     "file": "atlticomg.json",
     "league": "Brasileirão Série A",
-    "ovr": 78
+    "ovr": 79
   },
   {
     "name": "Auckland FC",
@@ -441,7 +441,7 @@
     "name": "Avaí",
     "file": "ava.json",
     "league": "Brasileirão Série B",
-    "ovr": 69
+    "ovr": 70
   },
   {
     "name": "Avellino",
@@ -465,7 +465,7 @@
     "name": "Bahia",
     "file": "bahia.json",
     "league": "Brasileirão Série A",
-    "ovr": 77
+    "ovr": 78
   },
   {
     "name": "Banfield",
@@ -621,7 +621,7 @@
     "name": "Botafogo",
     "file": "botafogo.json",
     "league": "Brasileirão Série A",
-    "ovr": 78
+    "ovr": 79
   },
   {
     "name": "Botafogo-SP",
@@ -897,7 +897,7 @@
     "name": "Chapecoense",
     "file": "chapecoense.json",
     "league": "Brasileirão Série A",
-    "ovr": 71
+    "ovr": 72
   },
   {
     "name": "Charlotte FC",
@@ -1017,7 +1017,7 @@
     "name": "Corinthians",
     "file": "corinthians.json",
     "league": "Brasileirão Série A",
-    "ovr": 79
+    "ovr": 78
   },
   {
     "name": "Coritiba",
@@ -1053,7 +1053,7 @@
     "name": "CRB",
     "file": "crb.json",
     "league": "Brasileirão Série B",
-    "ovr": 70
+    "ovr": 71
   },
   {
     "name": "Cremonese",
@@ -1077,7 +1077,7 @@
     "name": "Cruzeiro",
     "file": "cruzeiro.json",
     "league": "Brasileirão Série A",
-    "ovr": 77
+    "ovr": 78
   },
   {
     "name": "Crystal Palace",
@@ -1671,7 +1671,7 @@
     "name": "Flamengo",
     "file": "flamengo.json",
     "league": "Brasileirão Série A",
-    "ovr": 80
+    "ovr": 81
   },
   {
     "name": "Fleetwood Town",
@@ -1683,13 +1683,13 @@
     "name": "Fluminense",
     "file": "fluminense.json",
     "league": "Brasileirão Série A",
-    "ovr": 77
+    "ovr": 78
   },
   {
     "name": "Fortaleza",
     "file": "fortaleza.json",
     "league": "Brasileirão Série B",
-    "ovr": 73
+    "ovr": 74
   },
   {
     "name": "Fortuna Sittard",
@@ -1839,7 +1839,7 @@
     "name": "Goiás",
     "file": "gois.json",
     "league": "Brasileirão Série B",
-    "ovr": 71
+    "ovr": 70
   },
   {
     "name": "Górnik Zabrze",
@@ -2109,7 +2109,7 @@
     "name": "Internacional",
     "file": "internacional.json",
     "league": "Brasileirão Série A",
-    "ovr": 78
+    "ovr": 79
   },
   {
     "name": "Ipswich",
@@ -2427,7 +2427,7 @@
     "name": "Londrina",
     "file": "londrina.json",
     "league": "Brasileirão Série B",
-    "ovr": 65
+    "ovr": 66
   },
   {
     "name": "LOSC Lille",
@@ -2571,7 +2571,7 @@
     "name": "Mirassol",
     "file": "mirassol.json",
     "league": "Brasileirão Série A",
-    "ovr": 74
+    "ovr": 73
   },
   {
     "name": "Mjällby AIF",
@@ -2883,7 +2883,7 @@
     "name": "Palmeiras",
     "file": "palmeiras.json",
     "league": "Brasileirão Série A",
-    "ovr": 80
+    "ovr": 81
   },
   {
     "name": "Panathinaikos",
@@ -3441,13 +3441,13 @@
     "name": "Santos",
     "file": "santos.json",
     "league": "Brasileirão Série A",
-    "ovr": 76
+    "ovr": 77
   },
   {
     "name": "São Bernardo",
     "file": "sobernardo.json",
     "league": "Brasileirão Série B",
-    "ovr": 66
+    "ovr": 67
   },
   {
     "name": "São Paulo",
@@ -3723,7 +3723,7 @@
     "name": "Sport",
     "file": "sport.json",
     "league": "Brasileirão Série B",
-    "ovr": 72
+    "ovr": 73
   },
   {
     "name": "Sporting CP",
@@ -4167,7 +4167,7 @@
     "name": "Vasco da Gama",
     "file": "vascodagama.json",
     "league": "Brasileirão Série A",
-    "ovr": 76
+    "ovr": 77
   },
   {
     "name": "Västerås SK",
@@ -4257,7 +4257,7 @@
     "name": "Vila Nova",
     "file": "vilanova.json",
     "league": "Brasileirão Série B",
-    "ovr": 70
+    "ovr": 71
   },
   {
     "name": "Villarreal CF",
