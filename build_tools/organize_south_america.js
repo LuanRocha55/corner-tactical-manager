@@ -168,7 +168,7 @@ const API_NATIVE_LEAGUES = [
     espnSlug: "bra.1",
     defaultBaseOvr: 72,
     minOvr: 60,
-    maxOvr: 80,
+    maxOvr: 84,
     clubBaseOvr: BRASILEIRAO_CLUB_BASE_OVR,
   },
   {
@@ -176,7 +176,7 @@ const API_NATIVE_LEAGUES = [
     espnSlug: "bra.2",
     defaultBaseOvr: 66,
     minOvr: 55,
-    maxOvr: 73,
+    maxOvr: 74,
     clubBaseOvr: BRASILEIRAO_SERIE_B_CLUB_BASE_OVR,
   },
 ];
@@ -355,8 +355,10 @@ function inferEaPositionFromEspn(athlete) {
 
   if (abbr === "G" || abbr === "GK") return { pos: "GK", alt: "" };
   if (abbr === "D" || abbr === "DF") {
-    if (jersey === 2 || jersey === 12 || jersey === 22) return { pos: "RB", alt: "CB" };
-    if (jersey === 3 || jersey === 6 || jersey === 16 || jersey === 26) return { pos: "LB", alt: "CB" };
+    // Numeração tradicional no Brasil: 2 = lateral-direito, 6 = lateral-esquerdo,
+    // 3 e 4 = zagueiros. Antes a 3 virava lateral-esquerdo (ex.: Léo Ortiz).
+    if ([2, 12, 13, 22, 32].includes(jersey)) return { pos: "RB", alt: "CB" };
+    if ([6, 16, 26, 36, 46, 66].includes(jersey)) return { pos: "LB", alt: "CB" };
     return { pos: "CB", alt: "" };
   }
   if (abbr === "M" || abbr === "MF") {
@@ -407,9 +409,52 @@ function estimateOvrFromEspn(baseOvr, athlete, { minOvr = 56, maxOvr = 80 } = {}
     (acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 997,
     0,
   );
-  delta += (nameHash % 3) - 1;
+  delta += (nameHash % 5) - 2;
 
-  return clampStat(baseOvr + delta, minOvr, maxOvr);
+  // O teto acompanha a força do clube: com teto fixo de 80 e base 77, metade do
+  // elenco do Flamengo ficava com OVR 80 cravado.
+  const cap = Math.max(minOvr, Math.min(maxOvr, baseOvr + 5));
+  return clampStat(baseOvr + delta, minOvr, cap);
+}
+
+function nameHashOf(nameStr, mod = 997) {
+  return Array.from(String(nameStr || "")).reduce(
+    (acc, ch) => (acc * 31 + ch.charCodeAt(0)) % mod,
+    7,
+  );
+}
+
+/**
+ * A ESPN não informa o pé preferido. Em vez de todos destros, sorteia de forma
+ * estável (pelo nome) com proporções realistas por posição.
+ */
+function inferPreferredFoot(pos, fullName) {
+  const roll = nameHashOf(fullName, 1000) / 1000;
+  const leftShare =
+    pos === "LB" || pos === "LW" ? 0.7 : pos === "CB" ? 0.3 : pos === "GK" ? 0.15 : 0.22;
+  return roll < leftShare ? "Left" : "Right";
+}
+
+const DEFAULT_PLAYSTYLES_BY_POS = {
+  GK: ["Cross Claimer", "Far Throw", "Deflector"],
+  CB: ["Block", "Aerial Fortress", "Anticipate", "Intercept"],
+  LB: ["Whipped Pass", "Relentless", "Jockey"],
+  RB: ["Whipped Pass", "Relentless", "Jockey"],
+  CDM: ["Intercept", "Press Proven", "Long Ball Pass", "Bruiser"],
+  CM: ["Press Proven", "Long Ball Pass", "Incisive Pass", "Relentless"],
+  CAM: ["Incisive Pass", "Technical", "Finesse Shot", "Inventive"],
+  LW: ["Rapid", "Technical", "Trickster", "Quick Step"],
+  RW: ["Rapid", "Technical", "Trickster", "Quick Step"],
+  ST: ["Power Shot", "Precision Header", "Low Driven Shot", "Quick Step"],
+};
+
+/** Dois estilos de jogo coerentes com a posição (antes todos eram "Meia Versátil"). */
+function inferPlayStyles(pos, fullName) {
+  const pool = DEFAULT_PLAYSTYLES_BY_POS[pos] || DEFAULT_PLAYSTYLES_BY_POS.CM;
+  const h = nameHashOf(fullName);
+  const a = pool[h % pool.length];
+  const b = pool[(h + 1 + (h % (pool.length - 1))) % pool.length];
+  return a === b ? a : `${a}, ${b}`;
 }
 
 function buildSynthesizedStats(pos, ovr) {
@@ -720,7 +765,7 @@ async function fetchApiNativeLeagueFromEspn(
           Position: posInfo.pos,
           "Weak foot": 3,
           "Skill moves": posInfo.pos === "GK" ? 1 : 3,
-          "Preferred foot": "Right",
+          "Preferred foot": inferPreferredFoot(posInfo.pos, fullName),
           Height: heightCm ? formatHeight(heightCm) : "",
           Weight: weightKg ? formatWeight(weightKg) : "",
           "Alternative positions": posInfo.alt,
@@ -728,7 +773,7 @@ async function fetchApiNativeLeagueFromEspn(
           Nation: nation,
           League: leagueDef.leagueName,
           Team: teamName,
-          "play style": "",
+          "play style": inferPlayStyles(posInfo.pos, fullName),
           url: athlete?.links?.[0]?.href || "",
           "GK Diving": st.gkDiv,
           "GK Handling": st.gkHan,
@@ -836,4 +881,8 @@ module.exports = {
   fetchApiNativeLeagueFromEspn,
   fetchBrasileiraoRowsFromEspn,
   mergeBrasileiraoIntoRows,
+  estimateOvrFromEspn,
+  inferEaPositionFromEspn,
+  inferPreferredFoot,
+  inferPlayStyles,
 };

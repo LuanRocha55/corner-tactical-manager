@@ -913,7 +913,7 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
   assert.equal(joaoRicardo[idxPos], "GK");
   assert.equal(moises[idxLeague], "Brasileirão Série B");
   assert.equal(moises[idxPos], "LW");
-  assert.ok(Number(moises[idxOvr]) >= 68 && Number(moises[idxOvr]) <= 73);
+  assert.ok(Number(moises[idxOvr]) >= 68 && Number(moises[idxOvr]) <= 74);
 
   const once = mergeBrasileiraoIntoRows([existingRow, mononymRow, emiGkRow, sosaOlderRow], br.rows);
   const twice = mergeBrasileiraoIntoRows(once, br.rows);
@@ -997,4 +997,43 @@ test("squadSync.js matchPlayerRecord bloqueia os 8 falsos positivos do Vasco e m
   assert.equal(matchPlayerRecord("B. Fernandes", candidates, "Manchester Utd", "MEI", { nationality: "Portugal", age: 32, isFemale: false })?.Name, "Bruno Fernandes");
   assert.equal(matchPlayerRecord("Vini Jr.", candidates, "Real Madrid", "PE", { nationality: "Brazil", age: 26, isFemale: false })?.Name, "Vini Jr.");
   assert.equal(matchPlayerRecord("Lucas Paquetá", candidates, "Flamengo", "MC", { nationality: "Brazil", age: 28, isFemale: false })?.Name, "Lucas Paquetá");
+});
+
+test("ESPN Brasileirão: elenco forte não fica com OVR cravado, pé e posições variam", () => {
+  const SA = require("./organize_south_america.js");
+  const mk = (i, extra = {}) => ({
+    fullName: `Jogador Teste ${i}`,
+    age: 22 + (i % 12),
+    jersey: String(i + 1),
+    position: { abbreviation: i < 3 ? "G" : i < 12 ? "D" : i < 22 ? "M" : "F" },
+    statistics: {
+      splits: {
+        categories: [
+          { name: "general", stats: [{ name: "appearances", value: 25 - (i % 20) }, { name: "subIns", value: i % 5 }] },
+          { name: "offensive", stats: [{ name: "totalGoals", value: i % 7 }, { name: "goalAssists", value: i % 4 }] },
+        ],
+      },
+    },
+    ...extra,
+  });
+  const players = Array.from({ length: 30 }, (_, i) => mk(i));
+  const ovrs = players.map((a) => SA.estimateOvrFromEspn(77, a, { minOvr: 60, maxOvr: 84 }));
+  const counts = ovrs.reduce((m, o) => ((m[o] = (m[o] || 0) + 1), m), {});
+  const mostRepeated = Math.max(...Object.values(counts));
+  assert.ok(mostRepeated <= 7, `OVR mais repetido aparece ${mostRepeated} vezes: ${JSON.stringify(counts)}`);
+  assert.ok(Math.max(...ovrs) <= 82, "teto acompanha a base do clube (77 + 5)");
+
+  // Numeração brasileira: 3 e 4 são zagueiros, 6 é lateral-esquerdo, 2 é lateral-direito
+  const pos = (jersey) => SA.inferEaPositionFromEspn({ jersey: String(jersey), position: { abbreviation: "D" } }).pos;
+  assert.equal(pos(3), "CB");
+  assert.equal(pos(4), "CB");
+  assert.equal(pos(6), "LB");
+  assert.equal(pos(2), "RB");
+
+  const feet = players.map((a, i) => SA.inferPreferredFoot(i % 2 ? "LB" : "CM", a.fullName));
+  assert.ok(feet.includes("Left") && feet.includes("Right"));
+  assert.equal(SA.inferPreferredFoot("CB", "Léo Ortiz"), SA.inferPreferredFoot("CB", "Léo Ortiz"));
+
+  const styles = SA.inferPlayStyles("CB", "Léo Ortiz");
+  assert.ok(styles.length > 0 && !styles.includes("Meia Versátil"));
 });
