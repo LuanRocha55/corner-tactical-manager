@@ -1159,3 +1159,37 @@ test("Posições: FotMob (positionIdsDesc) resolve os casos do Vasco sem correç
   assert.ok(PE.fotmobSearchTerms("América Mineiro").includes("América-MG"));
   assert.ok(PE.fotmobSearchTerms("Red Bull Bragantino").includes("Bragantino"));
 });
+
+test("Cobertura de lados: todo elenco ganha LB, RB, LW e RW sem mudar a posição principal", () => {
+  const PE = require("./position_enrichment.js");
+  // Elenco sem lateral-direito e sem pontas (caso Palmeiras/Remo)
+  const squad = [
+    { name: "Lateral E", pos: "LB", alt: ["CB"], foot: "Left", ovr: 75 },
+    { name: "Zagueiro Destro", pos: "CB", alt: [], foot: "Right", ovr: 78 },
+    { name: "Zagueiro Canhoto", pos: "CB", alt: [], foot: "Left", ovr: 77 },
+    { name: "Centroavante Canhoto", pos: "ST", alt: ["LW"], foot: "Left", ovr: 76 },
+    { name: "Meia Destro", pos: "CAM", alt: ["CM"], foot: "Right", ovr: 79 },
+    { name: "Volante", pos: "CDM", alt: ["CM"], foot: "Right", ovr: 74 },
+  ];
+  const before = squad.map((e) => e.pos);
+  const added = PE.ensureWideCoverage(squad);
+  assert.deepEqual(squad.map((e) => e.pos), before, "posição principal não muda");
+  for (const role of PE.WIDE_ROLES) {
+    assert.ok(squad.some((e) => e.pos === role || e.alt.includes(role)), `falta ${role}`);
+  }
+  // LW já vinha da fonte (alt do centroavante): não mexe
+  assert.ok(!added.some((a) => a.role === "LW"));
+  // RB: lateral-esquerdo não é destro, então vai o zagueiro destro
+  assert.equal(added.find((a) => a.role === "RB").name, "Zagueiro Destro");
+  // RW: sem ponta-esquerda livre, vai o meia/atacante destro
+  assert.equal(added.find((a) => a.role === "RW").name, "Meia Destro");
+
+  // Elenco completo: nada muda
+  const full = [
+    { name: "a", pos: "LB", alt: [] },
+    { name: "b", pos: "RB", alt: [] },
+    { name: "c", pos: "LW", alt: [] },
+    { name: "d", pos: "RW", alt: [] },
+  ];
+  assert.deepEqual(PE.ensureWideCoverage(full), []);
+});

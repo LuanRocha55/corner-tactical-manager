@@ -785,19 +785,44 @@ async function fetchApiNativeLeagueFromEspn(
         item.tsdbFoot = side === "left" ? "Left" : side === "right" ? "Right" : null;
         entries.push({
           item,
+          tsdb,
           pos: resolved.pos,
           needsSide: resolved.needsSide || null,
           foot: item.tsdbFoot || inferPreferredFoot(resolved.pos, item.fullName),
         });
       }
       PositionEnrichment.balanceSides(entries);
+      // Secundárias: a padrão da posição + as outras que o FotMob lista
+      for (const e of entries) {
+        e.foot = e.item.tsdbFoot || inferPreferredFoot(e.pos, e.item.fullName);
+        e.name = e.item.fullName;
+        e.ovr = estimateOvrFromEspn(bucket.baseOvr, e.item.athlete, {
+          minOvr: leagueDef.minOvr ?? 56,
+          maxOvr: leagueDef.maxOvr ?? 80,
+        });
+        const fromSource = (e.tsdb?.positions || [])
+          .map((t) => PositionEnrichment.parsePositionText(t)?.pos)
+          .filter(Boolean);
+        const base = ALT_POSITION_FOR[e.pos] ?? e.item.posInfo.alt;
+        e.alt = [...new Set([base, ...fromSource].filter((p) => p && p !== e.pos))];
+      }
+      const covered = PositionEnrichment.ensureWideCoverage(entries);
+      if (covered.length) {
+        tsdbStats.covered = (tsdbStats.covered || 0) + covered.length;
+        tsdbStats.clubsCovered = (tsdbStats.clubsCovered || 0) + 1;
+      }
       const changes = [];
       for (const e of entries) {
         if (e.pos !== e.item.posInfo.pos) {
           tsdbStats.changed++;
           changes.push(`${e.item.fullName} ${e.item.posInfo.pos}->${e.pos}`);
         }
-        e.item.posInfo = { pos: e.pos, alt: ALT_POSITION_FOR[e.pos] ?? e.item.posInfo.alt };
+        e.item.posInfo = { pos: e.pos, alt: e.alt.join(", ") };
+      }
+      if (covered.length) {
+        console.log(
+          `   [cobertura] ${bucket.teamName}: ` + covered.map((c) => `${c.name} (${c.from}) também ${c.role}`).join(", "),
+        );
       }
       console.log(
         `   [posições] ${bucket.teamName}: FotMob ${tsdbPlayers.fotmobTeam ? `"${tsdbPlayers.fotmobTeam}" ` : ""}${tsdbPlayers.length} jogadores` +
@@ -807,7 +832,8 @@ async function fetchApiNativeLeagueFromEspn(
     }
     console.log(
       `   FotMob (${leagueDef.leagueName}): ${tsdbStats.teamsFound}/${tsdbStats.teams} clubes, ` +
-        `${tsdbStats.matched}/${tsdbStats.players} jogadores encontrados, ${tsdbStats.changed} posições ajustadas.`,
+        `${tsdbStats.matched}/${tsdbStats.players} jogadores encontrados, ${tsdbStats.changed} posições ajustadas, ` +
+        `${tsdbStats.covered || 0} funções de lado cobertas em ${tsdbStats.clubsCovered || 0} clubes.`,
     );
   }
 
