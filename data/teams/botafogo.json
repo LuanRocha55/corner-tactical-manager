@@ -76,7 +76,8 @@
       "status": "titular",
       "aptitude": [
         "PE",
-        "CA"
+        "CA",
+        "PD"
       ],
       "age": 23,
       "foot": "Destro",
@@ -137,7 +138,8 @@
       "aptitude": [
         "LD",
         "ZE",
-        "ZD"
+        "ZD",
+        "PD"
       ],
       "age": 27,
       "foot": "Destro",
@@ -197,7 +199,9 @@
       "status": "titular",
       "aptitude": [
         "MC",
-        "VOL"
+        "VOL",
+        "MEI",
+        "PD"
       ],
       "age": 24,
       "foot": "Destro",
@@ -377,7 +381,8 @@
       "aptitude": [
         "LE",
         "ZE",
-        "ZD"
+        "ZD",
+        "PE"
       ],
       "age": 33,
       "foot": "Destro",
@@ -497,7 +502,8 @@
       "status": "titular",
       "aptitude": [
         "ZE",
-        "ZD"
+        "ZD",
+        "LD"
       ],
       "age": 23,
       "foot": "Canhoto",
@@ -677,7 +683,9 @@
       "status": "reserva",
       "aptitude": [
         "MEI",
-        "MC"
+        "MC",
+        "VOL",
+        "PD"
       ],
       "age": 36,
       "foot": "Destro",
@@ -917,7 +925,9 @@
       "status": "reserva",
       "aptitude": [
         "MEI",
-        "MC"
+        "MC",
+        "PE",
+        "PD"
       ],
       "age": 19,
       "foot": "Destro",
@@ -977,7 +987,9 @@
       "status": "reserva",
       "aptitude": [
         "MC",
-        "VOL"
+        "VOL",
+        "PD",
+        "MEI"
       ],
       "age": 33,
       "foot": "Canhoto",
@@ -1396,7 +1408,10 @@
       "status": "reserva",
       "aptitude": [
         "PE",
-        "CA"
+        "CA",
+        "VOL",
+        "MC",
+        "MEI"
       ],
       "age": 27,
       "foot": "Destro",
@@ -1576,7 +1591,8 @@
       "status": "reserva",
       "aptitude": [
         "ZE",
-        "ZD"
+        "ZD",
+        "LE"
       ],
       "age": 37,
       "foot": "Canhoto",
@@ -1636,7 +1652,9 @@
       "status": "reserva",
       "aptitude": [
         "MC",
-        "VOL"
+        "VOL",
+        "PE",
+        "PD"
       ],
       "age": 20,
       "foot": "Destro",

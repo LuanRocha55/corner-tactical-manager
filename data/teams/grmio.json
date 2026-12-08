@@ -16,7 +16,9 @@
       "status": "titular",
       "aptitude": [
         "PD",
-        "CA"
+        "CA",
+        "LD",
+        "PE"
       ],
       "age": 30,
       "foot": "Canhoto",
@@ -256,7 +258,8 @@
       "status": "titular",
       "aptitude": [
         "MEI",
-        "MC"
+        "MC",
+        "VOL"
       ],
       "age": 31,
       "foot": "Canhoto",
@@ -376,7 +379,9 @@
       "status": "titular",
       "aptitude": [
         "MC",
-        "VOL"
+        "VOL",
+        "ZE",
+        "ZD"
       ],
       "age": 25,
       "foot": "Destro",
@@ -496,7 +501,8 @@
       "status": "titular",
       "aptitude": [
         "VOL",
-        "MC"
+        "MC",
+        "MEI"
       ],
       "age": 24,
       "foot": "Canhoto",
@@ -675,7 +681,8 @@
       "status": "reserva",
       "aptitude": [
         "CA",
-        "PE"
+        "PE",
+        "MEI"
       ],
       "age": 35,
       "foot": "Destro",
@@ -736,7 +743,8 @@
       "aptitude": [
         "LE",
         "ZE",
-        "ZD"
+        "ZD",
+        "PE"
       ],
       "age": 29,
       "foot": "Canhoto",
@@ -796,7 +804,8 @@
       "status": "reserva",
       "aptitude": [
         "MEI",
-        "MC"
+        "MC",
+        "VOL"
       ],
       "age": 29,
       "foot": "Destro",
@@ -856,7 +865,9 @@
       "status": "reserva",
       "aptitude": [
         "VOL",
-        "MC"
+        "MC",
+        "ZE",
+        "ZD"
       ],
       "age": 30,
       "foot": "Destro",
@@ -1034,7 +1045,9 @@
       "status": "reserva",
       "aptitude": [
         "CA",
-        "PE"
+        "PE",
+        "PD",
+        "MEI"
       ],
       "age": 27,
       "foot": "Destro",
@@ -1154,7 +1167,8 @@
       "status": "reserva",
       "aptitude": [
         "PE",
-        "CA"
+        "CA",
+        "MEI"
       ],
       "age": 28,
       "foot": "Canhoto",
@@ -1215,7 +1229,8 @@
       "aptitude": [
         "LD",
         "ZE",
-        "ZD"
+        "ZD",
+        "PD"
       ],
       "age": 30,
       "foot": "Canhoto",
@@ -1458,7 +1473,8 @@
       "aptitude": [
         "LE",
         "ZE",
-        "ZD"
+        "ZD",
+        "PE"
       ],
       "age": 19,
       "foot": "Canhoto",
@@ -1518,7 +1534,8 @@
       "status": "reserva",
       "aptitude": [
         "MC",
-        "VOL"
+        "VOL",
+        "MEI"
       ],
       "age": 30,
       "foot": "Destro",

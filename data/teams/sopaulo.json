@@ -16,7 +16,8 @@
       "status": "titular",
       "aptitude": [
         "PD",
-        "CA"
+        "CA",
+        "MEI"
       ],
       "age": 28,
       "foot": "Destro",
@@ -136,7 +137,8 @@
       "status": "titular",
       "aptitude": [
         "CA",
-        "PE"
+        "PE",
+        "MEI"
       ],
       "age": 33,
       "foot": "Destro",
@@ -196,7 +198,8 @@
       "status": "titular",
       "aptitude": [
         "PE",
-        "CA"
+        "CA",
+        "MEI"
       ],
       "age": 28,
       "foot": "Canhoto",
@@ -438,7 +441,9 @@
       "status": "titular",
       "aptitude": [
         "MC",
-        "VOL"
+        "VOL",
+        "ZE",
+        "ZD"
       ],
       "age": 32,
       "foot": "Destro",
@@ -498,7 +503,9 @@
       "status": "titular",
       "aptitude": [
         "VOL",
-        "MC"
+        "MC",
+        "PE",
+        "PD"
       ],
       "age": 26,
       "foot": "Destro",
@@ -738,7 +745,8 @@
       "status": "reserva",
       "aptitude": [
         "MEI",
-        "MC"
+        "MC",
+        "VOL"
       ],
       "age": 25,
       "foot": "Destro",
@@ -859,7 +867,8 @@
       "status": "reserva",
       "aptitude": [
         "MEI",
-        "MC"
+        "MC",
+        "PE"
       ],
       "age": 31,
       "foot": "Destro",
@@ -919,7 +928,8 @@
       "status": "reserva",
       "aptitude": [
         "CA",
-        "PE"
+        "PE",
+        "MEI"
       ],
       "age": 29,
       "foot": "Destro",
@@ -1099,7 +1109,8 @@
       "aptitude": [
         "LD",
         "ZE",
-        "ZD"
+        "ZD",
+        "PD"
       ],
       "age": 20,
       "foot": "Destro",
@@ -1219,7 +1230,8 @@
       "status": "reserva",
       "aptitude": [
         "PE",
-        "CA"
+        "CA",
+        "MEI"
       ],
       "age": 34,
       "foot": "Destro",
@@ -1279,7 +1291,8 @@
       "status": "reserva",
       "aptitude": [
         "PD",
-        "CA"
+        "CA",
+        "MEI"
       ],
       "age": 21,
       "foot": "Destro",
@@ -1399,7 +1412,8 @@
       "status": "reserva",
       "aptitude": [
         "PE",
-        "CA"
+        "CA",
+        "PD"
       ],
       "age": 19,
       "foot": "Destro",
@@ -1518,7 +1532,9 @@
       "status": "reserva",
       "aptitude": [
         "MC",
-        "VOL"
+        "VOL",
+        "ZE",
+        "ZD"
       ],
       "age": 26,
       "foot": "Destro",
@@ -1699,7 +1715,8 @@
       "aptitude": [
         "LD",
         "ZE",
-        "ZD"
+        "ZD",
+        "PD"
       ],
       "age": 35,
       "foot": "Destro",

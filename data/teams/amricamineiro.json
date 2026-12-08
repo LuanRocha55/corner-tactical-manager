@@ -135,7 +135,8 @@
       "status": "titular",
       "aptitude": [
         "CA",
-        "PE"
+        "PE",
+        "MEI"
       ],
       "age": 40,
       "foot": "Destro",
@@ -314,7 +315,8 @@
       "status": "titular",
       "aptitude": [
         "ZD",
-        "ZE"
+        "ZE",
+        "LD"
       ],
       "age": 22,
       "foot": "Destro",
@@ -555,7 +557,9 @@
       "status": "titular",
       "aptitude": [
         "PD",
-        "CA"
+        "CA",
+        "MEI",
+        "MC"
       ],
       "age": 23,
       "foot": "Canhoto",
@@ -615,7 +619,8 @@
       "status": "titular",
       "aptitude": [
         "PD",
-        "CA"
+        "CA",
+        "PE"
       ],
       "age": 31,
       "foot": "Destro",
@@ -794,7 +799,8 @@
       "status": "reserva",
       "aptitude": [
         "VOL",
-        "MC"
+        "MC",
+        "MEI"
       ],
       "age": 23,
       "foot": "Destro",
@@ -854,7 +860,8 @@
       "status": "reserva",
       "aptitude": [
         "CA",
-        "PE"
+        "PE",
+        "PD"
       ],
       "age": 25,
       "foot": "Destro",
@@ -1096,7 +1103,8 @@
       "aptitude": [
         "LD",
         "ZE",
-        "ZD"
+        "ZD",
+        "VOL"
       ],
       "age": 22,
       "foot": "Destro",
@@ -1276,7 +1284,9 @@
       "status": "reserva",
       "aptitude": [
         "MC",
-        "VOL"
+        "VOL",
+        "MEI",
+        "PE"
       ],
       "age": 29,
       "foot": "Destro",
@@ -1759,7 +1769,8 @@
       "status": "reserva",
       "aptitude": [
         "VOL",
-        "MC"
+        "MC",
+        "MEI"
       ],
       "age": 36,
       "foot": "Destro",

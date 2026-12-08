@@ -136,7 +136,8 @@
       "status": "titular",
       "aptitude": [
         "PE",
-        "CA"
+        "CA",
+        "PD"
       ],
       "age": 20,
       "foot": "Canhoto",
@@ -257,7 +258,8 @@
       "aptitude": [
         "LE",
         "ZE",
-        "ZD"
+        "ZD",
+        "PE"
       ],
       "age": 29,
       "foot": "Canhoto",
@@ -317,7 +319,8 @@
       "status": "titular",
       "aptitude": [
         "MEI",
-        "MC"
+        "MC",
+        "CA"
       ],
       "age": 30,
       "foot": "Destro",
@@ -377,7 +380,8 @@
       "status": "titular",
       "aptitude": [
         "ZD",
-        "ZE"
+        "ZE",
+        "LE"
       ],
       "age": 32,
       "foot": "Destro",
@@ -497,7 +501,10 @@
       "marketValue": 14254507,
       "status": "titular",
       "aptitude": [
-        "GOL"
+        "GOL",
+        "PD",
+        "LE",
+        "PE"
       ],
       "age": 20,
       "foot": "Destro",
@@ -557,7 +564,9 @@
       "status": "titular",
       "aptitude": [
         "VOL",
-        "MC"
+        "MC",
+        "PE",
+        "PD"
       ],
       "age": 29,
       "foot": "Destro",
@@ -798,7 +807,9 @@
       "status": "reserva",
       "aptitude": [
         "PE",
-        "CA"
+        "CA",
+        "PD",
+        "MEI"
       ],
       "age": 29,
       "foot": "Destro",
@@ -1339,7 +1350,8 @@
       "aptitude": [
         "LD",
         "ZE",
-        "ZD"
+        "ZD",
+        "VOL"
       ],
       "age": 20,
       "foot": "Canhoto",
@@ -1399,7 +1411,8 @@
       "status": "reserva",
       "aptitude": [
         "CA",
-        "PE"
+        "PE",
+        "PD"
       ],
       "age": 23,
       "foot": "Canhoto",
@@ -1459,7 +1472,9 @@
       "status": "reserva",
       "aptitude": [
         "PD",
-        "CA"
+        "CA",
+        "LE",
+        "PE"
       ],
       "age": 21,
       "foot": "Destro",
@@ -1519,7 +1534,8 @@
       "status": "reserva",
       "aptitude": [
         "PE",
-        "CA"
+        "CA",
+        "PD"
       ],
       "age": 21,
       "foot": "Canhoto",
