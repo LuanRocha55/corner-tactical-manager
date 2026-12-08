@@ -205,8 +205,12 @@ function matchTsdbPlayer(fullName, tsdbPlayers) {
 // ---------------------------------------------------------------------------
 // FotMob (gratuito, sem API oficial): busca o id do clube e lê a página do elenco.
 const FOTMOB_BASE = "https://www.fotmob.com";
-// Ligas brasileiras no FotMob (Série A = 268). Usado para não pegar homônimos de fora.
-const FOTMOB_LEAGUE_PATTERN = /s[eé]rie [ab]\b|brasileir/i;
+// Competições brasileiras no FotMob. A busca mostra a liga em andamento (às vezes o estadual),
+// então vale qualquer uma delas. Serve para não pegar homônimos de fora (Athletic Club, Sporting).
+const FOTMOB_LEAGUE_PATTERN =
+  /s[eé]rie [a-d]\b|brasileir|paulista|goiano|mineiro|carioca|ga[uú]cho|paranaense|catarinense|baiano|pernambucano|cearense|alagoano|potiguar|paraense|capixaba|sergipano|maranhense|piauiense|amazonense|mato-grossense|copa do (brasil|nordeste)/i;
+// Gentílico do estado no nome do clube ("América Mineiro" = "América-MG")
+const STATE_DEMONYMS = { mineiro: "MG", goianiense: "GO", paranaense: "PR", paulista: "SP", carioca: "RJ", baiano: "BA", catarinense: "SC" };
 
 const slugify = (s) => normalize(s).replace(/ /g, "-") || "team";
 
@@ -217,7 +221,13 @@ function fotmobSearchTerms(teamName) {
   // "Botafogo-SP" -> "Botafogo SP" (nunca só "Botafogo", que é outro clube)
   const spaced = name.replace(/-/g, " ").trim();
   if (spaced !== name) terms.push(spaced);
-  return terms;
+  const words = spaced.split(/\s+/);
+  const last = normalize(words[words.length - 1]);
+  if (words.length > 1 && STATE_DEMONYMS[last]) terms.push(`${words.slice(0, -1).join(" ")}-${STATE_DEMONYMS[last]}`);
+  const demonym = Object.keys(STATE_DEMONYMS).find((k) => STATE_DEMONYMS[k] === words[words.length - 1].toUpperCase());
+  if (words.length > 1 && demonym) terms.push(`${words.slice(0, -1).join(" ")} ${demonym[0].toUpperCase()}${demonym.slice(1)}`);
+  if (/^red bull /i.test(spaced)) terms.push(spaced.replace(/^red bull /i, ""));
+  return [...new Set(terms)];
 }
 
 function pickFotmobTeam(searchResult, teamName) {
@@ -225,8 +235,13 @@ function pickFotmobTeam(searchResult, teamName) {
     .flatMap((g) => g?.suggestions || [])
     .filter((x) => x?.type === "team" && x.id);
   const br = sugg.filter((x) => FOTMOB_LEAGUE_PATTERN.test(String(x.leagueName || "")));
-  const n = normalize(teamName);
-  return br.find((x) => normalize(x.name) === n) || br[0] || null;
+  const names = fotmobSearchTerms(teamName).map(normalize);
+  const exact = br.find((x) => names.includes(normalize(x.name)));
+  if (exact) return exact;
+  // Sem nome idêntico: o nome do FotMob precisa ter todas as palavras de um dos termos
+  // ("Bragantino" -> "RB Bragantino"); o contrário não vale ("Botafogo SP" não vira "Botafogo").
+  const hasAll = (cand, term) => term.split(" ").every((w) => cand.split(" ").includes(w));
+  return br.find((x) => names.some((n) => hasAll(normalize(x.name), n))) || null;
 }
 
 /** Acha os jogadores do elenco no JSON da página (__NEXT_DATA__). */
@@ -291,6 +306,7 @@ async function fetchFotmobSquad(teamName, { fetchJson, fetchText } = {}) {
 }
 
 module.exports = {
+  fotmobSearchTerms,
   pickFotmobTeam,
   parseFotmobSquadHtml,
   fetchFotmobSquad,

@@ -1144,4 +1144,18 @@ test("Posições: FotMob (positionIdsDesc) resolve os casos do Vasco sem correç
   assert.equal(PE.pickFotmobTeam(search, "Athletic").id, "1");
   assert.equal(PE.pickFotmobTeam([{ suggestions: [{ type: "team", id: "8315", name: "Athletic Club", leagueName: "LaLiga" }] }], "Athletic"), null);
   assert.deepEqual(PE.parseFotmobSquadHtml("<html>sem dados</html>"), []);
+  // Estadual/Série C também valem; "Botafogo-SP" não vira o Botafogo do Rio
+  assert.equal(PE.pickFotmobTeam([{ suggestions: [{ type: "team", id: "2", name: "Goiás", leagueName: "Goiano" }] }], "Goiás").id, "2");
+  const bota = [{ suggestions: [
+    { type: "team", id: "rj", name: "Botafogo", leagueName: "Série A" },
+    { type: "team", id: "sp", name: "Botafogo SP", leagueName: "Paulista A1" },
+  ] }];
+  assert.equal(PE.pickFotmobTeam(bota, "Botafogo-SP").id, "sp");
+  assert.equal(PE.pickFotmobTeam([bota[0].suggestions[0]].map((x) => ({ suggestions: [x] })), "Botafogo-SP"), null);
+  assert.equal(
+    PE.pickFotmobTeam([{ suggestions: [{ type: "team", id: "cap", name: "Athletico Paranaense", leagueName: "Série A" }] }], "Athletico-PR").id,
+    "cap",
+  );
+  assert.ok(PE.fotmobSearchTerms("América Mineiro").includes("América-MG"));
+  assert.ok(PE.fotmobSearchTerms("Red Bull Bragantino").includes("Bragantino"));
 });
