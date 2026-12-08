@@ -13,27 +13,46 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 ## Principais Funcionalidades
 
 ### Gestão de Carreira e Perfil
-* **Múltiplos saves:** sistema de slots de salvamento local com IndexedDB e exportação/importação de backup em JSON.
+* **Múltiplos saves:** slots de carreira isolados no IndexedDB, com espelho em `localStorage` e memória caso o IndexedDB falhe, auto-reparo de banco vazio e backup completo (todas as carreiras) em JSON. Saves antigos (v1) continuam importáveis.
 * **Perfil do treinador:** definição de estilo tático (Posse de Bola, Contra-Ataque, Ataque Total e Retranca) e formação favorita.
-* **Base ampla de clubes:** seleção visual de equipes reais carregadas a partir de arquivos JSON individuais em `data/teams/`.
+* **Base ampla de clubes:** 739 clubes reais em `data/teams/`, organizados em 82 ligas e competições com nomes em português, país, bandeira e escudos reais (`leagueCatalog.js`, `teamBadgeMap.js`, `badgeService.js`).
+* **Elenco atualizado ao criar a carreira:** um save novo sincroniza o elenco do clube escolhido (veja *Sincronização de elencos* abaixo).
+* **Caixa de entrada:** resultados de partidas, vendas e reforços e avisos da seleção (guarda até 120 mensagens, sem duplicatas).
 
 ### Gerenciamento de Elenco
 * **Editor de atletas:** edição de atributos, posições, pé preferido, idade, nacionalidade e estilo de jogo.
 * **Análise visual:** gráficos de radar em Canvas API para comparação de atributos entre atletas.
-* **Mercado de transferências:** compra, venda e controle de orçamento do clube ao longo da temporada.
-* **Treinamento e histórico:** acompanhamento de gols, assistências, notas médias e evolução do elenco.
+* **Mercado de transferências:** busca, negociação, compra e venda de atletas, com controle de orçamento.
+* **Treinamento 2.0:** foco por setor (ataque, meio, defesa, goleiro, físico) ou por posição (`pos:XX`) para ensinar posições vizinhas, potencial de evolução por idade, plano semanal do time e sugestão automática dos melhores slots.
+* **OVR efetivo pelo momento:** o OVR exibido e usado em jogo é `baseOvr + forma × 1,5`; o `baseOvr` continua valendo para mercado e evolução.
+* **Estatísticas do time:** gols, assistências, notas médias e histórico da temporada.
+* **Cores separadas:** badges de OVR (40-99) e de nota de partida (0-10) usam escalas de cor diferentes (`cardComponents.js`).
+
+### Finanças
+* **Folha salarial e receitas:** salário mensal proporcional ao valor de mercado, patrocínio e direitos de TV conforme o OVR do clube e renda de bilheteria por jogo em casa (`financeEngine.js`).
+* **Extrato:** cada entrada e saída fica registrada, com fechamento automático na virada do mês.
+
+### Seleções (Hub Internacional)
+* **Convites de seleções:** propostas para treinar seleções, com aceitar ou pedir demissão (`script/international/`).
+* **Convocações:** monta a lista a partir da base global de jogadores e avisa quais atletas do seu clube foram chamados.
+* **Datas FIFA:** eliminatórias por confederação e amistosos internacionais seguem o calendário FIFA (`fifaCalendar.js`).
 
 ### Prancheta Tática
-* **Posicionamento interativo:** arrastar e soltar jogadores no campo com atualização imediata de posição e nota.
+* **19 formações:** de 4-2-3-1 e 4-3-3 a 5-2-1-2 e 4-1-2-1-2 (`data/tactics.json`).
+* **Cards e posicionamento interativo:** arrastar e soltar jogadores no campo com atualização imediata de posição e nota; o modo de troca fica separado do drag-and-drop.
 * **Auto-escalação:** algoritmo que monta o melhor time titular conforme aptidão tática e avaliação.
 * **Entrosamento:** visualização das conexões entre atletas em campo.
 * **Exportação:** salvamento da prancheta em imagem PNG (`html2canvas`) ou configuração JSON.
 
 ### Motor de Simulação e Temporada
-* **Simulação dinâmica:** narração e log de eventos com gols, cartões, substituições, pênaltis e efeitos sonoros de estádio.
+* **Simulação dinâmica:** narração e log de eventos com gols, cartões, substituições, pênaltis, VAR e sons de estádio sintetizados com Web Audio.
+* **Mini-campo vertical:** acompanhamento visual da partida em campo vertical.
+* **Lesões e expulsões:** a partida pausa em lesão para substituição; expulsão do goleiro abre a vaga certa no gol.
 * **Estatísticas completas:** posse de bola, chutes no alvo, passes, desarmes e defesas do goleiro.
 * **Fator árbitro:** variação de rigor disciplinar em cada partida.
-* **Campeonatos e calendário:** gerenciamento de rodadas, tabela, competições continentais e calendário da temporada.
+* **Ligas com divisões:** carreiras no Brasil ligam Série A e Série B; as faixas da tabela (classificação, rebaixamento) seguem o padrão EA FC.
+* **Copas e continentais:** copa nacional por país (ex.: Copa do Brasil com 32 clubes brasileiros) e fases continentais.
+* **Ligas sul-americanas:** clubes separados por país (Argentina, Chile, Colômbia etc.), com Brasileirão Série A sincronizado pela ESPN.
 
 ## Tecnologias Utilizadas
 
@@ -42,7 +61,9 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 | **Interface & Core** | HTML5 Semântico, CSS3 Modular (Custom Properties, Grid, Flexbox) e JavaScript ES6+ Modules |
 | **Desktop & Banco** | Electron (`^31.0.0`) e SQLite (`better-sqlite3`) com migração local |
 | **Armazenamento Web** | IndexedDB (`idbKeyval`) para persistência offline no navegador |
-| **Visualização & Mídia** | Canvas API (radares), [Lucide Icons](https://www.google.com/search?q=https%3A%2F%2Flucide.dev%2F), `html2canvas` e áudios OGG |
+| **Visualização & Mídia** | Canvas API (radares), [Lucide Icons](https://lucide.dev/), `html2canvas`, áudios OGG e Web Audio |
+| **Dados externos** | EA FC Ratings API, ESPN, TheSportsDB (grátis) e API-Football (opcional, com chave) |
+| **Automação & Testes** | GitHub Actions e `node:test` |
 
 ## Estrutura do Projeto
 
@@ -50,8 +71,17 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 corner/
 ├── assets/
 │   └── sounds/             # Efeitos sonoros de estádio e arbitragem (.ogg)
+├── .github/workflows/
+│   └── update-players.yml  # Atualização automática da base de jogadores
 ├── build_tools/
-│   └── gerador.js          # Utilitário de geração e mapeamento de atletas
+│   ├── update_all.js       # Pipeline completo: CSV → times JSON → SQLite
+│   ├── fetch_ea_ratings.js # Coleta da EA FC Ratings API / importação de CSV externo
+│   ├── gerador.js          # Gera data/teams/*.json a partir do CSV
+│   ├── backfill_espn_teams.js     # Preenche clubes vazios via ESPN
+│   ├── organize_south_america.js  # Separa ligas sul-americanas e sincroniza o Brasileirão
+│   ├── update_squads.js    # Atualiza elencos (CSV, TheSportsDB, API-Football ou patch)
+│   ├── test_pipeline.js    # Testes do pipeline de dados
+│   └── test_resilience_nav.js     # Testes de storage, navegação, ligas e sync
 ├── css/                    # Folhas de estilo modularizadas (base, pitch, sidebar, simulation, views)
 ├── data/
 │   ├── teams/              # Arquivos JSON individuais de elencos e clubes
@@ -60,16 +90,16 @@ corner/
 ├── database/
 │   ├── migrate_db.js       # Script de migração para SQLite
 │   └── players.db          # Base local de jogadores
-├── docs/
-│   └── screenshots/        # Capturas de tela exibidas neste README
 ├── script/
-│   ├── core/               # Motor central, storage, transferências, calendário e treino
+│   ├── core/               # Motor central, storage, finanças, transferências, calendário, treino, ligas, escudos, sync de elencos e logs
+│   ├── international/      # Seleções: convites, convocações e jogos internacionais
 │   ├── league/             # Gestão de ligas, rodadas e eventos de temporada
 │   ├── match/              # Match engine, narrador, pós-jogo e pênaltis
 │   ├── player/             # Editor de atletas
-│   ├── simulation/         # Áudio, núcleo de simulação e ajustes táticos
+│   ├── simulation/         # Áudio, núcleo de simulação (simCore) e táticas em jogo (simTactics)
 │   ├── tactics/            # Posicionamento em campo e algoritmos táticos
 │   └── ui/                 # Renderização, drag-and-drop, modais e gráficos
+├── all_players.csv         # Base canônica de jogadores (EA FC)
 ├── index.html              # Ponto de entrada da aplicação
 └── package.json            # Dependências e scripts (Electron / SQLite)
 ```
@@ -79,11 +109,17 @@ corner/
 ### Opção 1 — Navegador (Live Server)
 Como o projeto usa **ES6 Modules**, não abra o `index.html` diretamente via `file://`.
 
-1. Abra a pasta do projeto no [VS Code](https://www.google.com/search?q=https%3A%2F%2Fcode.visualstudio.com%2F).
+1. Abra a pasta do projeto no [VS Code](https://code.visualstudio.com/).
 2. Instale a extensão **Live Server**.
 3. Clique em **Go Live** no canto inferior direito para abrir em `http://127.0.0.1:5500`.
 
+Ou, com Python instalado: `python3 -m http.server` na pasta do projeto e abra `http://localhost:8000`.
+
+O jogo também roda no **GitHub Pages**, publicado a partir da branch `main`.
+
 ### Opção 2 — Aplicativo Desktop (Electron)
+> ⚠️ O `package.json` aponta para `main.js`, mas esse arquivo não está mais no repositório (foi removido em maio de 2026). `npm start` só funciona depois de recriar o `main.js`.
+
 ```bash
 npm install
 npm start
@@ -118,10 +154,58 @@ npm run update:all -- --skip-fetch
 
 > **Proxy corporativo / TLS:** Se a rede interceptar HTTPS com certificado próprio, execute usando o repositório de certificados do sistema (`node --use-system-ca build_tools/update_all.js`) ou informe o certificado via `NODE_EXTRA_CA_CERTS=<caminho.pem>`.
 
+### Atualizar elencos de clubes específicos
+O `update_squads.js` atualiza só os clubes que você escolher:
+```bash
+node build_tools/update_squads.js --source=csv --csv=./eafc26.csv --team="Real Madrid"
+node build_tools/update_squads.js --source=thesportsdb --team="Real Madrid"
+node build_tools/update_squads.js --source=apifootball --team="Arsenal" --key=SUA_CHAVE
+node build_tools/update_squads.js --source=patch --patch=./build_tools/transfers_patch.example.json
+```
+Todos aceitam `--dry-run`. Rode `npm run update:squads` sem argumentos para ver a ajuda.
+
+### Opções úteis do `update:all`
+| Opção | O que faz |
+| --- | --- |
+| `--dry-run` | Simula sem gravar nada |
+| `--keep-orphans` | Mantém JSONs de clubes que saíram do CSV |
+| `--no-espn-backfill` | Não preenche clubes vazios via ESPN |
+| `--no-organize-sa` | Não reorganiza as ligas sul-americanas |
+| `--no-brasileirao` | Não sincroniza o Brasileirão Série A pela ESPN |
+| `--skip-sqlite` / `--strict-sqlite` | Pula a migração SQLite / falha se `better-sqlite3` faltar |
+
+A lista completa sai com `npm run update:all -- --help`.
+
+## Sincronização de Elencos no Jogo
+
+Dentro do jogo, o elenco do clube é atualizado assim (`script/core/squadSync.js`):
+
+1. **API-Football**, se houver chave configurada (veja abaixo).
+2. Senão, **TheSportsDB** (grátis) ou **ESPN** ao vivo, cruzando os atletas com a base EA FC para manter os atributos.
+3. Ligas fora do EA FC usam só a API, sem ler o `all_players.csv`.
+4. Sem rede, o jogo usa a base local (`all_players.csv` / `data/teams`).
+
+Também dá para **importar um elenco em JSON ou CSV** pelo botão *Importar Elenco* no app.
+
+### Chave da API-Football (opcional)
+O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no GitHub Pages. Para usar a API-Football localmente, copie `script/core/apiKeys.example.js` para `script/core/apiKeys.js` e preencha sua chave, ou salve-a no `localStorage` em `FUT_API_KEY`. O jogo carrega a chave de forma opcional (`apiConfig.js`), então funciona sem ela.
+
+## Testes
+
+```bash
+npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas)
+npm run test:app     # storage, navegação entre as 13 telas, ligas/copas e sync de elencos
+```
+O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado.
+
 ## Proteção Anti-Crash
 
 O `index.html` inclui um monitor de inicialização que detecta abertura incorreta via `file://`, captura erros de carregamento de módulos (404) e exibe alertas amigáveis com instruções de diagnóstico em caso de falha assíncrona.
 
+* **Logs de diagnóstico:** o `appLogger.js` guarda erros de runtime, avisos de sync e eventos de partida/escalação. Pelo alerta de erro dá para ver, copiar ou baixar os logs em `.txt`.
+* **CSP:** o `index.html` tem uma Content-Security-Policy que só libera os domínios usados (EA/ESPN/TheSportsDB/API-Football, flagcdn, unpkg, cdnjs, Google Fonts). Ao adicionar uma API nova, inclua o domínio no `connect-src` ou `img-src`.
+* **Cache-busting:** CSS e scripts são carregados com `?v=X.Y.Z`. Aumente a versão ao publicar para o navegador não usar arquivos antigos.
+
 ## Autor
 
-Desenvolvido por **Luan Rocha** ([@LuanRocha55](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FLuanRocha55)).
+Desenvolvido por **Luan Rocha** ([@LuanRocha55](https://github.com/LuanRocha55)).
