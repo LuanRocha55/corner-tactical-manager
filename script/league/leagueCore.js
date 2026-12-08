@@ -170,7 +170,52 @@ function buildCupData(cupTeamsInput) {
   };
 }
 
-function buildContinentalData(contName, contTeamsInput) {
+/**
+ * Sorteio dos grupos em 4 potes (por OVR), evitando dois clubes do mesmo país
+ * no mesmo grupo, como no sorteio real da Libertadores/Champions. Antes a
+ * divisão era aleatória e saíam grupos como Flamengo, Palmeiras e Grêmio.
+ * `countryOf(team)` devolve o país (ou null quando desconhecido).
+ */
+export function drawContinentalGroups(teams, groupCount, countryOf = () => null) {
+  // O sorteio é guloso e às vezes trava num grupo sem opção limpa; tenta de
+  // novo e fica com o sorteio de menos repetições (normalmente zero).
+  const conflicts = (groups) =>
+    groups.reduce((sum, g) => {
+      const cs = g.map(countryOf).filter(Boolean);
+      return sum + (cs.length - new Set(cs).size);
+    }, 0);
+  let best = null;
+  let bestConflicts = Infinity;
+  for (let attempt = 0; attempt < 200 && bestConflicts > 0; attempt++) {
+    const groups = drawContinentalGroupsOnce(teams, groupCount, countryOf);
+    const c = conflicts(groups);
+    if (c < bestConflicts) {
+      best = groups;
+      bestConflicts = c;
+    }
+  }
+  return best;
+}
+
+function drawContinentalGroupsOnce(teams, groupCount, countryOf) {
+  const sorted = [...teams].sort((a, b) => (Number(b.ovr) || 0) - (Number(a.ovr) || 0));
+  const groups = Array.from({ length: groupCount }, () => []);
+  for (let pot = 0; pot < 4; pot++) {
+    const potTeams = shuffleArray(sorted.slice(pot * groupCount, (pot + 1) * groupCount));
+    for (const team of potTeams) {
+      const country = countryOf(team);
+      const open = groups.filter((g) => g.length === pot);
+      const clean = open.filter(
+        (g) => !country || !g.some((other) => countryOf(other) === country),
+      );
+      const pool = clean.length > 0 ? clean : open;
+      pool[Math.floor(Math.random() * pool.length)].push(team);
+    }
+  }
+  return groups;
+}
+
+function buildContinentalData(contName, contTeamsInput, countryOf = () => null) {
   const groupCount =
     contTeamsInput.length >= 32
       ? 8
@@ -181,10 +226,11 @@ function buildContinentalData(contName, contTeamsInput) {
           : 0;
   if (groupCount === 0) return null;
 
-  const contTeamsInfo = shuffleArray(contTeamsInput.slice(0, groupCount * 4));
+  const drawn = drawContinentalGroups(contTeamsInput.slice(0, groupCount * 4), groupCount, countryOf);
+  const contTeamsInfo = drawn.flat();
   const groups = [];
   for (let i = 0; i < groupCount; i++) {
-    const groupTeams = contTeamsInfo.slice(i * 4, i * 4 + 4).map((t) => ({
+    const groupTeams = drawn[i].map((t) => ({
       ...t,
       pts: 0,
       p: 0,
@@ -614,9 +660,30 @@ export async function autoInitLeague() {
   });
   contPool.sort((a, b) => getClubOvr(b.file, b.ovr) - getClubOvr(a.file, a.ovr));
 
-  let contTeamsInfo = contPool
-    .slice(0, 32)
-    .map((t) => ({ id: t.file, name: t.name, ovr: getClubOvr(t.file, t.ovr) }));
+  // Vagas por país, como na competição real (Brasil 8, Argentina 6, demais 4 na
+  // Libertadores; 5 por país na Champions). Antes entravam os 32 de maior OVR
+  // e a Libertadores tinha 24 brasileiros, 3 por grupo.
+  const contSlotsFor = (country) =>
+    isSouthAm ? (country === "brasil" ? 8 : country === "argentina" ? 6 : 4) : isEuro ? 5 : 32;
+  const usedPerCountry = new Map();
+  const pickedCont = [];
+  for (const t of contPool) {
+    if (pickedCont.length >= 32) break;
+    const country = resolveLeagueCountry(t.league || "");
+    const used = usedPerCountry.get(country) || 0;
+    if (used >= contSlotsFor(country)) continue;
+    usedPerCountry.set(country, used + 1);
+    pickedCont.push(t);
+  }
+  if (pickedCont.length < 32) {
+    const pickedSet = new Set(pickedCont);
+    pickedCont.push(...contPool.filter((t) => !pickedSet.has(t)).slice(0, 32 - pickedCont.length));
+  }
+  let contTeamsInfo = pickedCont.map((t) => ({
+    id: t.file,
+    name: t.name,
+    ovr: getClubOvr(t.file, t.ovr),
+  }));
 
   // Garante o time do usuário e completa até 32 clubes com times do mesmo gênero se o pool regional for pequeno
   if (!contTeamsInfo.some((t) => t.id === currentTeamFile)) {
@@ -642,7 +709,12 @@ export async function autoInitLeague() {
     contTeamsInfo.push(...extras);
   }
 
-  const continentalData = buildContinentalData(contName, contTeamsInfo);
+  const leagueByFile = new Map(availableTeams.map((t) => [t.file, t.league]));
+  if (userTeamInfo?.league) leagueByFile.set(currentTeamFile, userTeamInfo.league);
+  const continentalData = buildContinentalData(contName, contTeamsInfo, (t) => {
+    const league = leagueByFile.get(t.id);
+    return league ? resolveLeagueCountry(league) : null;
+  });
   const autoType = await getAutoLeagueType();
 
   const data = {
@@ -1180,7 +1252,12 @@ export async function createNewLeague(
   }
 
   const usedContIds = new Set(contTeamsInfo.map((t) => t.id));
+  // Só clubes da mesma confederação (antes a Libertadores da 2ª temporada
+  // podia receber os clubes de maior OVR do mundo inteiro).
+  const sameRegion = (t) =>
+    normType === "br" ? isSouthAmericanLeague(t.league || "") : isEuropeanLeague(t.league || "");
   const foreignTeams = genderFilteredAll
+    .filter((t) => sameRegion(t))
     .filter((t) => !usedContIds.has(t.file) && !divisions.some((d) => d.table.some((dt) => dt.id === t.file)))
     .sort((a, b) => (b.ovr || 75) - (a.ovr || 75));
 
@@ -1199,7 +1276,11 @@ export async function createNewLeague(
     contTeamsInfo.push(...fallbackExtras);
   }
 
-  const continentalData = buildContinentalData(continentalName, contTeamsInfo);
+  const leagueByFile = new Map(allAvailableTeams.map((t) => [t.file, t.league]));
+  const continentalData = buildContinentalData(continentalName, contTeamsInfo, (t) => {
+    const league = leagueByFile.get(t.id);
+    return league ? resolveLeagueCountry(league) : null;
+  });
 
   const leagueData = {
     currentRound: 1,

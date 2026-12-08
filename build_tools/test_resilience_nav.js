@@ -1029,6 +1029,26 @@ test("Finanças: patrocínio usa o OVR base, sem pular de faixa pela forma", asy
   );
 });
 
+test("Libertadores: sorteio por potes não junta clubes do mesmo país no grupo", () => {
+  const countries = ["brasil", "brasil", "brasil", "brasil", "brasil", "brasil", "brasil", "brasil",
+    "argentina", "argentina", "argentina", "argentina", "argentina", "argentina",
+    "colombia", "colombia", "colombia", "chile", "chile", "chile", "uruguai", "uruguai", "uruguai",
+    "equador", "equador", "equador", "paraguai", "paraguai", "peru", "peru", "bolivia", "venezuela"];
+  const teams = countries.map((c, i) => ({ id: `c${i}`, ovr: 85 - i, country: c }));
+  for (let run = 0; run < 30; run++) {
+    const groups = LeagueCoreMod.drawContinentalGroups(teams, 8, (t) => t.country);
+    assert.equal(groups.length, 8);
+    assert.equal(groups.flat().length, 32);
+    groups.forEach((g) => {
+      assert.equal(g.length, 4);
+      const cs = g.map((t) => t.country);
+      assert.equal(new Set(cs).size, 4, `grupo com país repetido: ${cs.join(", ")}`);
+    });
+    // Potes: os 8 mais fortes ficam um em cada grupo
+    groups.forEach((g) => assert.equal(g.filter((t) => t.ovr > 85 - 8).length, 1));
+  }
+});
+
 test("Calendário: Copa/continental no meio de semana e a temporada brasileira termina dentro do ano", async () => {
   const Cal = await import(
     pathToFileURL(path.resolve(__dirname, "../script/core/fifaCalendar.js")).href
