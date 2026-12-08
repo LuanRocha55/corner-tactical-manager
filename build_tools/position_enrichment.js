@@ -203,6 +203,74 @@ function matchTsdbPlayer(fullName, tsdbPlayers) {
 }
 
 // ---------------------------------------------------------------------------
+// Cobertura de lados: todo elenco precisa de alguém que jogue de LB, RB, LW e RW.
+// Dado da fonte vem antes (posições secundárias do FotMob); só o que faltar é
+// coberto com o jogador mais natural do setor vizinho, usando o pé para o lado.
+// A posição principal nunca muda: a função que falta entra como secundária.
+
+const WIDE_ROLES = ["LB", "RB", "LW", "RW"];
+
+// Para cada função: faixas de candidatos, da mais natural para a menos.
+// foot = pé que combina com o lado (null = qualquer).
+const COVER_TIERS = {
+  LB: [
+    { from: ["RB"], foot: "Left" },
+    { from: ["CB"], foot: "Left" },
+    { from: ["LW"], foot: null },
+    { from: ["RB"], foot: null },
+    { from: ["CB", "CDM"], foot: null },
+  ],
+  RB: [
+    { from: ["LB"], foot: "Right" },
+    { from: ["CB"], foot: "Right" },
+    { from: ["RW"], foot: null },
+    { from: ["LB"], foot: null },
+    { from: ["CB", "CDM"], foot: null },
+  ],
+  LW: [
+    { from: ["RW"], foot: null },
+    { from: ["ST", "CAM"], foot: "Left" },
+    { from: ["ST", "CAM"], foot: null },
+    { from: ["CM", "LB"], foot: null },
+  ],
+  RW: [
+    { from: ["LW"], foot: null },
+    { from: ["ST", "CAM"], foot: "Right" },
+    { from: ["ST", "CAM"], foot: null },
+    { from: ["CM", "RB"], foot: null },
+  ],
+};
+
+/**
+ * entries: [{ pos, alt: string[], foot, ovr?, name? }]. Acrescenta em alt a função que
+ * faltar. Devolve [{ role, name, from }] com o que foi coberto.
+ */
+function ensureWideCoverage(entries) {
+  const covers = (role) => entries.some((e) => e.pos === role || (e.alt || []).includes(role));
+  const used = new Set();
+  const added = [];
+  for (const role of WIDE_ROLES) {
+    if (covers(role)) continue;
+    let pick = null;
+    for (const tier of COVER_TIERS[role]) {
+      const pool = entries
+        .filter((e) => !used.has(e) && tier.from.includes(e.pos))
+        .filter((e) => !tier.foot || e.foot === tier.foot || e.foot === "Both")
+        .sort((a, b) => (b.ovr || 0) - (a.ovr || 0) || String(a.name).localeCompare(String(b.name)));
+      if (pool.length) {
+        pick = pool[0];
+        break;
+      }
+    }
+    if (!pick) continue;
+    pick.alt = [...(pick.alt || []).filter((a) => a !== role), role];
+    used.add(pick);
+    added.push({ role, name: pick.name, from: pick.pos });
+  }
+  return added;
+}
+
+// ---------------------------------------------------------------------------
 // FotMob (gratuito, sem API oficial): busca o id do clube e lê a página do elenco.
 const FOTMOB_BASE = "https://www.fotmob.com";
 // Competições brasileiras no FotMob. A busca mostra a liga em andamento (às vezes o estadual),
@@ -306,6 +374,8 @@ async function fetchFotmobSquad(teamName, { fetchJson, fetchText } = {}) {
 }
 
 module.exports = {
+  WIDE_ROLES,
+  ensureWideCoverage,
   fotmobSearchTerms,
   pickFotmobTeam,
   parseFotmobSquadHtml,
