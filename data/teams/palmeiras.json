@@ -68,15 +68,15 @@
     },
     {
       "id": 2,
-      "number": 7,
+      "number": 9,
       "name": "José Manuel López",
       "ovr": 82,
       "rating": 82,
       "marketValue": 13410117,
       "status": "titular",
       "aptitude": [
-        "PE",
-        "CA"
+        "CA",
+        "PE"
       ],
       "age": 26,
       "foot": "Destro",
@@ -84,45 +84,45 @@
       "nationality": "Argentina",
       "playstyles": [
         "Quick Step",
-        "Trickster"
+        "Low Driven Shot"
       ],
       "stats": {
-        "vel": 88,
-        "fin": 82,
-        "pas": 81,
-        "dri": 85,
+        "vel": 81,
+        "fin": 85,
+        "pas": 77,
+        "dri": 81,
         "def": 54,
-        "fis": 77,
+        "fis": 83,
         "sta": 84
       },
       "detailedStats": {
-        "acceleration": 89,
-        "sprintSpeed": 88,
-        "positioning": 83,
-        "finishing": 80,
-        "shotPower": 84,
-        "longShots": 80,
-        "volleys": 79,
-        "penalties": 80,
-        "vision": 79,
-        "crossing": 84,
-        "freeKickAccuracy": 73,
-        "shortPassing": 84,
-        "longPassing": 81,
-        "curve": 78,
-        "agility": 87,
-        "balance": 85,
+        "acceleration": 80,
+        "sprintSpeed": 81,
+        "positioning": 86,
+        "finishing": 87,
+        "shotPower": 87,
+        "longShots": 83,
+        "volleys": 82,
+        "penalties": 83,
+        "vision": 75,
+        "crossing": 71,
+        "freeKickAccuracy": 69,
+        "shortPassing": 80,
+        "longPassing": 77,
+        "curve": 74,
+        "agility": 79,
+        "balance": 81,
         "reactions": 82,
-        "ballControl": 87,
+        "ballControl": 83,
         "composure": 80,
         "interceptions": 54,
-        "headingAccuracy": 52,
+        "headingAccuracy": 82,
         "defAwareness": 55,
         "standingTackle": 56,
         "slidingTackle": 53,
-        "jumping": 78,
-        "strength": 75,
-        "aggression": 77,
+        "jumping": 84,
+        "strength": 81,
+        "aggression": 83,
         "stamina": 84
       }
     },
@@ -308,29 +308,29 @@
     },
     {
       "id": 6,
-      "number": 8,
+      "number": 30,
       "name": "Felipe Anderson",
       "ovr": 81,
       "rating": 81,
       "marketValue": 10524805,
       "status": "titular",
       "aptitude": [
-        "MC",
-        "VOL"
+        "MEI",
+        "MC"
       ],
       "age": 33,
       "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Long Ball Pass",
-        "Incisive Pass"
+        "Technical",
+        "Finesse Shot"
       ],
       "stats": {
         "vel": 80,
         "fin": 77,
         "pas": 83,
-        "dri": 80,
+        "dri": 84,
         "def": 71,
         "fis": 76,
         "sta": 83
@@ -344,16 +344,16 @@
         "longShots": 75,
         "volleys": 74,
         "penalties": 75,
-        "vision": 81,
+        "vision": 86,
         "crossing": 77,
         "freeKickAccuracy": 75,
         "shortPassing": 86,
         "longPassing": 83,
         "curve": 80,
-        "agility": 78,
-        "balance": 80,
+        "agility": 82,
+        "balance": 84,
         "reactions": 81,
-        "ballControl": 82,
+        "ballControl": 86,
         "composure": 79,
         "interceptions": 71,
         "headingAccuracy": 69,
@@ -428,7 +428,7 @@
     },
     {
       "id": 8,
-      "number": 18,
+      "number": 8,
       "name": "Marlon Freitas",
       "ovr": 80,
       "rating": 80,
@@ -547,26 +547,27 @@
     },
     {
       "id": 10,
-      "number": 25,
+      "number": 2,
       "name": "Agustín Giay",
       "ovr": 79,
       "rating": 79,
       "marketValue": 13682390,
       "status": "titular",
       "aptitude": [
-        "ZD",
-        "ZE"
+        "LD",
+        "ZE",
+        "ZD"
       ],
       "age": 22,
       "foot": "Destro",
       "captain": false,
       "nationality": "Argentina",
       "playstyles": [
-        "Anticipate",
-        "Intercept"
+        "Whipped Pass",
+        "Relentless"
       ],
       "stats": {
-        "vel": 73,
+        "vel": 83,
         "fin": 61,
         "pas": 71,
         "dri": 69,
@@ -575,8 +576,8 @@
         "sta": 81
       },
       "detailedStats": {
-        "acceleration": 72,
-        "sprintSpeed": 73,
+        "acceleration": 82,
+        "sprintSpeed": 83,
         "positioning": 62,
         "finishing": 59,
         "shotPower": 63,
@@ -584,7 +585,7 @@
         "volleys": 58,
         "penalties": 59,
         "vision": 69,
-        "crossing": 65,
+        "crossing": 74,
         "freeKickAccuracy": 63,
         "shortPassing": 74,
         "longPassing": 71,
@@ -595,19 +596,19 @@
         "ballControl": 71,
         "composure": 77,
         "interceptions": 82,
-        "headingAccuracy": 79,
+        "headingAccuracy": 80,
         "defAwareness": 83,
         "standingTackle": 84,
         "slidingTackle": 81,
         "jumping": 83,
-        "strength": 86,
+        "strength": 80,
         "aggression": 82,
         "stamina": 81
       }
     },
     {
       "id": 11,
-      "number": 9,
+      "number": 19,
       "name": "Ramón Sosa",
       "ovr": 79,
       "rating": 79,
@@ -667,27 +668,26 @@
     },
     {
       "id": 12,
-      "number": 2,
+      "number": 25,
       "name": "Alexander Barboza",
       "ovr": 79,
       "rating": 79,
       "marketValue": 10524915,
       "status": "reserva",
       "aptitude": [
-        "LD",
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 31,
       "foot": "Destro",
       "captain": false,
       "nationality": "Argentina",
       "playstyles": [
-        "Relentless",
-        "Whipped Pass"
+        "Aerial Fortress",
+        "Intercept"
       ],
       "stats": {
-        "vel": 83,
+        "vel": 73,
         "fin": 61,
         "pas": 71,
         "dri": 69,
@@ -696,8 +696,8 @@
         "sta": 81
       },
       "detailedStats": {
-        "acceleration": 82,
-        "sprintSpeed": 83,
+        "acceleration": 72,
+        "sprintSpeed": 73,
         "positioning": 62,
         "finishing": 59,
         "shotPower": 63,
@@ -705,7 +705,7 @@
         "volleys": 58,
         "penalties": 59,
         "vision": 69,
-        "crossing": 74,
+        "crossing": 65,
         "freeKickAccuracy": 63,
         "shortPassing": 74,
         "longPassing": 71,
@@ -716,19 +716,19 @@
         "ballControl": 71,
         "composure": 77,
         "interceptions": 82,
-        "headingAccuracy": 80,
+        "headingAccuracy": 79,
         "defAwareness": 83,
         "standingTackle": 84,
         "slidingTackle": 81,
         "jumping": 83,
-        "strength": 80,
+        "strength": 86,
         "aggression": 82,
         "stamina": 81
       }
     },
     {
       "id": 13,
-      "number": 19,
+      "number": 20,
       "name": "Paulinho",
       "ovr": 79,
       "rating": 79,
@@ -788,14 +788,14 @@
     },
     {
       "id": 14,
-      "number": 13,
+      "number": 3,
       "name": "Joaquín Piquerez",
       "ovr": 78,
       "rating": 78,
       "marketValue": 9688520,
       "status": "reserva",
       "aptitude": [
-        "LD",
+        "LE",
         "ZE",
         "ZD"
       ],
@@ -849,7 +849,7 @@
     },
     {
       "id": 15,
-      "number": 3,
+      "number": 16,
       "name": "Jefté",
       "ovr": 78,
       "rating": 78,
@@ -910,7 +910,7 @@
     },
     {
       "id": 16,
-      "number": 20,
+      "number": 18,
       "name": "Lucas Evangelista",
       "ovr": 77,
       "rating": 77,
@@ -970,27 +970,26 @@
     },
     {
       "id": 17,
-      "number": 16,
+      "number": 17,
       "name": "Murilo",
       "ovr": 77,
       "rating": 77,
       "marketValue": 8909067,
       "status": "reserva",
       "aptitude": [
-        "LE",
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 29,
       "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Whipped Pass",
-        "Relentless"
+        "Block",
+        "Aerial Fortress"
       ],
       "stats": {
-        "vel": 81,
+        "vel": 71,
         "fin": 59,
         "pas": 69,
         "dri": 67,
@@ -999,8 +998,8 @@
         "sta": 79
       },
       "detailedStats": {
-        "acceleration": 80,
-        "sprintSpeed": 81,
+        "acceleration": 70,
+        "sprintSpeed": 71,
         "positioning": 60,
         "finishing": 57,
         "shotPower": 61,
@@ -1008,7 +1007,7 @@
         "volleys": 56,
         "penalties": 57,
         "vision": 67,
-        "crossing": 72,
+        "crossing": 63,
         "freeKickAccuracy": 61,
         "shortPassing": 72,
         "longPassing": 69,
@@ -1019,19 +1018,19 @@
         "ballControl": 69,
         "composure": 75,
         "interceptions": 80,
-        "headingAccuracy": 78,
+        "headingAccuracy": 77,
         "defAwareness": 81,
         "standingTackle": 82,
         "slidingTackle": 79,
         "jumping": 81,
-        "strength": 78,
+        "strength": 84,
         "aggression": 80,
         "stamina": 79
       }
     },
     {
       "id": 18,
-      "number": 24,
+      "number": 13,
       "name": "Khellven",
       "ovr": 77,
       "rating": 77,
@@ -1212,7 +1211,7 @@
     },
     {
       "id": 21,
-      "number": 26,
+      "number": 24,
       "name": "Emiliano Martínez",
       "ovr": 77,
       "rating": 77,
@@ -1272,7 +1271,7 @@
     },
     {
       "id": 22,
-      "number": 27,
+      "number": 26,
       "name": "Luiz Benedetti",
       "ovr": 76,
       "rating": 76,
@@ -1391,7 +1390,7 @@
     },
     {
       "id": 24,
-      "number": 28,
+      "number": 27,
       "name": "Marcelo Lomba",
       "ovr": 74,
       "rating": 74,
@@ -1450,31 +1449,31 @@
     },
     {
       "id": 25,
-      "number": 29,
+      "number": 28,
       "name": "Larson",
       "ovr": 73,
       "rating": 73,
       "marketValue": 10077692,
       "status": "reserva",
       "aptitude": [
-        "MC",
-        "VOL"
+        "VOL",
+        "MC"
       ],
       "age": 21,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Relentless",
-        "Press Proven"
+        "Bruiser",
+        "Intercept"
       ],
       "stats": {
         "vel": 72,
         "fin": 69,
         "pas": 75,
         "dri": 72,
-        "def": 63,
-        "fis": 68,
+        "def": 74,
+        "fis": 76,
         "sta": 75
       },
       "detailedStats": {
@@ -1497,42 +1496,42 @@
         "reactions": 73,
         "ballControl": 74,
         "composure": 71,
-        "interceptions": 63,
-        "headingAccuracy": 61,
-        "defAwareness": 64,
-        "standingTackle": 65,
-        "slidingTackle": 62,
-        "jumping": 69,
-        "strength": 66,
-        "aggression": 68,
+        "interceptions": 74,
+        "headingAccuracy": 72,
+        "defAwareness": 75,
+        "standingTackle": 76,
+        "slidingTackle": 73,
+        "jumping": 77,
+        "strength": 74,
+        "aggression": 76,
         "stamina": 75
       }
     },
     {
       "id": 26,
-      "number": 30,
+      "number": 29,
       "name": "Erick Machado",
       "ovr": 73,
       "rating": 73,
       "marketValue": 10077692,
       "status": "reserva",
       "aptitude": [
-        "MC",
-        "VOL"
+        "MEI",
+        "MC"
       ],
       "age": 19,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Relentless",
-        "Incisive Pass"
+        "Inventive",
+        "Finesse Shot"
       ],
       "stats": {
         "vel": 72,
         "fin": 69,
         "pas": 75,
-        "dri": 72,
+        "dri": 76,
         "def": 63,
         "fis": 68,
         "sta": 75
@@ -1546,16 +1545,16 @@
         "longShots": 67,
         "volleys": 66,
         "penalties": 67,
-        "vision": 73,
+        "vision": 78,
         "crossing": 69,
         "freeKickAccuracy": 67,
         "shortPassing": 78,
         "longPassing": 75,
         "curve": 72,
-        "agility": 70,
-        "balance": 72,
+        "agility": 74,
+        "balance": 76,
         "reactions": 73,
-        "ballControl": 74,
+        "ballControl": 78,
         "composure": 71,
         "interceptions": 63,
         "headingAccuracy": 61,
@@ -1637,22 +1636,22 @@
       "marketValue": 9213481,
       "status": "reserva",
       "aptitude": [
-        "MC",
-        "VOL"
+        "MEI",
+        "MC"
       ],
       "age": 20,
       "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Long Ball Pass",
-        "Relentless"
+        "Technical",
+        "Inventive"
       ],
       "stats": {
         "vel": 71,
         "fin": 68,
         "pas": 74,
-        "dri": 71,
+        "dri": 75,
         "def": 62,
         "fis": 67,
         "sta": 74
@@ -1666,16 +1665,16 @@
         "longShots": 66,
         "volleys": 65,
         "penalties": 66,
-        "vision": 72,
+        "vision": 77,
         "crossing": 68,
         "freeKickAccuracy": 66,
         "shortPassing": 77,
         "longPassing": 74,
         "curve": 71,
-        "agility": 69,
-        "balance": 71,
+        "agility": 73,
+        "balance": 75,
         "reactions": 72,
-        "ballControl": 73,
+        "ballControl": 77,
         "composure": 70,
         "interceptions": 62,
         "headingAccuracy": 60,

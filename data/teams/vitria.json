@@ -67,18 +67,18 @@
     },
     {
       "id": 2,
-      "number": 7,
+      "number": 17,
       "name": "Erick",
       "ovr": 76,
       "rating": 76,
       "marketValue": 8183345,
       "status": "titular",
       "aptitude": [
-        "PE",
+        "PD",
         "CA"
       ],
       "age": 28,
-      "foot": "Canhoto",
+      "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
@@ -127,27 +127,26 @@
     },
     {
       "id": 3,
-      "number": 3,
+      "number": 4,
       "name": "Luan Cândido",
       "ovr": 75,
       "rating": 75,
       "marketValue": 9760770,
       "status": "titular",
       "aptitude": [
-        "LE",
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 25,
-      "foot": "Canhoto",
+      "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Jockey",
-        "Whipped Pass"
+        "Anticipate",
+        "Aerial Fortress"
       ],
       "stats": {
-        "vel": 79,
+        "vel": 69,
         "fin": 57,
         "pas": 67,
         "dri": 65,
@@ -156,8 +155,8 @@
         "sta": 77
       },
       "detailedStats": {
-        "acceleration": 78,
-        "sprintSpeed": 79,
+        "acceleration": 68,
+        "sprintSpeed": 69,
         "positioning": 58,
         "finishing": 55,
         "shotPower": 59,
@@ -165,7 +164,7 @@
         "volleys": 54,
         "penalties": 55,
         "vision": 65,
-        "crossing": 70,
+        "crossing": 61,
         "freeKickAccuracy": 59,
         "shortPassing": 70,
         "longPassing": 67,
@@ -176,12 +175,12 @@
         "ballControl": 67,
         "composure": 73,
         "interceptions": 78,
-        "headingAccuracy": 76,
+        "headingAccuracy": 75,
         "defAwareness": 79,
         "standingTackle": 80,
         "slidingTackle": 77,
         "jumping": 79,
-        "strength": 76,
+        "strength": 82,
         "aggression": 78,
         "stamina": 77
       }
@@ -248,14 +247,14 @@
     },
     {
       "id": 5,
-      "number": 2,
+      "number": 3,
       "name": "Ramon",
       "ovr": 74,
       "rating": 74,
       "marketValue": 8945241,
       "status": "titular",
       "aptitude": [
-        "LD",
+        "LE",
         "ZE",
         "ZD"
       ],
@@ -369,7 +368,7 @@
     },
     {
       "id": 7,
-      "number": 4,
+      "number": 14,
       "name": "Cacá",
       "ovr": 73,
       "rating": 73,
@@ -429,29 +428,29 @@
     },
     {
       "id": 8,
-      "number": 23,
+      "number": 18,
       "name": "Gabriel Baralhas",
       "ovr": 73,
       "rating": 73,
       "marketValue": 6298558,
       "status": "titular",
       "aptitude": [
-        "MEI",
-        "MC"
+        "MC",
+        "VOL"
       ],
       "age": 28,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Finesse Shot",
-        "Technical"
+        "Incisive Pass",
+        "Long Ball Pass"
       ],
       "stats": {
         "vel": 72,
         "fin": 69,
         "pas": 75,
-        "dri": 76,
+        "dri": 72,
         "def": 63,
         "fis": 68,
         "sta": 75
@@ -465,16 +464,16 @@
         "longShots": 67,
         "volleys": 66,
         "penalties": 67,
-        "vision": 78,
+        "vision": 73,
         "crossing": 69,
         "freeKickAccuracy": 67,
         "shortPassing": 78,
         "longPassing": 75,
         "curve": 72,
-        "agility": 74,
-        "balance": 76,
+        "agility": 70,
+        "balance": 72,
         "reactions": 73,
-        "ballControl": 78,
+        "ballControl": 74,
         "composure": 71,
         "interceptions": 63,
         "headingAccuracy": 61,
@@ -489,7 +488,7 @@
     },
     {
       "id": 9,
-      "number": 14,
+      "number": 25,
       "name": "Matheusinho",
       "ovr": 73,
       "rating": 73,
@@ -549,14 +548,14 @@
     },
     {
       "id": 10,
-      "number": 5,
+      "number": 23,
       "name": "Tomás Pochettino",
       "ovr": 73,
       "rating": 73,
       "marketValue": 6298558,
       "status": "titular",
       "aptitude": [
-        "VOL",
+        "MEI",
         "MC"
       ],
       "age": 30,
@@ -564,16 +563,16 @@
       "captain": false,
       "nationality": "Argentina",
       "playstyles": [
-        "Bruiser",
-        "Intercept"
+        "Inventive",
+        "Incisive Pass"
       ],
       "stats": {
         "vel": 72,
         "fin": 69,
         "pas": 75,
-        "dri": 72,
-        "def": 74,
-        "fis": 76,
+        "dri": 76,
+        "def": 63,
+        "fis": 68,
         "sta": 75
       },
       "detailedStats": {
@@ -585,25 +584,25 @@
         "longShots": 67,
         "volleys": 66,
         "penalties": 67,
-        "vision": 73,
+        "vision": 78,
         "crossing": 69,
         "freeKickAccuracy": 67,
         "shortPassing": 78,
         "longPassing": 75,
         "curve": 72,
-        "agility": 70,
-        "balance": 72,
+        "agility": 74,
+        "balance": 76,
         "reactions": 73,
-        "ballControl": 74,
+        "ballControl": 78,
         "composure": 71,
-        "interceptions": 74,
-        "headingAccuracy": 72,
-        "defAwareness": 75,
-        "standingTackle": 76,
-        "slidingTackle": 73,
-        "jumping": 77,
-        "strength": 74,
-        "aggression": 76,
+        "interceptions": 63,
+        "headingAccuracy": 61,
+        "defAwareness": 64,
+        "standingTackle": 65,
+        "slidingTackle": 62,
+        "jumping": 69,
+        "strength": 66,
+        "aggression": 68,
         "stamina": 75
       }
     },
@@ -669,7 +668,7 @@
     },
     {
       "id": 12,
-      "number": 21,
+      "number": 5,
       "name": "Walace",
       "ovr": 73,
       "rating": 73,
@@ -789,26 +788,27 @@
     },
     {
       "id": 14,
-      "number": 25,
+      "number": 16,
       "name": "Jamerson",
       "ovr": 72,
       "rating": 72,
       "marketValue": 5758425,
       "status": "reserva",
       "aptitude": [
-        "ZD",
-        "ZE"
+        "LE",
+        "ZE",
+        "ZD"
       ],
       "age": 28,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Anticipate",
-        "Aerial Fortress"
+        "Jockey",
+        "Whipped Pass"
       ],
       "stats": {
-        "vel": 66,
+        "vel": 76,
         "fin": 54,
         "pas": 64,
         "dri": 62,
@@ -817,8 +817,8 @@
         "sta": 74
       },
       "detailedStats": {
-        "acceleration": 65,
-        "sprintSpeed": 66,
+        "acceleration": 75,
+        "sprintSpeed": 76,
         "positioning": 55,
         "finishing": 52,
         "shotPower": 56,
@@ -826,7 +826,7 @@
         "volleys": 51,
         "penalties": 52,
         "vision": 62,
-        "crossing": 58,
+        "crossing": 67,
         "freeKickAccuracy": 56,
         "shortPassing": 67,
         "longPassing": 64,
@@ -837,19 +837,19 @@
         "ballControl": 64,
         "composure": 70,
         "interceptions": 75,
-        "headingAccuracy": 72,
+        "headingAccuracy": 73,
         "defAwareness": 76,
         "standingTackle": 77,
         "slidingTackle": 74,
         "jumping": 76,
-        "strength": 79,
+        "strength": 73,
         "aggression": 75,
         "stamina": 74
       }
     },
     {
       "id": 15,
-      "number": 17,
+      "number": 31,
       "name": "Marinho",
       "ovr": 72,
       "rating": 72,
@@ -909,26 +909,27 @@
     },
     {
       "id": 16,
-      "number": 16,
+      "number": 2,
       "name": "Nathan",
       "ovr": 72,
       "rating": 72,
       "marketValue": 7485953,
       "status": "reserva",
       "aptitude": [
-        "ZD",
-        "ZE"
+        "LD",
+        "ZE",
+        "ZD"
       ],
       "age": 24,
       "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Anticipate",
-        "Intercept"
+        "Whipped Pass",
+        "Relentless"
       ],
       "stats": {
-        "vel": 66,
+        "vel": 76,
         "fin": 54,
         "pas": 64,
         "dri": 62,
@@ -937,8 +938,8 @@
         "sta": 74
       },
       "detailedStats": {
-        "acceleration": 65,
-        "sprintSpeed": 66,
+        "acceleration": 75,
+        "sprintSpeed": 76,
         "positioning": 55,
         "finishing": 52,
         "shotPower": 56,
@@ -946,7 +947,7 @@
         "volleys": 51,
         "penalties": 52,
         "vision": 62,
-        "crossing": 58,
+        "crossing": 67,
         "freeKickAccuracy": 56,
         "shortPassing": 67,
         "longPassing": 64,
@@ -957,12 +958,12 @@
         "ballControl": 64,
         "composure": 70,
         "interceptions": 75,
-        "headingAccuracy": 72,
+        "headingAccuracy": 73,
         "defAwareness": 76,
         "standingTackle": 77,
         "slidingTackle": 74,
         "jumping": 76,
-        "strength": 79,
+        "strength": 73,
         "aggression": 75,
         "stamina": 74
       }
@@ -1029,7 +1030,7 @@
     },
     {
       "id": 18,
-      "number": 18,
+      "number": 21,
       "name": "Alex Bruno Da Costa Lima",
       "ovr": 72,
       "rating": 72,
@@ -1089,19 +1090,19 @@
     },
     {
       "id": 19,
-      "number": 13,
+      "number": 26,
       "name": "Diego Tarzia",
       "ovr": 71,
       "rating": 71,
       "marketValue": 6835419,
       "status": "reserva",
       "aptitude": [
-        "LD",
+        "LE",
         "ZE",
         "ZD"
       ],
       "age": 23,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Argentina",
       "playstyles": [
@@ -1270,7 +1271,7 @@
     },
     {
       "id": 22,
-      "number": 26,
+      "number": 27,
       "name": "Zé Vitor",
       "ovr": 71,
       "rating": 71,
@@ -1330,7 +1331,7 @@
     },
     {
       "id": 23,
-      "number": 27,
+      "number": 13,
       "name": "Emanuel Britez",
       "ovr": 71,
       "rating": 71,
@@ -1630,26 +1631,27 @@
     },
     {
       "id": 28,
-      "number": 31,
+      "number": 32,
       "name": "Fabiano",
       "ovr": 68,
       "rating": 68,
       "marketValue": 3971462,
       "status": "reserva",
       "aptitude": [
-        "ZD",
-        "ZE"
+        "LD",
+        "ZE",
+        "ZD"
       ],
       "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Aerial Fortress",
-        "Intercept"
+        "Relentless",
+        "Whipped Pass"
       ],
       "stats": {
-        "vel": 62,
+        "vel": 72,
         "fin": 50,
         "pas": 60,
         "dri": 58,
@@ -1658,8 +1660,8 @@
         "sta": 70
       },
       "detailedStats": {
-        "acceleration": 61,
-        "sprintSpeed": 62,
+        "acceleration": 71,
+        "sprintSpeed": 72,
         "positioning": 51,
         "finishing": 48,
         "shotPower": 52,
@@ -1667,7 +1669,7 @@
         "volleys": 47,
         "penalties": 48,
         "vision": 58,
-        "crossing": 54,
+        "crossing": 63,
         "freeKickAccuracy": 52,
         "shortPassing": 63,
         "longPassing": 60,
@@ -1678,19 +1680,19 @@
         "ballControl": 60,
         "composure": 66,
         "interceptions": 71,
-        "headingAccuracy": 68,
+        "headingAccuracy": 69,
         "defAwareness": 72,
         "standingTackle": 73,
         "slidingTackle": 70,
         "jumping": 72,
-        "strength": 75,
+        "strength": 69,
         "aggression": 71,
         "stamina": 70
       }
     },
     {
       "id": 29,
-      "number": 32,
+      "number": 33,
       "name": "Fintelman",
       "ovr": 65,
       "rating": 65,
@@ -1749,26 +1751,27 @@
     },
     {
       "id": 30,
-      "number": 33,
+      "number": 34,
       "name": "Gean",
       "ovr": 65,
       "rating": 65,
       "marketValue": 4739138,
       "status": "reserva",
       "aptitude": [
-        "ZD",
-        "ZE"
+        "LE",
+        "ZE",
+        "ZD"
       ],
       "age": 19,
       "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Block",
-        "Intercept"
+        "Jockey",
+        "Whipped Pass"
       ],
       "stats": {
-        "vel": 59,
+        "vel": 69,
         "fin": 47,
         "pas": 57,
         "dri": 55,
@@ -1777,8 +1780,8 @@
         "sta": 67
       },
       "detailedStats": {
-        "acceleration": 58,
-        "sprintSpeed": 59,
+        "acceleration": 68,
+        "sprintSpeed": 69,
         "positioning": 48,
         "finishing": 45,
         "shotPower": 49,
@@ -1786,7 +1789,7 @@
         "volleys": 44,
         "penalties": 45,
         "vision": 55,
-        "crossing": 51,
+        "crossing": 60,
         "freeKickAccuracy": 49,
         "shortPassing": 60,
         "longPassing": 57,
@@ -1797,12 +1800,12 @@
         "ballControl": 57,
         "composure": 63,
         "interceptions": 68,
-        "headingAccuracy": 65,
+        "headingAccuracy": 66,
         "defAwareness": 69,
         "standingTackle": 70,
         "slidingTackle": 67,
         "jumping": 69,
-        "strength": 72,
+        "strength": 66,
         "aggression": 68,
         "stamina": 67
       }

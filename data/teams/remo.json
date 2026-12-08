@@ -8,26 +8,27 @@
   "squad": [
     {
       "id": 1,
-      "number": 4,
+      "number": 2,
       "name": "Marcelinho",
       "ovr": 71,
       "rating": 71,
       "marketValue": 5258015,
       "status": "titular",
       "aptitude": [
-        "ZD",
-        "ZE"
+        "LD",
+        "ZE",
+        "ZD"
       ],
       "age": 28,
       "foot": "Destro",
       "captain": true,
       "nationality": "Brazil",
       "playstyles": [
-        "Intercept",
-        "Anticipate"
+        "Jockey",
+        "Relentless"
       ],
       "stats": {
-        "vel": 65,
+        "vel": 75,
         "fin": 53,
         "pas": 63,
         "dri": 61,
@@ -36,8 +37,8 @@
         "sta": 73
       },
       "detailedStats": {
-        "acceleration": 64,
-        "sprintSpeed": 65,
+        "acceleration": 74,
+        "sprintSpeed": 75,
         "positioning": 54,
         "finishing": 51,
         "shotPower": 55,
@@ -45,7 +46,7 @@
         "volleys": 50,
         "penalties": 51,
         "vision": 61,
-        "crossing": 57,
+        "crossing": 66,
         "freeKickAccuracy": 55,
         "shortPassing": 66,
         "longPassing": 63,
@@ -56,12 +57,12 @@
         "ballControl": 63,
         "composure": 69,
         "interceptions": 74,
-        "headingAccuracy": 71,
+        "headingAccuracy": 72,
         "defAwareness": 75,
         "standingTackle": 76,
         "slidingTackle": 73,
         "jumping": 75,
-        "strength": 78,
+        "strength": 72,
         "aggression": 74,
         "stamina": 73
       }
@@ -368,7 +369,7 @@
     },
     {
       "id": 7,
-      "number": 14,
+      "number": 4,
       "name": "Duplexe Tchamba",
       "ovr": 70,
       "rating": 70,
@@ -489,7 +490,7 @@
     },
     {
       "id": 9,
-      "number": 25,
+      "number": 14,
       "name": "Matheus Piauí",
       "ovr": 70,
       "rating": 70,
@@ -729,26 +730,27 @@
     },
     {
       "id": 13,
-      "number": 13,
+      "number": 16,
       "name": "Mayk",
       "ovr": 69,
       "rating": 69,
       "marketValue": 4366783,
       "status": "reserva",
       "aptitude": [
-        "ZD",
-        "ZE"
+        "LE",
+        "ZE",
+        "ZD"
       ],
       "age": 27,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Intercept",
-        "Anticipate"
+        "Jockey",
+        "Relentless"
       ],
       "stats": {
-        "vel": 63,
+        "vel": 73,
         "fin": 51,
         "pas": 61,
         "dri": 59,
@@ -757,8 +759,8 @@
         "sta": 71
       },
       "detailedStats": {
-        "acceleration": 62,
-        "sprintSpeed": 63,
+        "acceleration": 72,
+        "sprintSpeed": 73,
         "positioning": 52,
         "finishing": 49,
         "shotPower": 53,
@@ -766,7 +768,7 @@
         "volleys": 48,
         "penalties": 49,
         "vision": 59,
-        "crossing": 55,
+        "crossing": 64,
         "freeKickAccuracy": 53,
         "shortPassing": 64,
         "longPassing": 61,
@@ -777,12 +779,12 @@
         "ballControl": 61,
         "composure": 67,
         "interceptions": 72,
-        "headingAccuracy": 69,
+        "headingAccuracy": 70,
         "defAwareness": 73,
         "standingTackle": 74,
         "slidingTackle": 71,
         "jumping": 73,
-        "strength": 76,
+        "strength": 70,
         "aggression": 72,
         "stamina": 71
       }
@@ -849,7 +851,7 @@
     },
     {
       "id": 15,
-      "number": 16,
+      "number": 25,
       "name": "Zé Ivaldo",
       "ovr": 69,
       "rating": 69,
@@ -909,7 +911,7 @@
     },
     {
       "id": 16,
-      "number": 2,
+      "number": 13,
       "name": "João",
       "ovr": 69,
       "rating": 69,
@@ -1456,7 +1458,6 @@
       "marketValue": 2289687,
       "status": "reserva",
       "aptitude": [
-        "LD",
         "ZE",
         "ZD"
       ],
@@ -1465,11 +1466,11 @@
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Whipped Pass",
-        "Relentless"
+        "Anticipate",
+        "Intercept"
       ],
       "stats": {
-        "vel": 70,
+        "vel": 60,
         "fin": 48,
         "pas": 58,
         "dri": 56,
@@ -1478,8 +1479,8 @@
         "sta": 68
       },
       "detailedStats": {
-        "acceleration": 69,
-        "sprintSpeed": 70,
+        "acceleration": 59,
+        "sprintSpeed": 60,
         "positioning": 49,
         "finishing": 46,
         "shotPower": 50,
@@ -1487,7 +1488,7 @@
         "volleys": 45,
         "penalties": 46,
         "vision": 56,
-        "crossing": 61,
+        "crossing": 52,
         "freeKickAccuracy": 50,
         "shortPassing": 61,
         "longPassing": 58,
@@ -1498,12 +1499,12 @@
         "ballControl": 58,
         "composure": 64,
         "interceptions": 69,
-        "headingAccuracy": 67,
+        "headingAccuracy": 66,
         "defAwareness": 70,
         "standingTackle": 71,
         "slidingTackle": 68,
         "jumping": 70,
-        "strength": 67,
+        "strength": 73,
         "aggression": 69,
         "stamina": 68
       }

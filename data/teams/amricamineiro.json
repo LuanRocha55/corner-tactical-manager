@@ -246,27 +246,26 @@
     },
     {
       "id": 5,
-      "number": 2,
+      "number": 14,
       "name": "Emerson Santos",
       "ovr": 71,
       "rating": 71,
       "marketValue": 5258015,
       "status": "titular",
       "aptitude": [
-        "LD",
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 31,
       "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Whipped Pass",
-        "Relentless"
+        "Anticipate",
+        "Intercept"
       ],
       "stats": {
-        "vel": 75,
+        "vel": 65,
         "fin": 53,
         "pas": 63,
         "dri": 61,
@@ -275,8 +274,8 @@
         "sta": 73
       },
       "detailedStats": {
-        "acceleration": 74,
-        "sprintSpeed": 75,
+        "acceleration": 64,
+        "sprintSpeed": 65,
         "positioning": 54,
         "finishing": 51,
         "shotPower": 55,
@@ -284,7 +283,7 @@
         "volleys": 50,
         "penalties": 51,
         "vision": 61,
-        "crossing": 66,
+        "crossing": 57,
         "freeKickAccuracy": 55,
         "shortPassing": 66,
         "longPassing": 63,
@@ -295,19 +294,19 @@
         "ballControl": 63,
         "composure": 69,
         "interceptions": 74,
-        "headingAccuracy": 72,
+        "headingAccuracy": 71,
         "defAwareness": 75,
         "standingTackle": 76,
         "slidingTackle": 73,
         "jumping": 75,
-        "strength": 72,
+        "strength": 78,
         "aggression": 74,
         "stamina": 73
       }
     },
     {
       "id": 6,
-      "number": 14,
+      "number": 25,
       "name": "Rafael Barcelos",
       "ovr": 70,
       "rating": 70,
@@ -427,26 +426,27 @@
     },
     {
       "id": 8,
-      "number": 25,
+      "number": 3,
       "name": "Tobías Ostchega",
       "ovr": 70,
       "rating": 70,
       "marketValue": 4794902,
       "status": "titular",
       "aptitude": [
-        "ZD",
-        "ZE"
+        "LE",
+        "ZE",
+        "ZD"
       ],
       "age": 28,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Argentina",
       "playstyles": [
-        "Anticipate",
-        "Aerial Fortress"
+        "Jockey",
+        "Whipped Pass"
       ],
       "stats": {
-        "vel": 64,
+        "vel": 74,
         "fin": 52,
         "pas": 62,
         "dri": 60,
@@ -455,8 +455,8 @@
         "sta": 72
       },
       "detailedStats": {
-        "acceleration": 63,
-        "sprintSpeed": 64,
+        "acceleration": 73,
+        "sprintSpeed": 74,
         "positioning": 53,
         "finishing": 50,
         "shotPower": 54,
@@ -464,7 +464,7 @@
         "volleys": 49,
         "penalties": 50,
         "vision": 60,
-        "crossing": 56,
+        "crossing": 65,
         "freeKickAccuracy": 54,
         "shortPassing": 65,
         "longPassing": 62,
@@ -475,12 +475,12 @@
         "ballControl": 62,
         "composure": 68,
         "interceptions": 73,
-        "headingAccuracy": 70,
+        "headingAccuracy": 71,
         "defAwareness": 74,
         "standingTackle": 75,
         "slidingTackle": 72,
         "jumping": 74,
-        "strength": 77,
+        "strength": 71,
         "aggression": 73,
         "stamina": 72
       }
@@ -547,67 +547,67 @@
     },
     {
       "id": 10,
-      "number": 19,
+      "number": 17,
       "name": "Matías Segovia",
       "ovr": 69,
       "rating": 69,
       "marketValue": 5676818,
       "status": "titular",
       "aptitude": [
-        "CA",
-        "PE"
+        "PD",
+        "CA"
       ],
       "age": 23,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Paraguay",
       "playstyles": [
-        "Low Driven Shot",
-        "Precision Header"
+        "Trickster",
+        "Technical"
       ],
       "stats": {
-        "vel": 68,
-        "fin": 72,
-        "pas": 64,
-        "dri": 68,
+        "vel": 75,
+        "fin": 69,
+        "pas": 68,
+        "dri": 72,
         "def": 41,
-        "fis": 70,
+        "fis": 64,
         "sta": 71
       },
       "detailedStats": {
-        "acceleration": 67,
-        "sprintSpeed": 68,
-        "positioning": 73,
-        "finishing": 74,
-        "shotPower": 74,
-        "longShots": 70,
-        "volleys": 69,
-        "penalties": 70,
-        "vision": 62,
-        "crossing": 58,
-        "freeKickAccuracy": 56,
-        "shortPassing": 67,
-        "longPassing": 64,
-        "curve": 61,
-        "agility": 66,
-        "balance": 68,
+        "acceleration": 76,
+        "sprintSpeed": 75,
+        "positioning": 70,
+        "finishing": 67,
+        "shotPower": 71,
+        "longShots": 67,
+        "volleys": 66,
+        "penalties": 67,
+        "vision": 66,
+        "crossing": 71,
+        "freeKickAccuracy": 60,
+        "shortPassing": 71,
+        "longPassing": 68,
+        "curve": 65,
+        "agility": 74,
+        "balance": 72,
         "reactions": 69,
-        "ballControl": 70,
+        "ballControl": 74,
         "composure": 67,
         "interceptions": 41,
-        "headingAccuracy": 69,
+        "headingAccuracy": 39,
         "defAwareness": 42,
         "standingTackle": 43,
         "slidingTackle": 40,
-        "jumping": 71,
-        "strength": 68,
-        "aggression": 70,
+        "jumping": 65,
+        "strength": 62,
+        "aggression": 64,
         "stamina": 71
       }
     },
     {
       "id": 11,
-      "number": 17,
+      "number": 31,
       "name": "Guilherme Parede",
       "ovr": 69,
       "rating": 69,
@@ -667,14 +667,14 @@
     },
     {
       "id": 12,
-      "number": 5,
+      "number": 23,
       "name": "Fernando Elizari",
       "ovr": 69,
       "rating": 69,
       "marketValue": 2401731,
       "status": "titular",
       "aptitude": [
-        "VOL",
+        "MEI",
         "MC"
       ],
       "age": 35,
@@ -682,16 +682,16 @@
       "captain": false,
       "nationality": "Argentina",
       "playstyles": [
-        "Intercept",
-        "Press Proven"
+        "Incisive Pass",
+        "Technical"
       ],
       "stats": {
         "vel": 68,
         "fin": 65,
         "pas": 71,
-        "dri": 68,
-        "def": 70,
-        "fis": 72,
+        "dri": 72,
+        "def": 59,
+        "fis": 64,
         "sta": 71
       },
       "detailedStats": {
@@ -703,25 +703,25 @@
         "longShots": 63,
         "volleys": 62,
         "penalties": 63,
-        "vision": 69,
+        "vision": 74,
         "crossing": 65,
         "freeKickAccuracy": 63,
         "shortPassing": 74,
         "longPassing": 71,
         "curve": 68,
-        "agility": 66,
-        "balance": 68,
+        "agility": 70,
+        "balance": 72,
         "reactions": 69,
-        "ballControl": 70,
+        "ballControl": 74,
         "composure": 67,
-        "interceptions": 70,
-        "headingAccuracy": 68,
-        "defAwareness": 71,
-        "standingTackle": 72,
-        "slidingTackle": 69,
-        "jumping": 73,
-        "strength": 70,
-        "aggression": 72,
+        "interceptions": 59,
+        "headingAccuracy": 57,
+        "defAwareness": 60,
+        "standingTackle": 61,
+        "slidingTackle": 58,
+        "jumping": 65,
+        "strength": 62,
+        "aggression": 64,
         "stamina": 71
       }
     },
@@ -786,7 +786,7 @@
     },
     {
       "id": 14,
-      "number": 21,
+      "number": 5,
       "name": "Felipe Amaral",
       "ovr": 68,
       "rating": 68,
@@ -846,7 +846,7 @@
     },
     {
       "id": 15,
-      "number": 20,
+      "number": 19,
       "name": "Paulo Victor",
       "ovr": 68,
       "rating": 68,
@@ -906,58 +906,58 @@
     },
     {
       "id": 16,
-      "number": 18,
+      "number": 32,
       "name": "Julio César Leme Do Nascimento",
       "ovr": 68,
       "rating": 68,
       "marketValue": 5162901,
       "status": "reserva",
       "aptitude": [
-        "MC",
-        "VOL"
+        "PD",
+        "CA"
       ],
       "age": 25,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Long Ball Pass",
-        "Press Proven"
+        "Technical",
+        "Rapid"
       ],
       "stats": {
-        "vel": 67,
-        "fin": 64,
-        "pas": 70,
-        "dri": 67,
-        "def": 58,
+        "vel": 74,
+        "fin": 68,
+        "pas": 67,
+        "dri": 71,
+        "def": 40,
         "fis": 63,
         "sta": 70
       },
       "detailedStats": {
-        "acceleration": 66,
-        "sprintSpeed": 67,
-        "positioning": 65,
-        "finishing": 62,
-        "shotPower": 66,
-        "longShots": 62,
-        "volleys": 61,
-        "penalties": 62,
-        "vision": 68,
-        "crossing": 64,
-        "freeKickAccuracy": 62,
-        "shortPassing": 73,
-        "longPassing": 70,
-        "curve": 67,
-        "agility": 65,
-        "balance": 67,
+        "acceleration": 75,
+        "sprintSpeed": 74,
+        "positioning": 69,
+        "finishing": 66,
+        "shotPower": 70,
+        "longShots": 66,
+        "volleys": 65,
+        "penalties": 66,
+        "vision": 65,
+        "crossing": 70,
+        "freeKickAccuracy": 59,
+        "shortPassing": 70,
+        "longPassing": 67,
+        "curve": 64,
+        "agility": 73,
+        "balance": 71,
         "reactions": 68,
-        "ballControl": 69,
+        "ballControl": 73,
         "composure": 66,
-        "interceptions": 58,
-        "headingAccuracy": 56,
-        "defAwareness": 59,
-        "standingTackle": 60,
-        "slidingTackle": 57,
+        "interceptions": 40,
+        "headingAccuracy": 38,
+        "defAwareness": 41,
+        "standingTackle": 42,
+        "slidingTackle": 39,
         "jumping": 64,
         "strength": 61,
         "aggression": 63,
@@ -966,7 +966,7 @@
     },
     {
       "id": 17,
-      "number": 23,
+      "number": 20,
       "name": "Marcelo Maçola",
       "ovr": 68,
       "rating": 68,
@@ -1026,13 +1026,14 @@
     },
     {
       "id": 18,
-      "number": 24,
+      "number": 2,
       "name": "Fábio",
       "ovr": 68,
       "rating": 68,
       "marketValue": 5162901,
       "status": "reserva",
       "aptitude": [
+        "LD",
         "ZE",
         "ZD"
       ],
@@ -1041,11 +1042,11 @@
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Aerial Fortress",
-        "Block"
+        "Jockey",
+        "Relentless"
       ],
       "stats": {
-        "vel": 62,
+        "vel": 72,
         "fin": 50,
         "pas": 60,
         "dri": 58,
@@ -1054,8 +1055,8 @@
         "sta": 70
       },
       "detailedStats": {
-        "acceleration": 61,
-        "sprintSpeed": 62,
+        "acceleration": 71,
+        "sprintSpeed": 72,
         "positioning": 51,
         "finishing": 48,
         "shotPower": 52,
@@ -1063,7 +1064,7 @@
         "volleys": 47,
         "penalties": 48,
         "vision": 58,
-        "crossing": 54,
+        "crossing": 63,
         "freeKickAccuracy": 52,
         "shortPassing": 63,
         "longPassing": 60,
@@ -1074,12 +1075,12 @@
         "ballControl": 60,
         "composure": 66,
         "interceptions": 71,
-        "headingAccuracy": 68,
+        "headingAccuracy": 69,
         "defAwareness": 72,
         "standingTackle": 73,
         "slidingTackle": 70,
         "jumping": 72,
-        "strength": 75,
+        "strength": 69,
         "aggression": 71,
         "stamina": 70
       }
@@ -1147,7 +1148,7 @@
     },
     {
       "id": 20,
-      "number": 26,
+      "number": 21,
       "name": "Ricardo Silva",
       "ovr": 67,
       "rating": 67,
@@ -1207,7 +1208,7 @@
     },
     {
       "id": 21,
-      "number": 27,
+      "number": 18,
       "name": "Jorge Roa",
       "ovr": 67,
       "rating": 67,
@@ -1267,7 +1268,7 @@
     },
     {
       "id": 22,
-      "number": 28,
+      "number": 24,
       "name": "Eduardo Luiz Person",
       "ovr": 67,
       "rating": 67,
@@ -1327,13 +1328,14 @@
     },
     {
       "id": 23,
-      "number": 29,
+      "number": 26,
       "name": "Alex",
       "ovr": 67,
       "rating": 67,
       "marketValue": 3606855,
       "status": "reserva",
       "aptitude": [
+        "LD",
         "ZE",
         "ZD"
       ],
@@ -1342,11 +1344,11 @@
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Block",
-        "Anticipate"
+        "Relentless",
+        "Jockey"
       ],
       "stats": {
-        "vel": 61,
+        "vel": 71,
         "fin": 49,
         "pas": 59,
         "dri": 57,
@@ -1355,8 +1357,8 @@
         "sta": 69
       },
       "detailedStats": {
-        "acceleration": 60,
-        "sprintSpeed": 61,
+        "acceleration": 70,
+        "sprintSpeed": 71,
         "positioning": 50,
         "finishing": 47,
         "shotPower": 51,
@@ -1364,7 +1366,7 @@
         "volleys": 46,
         "penalties": 47,
         "vision": 57,
-        "crossing": 53,
+        "crossing": 62,
         "freeKickAccuracy": 51,
         "shortPassing": 62,
         "longPassing": 59,
@@ -1375,19 +1377,19 @@
         "ballControl": 59,
         "composure": 65,
         "interceptions": 70,
-        "headingAccuracy": 67,
+        "headingAccuracy": 68,
         "defAwareness": 71,
         "standingTackle": 72,
         "slidingTackle": 69,
         "jumping": 71,
-        "strength": 74,
+        "strength": 68,
         "aggression": 70,
         "stamina": 69
       }
     },
     {
       "id": 24,
-      "number": 30,
+      "number": 27,
       "name": "Italo Gabriel Charbaje De Souza",
       "ovr": 67,
       "rating": 67,
@@ -1447,27 +1449,26 @@
     },
     {
       "id": 25,
-      "number": 3,
+      "number": 28,
       "name": "Manoel",
       "ovr": 66,
       "rating": 66,
       "marketValue": 1308393,
       "status": "reserva",
       "aptitude": [
-        "LE",
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 36,
       "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Whipped Pass",
-        "Relentless"
+        "Anticipate",
+        "Intercept"
       ],
       "stats": {
-        "vel": 70,
+        "vel": 60,
         "fin": 48,
         "pas": 58,
         "dri": 56,
@@ -1476,8 +1477,8 @@
         "sta": 68
       },
       "detailedStats": {
-        "acceleration": 69,
-        "sprintSpeed": 70,
+        "acceleration": 59,
+        "sprintSpeed": 60,
         "positioning": 49,
         "finishing": 46,
         "shotPower": 50,
@@ -1485,7 +1486,7 @@
         "volleys": 45,
         "penalties": 46,
         "vision": 56,
-        "crossing": 61,
+        "crossing": 52,
         "freeKickAccuracy": 50,
         "shortPassing": 61,
         "longPassing": 58,
@@ -1496,19 +1497,19 @@
         "ballControl": 58,
         "composure": 64,
         "interceptions": 69,
-        "headingAccuracy": 67,
+        "headingAccuracy": 66,
         "defAwareness": 70,
         "standingTackle": 71,
         "slidingTackle": 68,
         "jumping": 70,
-        "strength": 67,
+        "strength": 73,
         "aggression": 69,
         "stamina": 68
       }
     },
     {
       "id": 26,
-      "number": 31,
+      "number": 29,
       "name": "Kaique Zizero",
       "ovr": 66,
       "rating": 66,
@@ -1568,31 +1569,31 @@
     },
     {
       "id": 27,
-      "number": 32,
+      "number": 30,
       "name": "Otávio Gonçalves",
       "ovr": 65,
       "rating": 65,
       "marketValue": 4739138,
       "status": "reserva",
       "aptitude": [
-        "MC",
-        "VOL"
+        "VOL",
+        "MC"
       ],
       "age": 20,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Relentless",
-        "Incisive Pass"
+        "Bruiser",
+        "Long Ball Pass"
       ],
       "stats": {
         "vel": 64,
         "fin": 61,
         "pas": 67,
         "dri": 64,
-        "def": 55,
-        "fis": 60,
+        "def": 66,
+        "fis": 68,
         "sta": 67
       },
       "detailedStats": {
@@ -1615,14 +1616,14 @@
         "reactions": 65,
         "ballControl": 66,
         "composure": 63,
-        "interceptions": 55,
-        "headingAccuracy": 53,
-        "defAwareness": 56,
-        "standingTackle": 57,
-        "slidingTackle": 54,
-        "jumping": 61,
-        "strength": 58,
-        "aggression": 60,
+        "interceptions": 66,
+        "headingAccuracy": 64,
+        "defAwareness": 67,
+        "standingTackle": 68,
+        "slidingTackle": 65,
+        "jumping": 69,
+        "strength": 66,
+        "aggression": 68,
         "stamina": 67
       }
     },
@@ -1689,26 +1690,27 @@
     },
     {
       "id": 29,
-      "number": 34,
+      "number": 16,
       "name": "Luidy",
       "ovr": 64,
       "rating": 64,
       "marketValue": 4284818,
       "status": "reserva",
       "aptitude": [
-        "ZD",
-        "ZE"
+        "LE",
+        "ZE",
+        "ZD"
       ],
       "age": 17,
-      "foot": "Destro",
+      "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Block",
-        "Intercept"
+        "Jockey",
+        "Whipped Pass"
       ],
       "stats": {
-        "vel": 58,
+        "vel": 68,
         "fin": 46,
         "pas": 56,
         "dri": 54,
@@ -1717,8 +1719,8 @@
         "sta": 66
       },
       "detailedStats": {
-        "acceleration": 57,
-        "sprintSpeed": 58,
+        "acceleration": 67,
+        "sprintSpeed": 68,
         "positioning": 47,
         "finishing": 44,
         "shotPower": 48,
@@ -1726,7 +1728,7 @@
         "volleys": 43,
         "penalties": 44,
         "vision": 54,
-        "crossing": 50,
+        "crossing": 59,
         "freeKickAccuracy": 48,
         "shortPassing": 59,
         "longPassing": 56,
@@ -1737,43 +1739,43 @@
         "ballControl": 56,
         "composure": 62,
         "interceptions": 67,
-        "headingAccuracy": 64,
+        "headingAccuracy": 65,
         "defAwareness": 68,
         "standingTackle": 69,
         "slidingTackle": 66,
         "jumping": 68,
-        "strength": 71,
+        "strength": 65,
         "aggression": 67,
         "stamina": 66
       }
     },
     {
       "id": 30,
-      "number": 35,
+      "number": 34,
       "name": "Alê",
       "ovr": 64,
       "rating": 64,
       "marketValue": 1071204,
       "status": "reserva",
       "aptitude": [
-        "MC",
-        "VOL"
+        "VOL",
+        "MC"
       ],
       "age": 36,
       "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Long Ball Pass",
-        "Relentless"
+        "Press Proven",
+        "Bruiser"
       ],
       "stats": {
         "vel": 63,
         "fin": 60,
         "pas": 66,
         "dri": 63,
-        "def": 54,
-        "fis": 59,
+        "def": 65,
+        "fis": 67,
         "sta": 66
       },
       "detailedStats": {
@@ -1796,14 +1798,14 @@
         "reactions": 64,
         "ballControl": 65,
         "composure": 62,
-        "interceptions": 54,
-        "headingAccuracy": 52,
-        "defAwareness": 55,
-        "standingTackle": 56,
-        "slidingTackle": 53,
-        "jumping": 60,
-        "strength": 57,
-        "aggression": 59,
+        "interceptions": 65,
+        "headingAccuracy": 63,
+        "defAwareness": 66,
+        "standingTackle": 67,
+        "slidingTackle": 64,
+        "jumping": 68,
+        "strength": 65,
+        "aggression": 67,
         "stamina": 66
       }
     }
