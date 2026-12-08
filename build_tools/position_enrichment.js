@@ -3,19 +3,14 @@
 /**
  * Posições detalhadas para elencos que vêm da ESPN.
  *
- * A ESPN muitas vezes só diz "D", "M" ou "F". O Wikidata (gratuito, sem chave)
- * costuma dizer "left-back", "winger" etc., mas também pode ser vago ("defender").
- * A TheSportsDB tem o mesmo formato, mas a chave gratuita quase não devolve dados.
+ * A ESPN muitas vezes só diz "D", "M" ou "F". O FotMob (página do elenco,
+ * campo positionIdsDesc) traz "LB", "CAM,ST" etc. para a maioria dos jogadores.
  * Aqui as duas fontes são combinadas de forma automática:
  *  - o setor (goleiro/defesa/meio/ataque) vem da ESPN, que reflete o elenco atual;
- *  - o detalhe e o lado vêm da TheSportsDB (posição, depois a descrição em inglês);
+ *  - o detalhe e o lado vêm do FotMob (posições em ordem, a principal primeiro);
  *  - o que continuar sem lado é distribuído para equilibrar o elenco.
  * O pé preferido (strSide) da TheSportsDB substitui o sorteio quando existe.
  */
-
-// Chave gratuita = "123". Com plano pago, defina o secret THESPORTSDB_KEY no repo.
-const THESPORTSDB_KEY = (process.env.THESPORTSDB_KEY || "123").trim();
-const THESPORTSDB_BASE = `https://www.thesportsdb.com/api/v1/json/${encodeURIComponent(THESPORTSDB_KEY)}`;
 
 const normalize = (s) =>
   String(s || "")
@@ -43,7 +38,32 @@ const SECTOR_OF = {
  * Lê um texto de posição em inglês. Devolve { pos, sector, side, vague }.
  * pos é null quando o texto só dá o setor ("Defender", "Midfielder", "Winger").
  */
+const POSITION_CODES = {
+  GK: "GK",
+  CB: "CB",
+  LB: "LB",
+  LWB: "LB",
+  RB: "RB",
+  RWB: "RB",
+  CDM: "CDM",
+  DM: "CDM",
+  CM: "CM",
+  CAM: "CAM",
+  AM: "CAM",
+  LM: "LW",
+  RM: "RW",
+  LW: "LW",
+  RW: "RW",
+  ST: "ST",
+  CF: "ST",
+};
+
 function parsePositionText(text) {
+  const code = POSITION_CODES[String(text || "").trim().toUpperCase()];
+  if (code) {
+    const side = ["LB", "LW"].includes(code) ? "L" : ["RB", "RW"].includes(code) ? "R" : null;
+    return { pos: code, sector: SECTOR_OF[code], side, vague: false };
+  }
   const t = normalize(text).replace(/-/g, " ");
   if (!t) return null;
   const side = /\bleft\b/.test(t) ? "L" : /\bright\b/.test(t) ? "R" : null;
@@ -87,7 +107,7 @@ function parseDescriptionPosition(description) {
  */
 function resolvePosition(espn, tsdb) {
   const espnPos = espn?.pos || "CM";
-  if (espn?.detailed || !tsdb) return { pos: espnPos, source: "espn" };
+  if (!tsdb) return { pos: espnPos, source: "espn" };
 
   const sector = SECTOR_OF[espnPos] || "MID";
   const texts = Array.isArray(tsdb.positions) && tsdb.positions.length ? tsdb.positions : [tsdb.strPosition];
@@ -97,9 +117,15 @@ function resolvePosition(espn, tsdb) {
 
   if (sector === "GK") return { pos: "GK", source: "espn" };
 
-  // 1) Detalhe da TheSportsDB no mesmo setor da ESPN
+  // 0) A fonte confirma a posição da ESPN
+  if (candidates.some((c) => c.pos === espnPos)) return { pos: espnPos, source: "espn" };
+
+  // 1) Detalhe da fonte no mesmo setor da ESPN (a principal vem primeiro)
   const exact = candidates.find((c) => c.pos && c.sector === sector);
   if (exact) return { pos: exact.pos, source: "thesportsdb" };
+
+  // ESPN já deu a posição completa e a fonte não tem nada do mesmo setor: mantém
+  if (espn?.detailed) return { pos: espnPos, source: "espn" };
 
   // 2) Setor diferente, mas com lado (ex.: ESPN "defensor" + TSDB "Right Winger" = lateral-direito)
   const sided = candidates.find((c) => c.side);
@@ -162,6 +188,13 @@ function matchTsdbPlayer(fullName, tsdbPlayers) {
     return tp[tp.length - 1] === last;
   });
   if (sameLast.length === 1) return sameLast[0];
+  // "Léo" x "Léo Jardim", "Robert" x "Robert Renan": um nome contém o outro
+  const subset = tsdbPlayers.filter((p) => {
+    const tp = normalize(p.strPlayer).split(" ");
+    const [a, b] = tp.length <= parts.length ? [tp, parts] : [parts, tp];
+    return a.length > 0 && a.every((w) => b.includes(w));
+  });
+  if (subset.length === 1) return subset[0];
   if (parts.length === 1) {
     const single = tsdbPlayers.filter((p) => normalize(p.strPlayer).split(" ").includes(n));
     if (single.length === 1) return single[0];
@@ -169,109 +202,90 @@ function matchTsdbPlayer(fullName, tsdbPlayers) {
   return null;
 }
 
-/**
- * Busca o elenco de um clube na TheSportsDB (chave gratuita "3").
- * Devolve [] se não encontrar; nunca lança.
- */
-async function fetchTsdbSquad(teamName, { fetchJson, country = "Brazil" } = {}) {
+// ---------------------------------------------------------------------------
+// FotMob (gratuito, sem API oficial): busca o id do clube e lê a página do elenco.
+const FOTMOB_BASE = "https://www.fotmob.com";
+// Ligas brasileiras no FotMob (Série A = 268). Usado para não pegar homônimos de fora.
+const FOTMOB_LEAGUE_PATTERN = /s[eé]rie [ab]\b|brasileir/i;
+
+const slugify = (s) => normalize(s).replace(/ /g, "-") || "team";
+
+/** Termos de busca: o nome da ESPN e, se houver, o nome sem o sufixo de estado ("Athletico-PR" -> "Athletico"). */
+function fotmobSearchTerms(teamName) {
+  const name = String(teamName || "").trim();
+  const terms = [name];
+  const noSuffix = name.replace(/[-\s]+[A-Z]{2}$/, "").trim();
+  if (noSuffix && noSuffix !== name) terms.push(noSuffix);
+  return terms;
+}
+
+function pickFotmobTeam(searchResult, teamName) {
+  const sugg = (Array.isArray(searchResult) ? searchResult : [searchResult])
+    .flatMap((g) => g?.suggestions || [])
+    .filter((x) => x?.type === "team" && x.id);
+  const br = sugg.filter((x) => FOTMOB_LEAGUE_PATTERN.test(String(x.leagueName || "")));
+  const n = normalize(teamName);
+  return br.find((x) => normalize(x.name) === n) || br[0] || null;
+}
+
+/** Acha os jogadores do elenco no JSON da página (__NEXT_DATA__). */
+function parseFotmobSquadHtml(html) {
+  const m = String(html || "").match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+  if (!m) return [];
+  let data;
   try {
-    const search = await fetchJson(
-      `${THESPORTSDB_BASE}/searchteams.php?t=${encodeURIComponent(teamName)}`,
-    );
-    const teams = (search?.teams || []).filter((t) => t?.strSport === "Soccer");
-    const team =
-      teams.find((t) => normalize(t.strCountry) === normalize(country)) || teams[0];
-    if (!team?.idTeam) return [];
-    const players = await fetchJson(
-      `${THESPORTSDB_BASE}/lookup_all_players.php?id=${encodeURIComponent(team.idTeam)}`,
-    );
-    return Array.isArray(players?.player) ? players.player : [];
+    data = JSON.parse(m[1]);
   } catch {
     return [];
   }
-}
-
-// ---------------------------------------------------------------------------
-// Wikidata (gratuito, sem chave): posição P413, pé P552, clube P54.
-const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
-const WIKIDATA_SPARQL = "https://query.wikidata.org/sparql";
-const COUNTRY_QID = { Brazil: "Q155", Argentina: "Q414", Uruguay: "Q77", Colombia: "Q739", Chile: "Q298" };
-
-function buildWikidataSquadQuery(clubQids, countryQid) {
-  const values = clubQids.map((q) => `wd:${q}`).join(" ");
-  return `SELECT ?club ?player ?nPt ?nEn ?posEn ?rank ?footEn WHERE {
-  VALUES ?club { ${values} }
-  ?club wdt:P31/wdt:P279* wd:Q476028 .
-  ${countryQid ? `?club wdt:P17 wd:${countryQid} .` : ""}
-  ?player wdt:P54 ?club .
-  ?player p:P413 ?st . ?st ps:P413 ?pos ; wikibase:rank ?rank .
-  FILTER(?rank != wikibase:DeprecatedRank)
-  ?pos rdfs:label ?posEn . FILTER(LANG(?posEn) = "en")
-  OPTIONAL { ?player rdfs:label ?nPt . FILTER(LANG(?nPt) = "pt") }
-  OPTIONAL { ?player rdfs:label ?nEn . FILTER(LANG(?nEn) = "en") }
-  OPTIONAL { ?player wdt:P552 ?foot . ?foot rdfs:label ?footEn . FILTER(LANG(?footEn) = "en") }
-}`;
-}
-
-/** Agrupa as linhas do SPARQL num elenco no mesmo formato que a TheSportsDB usa. */
-function parseWikidataSquad(bindings) {
-  const rows = Array.isArray(bindings) ? bindings : [];
-  // Fica com o clube que tem mais jogadores (a busca pode trazer homônimos)
-  const perClub = new Map();
-  for (const r of rows) {
-    const c = r.club?.value;
-    perClub.set(c, (perClub.get(c) || 0) + 1);
-  }
-  const club = [...perClub.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-  const players = new Map();
-  for (const r of rows) {
-    if (r.club?.value !== club) continue;
-    const id = r.player?.value;
-    const name = r.nPt?.value || r.nEn?.value;
-    if (!id || !name) continue;
-    if (!players.has(id)) players.set(id, { strPlayer: name, preferred: [], normal: [], strSide: null });
-    const p = players.get(id);
-    const label = r.posEn?.value;
-    const bucket = /PreferredRank$/.test(r.rank?.value || "") ? p.preferred : p.normal;
-    if (label && !p.preferred.includes(label) && !p.normal.includes(label)) bucket.push(label);
-    const foot = String(r.footEn?.value || "").toLowerCase();
-    if (/left/.test(foot)) p.strSide = "Left";
-    else if (/right/.test(foot)) p.strSide = "Right";
-  }
-  return [...players.values()].map((p) => {
-    const positions = [...p.preferred, ...p.normal];
-    return { strPlayer: p.strPlayer, strPosition: positions[0] || "", positions, strSide: p.strSide };
-  });
+  const out = new Map();
+  const walk = (o) => {
+    if (!o || typeof o !== "object") return;
+    if (Array.isArray(o)) return o.forEach(walk);
+    if (o.name && o.id != null && ("positionIdsDesc" in o || "positionIds" in o || "positionId" in o) && !/coach/i.test(o.role?.key || "")) {
+      if (!out.has(o.id)) {
+        const positions = String(o.positionIdsDesc || "")
+          .split(",")
+          .map((x) => x.trim())
+          .filter(Boolean);
+        out.set(o.id, { strPlayer: o.name, strPosition: positions[0] || "", positions, shirtNumber: o.shirtNumber ?? null, strSide: null });
+      }
+    }
+    Object.values(o).forEach(walk);
+  };
+  walk(data);
+  return [...out.values()];
 }
 
 /**
- * Busca jogadores ligados ao clube no Wikidata. Devolve [] se não encontrar; nunca lança.
+ * Busca o elenco de um clube brasileiro no FotMob. Devolve [] se não encontrar; nunca lança.
+ * fetchJson/fetchText devolvem null em erro.
  */
-async function fetchWikidataSquad(teamName, { fetchJson, country = "Brazil" } = {}) {
+async function fetchFotmobSquad(teamName, { fetchJson, fetchText } = {}) {
   try {
-    const search = await fetchJson(
-      `${WIKIDATA_API}?action=wbsearchentities&format=json&type=item&limit=10&language=pt&uselang=pt` +
-        `&search=${encodeURIComponent(teamName)}`,
-    );
-    const qids = (search?.search || []).map((x) => x.id).filter((id) => /^Q\d+$/.test(id));
-    if (!qids.length) return [];
-    const query = buildWikidataSquadQuery(qids, COUNTRY_QID[country] || null);
-    const res = await fetchJson(`${WIKIDATA_SPARQL}?format=json&query=${encodeURIComponent(query)}`);
-    return parseWikidataSquad(res?.results?.bindings);
+    let team = null;
+    for (const term of fotmobSearchTerms(teamName)) {
+      const res = await fetchJson(`${FOTMOB_BASE}/api/data/search/suggest?term=${encodeURIComponent(term)}&lang=en`);
+      team = pickFotmobTeam(res, teamName);
+      if (team) break;
+    }
+    if (!team) return [];
+    const html = await fetchText(`${FOTMOB_BASE}/teams/${encodeURIComponent(team.id)}/squad/${slugify(team.name)}`);
+    const squad = parseFotmobSquadHtml(html);
+    squad.fotmobTeam = team.name;
+    return squad;
   } catch {
     return [];
   }
 }
 
 module.exports = {
-  buildWikidataSquadQuery,
-  parseWikidataSquad,
-  fetchWikidataSquad,
-  THESPORTSDB_BASE,
+  pickFotmobTeam,
+  parseFotmobSquadHtml,
+  fetchFotmobSquad,
   parsePositionText,
   parseDescriptionPosition,
   resolvePosition,
   balanceSides,
   matchTsdbPlayer,
-  fetchTsdbSquad,
 };

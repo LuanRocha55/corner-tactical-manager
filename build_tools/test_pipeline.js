@@ -1055,7 +1055,8 @@ test("Posições: ESPN (setor) + TheSportsDB (detalhe/lado) resolvem os casos do
   const adson = PE.resolvePosition({ pos: "ST" }, { strPosition: "Attacking Midfield" });
   assert.equal(adson.needsSide, "FWD");
   // Posição detalhada da própria ESPN é mantida
-  assert.equal(PE.resolvePosition({ pos: "RB", detailed: true }, { strPosition: "Centre-Back" }).pos, "RB");
+  // quando a fonte não tem nada do mesmo setor
+  assert.equal(PE.resolvePosition({ pos: "RB", detailed: true }, { strPosition: "Defensive Midfield" }).pos, "RB");
   // Sem TheSportsDB, fica a ESPN
   assert.equal(PE.resolvePosition({ pos: "CM" }, null).pos, "CM");
 
@@ -1073,38 +1074,71 @@ test("Posições: ESPN (setor) + TheSportsDB (detalhe/lado) resolvem os casos do
   assert.equal(PE.matchTsdbPlayer("Adson", [{ strPlayer: "Adson" }]).strPlayer, "Adson");
 });
 
-test("Posições: Wikidata vira elenco no formato da TheSportsDB e lateral sem lado é equilibrado", () => {
+test("Posições: FotMob (positionIdsDesc) resolve os casos do Vasco sem correção manual", () => {
   const PE = require("./position_enrichment.js");
-  const P = "http://wikiba.se/ontology#PreferredRank";
-  const N = "http://wikiba.se/ontology#NormalRank";
-  const row = (club, player, name, pos, rank, foot) => ({
-    club: { value: club },
-    player: { value: player },
-    nPt: { value: name },
-    posEn: { value: pos },
-    rank: { value: rank },
-    ...(foot ? { footEn: { value: foot } } : {}),
-  });
-  const squad = PE.parseWikidataSquad([
-    row("c1", "p1", "Cuesta", "centre-back", N),
-    row("c1", "p1", "Cuesta", "left-back", N),
-    row("c1", "p2", "Lucas Piton", "defender", N, "left-footedness"),
-    row("c1", "p2", "Lucas Piton", "left-back", P, "left-footedness"),
-    row("c2", "p9", "Outro", "forward", N), // homônimo com menos jogadores: ignorado
-  ]);
-  assert.equal(squad.length, 2);
-  const piton = squad.find((p) => p.strPlayer === "Lucas Piton");
-  assert.deepEqual(piton.positions, ["left-back", "defender"]);
-  assert.equal(piton.strSide, "Left");
-  assert.equal(PE.resolvePosition({ pos: "CB" }, piton).pos, "LB");
-  // Primeira posição no setor da ESPN vence
-  assert.equal(PE.resolvePosition({ pos: "LB" }, squad.find((p) => p.strPlayer === "Cuesta")).pos, "CB");
+  const member = (id, name, desc, role = "defender_long") => ({ id, name, positionIdsDesc: desc, role: { key: role } });
+  const next = {
+    props: {
+      pageProps: {
+        fallback: {
+          squad: [
+            { title: "coach", members: [{ id: 1, name: "Técnico", positionIds: null, role: { key: "coach" } }] },
+            {
+              title: "defenders",
+              members: [
+                member(2, "Carlos Cuesta", "CB"),
+                member(3, "Paulo Henrique", "RB"),
+                member(4, "Lucas Piton", "LB"),
+                member(5, "Robert Renan", "CB"),
+                member(6, "Breno Sales", null),
+              ],
+            },
+            {
+              title: "attackers",
+              members: [
+                member(7, "Andrés Gómez", "LW,RW", "attacker_long"),
+                member(8, "Johan Rojas", "CAM,ST", "midfielder_long"),
+                member(9, "Adson", "RW", "attacker_long"),
+              ],
+            },
+          ],
+        },
+      },
+    },
+  };
+  const html = `<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(next)}</script></html>`;
+  const squad = PE.parseFotmobSquadHtml(html);
+  assert.equal(squad.length, 8, "técnico fica de fora");
+  const byName = (n) => PE.matchTsdbPlayer(n, squad);
 
+  assert.equal(PE.resolvePosition({ pos: "LB" }, byName("Carlos Cuesta")).pos, "CB");
+  assert.equal(PE.resolvePosition({ pos: "CB" }, byName("Paulo Henrique")).pos, "RB");
+  assert.equal(PE.resolvePosition({ pos: "LB" }, byName("Lucas Piton")).pos, "LB");
+  assert.equal(PE.resolvePosition({ pos: "ST" }, byName("Andrés Gómez")).pos, "LW");
+  assert.equal(PE.resolvePosition({ pos: "ST" }, byName("Johan Rojas")).pos, "ST", "a ESPN confirmada pela fonte fica");
+  assert.equal(PE.resolvePosition({ pos: "ST" }, byName("Adson")).pos, "RW");
+  // "Robert" (ESPN) x "Robert Renan" (FotMob)
+  assert.equal(byName("Robert").strPlayer, "Robert Renan");
+  // Sem posição no FotMob: fica a ESPN
+  assert.equal(PE.resolvePosition({ pos: "CB" }, byName("Breno Sales")).pos, "CB");
+
+  // Lateral sem lado ("full-back") é equilibrado
   const fb = PE.resolvePosition({ pos: "CB" }, { positions: ["full-back"] });
   assert.equal(fb.needsSide, "DEF");
   const entries = [{ pos: "RB" }, { pos: fb.pos, needsSide: "DEF", foot: "Right" }];
   PE.balanceSides(entries);
   assert.equal(entries[1].pos, "LB");
 
-  assert.match(PE.buildWikidataSquadQuery(["Q1"], "Q155"), /wd:Q1[\s\S]*wdt:P17 wd:Q155/);
+  // Busca: só times de liga brasileira (evita o Athletic Bilbao para "Athletic")
+  const search = [
+    {
+      suggestions: [
+        { type: "team", id: "8315", name: "Athletic Club", leagueName: "LaLiga" },
+        { type: "team", id: "1", name: "Athletic Club MG", leagueName: "Série B" },
+      ],
+    },
+  ];
+  assert.equal(PE.pickFotmobTeam(search, "Athletic").id, "1");
+  assert.equal(PE.pickFotmobTeam([{ suggestions: [{ type: "team", id: "8315", name: "Athletic Club", leagueName: "LaLiga" }] }], "Athletic"), null);
+  assert.deepEqual(PE.parseFotmobSquadHtml("<html>sem dados</html>"), []);
 });
