@@ -42,7 +42,7 @@ import {
   calculateMatchPowers,
 } from "./simTactics.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "../ui/teams.js";
-import { getFIFAEvent } from "../core/fifaCalendar.js";
+import { getFIFAEvent, advanceAfterFIFAWindow } from "../core/fifaCalendar.js";
 import {
   parseGameDate,
   toGameDateStr,
@@ -3324,7 +3324,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     await saveToLocal();
 
     const d = parseGameDate(coachInfo.currentDate);
-    const advanceDays = isTournament ? 21 : 7;
+    const advanceDays = advanceAfterFIFAWindow(coachInfo, isTournament);
     d.setDate(d.getDate() + advanceDays);
     coachInfo.currentDate = toGameDateStr(d);
     coachInfo.trainingUsed = false;

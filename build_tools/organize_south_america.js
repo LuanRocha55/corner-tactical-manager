@@ -1,3 +1,4 @@
+const PositionEnrichment = require("./position_enrichment.js");
 const { normalizeString } = require("./gerador.js");
 const {
   CANONICAL_HEADERS,
@@ -168,7 +169,7 @@ const API_NATIVE_LEAGUES = [
     espnSlug: "bra.1",
     defaultBaseOvr: 72,
     minOvr: 60,
-    maxOvr: 80,
+    maxOvr: 84,
     clubBaseOvr: BRASILEIRAO_CLUB_BASE_OVR,
   },
   {
@@ -176,7 +177,7 @@ const API_NATIVE_LEAGUES = [
     espnSlug: "bra.2",
     defaultBaseOvr: 66,
     minOvr: 55,
-    maxOvr: 73,
+    maxOvr: 74,
     clubBaseOvr: BRASILEIRAO_SERIE_B_CLUB_BASE_OVR,
   },
 ];
@@ -355,8 +356,10 @@ function inferEaPositionFromEspn(athlete) {
 
   if (abbr === "G" || abbr === "GK") return { pos: "GK", alt: "" };
   if (abbr === "D" || abbr === "DF") {
-    if (jersey === 2 || jersey === 12 || jersey === 22) return { pos: "RB", alt: "CB" };
-    if (jersey === 3 || jersey === 6 || jersey === 16 || jersey === 26) return { pos: "LB", alt: "CB" };
+    // Numeração tradicional no Brasil: 2 = lateral-direito, 6 = lateral-esquerdo,
+    // 3 e 4 = zagueiros. Antes a 3 virava lateral-esquerdo (ex.: Léo Ortiz).
+    if ([2, 12, 13, 22, 32].includes(jersey)) return { pos: "RB", alt: "CB" };
+    if ([6, 16, 26, 36, 46, 66].includes(jersey)) return { pos: "LB", alt: "CB" };
     return { pos: "CB", alt: "" };
   }
   if (abbr === "M" || abbr === "MF") {
@@ -407,9 +410,65 @@ function estimateOvrFromEspn(baseOvr, athlete, { minOvr = 56, maxOvr = 80 } = {}
     (acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 997,
     0,
   );
-  delta += (nameHash % 3) - 1;
+  delta += (nameHash % 5) - 2;
 
-  return clampStat(baseOvr + delta, minOvr, maxOvr);
+  // O teto acompanha a força do clube: com teto fixo de 80 e base 77, metade do
+  // elenco do Flamengo ficava com OVR 80 cravado.
+  const cap = Math.max(minOvr, Math.min(maxOvr, baseOvr + 5));
+  return clampStat(baseOvr + delta, minOvr, cap);
+}
+
+const ALT_POSITION_FOR = {
+  GK: "",
+  CB: "",
+  LB: "CB",
+  RB: "CB",
+  CDM: "CM",
+  CM: "CDM",
+  CAM: "CM",
+  LW: "ST",
+  RW: "ST",
+  ST: "LW",
+};
+
+function nameHashOf(nameStr, mod = 997) {
+  return Array.from(String(nameStr || "")).reduce(
+    (acc, ch) => (acc * 31 + ch.charCodeAt(0)) % mod,
+    7,
+  );
+}
+
+/**
+ * A ESPN não informa o pé preferido. Em vez de todos destros, sorteia de forma
+ * estável (pelo nome) com proporções realistas por posição.
+ */
+function inferPreferredFoot(pos, fullName) {
+  const roll = nameHashOf(fullName, 1000) / 1000;
+  const leftShare =
+    pos === "LB" || pos === "LW" ? 0.7 : pos === "CB" ? 0.3 : pos === "GK" ? 0.15 : 0.22;
+  return roll < leftShare ? "Left" : "Right";
+}
+
+const DEFAULT_PLAYSTYLES_BY_POS = {
+  GK: ["Cross Claimer", "Far Throw", "Deflector"],
+  CB: ["Block", "Aerial Fortress", "Anticipate", "Intercept"],
+  LB: ["Whipped Pass", "Relentless", "Jockey"],
+  RB: ["Whipped Pass", "Relentless", "Jockey"],
+  CDM: ["Intercept", "Press Proven", "Long Ball Pass", "Bruiser"],
+  CM: ["Press Proven", "Long Ball Pass", "Incisive Pass", "Relentless"],
+  CAM: ["Incisive Pass", "Technical", "Finesse Shot", "Inventive"],
+  LW: ["Rapid", "Technical", "Trickster", "Quick Step"],
+  RW: ["Rapid", "Technical", "Trickster", "Quick Step"],
+  ST: ["Power Shot", "Precision Header", "Low Driven Shot", "Quick Step"],
+};
+
+/** Dois estilos de jogo coerentes com a posição (antes todos eram "Meia Versátil"). */
+function inferPlayStyles(pos, fullName) {
+  const pool = DEFAULT_PLAYSTYLES_BY_POS[pos] || DEFAULT_PLAYSTYLES_BY_POS.CM;
+  const h = nameHashOf(fullName);
+  const a = pool[h % pool.length];
+  const b = pool[(h + 1 + (h % (pool.length - 1))) % pool.length];
+  return a === b ? a : `${a}, ${b}`;
 }
 
 function buildSynthesizedStats(pos, ovr) {
@@ -528,13 +587,31 @@ function buildCsvRowFromValues(index, record) {
   return CANONICAL_HEADERS.map((h) => (full[h] !== undefined && full[h] !== null ? full[h] : ""));
 }
 
+const normalizeForDebug = (s) =>
+  String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+async function fetchTextBestEffort(url, { fetchImpl }) {
+  try {
+    const res = await fetchImpl(url, {
+      headers: {
+        Accept: "text/html",
+        "User-Agent": "Mozilla/5.0 (compatible; CornerTacticalManager/1.0)",
+      },
+    });
+    if (!res?.ok || typeof res.text !== "function") return null;
+    return await res.text();
+  } catch {
+    return null;
+  }
+}
+
 async function fetchJsonBestEffort(url, { fetchImpl, retries = 1 }) {
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const res = await fetchImpl(url, {
         headers: {
           Accept: "application/json",
-          "User-Agent": "CornerTacticalManager/1.0",
+          "User-Agent": "CornerTacticalManager/1.0 (https://github.com/LuanRocha55/corner-tactical-manager)",
         },
       });
       if (res.ok) return await res.json();
@@ -564,6 +641,8 @@ async function fetchApiNativeLeagueFromEspn(
     retries = 1,
     maxSquadSize = 30,
     fetchImpl = globalThis.fetch,
+    enrichPositions = true,
+    tsdbDelayMs = null,
   } = {},
 ) {
   if (typeof fetchImpl !== "function") {
@@ -663,6 +742,101 @@ async function fetchApiNativeLeagueFromEspn(
   const workerResults = await Promise.all(workers);
   const allTeamBuckets = workerResults.flat();
 
+  // Posições detalhadas: combina a ESPN (setor) com o FotMob (detalhe e lado).
+  const tsdbStats = { teams: 0, teamsFound: 0, players: 0, matched: 0, changed: 0 };
+  if (enrichPositions) {
+    const isRealFetch = fetchImpl === globalThis.fetch;
+    const tsdbDelay = tsdbDelayMs ?? (isRealFetch ? 1500 : 0);
+    const debugTeam = normalizeForDebug(process.env.POSITION_DEBUG_TEAM || "");
+    const fetchJson = async (url) => {
+      if (tsdbDelay > 0) await sleep(tsdbDelay);
+      return fetchJsonBestEffort(url, { fetchImpl, retries });
+    };
+    const fetchText = async (url) => {
+      if (tsdbDelay > 0) await sleep(tsdbDelay);
+      return fetchTextBestEffort(url, { fetchImpl });
+    };
+    for (const bucket of allTeamBuckets) {
+      tsdbStats.teams++;
+      const tsdbPlayers = await PositionEnrichment.fetchFotmobSquad(bucket.teamName, { fetchJson, fetchText });
+      const debug = debugTeam && normalizeForDebug(bucket.teamName).includes(debugTeam);
+      if (tsdbPlayers.length > 0) tsdbStats.teamsFound++;
+      const entries = [];
+      for (const item of bucket.selected) {
+        tsdbStats.players++;
+        const athlete = item.athlete;
+        const tsdb = PositionEnrichment.matchTsdbPlayer(item.fullName, tsdbPlayers);
+        if (tsdb) tsdbStats.matched++;
+        const detailed = Boolean(
+          PositionEnrichment.parsePositionText(athlete?.position?.displayName || "")?.pos,
+        );
+        const resolved = PositionEnrichment.resolvePosition(
+          { pos: item.posInfo.pos, detailed },
+          tsdb,
+        );
+        if (debug) {
+          console.log(
+            `      [debug] ${item.fullName}: ESPN ${item.posInfo.pos}${detailed ? " (detalhada)" : ""}` +
+              ` | FotMob ${tsdb ? `${tsdb.strPlayer} ${JSON.stringify(tsdb.positions)}` : "não encontrado"}` +
+              ` | resultado ${resolved.pos}${resolved.needsSide ? " (lado a definir)" : ""}`,
+          );
+        }
+        const side = String(tsdb?.strSide || "").toLowerCase();
+        item.tsdbFoot = side === "left" ? "Left" : side === "right" ? "Right" : null;
+        entries.push({
+          item,
+          tsdb,
+          pos: resolved.pos,
+          needsSide: resolved.needsSide || null,
+          foot: item.tsdbFoot || inferPreferredFoot(resolved.pos, item.fullName),
+        });
+      }
+      PositionEnrichment.balanceSides(entries);
+      // Secundárias: a padrão da posição + as outras que o FotMob lista
+      for (const e of entries) {
+        e.foot = e.item.tsdbFoot || inferPreferredFoot(e.pos, e.item.fullName);
+        e.name = e.item.fullName;
+        e.ovr = estimateOvrFromEspn(bucket.baseOvr, e.item.athlete, {
+          minOvr: leagueDef.minOvr ?? 56,
+          maxOvr: leagueDef.maxOvr ?? 80,
+        });
+        const fromSource = (e.tsdb?.positions || [])
+          .map((t) => PositionEnrichment.parsePositionText(t)?.pos)
+          .filter(Boolean);
+        const base = ALT_POSITION_FOR[e.pos] ?? e.item.posInfo.alt;
+        e.alt = [...new Set([base, ...fromSource].filter((p) => p && p !== e.pos))];
+      }
+      const covered = PositionEnrichment.ensureWideCoverage(entries);
+      if (covered.length) {
+        tsdbStats.covered = (tsdbStats.covered || 0) + covered.length;
+        tsdbStats.clubsCovered = (tsdbStats.clubsCovered || 0) + 1;
+      }
+      const changes = [];
+      for (const e of entries) {
+        if (e.pos !== e.item.posInfo.pos) {
+          tsdbStats.changed++;
+          changes.push(`${e.item.fullName} ${e.item.posInfo.pos}->${e.pos}`);
+        }
+        e.item.posInfo = { pos: e.pos, alt: e.alt.join(", ") };
+      }
+      if (covered.length) {
+        console.log(
+          `   [cobertura] ${bucket.teamName}: ` + covered.map((c) => `${c.name} (${c.from}) também ${c.role}`).join(", "),
+        );
+      }
+      console.log(
+        `   [posições] ${bucket.teamName}: FotMob ${tsdbPlayers.fotmobTeam ? `"${tsdbPlayers.fotmobTeam}" ` : ""}${tsdbPlayers.length} jogadores` +
+          (tsdbPlayers.fotmobCandidates ? ` | clube não achado; busca: ${tsdbPlayers.fotmobCandidates.join("; ") || "nada"}` : "") +
+          (changes.length ? ` | ${changes.join(", ")}` : " | sem mudanças"),
+      );
+    }
+    console.log(
+      `   FotMob (${leagueDef.leagueName}): ${tsdbStats.teamsFound}/${tsdbStats.teams} clubes, ` +
+        `${tsdbStats.matched}/${tsdbStats.players} jogadores encontrados, ${tsdbStats.changed} posições ajustadas, ` +
+        `${tsdbStats.covered || 0} funções de lado cobertas em ${tsdbStats.clubsCovered || 0} clubes.`,
+    );
+  }
+
   const outRows = [];
 
   for (const { teamName, baseOvr, selected } of allTeamBuckets) {
@@ -720,7 +894,7 @@ async function fetchApiNativeLeagueFromEspn(
           Position: posInfo.pos,
           "Weak foot": 3,
           "Skill moves": posInfo.pos === "GK" ? 1 : 3,
-          "Preferred foot": "Right",
+          "Preferred foot": item.tsdbFoot || inferPreferredFoot(posInfo.pos, fullName),
           Height: heightCm ? formatHeight(heightCm) : "",
           Weight: weightKg ? formatWeight(weightKg) : "",
           "Alternative positions": posInfo.alt,
@@ -728,7 +902,7 @@ async function fetchApiNativeLeagueFromEspn(
           Nation: nation,
           League: leagueDef.leagueName,
           Team: teamName,
-          "play style": "",
+          "play style": inferPlayStyles(posInfo.pos, fullName),
           url: athlete?.links?.[0]?.href || "",
           "GK Diving": st.gkDiv,
           "GK Handling": st.gkHan,
@@ -760,6 +934,8 @@ async function fetchBrasileiraoRowsFromEspn({
   retries = 1,
   maxSquadSize = 30,
   fetchImpl = globalThis.fetch,
+  enrichPositions = true,
+  tsdbDelayMs = null,
 } = {}) {
   if (typeof fetchImpl !== "function") {
     throw new Error("fetch indisponível para coletar ligas do Brasil.");
@@ -776,6 +952,8 @@ async function fetchBrasileiraoRowsFromEspn({
       retries,
       maxSquadSize,
       fetchImpl,
+      enrichPositions,
+      tsdbDelayMs,
     });
     allRows.push(...res.rows);
     teamsFetched += res.teamsFetched;
@@ -836,4 +1014,8 @@ module.exports = {
   fetchApiNativeLeagueFromEspn,
   fetchBrasileiraoRowsFromEspn,
   mergeBrasileiraoIntoRows,
+  estimateOvrFromEspn,
+  inferEaPositionFromEspn,
+  inferPreferredFoot,
+  inferPlayStyles,
 };

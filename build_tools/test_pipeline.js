@@ -913,7 +913,7 @@ test("fetchBrasileiraoRowsFromEspn enriquece CSV existente, gera stats e mergeBr
   assert.equal(joaoRicardo[idxPos], "GK");
   assert.equal(moises[idxLeague], "Brasileirão Série B");
   assert.equal(moises[idxPos], "LW");
-  assert.ok(Number(moises[idxOvr]) >= 68 && Number(moises[idxOvr]) <= 73);
+  assert.ok(Number(moises[idxOvr]) >= 68 && Number(moises[idxOvr]) <= 74);
 
   const once = mergeBrasileiraoIntoRows([existingRow, mononymRow, emiGkRow, sosaOlderRow], br.rows);
   const twice = mergeBrasileiraoIntoRows(once, br.rows);
@@ -997,4 +997,199 @@ test("squadSync.js matchPlayerRecord bloqueia os 8 falsos positivos do Vasco e m
   assert.equal(matchPlayerRecord("B. Fernandes", candidates, "Manchester Utd", "MEI", { nationality: "Portugal", age: 32, isFemale: false })?.Name, "Bruno Fernandes");
   assert.equal(matchPlayerRecord("Vini Jr.", candidates, "Real Madrid", "PE", { nationality: "Brazil", age: 26, isFemale: false })?.Name, "Vini Jr.");
   assert.equal(matchPlayerRecord("Lucas Paquetá", candidates, "Flamengo", "MC", { nationality: "Brazil", age: 28, isFemale: false })?.Name, "Lucas Paquetá");
+});
+
+test("ESPN Brasileirão: elenco forte não fica com OVR cravado, pé e posições variam", () => {
+  const SA = require("./organize_south_america.js");
+  const mk = (i, extra = {}) => ({
+    fullName: `Jogador Teste ${i}`,
+    age: 22 + (i % 12),
+    jersey: String(i + 1),
+    position: { abbreviation: i < 3 ? "G" : i < 12 ? "D" : i < 22 ? "M" : "F" },
+    statistics: {
+      splits: {
+        categories: [
+          { name: "general", stats: [{ name: "appearances", value: 25 - (i % 20) }, { name: "subIns", value: i % 5 }] },
+          { name: "offensive", stats: [{ name: "totalGoals", value: i % 7 }, { name: "goalAssists", value: i % 4 }] },
+        ],
+      },
+    },
+    ...extra,
+  });
+  const players = Array.from({ length: 30 }, (_, i) => mk(i));
+  const ovrs = players.map((a) => SA.estimateOvrFromEspn(77, a, { minOvr: 60, maxOvr: 84 }));
+  const counts = ovrs.reduce((m, o) => ((m[o] = (m[o] || 0) + 1), m), {});
+  const mostRepeated = Math.max(...Object.values(counts));
+  assert.ok(mostRepeated <= 7, `OVR mais repetido aparece ${mostRepeated} vezes: ${JSON.stringify(counts)}`);
+  assert.ok(Math.max(...ovrs) <= 82, "teto acompanha a base do clube (77 + 5)");
+
+  // Numeração brasileira: 3 e 4 são zagueiros, 6 é lateral-esquerdo, 2 é lateral-direito
+  const pos = (jersey) => SA.inferEaPositionFromEspn({ jersey: String(jersey), position: { abbreviation: "D" } }).pos;
+  assert.equal(pos(3), "CB");
+  assert.equal(pos(4), "CB");
+  assert.equal(pos(6), "LB");
+  assert.equal(pos(2), "RB");
+
+  const feet = players.map((a, i) => SA.inferPreferredFoot(i % 2 ? "LB" : "CM", a.fullName));
+  assert.ok(feet.includes("Left") && feet.includes("Right"));
+  assert.equal(SA.inferPreferredFoot("CB", "Léo Ortiz"), SA.inferPreferredFoot("CB", "Léo Ortiz"));
+
+  const styles = SA.inferPlayStyles("CB", "Léo Ortiz");
+  assert.ok(styles.length > 0 && !styles.includes("Meia Versátil"));
+});
+
+test("Posições: ESPN (setor) + TheSportsDB (detalhe/lado) resolvem os casos do Vasco sem correção manual", () => {
+  const PE = require("./position_enrichment.js");
+  // Paulo Henrique: ESPN diz defensor; TSDB diz "Right Winger" -> lateral-direito
+  assert.equal(PE.resolvePosition({ pos: "CB" }, { strPosition: "Right Winger" }).pos, "RB");
+  // Cuesta: ESPN chutou lateral pela camisa; TSDB diz zagueiro
+  assert.equal(PE.resolvePosition({ pos: "LB" }, { strPosition: "Centre-Back" }).pos, "CB");
+  // Piton: TSDB vaga ("Defender"), mas a descrição diz lateral-esquerdo
+  assert.equal(
+    PE.resolvePosition({ pos: "CB" }, { strPosition: "Defender", strDescriptionEN: "He plays as a left-back for Vasco." }).pos,
+    "LB",
+  );
+  // Andrés Gómez: atacante, TSDB "Left Wing"
+  assert.equal(PE.resolvePosition({ pos: "ST" }, { strPosition: "Left Wing" }).pos, "LW");
+  // Adson/Rojas: atacantes que a TSDB chama de meia ofensivo -> ponta, lado equilibrado depois
+  const adson = PE.resolvePosition({ pos: "ST" }, { strPosition: "Attacking Midfield" });
+  assert.equal(adson.needsSide, "FWD");
+  // Posição detalhada da própria ESPN é mantida
+  // quando a fonte não tem nada do mesmo setor
+  assert.equal(PE.resolvePosition({ pos: "RB", detailed: true }, { strPosition: "Defensive Midfield" }).pos, "RB");
+  // Sem TheSportsDB, fica a ESPN
+  assert.equal(PE.resolvePosition({ pos: "CM" }, null).pos, "CM");
+
+  const entries = [
+    { pos: "LW" },
+    { pos: "LW", needsSide: "FWD", foot: "Right" },
+    { pos: "LW", needsSide: "FWD", foot: "Left" },
+  ];
+  PE.balanceSides(entries);
+  const lw = entries.filter((e) => e.pos === "LW").length;
+  const rw = entries.filter((e) => e.pos === "RW").length;
+  assert.ok(Math.abs(lw - rw) <= 1 && entries.every((e) => !e.needsSide), `pontas desequilibrados: ${lw} x ${rw}`);
+
+  assert.equal(PE.matchTsdbPlayer("José Luis Rodríguez", [{ strPlayer: "Puma Rodríguez" }, { strPlayer: "Lucas Piton" }]).strPlayer, "Puma Rodríguez");
+  assert.equal(PE.matchTsdbPlayer("Adson", [{ strPlayer: "Adson" }]).strPlayer, "Adson");
+});
+
+test("Posições: FotMob (positionIdsDesc) resolve os casos do Vasco sem correção manual", () => {
+  const PE = require("./position_enrichment.js");
+  const member = (id, name, desc, role = "defender_long") => ({ id, name, positionIdsDesc: desc, role: { key: role } });
+  const next = {
+    props: {
+      pageProps: {
+        fallback: {
+          squad: [
+            { title: "coach", members: [{ id: 1, name: "Técnico", positionIds: null, role: { key: "coach" } }] },
+            {
+              title: "defenders",
+              members: [
+                member(2, "Carlos Cuesta", "CB"),
+                member(3, "Paulo Henrique", "RB"),
+                member(4, "Lucas Piton", "LB"),
+                member(5, "Robert Renan", "CB"),
+                member(6, "Breno Sales", null),
+                member(2, "Carlos Cuesta", undefined), // repetido sem posição não apaga a primeira
+              ],
+            },
+            {
+              title: "attackers",
+              members: [
+                member(7, "Andrés Gómez", "LW,RW", "attacker_long"),
+                member(8, "Johan Rojas", "CAM,ST", "midfielder_long"),
+                member(9, "Adson", "RW", "attacker_long"),
+              ],
+            },
+          ],
+        },
+      },
+    },
+  };
+  const html = `<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(next)}</script></html>`;
+  const html2 = `<script id="__NEXT_DATA__">${JSON.stringify({ a: { id: 4, name: "Lucas Piton", positionId: 4 }, b: next })}</script>`;
+  assert.deepEqual(PE.matchTsdbPlayer("Lucas Piton", PE.parseFotmobSquadHtml(html2)).positions, ["LB"]);
+  const squad = PE.parseFotmobSquadHtml(html);
+  assert.equal(squad.length, 8, "técnico fica de fora");
+  const byName = (n) => PE.matchTsdbPlayer(n, squad);
+
+  assert.equal(PE.resolvePosition({ pos: "LB" }, byName("Carlos Cuesta")).pos, "CB");
+  assert.equal(PE.resolvePosition({ pos: "CB" }, byName("Paulo Henrique")).pos, "RB");
+  assert.equal(PE.resolvePosition({ pos: "LB" }, byName("Lucas Piton")).pos, "LB");
+  assert.equal(PE.resolvePosition({ pos: "ST" }, byName("Andrés Gómez")).pos, "LW");
+  assert.equal(PE.resolvePosition({ pos: "ST" }, byName("Johan Rojas")).pos, "ST", "a ESPN confirmada pela fonte fica");
+  assert.equal(PE.resolvePosition({ pos: "ST" }, byName("Adson")).pos, "RW");
+  // "Robert" (ESPN) x "Robert Renan" (FotMob)
+  assert.equal(byName("Robert").strPlayer, "Robert Renan");
+  // Sem posição no FotMob: fica a ESPN
+  assert.equal(PE.resolvePosition({ pos: "CB" }, byName("Breno Sales")).pos, "CB");
+
+  // Lateral sem lado ("full-back") é equilibrado
+  const fb = PE.resolvePosition({ pos: "CB" }, { positions: ["full-back"] });
+  assert.equal(fb.needsSide, "DEF");
+  const entries = [{ pos: "RB" }, { pos: fb.pos, needsSide: "DEF", foot: "Right" }];
+  PE.balanceSides(entries);
+  assert.equal(entries[1].pos, "LB");
+
+  // Busca: só times de liga brasileira (evita o Athletic Bilbao para "Athletic")
+  const search = [
+    {
+      suggestions: [
+        { type: "team", id: "8315", name: "Athletic Club", leagueName: "LaLiga" },
+        { type: "team", id: "1", name: "Athletic Club MG", leagueName: "Série B" },
+      ],
+    },
+  ];
+  assert.equal(PE.pickFotmobTeam(search, "Athletic").id, "1");
+  assert.equal(PE.pickFotmobTeam([{ suggestions: [{ type: "team", id: "8315", name: "Athletic Club", leagueName: "LaLiga" }] }], "Athletic"), null);
+  assert.deepEqual(PE.parseFotmobSquadHtml("<html>sem dados</html>"), []);
+  // Estadual/Série C também valem; "Botafogo-SP" não vira o Botafogo do Rio
+  assert.equal(PE.pickFotmobTeam([{ suggestions: [{ type: "team", id: "2", name: "Goiás", leagueName: "Goiano" }] }], "Goiás").id, "2");
+  const bota = [{ suggestions: [
+    { type: "team", id: "rj", name: "Botafogo", leagueName: "Série A" },
+    { type: "team", id: "sp", name: "Botafogo SP", leagueName: "Paulista A1" },
+  ] }];
+  assert.equal(PE.pickFotmobTeam(bota, "Botafogo-SP").id, "sp");
+  assert.equal(PE.pickFotmobTeam([bota[0].suggestions[0]].map((x) => ({ suggestions: [x] })), "Botafogo-SP"), null);
+  assert.equal(
+    PE.pickFotmobTeam([{ suggestions: [{ type: "team", id: "cap", name: "Athletico Paranaense", leagueName: "Série A" }] }], "Athletico-PR").id,
+    "cap",
+  );
+  assert.ok(PE.fotmobSearchTerms("América Mineiro").includes("América-MG"));
+  assert.ok(PE.fotmobSearchTerms("Red Bull Bragantino").includes("Bragantino"));
+});
+
+test("Cobertura de lados: todo elenco ganha LB, RB, LW e RW sem mudar a posição principal", () => {
+  const PE = require("./position_enrichment.js");
+  // Elenco sem lateral-direito e sem pontas (caso Palmeiras/Remo)
+  const squad = [
+    { name: "Lateral E", pos: "LB", alt: ["CB"], foot: "Left", ovr: 75 },
+    { name: "Zagueiro Destro", pos: "CB", alt: [], foot: "Right", ovr: 78 },
+    { name: "Zagueiro Canhoto", pos: "CB", alt: [], foot: "Left", ovr: 77 },
+    { name: "Centroavante Canhoto", pos: "ST", alt: ["LW"], foot: "Left", ovr: 76 },
+    { name: "Meia Destro", pos: "CAM", alt: ["CM"], foot: "Right", ovr: 79 },
+    { name: "Volante", pos: "CDM", alt: ["CM"], foot: "Right", ovr: 74 },
+  ];
+  const before = squad.map((e) => e.pos);
+  const added = PE.ensureWideCoverage(squad);
+  assert.deepEqual(squad.map((e) => e.pos), before, "posição principal não muda");
+  for (const role of PE.WIDE_ROLES) {
+    assert.ok(squad.some((e) => e.pos === role || e.alt.includes(role)), `falta ${role}`);
+  }
+  // LW já vinha da fonte (alt do centroavante): não mexe
+  assert.ok(!added.some((a) => a.role === "LW"));
+  // RB: lateral-esquerdo não é destro, então vai o zagueiro destro
+  assert.equal(added.find((a) => a.role === "RB").name, "Zagueiro Destro");
+  // RW: sem ponta-esquerda livre, vai o meia/atacante destro
+  assert.equal(added.find((a) => a.role === "RW").name, "Meia Destro");
+
+  // Elenco completo: nada muda
+  const full = [
+    { name: "a", pos: "LB", alt: [] },
+    { name: "b", pos: "RB", alt: [] },
+    { name: "c", pos: "LW", alt: [] },
+    { name: "d", pos: "RW", alt: [] },
+  ];
+  assert.deepEqual(PE.ensureWideCoverage(full), []);
 });

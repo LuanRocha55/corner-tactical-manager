@@ -18,7 +18,9 @@ function isApiNativeLeagueName(leagueName) {
   return API_NATIVE_LEAGUE_SET.has(normalizeString(leagueName || ""));
 }
 
-const THESPORTSDB_BASE = "https://www.thesportsdb.com/api/v1/json/3";
+// Chave gratuita = "123". Com plano pago, defina o secret THESPORTSDB_KEY no repo.
+const THESPORTSDB_KEY = (process.env.THESPORTSDB_KEY || "123").trim();
+const THESPORTSDB_BASE = `https://www.thesportsdb.com/api/v1/json/${encodeURIComponent(THESPORTSDB_KEY)}`;
 const API_FOOTBALL_BASE = "https://v3.football.api-sports.io";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

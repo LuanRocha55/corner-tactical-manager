@@ -1075,3 +1075,103 @@ test("Liga Data Sync: repairNationalCupIfNeeded alinha data 2024 de rodada 1 com
   const updatedCoach = await StorageMod.getCoachInfo();
   assert.equal(updatedCoach.currentDate, "2026-01-01");
 });
+
+test("Liga: generateFixtures alterna o mando (sem sequências longas em casa ou fora)", () => {
+  for (const n of [20, 19, 10]) {
+    const teams = Array.from({ length: n }, (_, i) => ({ id: `t${i}` }));
+    const rounds = LeagueCoreMod.generateFixtures(teams);
+    assert.equal(rounds.length, (n % 2 === 0 ? n - 1 : n) * 2);
+
+    const pairs = new Map();
+    rounds.flat().forEach((m) => {
+      const key = `${m.home}>${m.away}`;
+      pairs.set(key, (pairs.get(key) || 0) + 1);
+    });
+    assert.ok([...pairs.values()].every((v) => v === 1), "cada mando de confronto aparece 1 vez");
+
+    for (const t of teams) {
+      const seq = rounds
+        .map((r) => r.find((m) => m.home === t.id || m.away === t.id))
+        .filter(Boolean)
+        .map((m) => (m.home === t.id ? "H" : "A"))
+        .join("");
+      const longest = Math.max(...seq.match(/H+|A+/g).map((s) => s.length));
+      assert.ok(longest <= 3, `${t.id} com ${longest} jogos seguidos com o mesmo mando (${seq})`);
+    }
+  }
+});
+
+test("Finanças: patrocínio usa o OVR base, sem pular de faixa pela forma", async () => {
+  const Fin = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/financeEngine.js")).href
+  );
+  const squad = Array.from({ length: 11 }, (_, i) => ({ id: i, baseOvr: 79, ovr: 82, rating: 82 }));
+  assert.equal(Fin.calculateClubAverageOvr(squad), 79);
+  assert.equal(
+    Fin.calculateMonthlySponsorAndTV(Fin.calculateClubAverageOvr(squad)),
+    Fin.calculateMonthlySponsorAndTV(79),
+  );
+});
+
+test("Libertadores: sorteio por potes não junta clubes do mesmo país no grupo", () => {
+  const countries = ["brasil", "brasil", "brasil", "brasil", "brasil", "brasil", "brasil", "brasil",
+    "argentina", "argentina", "argentina", "argentina", "argentina", "argentina",
+    "colombia", "colombia", "colombia", "chile", "chile", "chile", "uruguai", "uruguai", "uruguai",
+    "equador", "equador", "equador", "paraguai", "paraguai", "peru", "peru", "bolivia", "venezuela"];
+  const teams = countries.map((c, i) => ({ id: `c${i}`, ovr: 85 - i, country: c }));
+  for (let run = 0; run < 30; run++) {
+    const groups = LeagueCoreMod.drawContinentalGroups(teams, 8, (t) => t.country);
+    assert.equal(groups.length, 8);
+    assert.equal(groups.flat().length, 32);
+    groups.forEach((g) => {
+      assert.equal(g.length, 4);
+      const cs = g.map((t) => t.country);
+      assert.equal(new Set(cs).size, 4, `grupo com país repetido: ${cs.join(", ")}`);
+    });
+    // Potes: os 8 mais fortes ficam um em cada grupo
+    groups.forEach((g) => assert.equal(g.filter((t) => t.ovr > 85 - 8).length, 1));
+  }
+});
+
+test("Calendário: Copa/continental no meio de semana e a temporada brasileira termina dentro do ano", async () => {
+  const Cal = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/fifaCalendar.js")).href
+  );
+  const { parseGameDate, toGameDateStr } = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/appUtils.js")).href
+  );
+  const coach = { currentDate: "2026-01-01", calendarType: "br", weekDayOffset: 0 };
+  const step = (days) => {
+    const d = parseGameDate(coach.currentDate);
+    d.setDate(d.getDate() + days);
+    coach.currentDate = toGameDateStr(d);
+  };
+
+  // Liga fecha a semana; jogo de meio de semana não "come" uma semana inteira
+  assert.deepEqual(Cal.advanceAfterMatch(coach, "cup"), { days: 3, newWeek: false });
+  assert.deepEqual(Cal.advanceAfterMatch(coach, "league"), { days: 4, newWeek: true });
+  assert.equal(coach.weekDayOffset, 0);
+  coach.weekDayOffset = 0;
+
+  // Temporada brasileira típica: 38 rodadas, 10 jogos de Copa, 13 continentais
+  let midweekLeft = 23;
+  let fifaWindows = 0;
+  for (let round = 0; round < 38; round++) {
+    const ev = Cal.getFIFAEvent(coach.currentDate, "br");
+    if (ev) {
+      step(Cal.advanceAfterFIFAWindow(coach, ev.type === "tournament"));
+      fifaWindows++;
+    }
+    if (midweekLeft > 0 && round % 2 === 1) {
+      step(Cal.advanceAfterMatch(coach, round % 4 === 1 ? "cup" : "continental").days);
+      midweekLeft--;
+    }
+    step(Cal.advanceAfterMatch(coach, "league").days);
+  }
+  while (midweekLeft-- > 0) step(Cal.advanceAfterMatch(coach, "cup").days);
+  assert.ok(fifaWindows >= 4, `Datas FIFA encontradas: ${fifaWindows}`);
+  assert.ok(coach.currentDate.startsWith("2026-"), `temporada terminou em ${coach.currentDate}`);
+
+  assert.equal(Cal.getSeasonStartDate(2027, "br"), "2027-01-01");
+  assert.equal(Cal.getSeasonStartDate(2026, "eu"), "2026-07-01");
+});

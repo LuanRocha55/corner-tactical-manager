@@ -16,6 +16,7 @@ import {
   getFormOvrDelta,
 } from "./appUtils.js";
 import { processMonthlyFinances } from "./financeEngine.js";
+import { advanceAfterMatch } from "./fifaCalendar.js";
 import { dbgToast } from "../ui/uiUtils.js";
 
 export let squad = [];
@@ -402,18 +403,27 @@ export async function applyMatchResults(
     const coach = await Storage.getCoachInfo();
     if (coach && coach.currentDate) {
       const d = parseGameDate(coach.currentDate);
-      const oldMonth = d.getMonth();
-      d.setDate(d.getDate() + 7);
-      const newMonth = d.getMonth();
+      const monthIdx = (dt) => dt.getFullYear() * 12 + dt.getMonth();
+      // Último mês já fechado. Antes só se comparava a data de antes e depois
+      // deste jogo: se a Data FIFA (que avança 7 ou 21 dias sem jogo do clube)
+      // cruzasse a virada do mês, o fechamento daquele mês era pulado.
+      const lastClosed = Number.isFinite(Number(coach.lastClosedMonthIdx))
+        ? Number(coach.lastClosedMonthIdx)
+        : monthIdx(d);
+      // Liga = fim de semana (fecha a semana); Copa/continental = meio de semana.
+      const step = advanceAfterMatch(coach, compType);
+      d.setDate(d.getDate() + step.days);
       coach.currentDate = toGameDateStr(d);
+      const monthsToClose = Math.max(0, Math.min(12, monthIdx(d) - lastClosed));
+      coach.lastClosedMonthIdx = monthIdx(d);
 
-      // Reset da sessão semanal de treinamento
-      coach.trainingUsed = false;
+      // Reset da sessão semanal de treinamento (só quando começa outra semana)
+      if (step.newWeek) coach.trainingUsed = false;
 
-      // Se mudou o mês, reduz tempo de contrato e processa finanças mensais (TV/patrocínio x folha salarial)
+      // A cada mês virado, reduz tempo de contrato e processa finanças mensais (TV/patrocínio x folha salarial)
       const expiringSoon = [];
       let monthlyFin = null;
-      if (oldMonth !== newMonth) {
+      for (let m = 0; m < monthsToClose; m++) {
         validSquad.forEach((p) => {
           if (p.contractMonths === undefined) p.contractMonths = 24;
           if (p.contractMonths > 0) p.contractMonths--;
@@ -421,7 +431,15 @@ export async function applyMatchResults(
             expiringSoon.push({ name: p.name, months: p.contractMonths });
           }
         });
-        monthlyFin = processMonthlyFinances(coach, validSquad, coach.currentDate);
+        const fin = processMonthlyFinances(coach, validSquad, coach.currentDate);
+        monthlyFin = monthlyFin
+          ? {
+              sponsorIncome: monthlyFin.sponsorIncome + fin.sponsorIncome,
+              payrollExpense: monthlyFin.payrollExpense + fin.payrollExpense,
+              netMonthly: monthlyFin.netMonthly + fin.netMonthly,
+              lastPayroll: fin.payrollExpense,
+            }
+          : { ...fin, lastPayroll: fin.payrollExpense };
       }
 
       // Se a janela estiver aberta, chance de propostas para jogadores listados
@@ -487,7 +505,7 @@ export async function applyMatchResults(
           actionView: "finance",
           savedDate: gameDateLabel,
         });
-        if (coach.budget < monthlyFin.payrollExpense * 2) {
+        if (coach.budget < monthlyFin.lastPayroll * 2) {
           await Storage.appendInboxMessage({
             id: `finance-lowcash-${coach.currentDate}`,
             type: "finance",
@@ -496,7 +514,7 @@ export async function applyMatchResults(
             color: "#ff4444",
             title: "Alerta Financeiro: Caixa em Nível Crítico",
             desc: `Saldo atual (${formatMoney(coach.budget)}) cobre menos de 2 meses de salários.`,
-            longDesc: `A diretoria alerta que o caixa atual de <strong>${formatMoney(coach.budget)}</strong> está abaixo da margem segura de 2 meses da folha salarial (<strong>${formatMoney(monthlyFin.payrollExpense * 2)}</strong>). Considere negociar atletas para equilibrar as contas.`,
+            longDesc: `A diretoria alerta que o caixa atual de <strong>${formatMoney(coach.budget)}</strong> está abaixo da margem segura de 2 meses da folha salarial (<strong>${formatMoney(monthlyFin.lastPayroll * 2)}</strong>). Considere negociar atletas para equilibrar as contas.`,
             actionLabel: "IR AO FINANCEIRO",
             actionView: "finance",
             savedDate: gameDateLabel,
