@@ -4,6 +4,7 @@ import { LEAGUES } from "./leagueConfig.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import { normalizeStr } from "../core/appUtils.js";
 import { getLeagueInfo } from "../core/leagueCatalog.js";
+import { getSeasonStartDate } from "../core/fifaCalendar.js";
 
 const FEM_KEYWORDS = [
   "Vrouwen",
@@ -1223,6 +1224,20 @@ export async function createNewLeague(
   updateLeagueState({ currentViewDivision: initialDivision });
 
   await Storage.saveLeagueData(leagueData);
+
+  // Nova temporada: a data do treinador vai para o início do ano-base da liga.
+  // Antes ela continuava de onde a temporada anterior parou (às vezes já no
+  // meio do ano seguinte), e Datas FIFA e janela de transferências saíam do lugar.
+  if (oldData) {
+    const coach = await Storage.getCoachInfo();
+    if (coach) {
+      coach.currentDate = getSeasonStartDate(baseYear, coach.calendarType || (isEuro ? "eu" : "br"));
+      coach.weekDayOffset = 0;
+      coach.trainingUsed = false;
+      await Storage.saveCoachInfo(coach);
+    }
+  }
+
   showCustomModal(
     `Liga criada com sucesso! Foram geradas ${divisions.length} divisão(ões) conectadas.`,
     "alert",
