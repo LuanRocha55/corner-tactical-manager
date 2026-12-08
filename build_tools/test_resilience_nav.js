@@ -1048,3 +1048,46 @@ test("Libertadores: sorteio por potes não junta clubes do mesmo país no grupo"
     groups.forEach((g) => assert.equal(g.filter((t) => t.ovr > 85 - 8).length, 1));
   }
 });
+
+test("Calendário: Copa/continental no meio de semana e a temporada brasileira termina dentro do ano", async () => {
+  const Cal = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/fifaCalendar.js")).href
+  );
+  const { parseGameDate, toGameDateStr } = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/appUtils.js")).href
+  );
+  const coach = { currentDate: "2026-01-01", calendarType: "br", weekDayOffset: 0 };
+  const step = (days) => {
+    const d = parseGameDate(coach.currentDate);
+    d.setDate(d.getDate() + days);
+    coach.currentDate = toGameDateStr(d);
+  };
+
+  // Liga fecha a semana; jogo de meio de semana não "come" uma semana inteira
+  assert.deepEqual(Cal.advanceAfterMatch(coach, "cup"), { days: 3, newWeek: false });
+  assert.deepEqual(Cal.advanceAfterMatch(coach, "league"), { days: 4, newWeek: true });
+  assert.equal(coach.weekDayOffset, 0);
+  coach.weekDayOffset = 0;
+
+  // Temporada brasileira típica: 38 rodadas, 10 jogos de Copa, 13 continentais
+  let midweekLeft = 23;
+  let fifaWindows = 0;
+  for (let round = 0; round < 38; round++) {
+    const ev = Cal.getFIFAEvent(coach.currentDate, "br");
+    if (ev) {
+      step(Cal.advanceAfterFIFAWindow(coach, ev.type === "tournament"));
+      fifaWindows++;
+    }
+    if (midweekLeft > 0 && round % 2 === 1) {
+      step(Cal.advanceAfterMatch(coach, round % 4 === 1 ? "cup" : "continental").days);
+      midweekLeft--;
+    }
+    step(Cal.advanceAfterMatch(coach, "league").days);
+  }
+  while (midweekLeft-- > 0) step(Cal.advanceAfterMatch(coach, "cup").days);
+  assert.ok(fifaWindows >= 4, `Datas FIFA encontradas: ${fifaWindows}`);
+  assert.ok(coach.currentDate.startsWith("2026-"), `temporada terminou em ${coach.currentDate}`);
+
+  assert.equal(Cal.getSeasonStartDate(2027, "br"), "2027-01-01");
+  assert.equal(Cal.getSeasonStartDate(2026, "eu"), "2026-07-01");
+});

@@ -16,6 +16,7 @@ import {
   getFormOvrDelta,
 } from "./appUtils.js";
 import { processMonthlyFinances } from "./financeEngine.js";
+import { advanceAfterMatch } from "./fifaCalendar.js";
 import { dbgToast } from "../ui/uiUtils.js";
 
 export let squad = [];
@@ -409,13 +410,15 @@ export async function applyMatchResults(
       const lastClosed = Number.isFinite(Number(coach.lastClosedMonthIdx))
         ? Number(coach.lastClosedMonthIdx)
         : monthIdx(d);
-      d.setDate(d.getDate() + 7);
+      // Liga = fim de semana (fecha a semana); Copa/continental = meio de semana.
+      const step = advanceAfterMatch(coach, compType);
+      d.setDate(d.getDate() + step.days);
       coach.currentDate = toGameDateStr(d);
       const monthsToClose = Math.max(0, Math.min(12, monthIdx(d) - lastClosed));
       coach.lastClosedMonthIdx = monthIdx(d);
 
-      // Reset da sessão semanal de treinamento
-      coach.trainingUsed = false;
+      // Reset da sessão semanal de treinamento (só quando começa outra semana)
+      if (step.newWeek) coach.trainingUsed = false;
 
       // A cada mês virado, reduz tempo de contrato e processa finanças mensais (TV/patrocínio x folha salarial)
       const expiringSoon = [];
