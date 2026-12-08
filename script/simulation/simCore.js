@@ -13,7 +13,8 @@ import { showCustomModal } from "../ui/uiModal.js";
 import { switchMainView } from "../ui/uiMain.js";
 import { setTableView } from "../ui/uiTableView.js";
 import { Storage } from "../core/appStorage.js";
-import { getMatchDate } from "../league/leagueMain.js";
+import { getMatchDate, getNationalCupName } from "../league/leagueMain.js";
+import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 import {
   getHomeGoalPhrase,
   getAwayGoalPhrase,
@@ -210,9 +211,10 @@ export async function openMatchSimulation() {
   let isContinentalMatch = false;
   let continentalMatch = null;
   let currentMatchDate = 0;
+  let userDiv = null;
 
   if (leagueData) {
-    let userDiv = leagueData.divisions
+    userDiv = leagueData.divisions
       ? leagueData.divisions.find((d) => d.table.some((t) => t.isUser))
       : leagueData;
     const totalRounds = userDiv.rounds.length;
@@ -370,12 +372,19 @@ export async function openMatchSimulation() {
 
     const matchTitleEl = document.getElementById("simMatchTitle");
     if (matchTitleEl) {
+      const userLeagueName = userDiv?.name
+        ? getLeagueDisplayName(userDiv.name)
+        : "Campeonato Nacional";
+      const cupName =
+        leagueData?.cup?.name ||
+        (userDiv?.name ? getNationalCupName(userDiv.name) : "") ||
+        "Copa Nacional";
       matchTitleEl.innerText =
         isLeagueMatch || isCupMatch || isContinentalMatch
           ? isLeagueMatch
-            ? `Campeonato Nacional - Rodada ${leagueData.currentRound}`
+            ? `${userLeagueName} - Rodada ${leagueData.currentRound}`
             : isCupMatch
-              ? `Copa Nacional - ${leagueData.cup.phaseNames[leagueData.cup.currentPhaseIndex]}`
+              ? `${cupName} - ${leagueData.cup.phaseNames[leagueData.cup.currentPhaseIndex]}`
               : `${leagueData.continentalCup.name} - ${leagueData.continentalCup.phaseNames[leagueData.continentalCup.currentPhaseIndex]}`
           : matchInfo.tournament || "Amistoso Internacional";
       if (isLeagueMatch || isCupMatch || isContinentalMatch) {
