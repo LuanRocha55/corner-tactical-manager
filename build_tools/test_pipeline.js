@@ -1037,3 +1037,125 @@ test("ESPN Brasileirão: elenco forte não fica com OVR cravado, pé e posiçõe
   const styles = SA.inferPlayStyles("CB", "Léo Ortiz");
   assert.ok(styles.length > 0 && !styles.includes("Meia Versátil"));
 });
+
+test("Posições: ESPN (setor) + TheSportsDB (detalhe/lado) resolvem os casos do Vasco sem correção manual", () => {
+  const PE = require("./position_enrichment.js");
+  // Paulo Henrique: ESPN diz defensor; TSDB diz "Right Winger" -> lateral-direito
+  assert.equal(PE.resolvePosition({ pos: "CB" }, { strPosition: "Right Winger" }).pos, "RB");
+  // Cuesta: ESPN chutou lateral pela camisa; TSDB diz zagueiro
+  assert.equal(PE.resolvePosition({ pos: "LB" }, { strPosition: "Centre-Back" }).pos, "CB");
+  // Piton: TSDB vaga ("Defender"), mas a descrição diz lateral-esquerdo
+  assert.equal(
+    PE.resolvePosition({ pos: "CB" }, { strPosition: "Defender", strDescriptionEN: "He plays as a left-back for Vasco." }).pos,
+    "LB",
+  );
+  // Andrés Gómez: atacante, TSDB "Left Wing"
+  assert.equal(PE.resolvePosition({ pos: "ST" }, { strPosition: "Left Wing" }).pos, "LW");
+  // Adson/Rojas: atacantes que a TSDB chama de meia ofensivo -> ponta, lado equilibrado depois
+  const adson = PE.resolvePosition({ pos: "ST" }, { strPosition: "Attacking Midfield" });
+  assert.equal(adson.needsSide, "FWD");
+  // Posição detalhada da própria ESPN é mantida
+  // quando a fonte não tem nada do mesmo setor
+  assert.equal(PE.resolvePosition({ pos: "RB", detailed: true }, { strPosition: "Defensive Midfield" }).pos, "RB");
+  // Sem TheSportsDB, fica a ESPN
+  assert.equal(PE.resolvePosition({ pos: "CM" }, null).pos, "CM");
+
+  const entries = [
+    { pos: "LW" },
+    { pos: "LW", needsSide: "FWD", foot: "Right" },
+    { pos: "LW", needsSide: "FWD", foot: "Left" },
+  ];
+  PE.balanceSides(entries);
+  const lw = entries.filter((e) => e.pos === "LW").length;
+  const rw = entries.filter((e) => e.pos === "RW").length;
+  assert.ok(Math.abs(lw - rw) <= 1 && entries.every((e) => !e.needsSide), `pontas desequilibrados: ${lw} x ${rw}`);
+
+  assert.equal(PE.matchTsdbPlayer("José Luis Rodríguez", [{ strPlayer: "Puma Rodríguez" }, { strPlayer: "Lucas Piton" }]).strPlayer, "Puma Rodríguez");
+  assert.equal(PE.matchTsdbPlayer("Adson", [{ strPlayer: "Adson" }]).strPlayer, "Adson");
+});
+
+test("Posições: FotMob (positionIdsDesc) resolve os casos do Vasco sem correção manual", () => {
+  const PE = require("./position_enrichment.js");
+  const member = (id, name, desc, role = "defender_long") => ({ id, name, positionIdsDesc: desc, role: { key: role } });
+  const next = {
+    props: {
+      pageProps: {
+        fallback: {
+          squad: [
+            { title: "coach", members: [{ id: 1, name: "Técnico", positionIds: null, role: { key: "coach" } }] },
+            {
+              title: "defenders",
+              members: [
+                member(2, "Carlos Cuesta", "CB"),
+                member(3, "Paulo Henrique", "RB"),
+                member(4, "Lucas Piton", "LB"),
+                member(5, "Robert Renan", "CB"),
+                member(6, "Breno Sales", null),
+                member(2, "Carlos Cuesta", undefined), // repetido sem posição não apaga a primeira
+              ],
+            },
+            {
+              title: "attackers",
+              members: [
+                member(7, "Andrés Gómez", "LW,RW", "attacker_long"),
+                member(8, "Johan Rojas", "CAM,ST", "midfielder_long"),
+                member(9, "Adson", "RW", "attacker_long"),
+              ],
+            },
+          ],
+        },
+      },
+    },
+  };
+  const html = `<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(next)}</script></html>`;
+  const html2 = `<script id="__NEXT_DATA__">${JSON.stringify({ a: { id: 4, name: "Lucas Piton", positionId: 4 }, b: next })}</script>`;
+  assert.deepEqual(PE.matchTsdbPlayer("Lucas Piton", PE.parseFotmobSquadHtml(html2)).positions, ["LB"]);
+  const squad = PE.parseFotmobSquadHtml(html);
+  assert.equal(squad.length, 8, "técnico fica de fora");
+  const byName = (n) => PE.matchTsdbPlayer(n, squad);
+
+  assert.equal(PE.resolvePosition({ pos: "LB" }, byName("Carlos Cuesta")).pos, "CB");
+  assert.equal(PE.resolvePosition({ pos: "CB" }, byName("Paulo Henrique")).pos, "RB");
+  assert.equal(PE.resolvePosition({ pos: "LB" }, byName("Lucas Piton")).pos, "LB");
+  assert.equal(PE.resolvePosition({ pos: "ST" }, byName("Andrés Gómez")).pos, "LW");
+  assert.equal(PE.resolvePosition({ pos: "ST" }, byName("Johan Rojas")).pos, "ST", "a ESPN confirmada pela fonte fica");
+  assert.equal(PE.resolvePosition({ pos: "ST" }, byName("Adson")).pos, "RW");
+  // "Robert" (ESPN) x "Robert Renan" (FotMob)
+  assert.equal(byName("Robert").strPlayer, "Robert Renan");
+  // Sem posição no FotMob: fica a ESPN
+  assert.equal(PE.resolvePosition({ pos: "CB" }, byName("Breno Sales")).pos, "CB");
+
+  // Lateral sem lado ("full-back") é equilibrado
+  const fb = PE.resolvePosition({ pos: "CB" }, { positions: ["full-back"] });
+  assert.equal(fb.needsSide, "DEF");
+  const entries = [{ pos: "RB" }, { pos: fb.pos, needsSide: "DEF", foot: "Right" }];
+  PE.balanceSides(entries);
+  assert.equal(entries[1].pos, "LB");
+
+  // Busca: só times de liga brasileira (evita o Athletic Bilbao para "Athletic")
+  const search = [
+    {
+      suggestions: [
+        { type: "team", id: "8315", name: "Athletic Club", leagueName: "LaLiga" },
+        { type: "team", id: "1", name: "Athletic Club MG", leagueName: "Série B" },
+      ],
+    },
+  ];
+  assert.equal(PE.pickFotmobTeam(search, "Athletic").id, "1");
+  assert.equal(PE.pickFotmobTeam([{ suggestions: [{ type: "team", id: "8315", name: "Athletic Club", leagueName: "LaLiga" }] }], "Athletic"), null);
+  assert.deepEqual(PE.parseFotmobSquadHtml("<html>sem dados</html>"), []);
+  // Estadual/Série C também valem; "Botafogo-SP" não vira o Botafogo do Rio
+  assert.equal(PE.pickFotmobTeam([{ suggestions: [{ type: "team", id: "2", name: "Goiás", leagueName: "Goiano" }] }], "Goiás").id, "2");
+  const bota = [{ suggestions: [
+    { type: "team", id: "rj", name: "Botafogo", leagueName: "Série A" },
+    { type: "team", id: "sp", name: "Botafogo SP", leagueName: "Paulista A1" },
+  ] }];
+  assert.equal(PE.pickFotmobTeam(bota, "Botafogo-SP").id, "sp");
+  assert.equal(PE.pickFotmobTeam([bota[0].suggestions[0]].map((x) => ({ suggestions: [x] })), "Botafogo-SP"), null);
+  assert.equal(
+    PE.pickFotmobTeam([{ suggestions: [{ type: "team", id: "cap", name: "Athletico Paranaense", leagueName: "Série A" }] }], "Athletico-PR").id,
+    "cap",
+  );
+  assert.ok(PE.fotmobSearchTerms("América Mineiro").includes("América-MG"));
+  assert.ok(PE.fotmobSearchTerms("Red Bull Bragantino").includes("Bragantino"));
+});

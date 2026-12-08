@@ -1,3 +1,4 @@
+const PositionEnrichment = require("./position_enrichment.js");
 const { normalizeString } = require("./gerador.js");
 const {
   CANONICAL_HEADERS,
@@ -417,6 +418,19 @@ function estimateOvrFromEspn(baseOvr, athlete, { minOvr = 56, maxOvr = 80 } = {}
   return clampStat(baseOvr + delta, minOvr, cap);
 }
 
+const ALT_POSITION_FOR = {
+  GK: "",
+  CB: "",
+  LB: "CB",
+  RB: "CB",
+  CDM: "CM",
+  CM: "CDM",
+  CAM: "CM",
+  LW: "ST",
+  RW: "ST",
+  ST: "LW",
+};
+
 function nameHashOf(nameStr, mod = 997) {
   return Array.from(String(nameStr || "")).reduce(
     (acc, ch) => (acc * 31 + ch.charCodeAt(0)) % mod,
@@ -573,13 +587,31 @@ function buildCsvRowFromValues(index, record) {
   return CANONICAL_HEADERS.map((h) => (full[h] !== undefined && full[h] !== null ? full[h] : ""));
 }
 
+const normalizeForDebug = (s) =>
+  String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+async function fetchTextBestEffort(url, { fetchImpl }) {
+  try {
+    const res = await fetchImpl(url, {
+      headers: {
+        Accept: "text/html",
+        "User-Agent": "Mozilla/5.0 (compatible; CornerTacticalManager/1.0)",
+      },
+    });
+    if (!res?.ok || typeof res.text !== "function") return null;
+    return await res.text();
+  } catch {
+    return null;
+  }
+}
+
 async function fetchJsonBestEffort(url, { fetchImpl, retries = 1 }) {
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const res = await fetchImpl(url, {
         headers: {
           Accept: "application/json",
-          "User-Agent": "CornerTacticalManager/1.0",
+          "User-Agent": "CornerTacticalManager/1.0 (https://github.com/LuanRocha55/corner-tactical-manager)",
         },
       });
       if (res.ok) return await res.json();
@@ -609,6 +641,8 @@ async function fetchApiNativeLeagueFromEspn(
     retries = 1,
     maxSquadSize = 30,
     fetchImpl = globalThis.fetch,
+    enrichPositions = true,
+    tsdbDelayMs = null,
   } = {},
 ) {
   if (typeof fetchImpl !== "function") {
@@ -708,6 +742,75 @@ async function fetchApiNativeLeagueFromEspn(
   const workerResults = await Promise.all(workers);
   const allTeamBuckets = workerResults.flat();
 
+  // Posições detalhadas: combina a ESPN (setor) com o FotMob (detalhe e lado).
+  const tsdbStats = { teams: 0, teamsFound: 0, players: 0, matched: 0, changed: 0 };
+  if (enrichPositions) {
+    const isRealFetch = fetchImpl === globalThis.fetch;
+    const tsdbDelay = tsdbDelayMs ?? (isRealFetch ? 1500 : 0);
+    const debugTeam = normalizeForDebug(process.env.POSITION_DEBUG_TEAM || "");
+    const fetchJson = async (url) => {
+      if (tsdbDelay > 0) await sleep(tsdbDelay);
+      return fetchJsonBestEffort(url, { fetchImpl, retries });
+    };
+    const fetchText = async (url) => {
+      if (tsdbDelay > 0) await sleep(tsdbDelay);
+      return fetchTextBestEffort(url, { fetchImpl });
+    };
+    for (const bucket of allTeamBuckets) {
+      tsdbStats.teams++;
+      const tsdbPlayers = await PositionEnrichment.fetchFotmobSquad(bucket.teamName, { fetchJson, fetchText });
+      const debug = debugTeam && normalizeForDebug(bucket.teamName).includes(debugTeam);
+      if (tsdbPlayers.length > 0) tsdbStats.teamsFound++;
+      const entries = [];
+      for (const item of bucket.selected) {
+        tsdbStats.players++;
+        const athlete = item.athlete;
+        const tsdb = PositionEnrichment.matchTsdbPlayer(item.fullName, tsdbPlayers);
+        if (tsdb) tsdbStats.matched++;
+        const detailed = Boolean(
+          PositionEnrichment.parsePositionText(athlete?.position?.displayName || "")?.pos,
+        );
+        const resolved = PositionEnrichment.resolvePosition(
+          { pos: item.posInfo.pos, detailed },
+          tsdb,
+        );
+        if (debug) {
+          console.log(
+            `      [debug] ${item.fullName}: ESPN ${item.posInfo.pos}${detailed ? " (detalhada)" : ""}` +
+              ` | FotMob ${tsdb ? `${tsdb.strPlayer} ${JSON.stringify(tsdb.positions)}` : "não encontrado"}` +
+              ` | resultado ${resolved.pos}${resolved.needsSide ? " (lado a definir)" : ""}`,
+          );
+        }
+        const side = String(tsdb?.strSide || "").toLowerCase();
+        item.tsdbFoot = side === "left" ? "Left" : side === "right" ? "Right" : null;
+        entries.push({
+          item,
+          pos: resolved.pos,
+          needsSide: resolved.needsSide || null,
+          foot: item.tsdbFoot || inferPreferredFoot(resolved.pos, item.fullName),
+        });
+      }
+      PositionEnrichment.balanceSides(entries);
+      const changes = [];
+      for (const e of entries) {
+        if (e.pos !== e.item.posInfo.pos) {
+          tsdbStats.changed++;
+          changes.push(`${e.item.fullName} ${e.item.posInfo.pos}->${e.pos}`);
+        }
+        e.item.posInfo = { pos: e.pos, alt: ALT_POSITION_FOR[e.pos] ?? e.item.posInfo.alt };
+      }
+      console.log(
+        `   [posições] ${bucket.teamName}: FotMob ${tsdbPlayers.fotmobTeam ? `"${tsdbPlayers.fotmobTeam}" ` : ""}${tsdbPlayers.length} jogadores` +
+          (tsdbPlayers.fotmobCandidates ? ` | clube não achado; busca: ${tsdbPlayers.fotmobCandidates.join("; ") || "nada"}` : "") +
+          (changes.length ? ` | ${changes.join(", ")}` : " | sem mudanças"),
+      );
+    }
+    console.log(
+      `   FotMob (${leagueDef.leagueName}): ${tsdbStats.teamsFound}/${tsdbStats.teams} clubes, ` +
+        `${tsdbStats.matched}/${tsdbStats.players} jogadores encontrados, ${tsdbStats.changed} posições ajustadas.`,
+    );
+  }
+
   const outRows = [];
 
   for (const { teamName, baseOvr, selected } of allTeamBuckets) {
@@ -765,7 +868,7 @@ async function fetchApiNativeLeagueFromEspn(
           Position: posInfo.pos,
           "Weak foot": 3,
           "Skill moves": posInfo.pos === "GK" ? 1 : 3,
-          "Preferred foot": inferPreferredFoot(posInfo.pos, fullName),
+          "Preferred foot": item.tsdbFoot || inferPreferredFoot(posInfo.pos, fullName),
           Height: heightCm ? formatHeight(heightCm) : "",
           Weight: weightKg ? formatWeight(weightKg) : "",
           "Alternative positions": posInfo.alt,
@@ -805,6 +908,8 @@ async function fetchBrasileiraoRowsFromEspn({
   retries = 1,
   maxSquadSize = 30,
   fetchImpl = globalThis.fetch,
+  enrichPositions = true,
+  tsdbDelayMs = null,
 } = {}) {
   if (typeof fetchImpl !== "function") {
     throw new Error("fetch indisponível para coletar ligas do Brasil.");
@@ -821,6 +926,8 @@ async function fetchBrasileiraoRowsFromEspn({
       retries,
       maxSquadSize,
       fetchImpl,
+      enrichPositions,
+      tsdbDelayMs,
     });
     allRows.push(...res.rows);
     teamsFetched += res.teamsFetched;

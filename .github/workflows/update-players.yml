@@ -26,6 +26,11 @@ on:
         required: false
         type: boolean
         default: false
+      debug_team:
+        description: "Mostrar no log a posição de cada jogador deste clube (ex.: vasco)"
+        required: false
+        type: string
+        default: ""
   schedule:
     - cron: "0 6 1 * *"
 
@@ -61,6 +66,7 @@ jobs:
           INPUT_URL: ${{ inputs.input_url }}
           INPUT_KEEP_ORPHANS: ${{ inputs.keep_orphans }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          POSITION_DEBUG_TEAM: ${{ inputs.debug_team }}
         run: |
           SOURCE="${INPUT_SOURCE:-ea}"
           ARGS=(--no-backup "--source=${SOURCE}")
