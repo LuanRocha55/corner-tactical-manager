@@ -991,3 +991,40 @@ test("Liga Data Sync: repairNationalCupIfNeeded alinha data 2024 de rodada 1 com
   const updatedCoach = await StorageMod.getCoachInfo();
   assert.equal(updatedCoach.currentDate, "2026-01-01");
 });
+
+test("Liga: generateFixtures alterna o mando (sem sequências longas em casa ou fora)", () => {
+  for (const n of [20, 19, 10]) {
+    const teams = Array.from({ length: n }, (_, i) => ({ id: `t${i}` }));
+    const rounds = LeagueCoreMod.generateFixtures(teams);
+    assert.equal(rounds.length, (n % 2 === 0 ? n - 1 : n) * 2);
+
+    const pairs = new Map();
+    rounds.flat().forEach((m) => {
+      const key = `${m.home}>${m.away}`;
+      pairs.set(key, (pairs.get(key) || 0) + 1);
+    });
+    assert.ok([...pairs.values()].every((v) => v === 1), "cada mando de confronto aparece 1 vez");
+
+    for (const t of teams) {
+      const seq = rounds
+        .map((r) => r.find((m) => m.home === t.id || m.away === t.id))
+        .filter(Boolean)
+        .map((m) => (m.home === t.id ? "H" : "A"))
+        .join("");
+      const longest = Math.max(...seq.match(/H+|A+/g).map((s) => s.length));
+      assert.ok(longest <= 3, `${t.id} com ${longest} jogos seguidos com o mesmo mando (${seq})`);
+    }
+  }
+});
+
+test("Finanças: patrocínio usa o OVR base, sem pular de faixa pela forma", async () => {
+  const Fin = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/financeEngine.js")).href
+  );
+  const squad = Array.from({ length: 11 }, (_, i) => ({ id: i, baseOvr: 79, ovr: 82, rating: 82 }));
+  assert.equal(Fin.calculateClubAverageOvr(squad), 79);
+  assert.equal(
+    Fin.calculateMonthlySponsorAndTV(Fin.calculateClubAverageOvr(squad)),
+    Fin.calculateMonthlySponsorAndTV(79),
+  );
+});
