@@ -12,7 +12,9 @@
  * O pé preferido (strSide) da TheSportsDB substitui o sorteio quando existe.
  */
 
-const THESPORTSDB_BASE = "https://www.thesportsdb.com/api/v1/json/3";
+// Chave gratuita = "123". Com plano pago, defina o secret THESPORTSDB_KEY no repo.
+const THESPORTSDB_KEY = (process.env.THESPORTSDB_KEY || "123").trim();
+const THESPORTSDB_BASE = `https://www.thesportsdb.com/api/v1/json/${encodeURIComponent(THESPORTSDB_KEY)}`;
 
 const normalize = (s) =>
   String(s || "")

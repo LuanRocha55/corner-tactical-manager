@@ -61,6 +61,7 @@ jobs:
           INPUT_URL: ${{ inputs.input_url }}
           INPUT_KEEP_ORPHANS: ${{ inputs.keep_orphans }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          THESPORTSDB_KEY: ${{ secrets.THESPORTSDB_KEY }}
         run: |
           SOURCE="${INPUT_SOURCE:-ea}"
           ARGS=(--no-backup "--source=${SOURCE}")
