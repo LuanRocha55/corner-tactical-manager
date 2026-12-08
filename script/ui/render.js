@@ -59,6 +59,7 @@ import {
   normalizeStr,
 } from "../core/appUtils.js";
 import { getFIFAEvent, getSeasonWeek } from "../core/fifaCalendar.js";
+import { getMatchDate } from "../league/leagueCore.js";
 import {
   FINANCE_CATEGORIES,
   calculateMonthlyPayroll,
@@ -1188,7 +1189,20 @@ export async function getNewsList(info, includeArchived = false) {
       (m) => !m.played && (m.home === info.teamFile || m.away === info.teamFile),
     );
 
-    if (nextCupMatch) {
+    // Mesmo critério do simulador (openMatchSimulation): o jogo com a data
+    // mais próxima vem primeiro. Antes a Copa sempre tinha prioridade e o
+    // painel anunciava "Copa: X" quando o próximo jogo era da liga.
+    const totalLeagueRounds = userDiv?.rounds?.length || 0;
+    const upcoming = [
+      userMatch && { kind: "league", date: getMatchDate("league", leagueData.currentRound - 1, totalLeagueRounds) },
+      nextCupMatch && { kind: "cup", date: getMatchDate("cup", leagueData.cup.currentPhaseIndex, totalLeagueRounds) },
+      nextContMatch && { kind: "continental", date: getMatchDate("continental", contIdx, totalLeagueRounds) },
+    ]
+      .filter(Boolean)
+      .sort((a, b) => a.date - b.date);
+    const nextKind = upcoming[0]?.kind || null;
+
+    if (nextCupMatch && nextKind === "cup") {
       const oppId = nextCupMatch.home === info.teamFile ? nextCupMatch.away : nextCupMatch.home;
       const oppName = getLeagueTeamName(leagueData, oppId);
       news.push({
@@ -1206,7 +1220,7 @@ export async function getNewsList(info, includeArchived = false) {
         secondaryAction: () =>
           import("../simulation/simMain.js").then((m) => m.openMatchSimulation()),
       });
-    } else if (nextContMatch) {
+    } else if (nextContMatch && nextKind === "continental") {
       const oppId = nextContMatch.home === info.teamFile ? nextContMatch.away : nextContMatch.home;
       const oppName = getLeagueTeamName(leagueData, oppId);
       news.push({
@@ -1224,7 +1238,7 @@ export async function getNewsList(info, includeArchived = false) {
         secondaryAction: () =>
           import("../simulation/simMain.js").then((m) => m.openMatchSimulation()),
       });
-    } else if (userMatch) {
+    } else if (userMatch && nextKind === "league") {
       const opponent =
         userMatch.home === info.teamFile
           ? getLeagueTeamName(leagueData, userMatch.away)

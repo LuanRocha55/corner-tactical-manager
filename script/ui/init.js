@@ -67,6 +67,20 @@ export async function main() {
       
       showScreen("mainApp");
       await setupEventListeners();
+
+      // Carreira nova: o elenco chega na ordem do arquivo (por OVR), o que
+      // colocava atacantes na zaga e zagueiros no ataque até o treinador
+      // clicar em Auto-Escalar. Escala o melhor XI uma única vez.
+      if (coach?.pendingAutoLineup) {
+        try {
+          const { autoFillTeam } = await import("../tactics/pitchTactics.js");
+          autoFillTeam();
+        } catch (e) {
+          logError("INIT", "Falha na auto-escalação inicial", { message: e?.message });
+        }
+        delete coach.pendingAutoLineup;
+        await Storage.saveCoachInfo(coach);
+      }
       switchMainView("dashboard");
       
       if (coach) await updateDashboardCoach(coach);

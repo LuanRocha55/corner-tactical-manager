@@ -1250,7 +1250,10 @@ export function generateFixtures(teams) {
       const away = teamList[numTeams - 1 - j];
       if (home.id === "__BYE__" || away.id === "__BYE__") continue;
 
-      const swapHome = (j === 0 && i % 2 !== 0) || (j > 0 && (i + j) % 2 === 1);
+      // Alterna o mando a cada rodada. A regra antiga dependia de (i + j), e
+      // como cada time anda uma posição por rodada a paridade não mudava:
+      // havia clubes com 19 jogos seguidos em casa (ou fora).
+      const swapHome = i % 2 === 1;
       roundFixtures.push({
         home: swapHome ? away.id : home.id,
         away: swapHome ? home.id : away.id,

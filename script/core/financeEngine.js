@@ -28,14 +28,15 @@ export function calculateMonthlyPayroll(squadList = []) {
 
 /**
  * OVR médio dos 11 principais jogadores do elenco.
+ * Usa o baseOvr (sem o bônus de forma): senão o patrocínio mensal pulava de
+ * faixa (ex.: 3,5M -> 7,5M) só porque o time estava numa boa sequência.
  */
+const clubOvrOf = (p) => Number(p.baseOvr ?? p.ovr ?? p.rating) || 75;
 export function calculateClubAverageOvr(squadList = []) {
   const valid = (squadList || []).filter(Boolean);
   if (valid.length === 0) return 75;
-  const top11 = [...valid]
-    .sort((a, b) => (Number(b.ovr ?? b.rating) || 75) - (Number(a.ovr ?? a.rating) || 75))
-    .slice(0, 11);
-  return top11.reduce((s, p) => s + (Number(p.ovr ?? p.rating) || 75), 0) / top11.length;
+  const top11 = [...valid].sort((a, b) => clubOvrOf(b) - clubOvrOf(a)).slice(0, 11);
+  return top11.reduce((s, p) => s + clubOvrOf(p), 0) / top11.length;
 }
 
 /**

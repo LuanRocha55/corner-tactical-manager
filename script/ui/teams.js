@@ -848,6 +848,7 @@ export async function finalizeCareerSetup(selectedTeam) {
       calendarType: calendarType,
       archivedNews: [],
       proposals: [],
+      pendingAutoLineup: true,
     };
 
     // 4. Salvar tudo no Storage
