@@ -1379,7 +1379,24 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
         }
       }
 
-      const footRaw = getRowField(csvP, "Preferred foot", "preferred_foot", "foot") || p.foot;
+      // A ESPN não informa o pé: sem CSV, sorteia de forma estável pelo nome
+      // (laterais/pontas esquerdos tendem a canhotos) em vez de todos destros.
+      const inferredFoot = (() => {
+        const roll =
+          Array.from(String(p.name || "")).reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 1000, 7) / 1000;
+        const main = aptitudes[0];
+        const leftShare =
+          main === "LE" || main === "PE" || main === "ME"
+            ? 0.7
+            : main === "ZE" || main === "ZD"
+              ? 0.3
+              : main === "GOL"
+                ? 0.15
+                : 0.22;
+        return roll < leftShare ? "Left" : "Right";
+      })();
+      const footRaw =
+        getRowField(csvP, "Preferred foot", "preferred_foot", "foot") || p.foot || inferredFoot;
       const weakFoot = parseIntOrNull(getRowField(csvP, "Weak foot", "weak_foot", "weakfoot")) || 0;
       const foot =
         weakFoot >= 5 || String(footRaw || "").toLowerCase().includes("ambidestr")
