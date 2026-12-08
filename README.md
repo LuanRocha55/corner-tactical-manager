@@ -101,6 +101,7 @@ corner/
 │   └── ui/                 # Renderização, drag-and-drop, modais e gráficos
 ├── all_players.csv         # Base canônica de jogadores (EA FC)
 ├── index.html              # Ponto de entrada da aplicação
+├── main.js                 # Processo principal do Electron (`npm start`)
 └── package.json            # Dependências e scripts (Electron / SQLite)
 ```
 
@@ -118,7 +119,7 @@ Ou, com Python instalado: `python3 -m http.server` na pasta do projeto e abra `h
 O jogo também roda no **GitHub Pages**, publicado a partir da branch `main`.
 
 ### Opção 2 — Aplicativo Desktop (Electron)
-> ⚠️ O `package.json` aponta para `main.js`, mas esse arquivo não está mais no repositório (foi removido em maio de 2026). `npm start` só funciona depois de recriar o `main.js`.
+O `main.js` abre o jogo numa janela própria e serve os arquivos do projeto pelo endereço interno `app://game/`, então os ES Modules e a leitura de `data/` funcionam como no navegador. Use **F12** (ou **Ctrl+Shift+I**) para abrir o DevTools.
 
 ```bash
 npm install
