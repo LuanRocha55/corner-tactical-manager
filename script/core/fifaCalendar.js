@@ -162,3 +162,57 @@ export function generateFIFAMatches(type) {
     ];
   }
 }
+
+/**
+ * Quantos dias o calendário anda depois de um jogo do clube.
+ *
+ * Antes todo jogo valia uma semana inteira: 38 rodadas + Copa + continental +
+ * Datas FIFA passavam de 60 semanas e a temporada terminava no ano seguinte.
+ * Agora a liga marca as semanas (fim de semana) e Copa/continental são jogos
+ * de meio de semana (+3 dias dentro da mesma semana). `coach.weekDayOffset`
+ * guarda quantos dias da semana atual já foram usados (0 = início da semana).
+ *
+ * @returns {{ days: number, newWeek: boolean }}
+ */
+export function advanceAfterMatch(coach, compType = "league") {
+  const offset = Math.max(0, Math.min(6, Number(coach?.weekDayOffset) || 0));
+  const isMidweek = compType === "cup" || compType === "continental";
+  let days;
+  let nextOffset;
+  let newWeek;
+  if (isMidweek) {
+    if (offset + 3 <= 6) {
+      days = 3;
+      nextOffset = offset + 3;
+      newWeek = false;
+    } else {
+      days = 7 - offset + 3;
+      nextOffset = 3;
+      newWeek = true;
+    }
+  } else {
+    days = 7 - offset;
+    nextOffset = 0;
+    newWeek = true;
+  }
+  if (coach) coach.weekDayOffset = nextOffset;
+  return { days, newWeek };
+}
+
+/**
+ * Dias que uma Data FIFA consome (fecha a semana atual e, em torneio, mais 2).
+ */
+export function advanceAfterFIFAWindow(coach, isTournament = false) {
+  const offset = Math.max(0, Math.min(6, Number(coach?.weekDayOffset) || 0));
+  if (coach) coach.weekDayOffset = 0;
+  return 7 - offset + (isTournament ? 14 : 0);
+}
+
+/**
+ * Data de início de temporada: 1º de janeiro (calendário sul-americano) ou
+ * 1º de julho (europeu) do ano-base da liga.
+ */
+export function getSeasonStartDate(baseYear, calendarType = "europe") {
+  const y = Number(baseYear) || 2026;
+  return isSouthAmCalendar(calendarType) ? `${y}-01-01` : `${y}-07-01`;
+}
