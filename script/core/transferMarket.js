@@ -19,6 +19,9 @@ import {
 let teamsListCache = [];
 
 let _marketInitialized = false;
+// Valor da opção "Sem clube" no seletor de liga (jogadores liberados por fim de contrato).
+const FREE_AGENTS_KEY = "__free_agents__";
+
 export async function initTransferMarket() {
   if (_marketInitialized) return;
 
@@ -43,7 +46,9 @@ export async function initTransferMarket() {
   ].sort((a, b) =>
     getLeagueDisplayName(a).localeCompare(getLeagueDisplayName(b), "pt-BR"),
   );
-  leagueSelect.innerHTML = '<option value="">-- Selecione uma Liga --</option>';
+  leagueSelect.innerHTML =
+    '<option value="">-- Selecione uma Liga --</option>' +
+    `<option value="${FREE_AGENTS_KEY}">Sem clube (agentes livres)</option>`;
   leagues.forEach((l) => {
     const opt = document.createElement("option");
     opt.value = l;
@@ -53,6 +58,13 @@ export async function initTransferMarket() {
 
   leagueSelect.onchange = () => {
     const lg = leagueSelect.value;
+    if (lg === FREE_AGENTS_KEY) {
+      teamSelect.innerHTML = `<option value="${FREE_AGENTS_KEY}">Jogadores sem clube</option>`;
+      teamSelect.value = FREE_AGENTS_KEY;
+      teamSelect.disabled = true;
+      searchBtn.disabled = false;
+      return;
+    }
     if (!lg) {
       teamSelect.innerHTML =
         '<option value="">Selecione a Liga primeiro</option>';
@@ -104,9 +116,23 @@ export async function initTransferMarket() {
       "<div style='text-align:center; padding: 20px;'><span style='color:var(--accent);'>Analisando rede de olheiros...</span></div>";
 
     try {
-      const customClub = await Storage.getCustomClubSquad(file);
+      const isFreeList = file === FREE_AGENTS_KEY;
       let teamData;
-      if (customClub && Array.isArray(customClub.squad) && customClub.squad.length > 0) {
+      if (isFreeList) {
+        const coachFa = (await Storage.getCoachInfo()) || {};
+        teamData = {
+          matchInfo: { home: "Sem clube" },
+          squad: (coachFa.freeAgents || []).map((e) => ({
+            ...e.player,
+            faId: e.faId,
+            fromClub: e.fromClub,
+          })),
+        };
+      }
+      const customClub = isFreeList ? null : await Storage.getCustomClubSquad(file);
+      if (isFreeList) {
+        // lista "Sem clube" já montada acima
+      } else if (customClub && Array.isArray(customClub.squad) && customClub.squad.length > 0) {
         teamData = {
           matchInfo: {
             home:
@@ -178,7 +204,9 @@ export async function initTransferMarket() {
 
       if (filtered.length === 0) {
         resultsList.innerHTML = oppSquad.length === 0
-          ? renderEmptyState("user-x", "Nenhum jogador disponível neste clube.", "Você já contratou todos ou o elenco não foi carregado. Tente outro clube.")
+          ? isFreeList
+            ? renderEmptyState("user-x", "Nenhum jogador sem clube no momento.", "Jogadores liberados por fim de contrato aparecem aqui por 6 meses.")
+            : renderEmptyState("user-x", "Nenhum jogador disponível neste clube.", "Você já contratou todos ou o elenco não foi carregado. Tente outro clube.")
           : renderEmptyState("filter-x", "Nenhum jogador corresponde aos filtros.", "Afrouxe o OVR mínimo, a posição ou o nome buscado.");
         if (window.lucide) window.lucide.createIcons();
         return;
@@ -211,19 +239,29 @@ export async function initTransferMarket() {
                 ${getFormHTML(p.form)}
               </div>
               <div style="font-size: 0.82rem; color: #777; margin-top: 5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <span style="display: inline-flex; align-items: center; gap: 6px; color: #bbb;">${getTeamLogoHTML(clubName, leagueSelect.value, 18)} <b>${escapeHtml(clubName)}</b></span>
+                ${
+                  p.faId
+                    ? `<span style="display: inline-flex; align-items: center; gap: 6px; color: #bbb;"><i data-lucide="user-round-x" style="width:16px;height:16px;"></i> <b>Sem clube</b>${p.fromClub ? ` (ex-${escapeHtml(p.fromClub)})` : ""}</span>`
+                    : `<span style="display: inline-flex; align-items: center; gap: 6px; color: #bbb;">${getTeamLogoHTML(clubName, leagueSelect.value, 18)} <b>${escapeHtml(clubName)}</b></span>`
+                }
                 <span>Idade: <b style="color:#aaa;">${parseInt(p.age, 10) || 25}</b></span>
                 <span>Pé: <b style="color:#aaa;">${safeFoot}</b></span>
                 <span style="color:var(--accent); font-weight:bold;">${formatMoney(marketValue)}</span>
               </div>
             </div>
           </div>
-          <button class="buy-btn btn-primary" style="width: auto; padding: 10px 20px; border-radius: 8px; font-weight: bold;">CONTRATAR</button>
+          <button class="buy-btn btn-primary" style="width: auto; padding: 10px 20px; border-radius: 8px; font-weight: bold;">${p.faId ? "CONTRATAR SEM TAXA" : "CONTRATAR"}</button>
         `;
 
           const buyBtn = card.querySelector(".buy-btn");
           if (buyBtn) {
             buyBtn.onclick = async () => {
+              if (p.faId) {
+                // Agente livre: assina a qualquer momento, sem taxa.
+                const { signFreeAgent } = await import("../player/playerEditor.js");
+                if (await signFreeAgent(p.faId)) card.remove();
+                return;
+              }
               const coach = (await Storage.getCoachInfo()) || {};
               const calType = coach.calendarType || "eu";
 
@@ -245,6 +283,7 @@ export async function initTransferMarket() {
           resultsList.appendChild(card);
         });
       loadBadgesLazy();
+      if (isFreeList && window.lucide) window.lucide.createIcons();
     } catch (e) {
       resultsList.innerHTML =
         "<div style='text-align:center; color:#ff4444; padding:20px;'>Erro ao carregar jogadores deste clube.</div>";

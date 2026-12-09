@@ -40,6 +40,37 @@ export function renewedContractMonths(p) {
   return Math.min(CONTRACT_MAX_MONTHS, (p?.contractMonths ?? 24) + CONTRACT_RENEWAL_MONTHS);
 }
 
+// Agentes livres: jogador liberado por fim de contrato fica 6 meses na lista
+// "Sem clube" do Mercado; contratar custa só luvas e assina 24 meses.
+export const FREE_AGENT_MAX_MONTHS = 6;
+export const FREE_AGENT_CONTRACT_MONTHS = 24;
+const monthNumber = (key) => {
+  const [y, m] = String(key || "").slice(0, 7).split("-").map(Number);
+  return Number.isFinite(y) && Number.isFinite(m) ? y * 12 + (m - 1) : null;
+};
+
+export function toFreeAgentEntries(players = [], currentDate = "", fromClub = "") {
+  const since = String(currentDate).slice(0, 7);
+  return (players || []).filter(Boolean).map((p) => {
+    const { captain, status, matchStatus, renewalRefusedMonth, wageMultiplier, ...rest } = p;
+    return {
+      faId: `fa-${currentDate}-${p.id}`,
+      since,
+      fromClub,
+      player: { ...rest, contractMonths: 0 },
+    };
+  });
+}
+
+export function pruneFreeAgents(list = [], currentDate = "") {
+  const now = monthNumber(currentDate);
+  if (now === null) return [...(list || [])];
+  return (list || []).filter((e) => {
+    const since = monthNumber(e?.since);
+    return since !== null && now - since < FREE_AGENT_MAX_MONTHS;
+  });
+}
+
 // Chance de o jogador recusar: maior para veterano e para craque.
 export function getRenewalRefusalChance(p) {
   const ovr = parseFloat(p?.baseOvr ?? p?.ovr ?? p?.rating) || 60;

@@ -16,7 +16,7 @@ import {
   getEffectiveOvr,
   getFormOvrDelta,
 } from "./appUtils.js";
-import { processMonthlyFinances } from "./financeEngine.js";
+import { processMonthlyFinances, toFreeAgentEntries, pruneFreeAgents } from "./financeEngine.js";
 import { advanceAfterMatch } from "./fifaCalendar.js";
 import { dbgToast } from "../ui/uiUtils.js";
 
@@ -463,7 +463,16 @@ export async function applyMatchResults(
           : { ...fin, lastPayroll: fin.payrollExpense };
       }
 
+      // Lista "Sem clube": vence quem passou 6 meses sem ser contratado e
+      // entra quem acabou de sair por fim de contrato.
+      if (monthsToClose > 0) {
+        coach.freeAgents = pruneFreeAgents(coach.freeAgents, coach.currentDate);
+      }
       if (departedByContract.length > 0) {
+        coach.freeAgents = [
+          ...(coach.freeAgents || []),
+          ...toFreeAgentEntries(departedByContract, coach.currentDate, coach.teamName || ""),
+        ];
         const departedIds = new Set(departedByContract.map((p) => p.id));
         coach.proposals = (coach.proposals || []).filter((x) => !departedIds.has(x.playerId));
         for (let i = expiringSoon.length - 1; i >= 0; i--) {
@@ -577,7 +586,7 @@ export async function applyMatchResults(
           color: "var(--danger)",
           title: `Fim de Contrato (${departedByContract.length})`,
           desc: departedByContract.map((p) => escapeHtml(p.name)).join(", "),
-          longDesc: `Os vínculos abaixo terminaram e os atletas deixaram o clube sem custo de transferência:<br><br>${departedByContract.map((p) => `• <strong>${escapeHtml(p.name)}</strong>`).join("<br>")}`,
+          longDesc: `Os vínculos abaixo terminaram e os atletas deixaram o clube sem custo de transferência:<br><br>${departedByContract.map((p) => `• <strong>${escapeHtml(p.name)}</strong>`).join("<br>")}<br><br>Eles ficam por 6 meses na lista <strong>Sem clube</strong> do Mercado.`,
           actionLabel: "VER ELENCO",
           actionView: "table",
           savedDate: gameDateLabel,

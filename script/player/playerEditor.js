@@ -25,6 +25,7 @@ import {
   getRenewalRefusalChance,
   CONTRACT_RENEWAL_WINDOW_MONTHS,
   CONTRACT_RENEWAL_RAISE,
+  FREE_AGENT_CONTRACT_MONTHS,
 } from "../core/financeEngine.js";
 import { careerRNG } from "../core/rng.js";
 
@@ -203,6 +204,89 @@ export async function renewPlayerContract(id) {
     "alert",
     "btn-secondary",
   );
+}
+
+// Contrata jogador da lista "Sem clube": sem taxa de transferência, só luvas
+// de 3 salários e contrato de 24 meses.
+export async function signFreeAgent(faId) {
+  const coach = await Storage.getCoachInfo();
+  const entry = (coach?.freeAgents || []).find((x) => x.faId === faId);
+  if (!entry) {
+    showCustomModal("Este jogador não está mais disponível.", "alert", "btn-warning");
+    return false;
+  }
+  const p = entry.player;
+  const safeName = escapeHtml(p.name);
+  const cost = getContractRenewalCost(p);
+  if ((coach.budget || 0) < cost) {
+    showCustomModal(
+      `Saldo insuficiente para contratar <strong>${safeName}</strong>.<br><br>As luvas custam <strong>${formatMoney(cost)}</strong>.`,
+      "alert",
+      "btn-warning",
+    );
+    return false;
+  }
+  const proceed = await showCustomModal(
+    `Contratar <strong>${safeName}</strong> sem custo de transferência?<br><br>Contrato: <strong>${FREE_AGENT_CONTRACT_MONTHS} meses</strong><br>Salário: <strong>${formatMoney(getPlayerMonthlyWage(p))}</strong> /mês<br>Luvas: <strong>${formatMoney(cost)}</strong> (3 salários)`,
+    "confirm",
+    "btn-primary",
+  );
+  if (!proceed) return false;
+
+  const latest = (await Storage.getCoachInfo()) || coach;
+  const stillThere = (latest.freeAgents || []).some((x) => x.faId === faId);
+  if (!stillThere || (latest.budget || 0) < cost) {
+    showCustomModal("Não foi possível concluir a contratação.", "alert", "btn-warning");
+    return false;
+  }
+  const valid = squad.filter(Boolean);
+  const used = new Set(valid.map((x) => x.number));
+  const number =
+    p.number && !used.has(p.number)
+      ? p.number
+      : [...Array(98).keys()].map((n) => n + 2).find((n) => !used.has(n)) ?? 99;
+  squad.push({
+    ...p,
+    id: valid.length > 0 ? Math.max(...valid.map((x) => x.id)) + 1 : 1,
+    status: "reserva",
+    matchStatus: "normal",
+    captain: false,
+    transferStatus: "none",
+    contractMonths: FREE_AGENT_CONTRACT_MONTHS,
+    number,
+  });
+  await saveToLocal();
+
+  const dateStr = formatGameDateShort(latest.currentDate);
+  latest.freeAgents = (latest.freeAgents || []).filter((x) => x.faId !== faId);
+  recordFinanceTransaction(latest, {
+    type: "expense",
+    category: "transfers",
+    desc: `Luvas: ${p.name} (sem clube)`,
+    amount: cost,
+    dateStr,
+  });
+  await Storage.saveCoachInfo(latest);
+  await Storage.appendInboxMessage({
+    id: `transfer-free-${faId}`,
+    type: "transfer",
+    category: "market",
+    icon: "user-plus",
+    color: "#00aaff",
+    title: `Reforço Anunciado: ${safeName}`,
+    desc: `Contratado sem custo de transferência (luvas de ${formatMoney(cost)}).`,
+    longDesc: `O atleta <strong>${safeName}</strong> estava sem clube e assinou contrato de ${FREE_AGENT_CONTRACT_MONTHS} meses. Luvas de <strong>${formatMoney(cost)}</strong>.`,
+    actionLabel: "VER NA PRANCHETA",
+    actionView: "pitch",
+    savedDate: dateStr,
+  });
+  renderApp();
+  await showCustomModal(
+    `<strong>${safeName}</strong> já está integrado ao seu elenco.`,
+    "alert",
+    "btn-primary",
+  );
+  return true;
 }
 
 export async function releasePlayer(id) {

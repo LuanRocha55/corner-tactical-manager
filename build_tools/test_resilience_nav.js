@@ -1817,3 +1817,30 @@ test("Renovação: janela de 12 meses, teto de 60, aumento de 10% e recusa por p
   const render = fs.readFileSync(path.resolve(__dirname, "../script/ui/render.js"), "utf8");
   assert.match(render, /formatMoney\(getPlayerMonthlyWage\(p\)\)\} \/mês/, "ficha mostra o salário real da folha");
 });
+
+test("Sem clube: liberado vai para a lista do Mercado por 6 meses", async () => {
+  const Fin = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/financeEngine.js")).href
+  );
+  const released = [{ id: 7, name: "Lino", captain: true, status: "titular", wageMultiplier: 1.21, renewalRefusedMonth: "2026-03", contractMonths: 0 }];
+  const entries = Fin.toFreeAgentEntries(released, "2026-04-01", "Meu Clube");
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].since, "2026-04");
+  assert.equal(entries[0].fromClub, "Meu Clube");
+  assert.equal(entries[0].player.name, "Lino");
+  for (const k of ["captain", "status", "wageMultiplier", "renewalRefusedMonth"]) {
+    assert.equal(k in entries[0].player, false, `${k} não acompanha o jogador liberado`);
+  }
+  assert.equal(Fin.pruneFreeAgents(entries, "2026-09-15").length, 1, "5 meses: ainda na lista");
+  assert.equal(Fin.pruneFreeAgents(entries, "2026-10-01").length, 0, "6 meses: sai da lista");
+  assert.equal(Fin.pruneFreeAgents(entries, "2027-01-01").length, 0);
+
+  const core = fs.readFileSync(path.resolve(__dirname, "../script/core/appCore.js"), "utf8");
+  assert.match(core, /toFreeAgentEntries\(departedByContract, coach\.currentDate/);
+  assert.match(core, /if \(monthsToClose > 0\) \{\s*coach\.freeAgents = pruneFreeAgents/);
+  const market = fs.readFileSync(path.resolve(__dirname, "../script/core/transferMarket.js"), "utf8");
+  assert.match(market, /Sem clube \(agentes livres\)/);
+  assert.match(market, /signFreeAgent\(p\.faId\)/);
+  const editor = fs.readFileSync(path.resolve(__dirname, "../script/player/playerEditor.js"), "utf8");
+  assert.match(editor, /contractMonths: FREE_AGENT_CONTRACT_MONTHS/);
+});
