@@ -441,6 +441,7 @@ export async function applyMatchResults(
       }
       const expiringSoon = [];
       const departedByContract = [];
+      const rolledOverContracts = new Map();
       let monthlyFin = null;
       for (let m = 0; m < monthsToClose; m++) {
         validSquad.forEach((p) => {
@@ -452,6 +453,11 @@ export async function applyMatchResults(
         });
         // Contrato zerado sai na virada do mês, antes da folha desse mês.
         departedByContract.push(...releaseExpiredContracts(validSquad));
+        // Quem não pôde sair (elenco no mínimo) fica prorrogado mês a mês,
+        // recebendo salário, até haver reposição ou renovação.
+        for (const p of rolloverExpiredContracts(validSquad)) {
+          rolledOverContracts.set(p.id, p);
+        }
         const fin = processMonthlyFinances(coach, validSquad, coach.currentDate);
         monthlyFin = monthlyFin
           ? {
@@ -587,6 +593,22 @@ export async function applyMatchResults(
           title: `Fim de Contrato (${departedByContract.length})`,
           desc: departedByContract.map((p) => escapeHtml(p.name)).join(", "),
           longDesc: `Os vínculos abaixo terminaram e os atletas deixaram o clube sem custo de transferência:<br><br>${departedByContract.map((p) => `• <strong>${escapeHtml(p.name)}</strong>`).join("<br>")}<br><br>Eles ficam por 6 meses na lista <strong>Sem clube</strong> do Mercado.`,
+          actionLabel: "VER ELENCO",
+          actionView: "table",
+          savedDate: gameDateLabel,
+        });
+      }
+      const rolledNow = [...rolledOverContracts.values()].filter((p) => validSquad.includes(p));
+      if (rolledNow.length > 0) {
+        await Storage.appendInboxMessage({
+          id: `contracts-rollover-${coach.currentDate}`,
+          type: "contract",
+          category: "squad",
+          icon: "file-clock",
+          color: "var(--warning)",
+          title: `Contratos Prorrogados Mês a Mês (${rolledNow.length})`,
+          desc: rolledNow.map((p) => escapeHtml(p.name)).join(", "),
+          longDesc: `O elenco está no mínimo (11 atletas e 1 goleiro), então estes contratos encerrados foram prorrogados por 1 mês, com salário:<br><br>${rolledNow.map((p) => `• <strong>${escapeHtml(p.name)}</strong>`).join("<br>")}<br><br>Renove o contrato ou contrate reposição: com reposição, eles saem na virada seguinte.`,
           actionLabel: "VER ELENCO",
           actionView: "table",
           savedDate: gameDateLabel,
@@ -981,6 +1003,18 @@ export function releaseExpiredContracts(validSquad) {
     if (vIdx !== -1) validSquad.splice(vIdx, 1);
   }
   return leaving;
+}
+
+// Contrato zerado que não pôde sair vira prorrogação de 1 mês.
+export function rolloverExpiredContracts(list = []) {
+  const rolled = [];
+  for (const p of list.filter(Boolean)) {
+    if (p.contractMonths !== 0) continue;
+    p.contractMonths = 1;
+    p.contractRollover = true;
+    rolled.push(p);
+  }
+  return rolled;
 }
 
 export function removePlayer(playerId) {

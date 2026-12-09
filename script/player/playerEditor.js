@@ -188,6 +188,7 @@ export async function renewPlayerContract(id) {
   p.contractMonths = newMonths;
   p.wageMultiplier = Math.round((Number(p.wageMultiplier) > 0 ? Number(p.wageMultiplier) : 1) * CONTRACT_RENEWAL_RAISE * 1000) / 1000;
   delete p.renewalRefusedMonth;
+  delete p.contractRollover;
   await saveToLocal();
   recordFinanceTransaction(latestCoach, {
     type: "expense",

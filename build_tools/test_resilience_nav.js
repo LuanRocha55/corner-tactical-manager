@@ -1844,3 +1844,30 @@ test("Sem clube: liberado vai para a lista do Mercado por 6 meses", async () => 
   const editor = fs.readFileSync(path.resolve(__dirname, "../script/player/playerEditor.js"), "utf8");
   assert.match(editor, /contractMonths: FREE_AGENT_CONTRACT_MONTHS/);
 });
+
+test("Mínimo de 11: contrato zerado que não sai é prorrogado mês a mês", async () => {
+  const AppCore = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/appCore.js")).href
+  );
+  const mk = (id, extra = {}) => ({ id, name: `J${id}`, aptitude: ["MC"], contractMonths: 10, ...extra });
+  // 11 atletas, um zerado: não sai e vira prorrogação de 1 mês.
+  const eleven = [mk(1, { aptitude: ["GOL"] }), ...Array.from({ length: 10 }, (_, i) => mk(i + 2))];
+  eleven[4].contractMonths = 0;
+  assert.deepEqual(AppCore.selectExpiredContractDepartures(eleven), []);
+  const rolled = AppCore.rolloverExpiredContracts(eleven);
+  assert.deepEqual(rolled.map((x) => x.id), [5]);
+  assert.equal(eleven[4].contractMonths, 1);
+  assert.equal(eleven[4].contractRollover, true);
+  // Mês seguinte com reposição (12 atletas): zera de novo e sai.
+  eleven[4].contractMonths = 0;
+  const twelve = [...eleven, mk(99)];
+  assert.deepEqual(AppCore.selectExpiredContractDepartures(twelve).map((x) => x.id), [5]);
+
+  const core = fs.readFileSync(path.resolve(__dirname, "../script/core/appCore.js"), "utf8");
+  const loop = core.indexOf("for (let m = 0; m < monthsToClose; m++)");
+  const release = core.indexOf("releaseExpiredContracts(validSquad));");
+  const rollover = core.indexOf("rolloverExpiredContracts(validSquad)");
+  const payroll = core.indexOf("processMonthlyFinances(coach, validSquad", loop);
+  assert.ok(release < rollover && rollover < payroll, "prorrogado entra na folha do mês");
+  assert.match(core, /Contratos Prorrogados Mês a Mês/);
+});
