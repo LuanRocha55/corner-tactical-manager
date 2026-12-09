@@ -12,7 +12,8 @@
     "fetch:csv": "node build_tools/fetch_ea_ratings.js",
     "update:all": "node build_tools/update_all.js",
     "test:tools": "node --test build_tools/test_pipeline.js",
-    "test:app": "node --test build_tools/test_resilience_nav.js"
+    "test:app": "node --test build_tools/test_resilience_nav.js",
+    "test:rng": "node --test build_tools/test_rng_determinism.mjs"
   },
   "keywords": [],
   "author": "",

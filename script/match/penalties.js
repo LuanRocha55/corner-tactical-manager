@@ -1,4 +1,5 @@
 import { escapeHtml, isGoalkeeper } from "../core/appUtils.js";
+import { createRNG } from "../core/rng.js";
 
 export const startPenaltyShootout = ({
   homeActivePlayers,
@@ -18,7 +19,9 @@ export const startPenaltyShootout = ({
   scoreEl,
   showFinalizeButton,
   onComplete,
+  rng = null,
 }) => {
+  const activeRng = rng || createRNG();
   let cancelled = false;
   let timerId = null;
 
@@ -86,7 +89,7 @@ export const startPenaltyShootout = ({
     const ref = isGoalkeeper(gk) ? (gk.stats?.ref || 50) : 20;
 
     const chance = Math.max(55, Math.min(92, 75 + (fin - ref) * 0.45));
-    const goal = Math.random() * 100 < chance;
+    const goal = activeRng.next() * 100 < chance;
 
     if (goal) {
       playSound(soundGoal);
@@ -98,7 +101,7 @@ export const startPenaltyShootout = ({
       else awayPenScore++;
     } else {
       playSound(soundMiss);
-      if (Math.random() > 0.5) {
+      if (activeRng.next() > 0.5) {
         addLog(
           `🧤 DEFENDEU ${safeGkName}! O paredão vai buscar no cantinho!`,
           "log-foul",

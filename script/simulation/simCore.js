@@ -8,6 +8,7 @@ import {
   registerMatchResult,
   saveToLocal,
 } from "../core/appCore.js";
+import { createRNG } from "../core/rng.js";
 import { logInfo, logWarn, logError } from "../core/appLogger.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import { switchMainView } from "../ui/uiMain.js";
@@ -79,9 +80,16 @@ function shotGoalChance(finishing, keeperReflex, stamina = 100) {
 
 let _openingMatch = false;
 
-export async function openMatchSimulation() {
+export async function openMatchSimulation(options = {}) {
   if (_openingMatch) return;
   _openingMatch = true;
+  const simOptions =
+    options &&
+    typeof options === "object" &&
+    typeof options.preventDefault !== "function" &&
+    !("currentTarget" in options)
+      ? options
+      : {};
   try {
   const coachInfo = await Storage.getCoachInfo();
   const fifaEvent = getFIFAEvent(coachInfo?.currentDate, coachInfo?.calendarType || "europe");
@@ -145,7 +153,10 @@ export async function openMatchSimulation() {
   let homeInterceptions = 0,
     awayInterceptions = 0;
   let homePossession = 50;
-  let currentReferee = getRandomReferee();
+  const matchRng = simOptions.rng || createRNG(simOptions.seed);
+  const matchSeed = matchRng.seed;
+  matchInfo.seed = matchSeed;
+  let currentReferee = getRandomReferee(matchRng);
 
   let currentPlaystyle = (coachInfo && coachInfo.playstyle) || "possession";
 
@@ -480,6 +491,7 @@ export async function openMatchSimulation() {
         ? "Continental"
         : "Amistoso";
   logInfo("MATCH", `Partida aberta (${compLabel}): ${userTeamName} x ${currentOpponent.name}`, {
+    seed: matchSeed,
     formation: currentFormation,
     preservedPrancheta: hasPranchetaSlots,
     startBtnDisabled: Boolean(startBtn?.disabled),
@@ -548,7 +560,8 @@ export async function openMatchSimulation() {
   let simInterval;
 
   const getTickMs = () => (simSpeed === 4 ? 260 : simSpeed === 2 ? 550 : 1200);
-  const getEventDelayMs = (baseMs) => Math.max(250, Math.round(baseMs / simSpeed));
+  const getEventDelayMs = (baseMs) =>
+    simOptions.fastDelays ? 0 : Math.max(250, Math.round(baseMs / simSpeed));
   const scheduleSimInterval = () => {
     clearInterval(simInterval);
     simInterval = setInterval(runMinute, getTickMs());
@@ -1315,7 +1328,9 @@ export async function openMatchSimulation() {
     };
   }
 
+  const logEntries = [];
   const addLog = (text, type = "log-neutral") => {
+    logEntries.push({ minute, type, text });
     const el = document.createElement("div");
     const isKey = type !== "log-neutral" || /⚽|📺|🔄|ALTERAÇÃO TÁTICA/.test(text);
     el.dataset.key = isKey ? "1" : "0";
@@ -1348,7 +1363,8 @@ export async function openMatchSimulation() {
     setTableView(false);
   };
 
-  const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const delay = (ms) =>
+    ms <= 0 ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, ms));
 
   const setSimControlsDisabled = (disabled) => {
     controlsLocked = disabled;
@@ -1375,11 +1391,8 @@ export async function openMatchSimulation() {
     const possibleAssisters = homeActivePlayers.filter(
       (p) => p && !p.isExpelled && p.id !== jogador.id && !isGoalkeeper(p),
     );
-    if (Math.random() < 0.7 && possibleAssisters.length > 0) {
-      const assister =
-        possibleAssisters[
-          Math.floor(Math.random() * possibleAssisters.length)
-        ];
+    if (matchRng.next() < 0.7 && possibleAssisters.length > 0) {
+      const assister = matchRng.pick(possibleAssisters);
       homeAssists.push(assister.name);
       homeAssistsIds.push(assister.id);
       assister.matchRating = Math.min(10.0, (assister.matchRating || 6.0) + 0.8);
@@ -1395,11 +1408,8 @@ export async function openMatchSimulation() {
     const possibleAssisters = awayActivePlayers.filter(
       (p) => p && !p.isExpelled && p.name !== oppAttackerName && !isGoalkeeper(p),
     );
-    if (Math.random() < 0.7 && possibleAssisters.length > 0) {
-      const assister =
-        possibleAssisters[
-          Math.floor(Math.random() * possibleAssisters.length)
-        ];
+    if (matchRng.next() < 0.7 && possibleAssisters.length > 0) {
+      const assister = matchRng.pick(possibleAssisters);
       awayAssists.push(assister.name);
     }
     scoreEl.innerText = `${homeScore} x ${awayScore}`;
@@ -1407,7 +1417,7 @@ export async function openMatchSimulation() {
   };
 
   const runMinute = async () => {
-    minute += Math.floor(Math.random() * 3) + 2;
+    minute += matchRng.int(2, 4);
 
     const homePowers = calculateMatchPowers(
       homeActivePlayers,
@@ -1424,32 +1434,32 @@ export async function openMatchSimulation() {
     const totalCtrl = Math.max(1, homePowers.control + awayPowers.control);
     const targetPossession = (homePowers.control / totalCtrl) * 100;
     homePossession = Math.round(
-      homePossession * 0.7 + targetPossession * 0.3 + (Math.random() * 8 - 4),
+      homePossession * 0.7 + targetPossession * 0.3 + (matchRng.next() * 8 - 4),
     );
     homePossession = Math.max(25, Math.min(75, homePossession));
 
     // Contagem única e coerente de passes ponderada pela posse
-    const totalTickPasses = Math.floor(Math.random() * 14) + 12;
+    const totalTickPasses = matchRng.int(12, 25);
     const hPass = Math.max(1, Math.round((homePossession / 100) * totalTickPasses));
     const aPass = Math.max(1, totalTickPasses - hPass);
     homePasses += hPass;
     awayPasses += aPass;
-    homePassesCompleted += Math.round(hPass * (0.72 + Math.random() * 0.18));
-    awayPassesCompleted += Math.round(aPass * (0.72 + Math.random() * 0.18));
+    homePassesCompleted += Math.round(hPass * (0.72 + matchRng.next() * 0.18));
+    awayPassesCompleted += Math.round(aPass * (0.72 + matchRng.next() * 0.18));
 
-    if (Math.random() < 0.4) homeLongBalls += Math.floor(Math.random() * 3);
-    if (Math.random() < 0.4) awayLongBalls += Math.floor(Math.random() * 3);
+    if (matchRng.next() < 0.4) homeLongBalls += matchRng.int(0, 2);
+    if (matchRng.next() < 0.4) awayLongBalls += matchRng.int(0, 2);
 
-    if (Math.random() < 0.5) homeCrosses += Math.floor(Math.random() * 3);
-    if (Math.random() < 0.5) awayCrosses += Math.floor(Math.random() * 3);
+    if (matchRng.next() < 0.5) homeCrosses += matchRng.int(0, 2);
+    if (matchRng.next() < 0.5) awayCrosses += matchRng.int(0, 2);
 
-    if (Math.random() < 0.3) homeOffsides += Math.floor(Math.random() * 2);
-    if (Math.random() < 0.3) awayOffsides += Math.floor(Math.random() * 2);
+    if (matchRng.next() < 0.3) homeOffsides += matchRng.int(0, 1);
+    if (matchRng.next() < 0.3) awayOffsides += matchRng.int(0, 1);
 
-    if (Math.random() < 0.6) {
-      const tacklesAmount = Math.floor(Math.random() * 3);
+    if (matchRng.next() < 0.6) {
+      const tacklesAmount = matchRng.int(0, 2);
       homeTackles += tacklesAmount;
-      homeInterceptions += Math.floor(Math.random() * 2);
+      homeInterceptions += matchRng.int(0, 1);
       const activeOutfield = homeActivePlayers.filter(
         (p) => p && !p.isExpelled && !isGoalkeeper(p),
       );
@@ -1459,19 +1469,17 @@ export async function openMatchSimulation() {
       const tacklerPool = defenders.length > 0 ? defenders : activeOutfield;
       for (let i = 0; i < tacklesAmount; i++) {
         if (tacklerPool.length > 0) {
-          homeTacklesIds.push(
-            tacklerPool[Math.floor(Math.random() * tacklerPool.length)].id,
-          );
+          homeTacklesIds.push(matchRng.pick(tacklerPool).id);
         }
       }
     }
-    if (Math.random() < 0.6) {
-      awayTackles += Math.floor(Math.random() * 3);
-      awayInterceptions += Math.floor(Math.random() * 2);
+    if (matchRng.next() < 0.6) {
+      awayTackles += matchRng.int(0, 2);
+      awayInterceptions += matchRng.int(0, 1);
     }
 
-    if (Math.random() < 0.4) homeDribbles += Math.floor(Math.random() * 2);
-    if (Math.random() < 0.4) awayDribbles += Math.floor(Math.random() * 2);
+    if (matchRng.next() < 0.4) homeDribbles += matchRng.int(0, 1);
+    if (matchRng.next() < 0.4) awayDribbles += matchRng.int(0, 1);
 
     let staminaDrainFactor = 1.0;
     if (currentPlaystyle === "contra ataque") staminaDrainFactor = 0.85;
@@ -1490,7 +1498,7 @@ export async function openMatchSimulation() {
       if (!p || p.isExpelled) return;
       p.matchRating = Math.max(
         3.0,
-        Math.min(10.0, (p.matchRating || 6.0) + (Math.random() * 0.2 - 0.1)),
+        Math.min(10.0, (p.matchRating || 6.0) + (matchRng.next() * 0.2 - 0.1)),
       );
     });
 
@@ -1609,6 +1617,8 @@ export async function openMatchSimulation() {
               liveRatings,
               ratingsFinalized: true,
               penaltiesResult: matchPenalties,
+              rng: matchRng,
+              matchSeed,
               matchStats: {
                 homeXG: Number(homeXG.toFixed(2)),
                 awayXG: Number(awayXG.toFixed(2)),
@@ -1711,6 +1721,7 @@ export async function openMatchSimulation() {
             soundMiss,
             soundWhistle,
             scoreEl,
+            rng: matchRng,
             onComplete: (pens) => {
               matchPenalties = pens;
               showFinalizeButton();
@@ -1733,7 +1744,7 @@ export async function openMatchSimulation() {
 
     timeEl.innerText = minute + "'";
     syncProgressUI();
-    const rand = Math.random() * 100;
+    const rand = matchRng.next() * 100;
 
     const homeChanceMod = homePowers.chanceMod * venueFactor;
     const awayChanceMod = homePowers.awayChanceMod / venueFactor;
@@ -1757,7 +1768,7 @@ export async function openMatchSimulation() {
       const onPitch = homeActivePlayers.filter((p) => !p.isExpelled);
       if (onPitch.length === 0) return;
 
-      const randPos = Math.random();
+      const randPos = matchRng.next();
       const attackers = onPitch.filter((p) =>
         ["CA", "SA", "PE", "PD", "MEI"].includes(p.aptitude?.[0]),
       );
@@ -1769,13 +1780,13 @@ export async function openMatchSimulation() {
       );
 
       if (randPos < 0.7 && attackers.length > 0) {
-        jogador = attackers[Math.floor(Math.random() * attackers.length)];
+        jogador = matchRng.pick(attackers);
       } else if (randPos < 0.9 && midfielders.length > 0) {
-        jogador = midfielders[Math.floor(Math.random() * midfielders.length)];
+        jogador = matchRng.pick(midfielders);
       } else if (defenders.length > 0) {
-        jogador = defenders[Math.floor(Math.random() * defenders.length)];
+        jogador = matchRng.pick(defenders);
       } else {
-        jogador = onPitch[Math.floor(Math.random() * onPitch.length)];
+        jogador = matchRng.pick(onPitch);
       }
       homeShots++;
       // Duelo atacante x goleiro, igual para os dois times. Antes o chute do
@@ -1791,15 +1802,15 @@ export async function openMatchSimulation() {
       );
       const homeChanceDelta = homeGoalChance / 100;
       homeXG += homeChanceDelta;
-      if (Math.random() * 100 < homeGoalChance) {
+      if (matchRng.next() * 100 < homeGoalChance) {
         homeShotsOnTarget++;
         updateStatsUI();
         playSound(soundGoal);
         addLog(
-          getHomeGoalPhrase(jogador.name, homeRedCards, awayRedCards),
+          getHomeGoalPhrase(jogador.name, homeRedCards, awayRedCards, matchRng),
           "log-goal",
         );
-        if (Math.random() < currentReferee.varChance) {
+        if (matchRng.next() < currentReferee.varChance) {
           clearInterval(simInterval);
           setSimControlsDisabled(true);
           try {
@@ -1812,7 +1823,7 @@ export async function openMatchSimulation() {
 
             await delay(getEventDelayMs(3000));
             if (!isSimulationActive) return;
-            if (Math.random() < currentReferee.goalCancelRate) {
+            if (matchRng.next() < currentReferee.goalCancelRate) {
               homeShotsOnTarget = Math.max(0, homeShotsOnTarget - 1);
               homeXG = Math.max(0, homeXG - homeChanceDelta);
               updateStatsUI();
@@ -1841,7 +1852,7 @@ export async function openMatchSimulation() {
           registerHomeGoal(jogador);
         }
       } else {
-        if (Math.random() < 0.5) {
+        if (matchRng.next() < 0.5) {
           homeShotsOnTarget++;
           awaySaves++;
           updateStatsUI();
@@ -1849,8 +1860,11 @@ export async function openMatchSimulation() {
           const awayKeeper = awayActivePlayers.find(
             (p) => p && !p.isExpelled && isGoalkeeper(p),
           ) || { name: "o goleiro adversário" };
-          addLog(getOppSavePhrase(jogador.name, awayKeeper.name), "log-chance");
-          if (Math.random() < 0.45) {
+          addLog(
+            getOppSavePhrase(jogador.name, awayKeeper.name, matchRng),
+            "log-chance",
+          );
+          if (matchRng.next() < 0.45) {
             homeCorners++;
             updateStatsUI();
             addLog("Escanteio para o nosso time!", "log-neutral");
@@ -1862,16 +1876,14 @@ export async function openMatchSimulation() {
               if (!isSimulationActive) return;
 
               const onPitch = homeActivePlayers.filter((p) => p && !p.isExpelled);
-              if (Math.random() < 0.15 && onPitch.length > 0) {
+              if (matchRng.next() < 0.15 && onPitch.length > 0) {
                 homeShots++;
                 homeXG += 0.12;
                 homeShotsOnTarget++;
                 const fieldPlayers = onPitch.filter((p) => !isGoalkeeper(p));
                 const headerPlayer =
                   fieldPlayers.length > 0
-                    ? fieldPlayers[
-                        Math.floor(Math.random() * fieldPlayers.length)
-                      ]
+                    ? matchRng.pick(fieldPlayers)
                     : onPitch[0];
                 playSound(soundGoal);
                 addLog(
@@ -1886,12 +1898,7 @@ export async function openMatchSimulation() {
                   "A bola viaja na área, passa por todo mundo e sai em tiro de meta.",
                   "Desvio de cabeça na primeira trave, mas a bola vai por cima do gol! Tiro de meta.",
                 ];
-                addLog(
-                  cornerOutcomes[
-                    Math.floor(Math.random() * cornerOutcomes.length)
-                  ],
-                  "log-neutral",
-                );
+                addLog(matchRng.pick(cornerOutcomes), "log-neutral");
               }
             } finally {
               if (isSimulationActive) {
@@ -1905,7 +1912,7 @@ export async function openMatchSimulation() {
         } else {
           updateStatsUI();
           playSound(soundMiss);
-          addLog(getMissPhrase(jogador.name), "log-chance");
+          addLog(getMissPhrase(jogador.name, matchRng), "log-chance");
         }
       }
       updateStatsUI();
@@ -1926,7 +1933,7 @@ export async function openMatchSimulation() {
             : homeActivePlayers[0];
       let oppAttacker = null;
       if (onPitchAway.length > 0) {
-        const randPos = Math.random();
+        const randPos = matchRng.next();
         const attackers = onPitchAway.filter((p) =>
           ["CA", "SA", "PE", "PD", "MEI"].includes(p.aptitude?.[0]),
         );
@@ -1938,15 +1945,13 @@ export async function openMatchSimulation() {
         );
 
         if (randPos < 0.7 && attackers.length > 0) {
-          oppAttacker = attackers[Math.floor(Math.random() * attackers.length)];
+          oppAttacker = matchRng.pick(attackers);
         } else if (randPos < 0.9 && midfielders.length > 0) {
-          oppAttacker =
-            midfielders[Math.floor(Math.random() * midfielders.length)];
+          oppAttacker = matchRng.pick(midfielders);
         } else if (defenders.length > 0) {
-          oppAttacker = defenders[Math.floor(Math.random() * defenders.length)];
+          oppAttacker = matchRng.pick(defenders);
         } else {
-          oppAttacker =
-            onPitchAway[Math.floor(Math.random() * onPitchAway.length)];
+          oppAttacker = matchRng.pick(onPitchAway);
         }
       }
 
@@ -1968,7 +1973,7 @@ export async function openMatchSimulation() {
       awayShots++;
       awayXG += awayChanceDelta;
 
-      if (Math.random() * 100 < goalChance) {
+      if (matchRng.next() * 100 < goalChance) {
         awayShotsOnTarget++;
         updateStatsUI();
         playSound(soundMiss);
@@ -1979,10 +1984,11 @@ export async function openMatchSimulation() {
             oppAttackerName,
             awayRedCards,
             homeRedCards,
+            matchRng,
           ),
           "log-foul",
         );
-        if (Math.random() < currentReferee.varChance) {
+        if (matchRng.next() < currentReferee.varChance) {
           clearInterval(simInterval);
           setSimControlsDisabled(true);
           try {
@@ -1995,7 +2001,7 @@ export async function openMatchSimulation() {
 
             await delay(getEventDelayMs(3000));
             if (!isSimulationActive) return;
-            if (Math.random() < currentReferee.goalCancelRate) {
+            if (matchRng.next() < currentReferee.goalCancelRate) {
               awayShotsOnTarget = Math.max(0, awayShotsOnTarget - 1);
               awayXG = Math.max(0, awayXG - awayChanceDelta);
               updateStatsUI();
@@ -2024,7 +2030,7 @@ export async function openMatchSimulation() {
         } else {
           registerAwayGoal(oppAttackerName);
         }
-      } else if (Math.random() < 0.5) {
+      } else if (matchRng.next() < 0.5) {
         updateStatsUI();
         addLog(
           `${oppAttackerName} arrisca pelo ${currentOpponent.name}, mas a bola sai pela linha de fundo.`,
@@ -2036,8 +2042,8 @@ export async function openMatchSimulation() {
         updateStatsUI();
         playSound(soundGoal);
         goleiro.matchRating = Math.min(10.0, (goleiro.matchRating || 6.0) + 0.4);
-        addLog(getSavePhrase(goleiro.name, oppAttackerName), "log-chance");
-        if (Math.random() < 0.45) {
+        addLog(getSavePhrase(goleiro.name, oppAttackerName, matchRng), "log-chance");
+        if (matchRng.next() < 0.45) {
           awayCorners++;
           updateStatsUI();
           addLog(
@@ -2052,14 +2058,14 @@ export async function openMatchSimulation() {
             if (!isSimulationActive) return;
 
             const activeAwayCorner = awayActivePlayers.filter((p) => p && !p.isExpelled);
-            if (Math.random() < 0.15 && activeAwayCorner.length > 0) {
+            if (matchRng.next() < 0.15 && activeAwayCorner.length > 0) {
               awayShots++;
               awayXG += 0.12;
               awayShotsOnTarget++;
               const fieldPlayers = activeAwayCorner.filter((p) => !isGoalkeeper(p));
               const headerPlayer =
                 fieldPlayers.length > 0
-                  ? fieldPlayers[Math.floor(Math.random() * fieldPlayers.length)]
+                  ? matchRng.pick(fieldPlayers)
                   : activeAwayCorner[0];
               playSound(soundMiss);
               addLog(
@@ -2074,10 +2080,7 @@ export async function openMatchSimulation() {
                 "A bola cruza toda a extensão da grande área e se perde pela linha de fundo.",
                 "Cabeçada do ataque adversário, mas a bola vai sem perigo por cima da meta.",
               ];
-              addLog(
-                cornerOutcomes[Math.floor(Math.random() * cornerOutcomes.length)],
-                "log-neutral",
-              );
+              addLog(matchRng.pick(cornerOutcomes), "log-neutral");
             }
           } finally {
             if (isSimulationActive) {
@@ -2092,8 +2095,8 @@ export async function openMatchSimulation() {
       updateStatsUI();
     } else if (rand >= 44 && rand < 53) {
       // Eventos Dinâmicos: Cartões e Lesões (Acontecem esporadicamente)
-      if (Math.random() > 0.4) {
-        const isHome = Math.random() > 0.5;
+      if (matchRng.next() > 0.4) {
+        const isHome = matchRng.next() > 0.5;
         const onPitch = isHome
           ? homeActivePlayers.filter((px) => !px.isExpelled)
           : awayActivePlayers.filter((px) => !px.isExpelled);
@@ -2101,10 +2104,10 @@ export async function openMatchSimulation() {
         // adversário eram lançados como do seu time (e, como os IDs se
         // repetem entre elencos, o jogador errado do seu elenco era suspenso).
         if (isHome && onPitch.length > 0) {
-          let idx = Math.floor(Math.random() * onPitch.length);
+          let idx = matchRng.int(0, onPitch.length - 1);
           let p = onPitch[idx];
           homeFouls++;
-          let cardRand = Math.random();
+          let cardRand = matchRng.next();
           const hasYellow = homeCards.some((c) => c.id === p.id && c.type === "yellow");
           if (cardRand >= 0.025 && cardRand < 0.30 && hasYellow) {
             addLog(
@@ -2139,7 +2142,7 @@ export async function openMatchSimulation() {
               `🟥 RUA! CARTÃO VERMELHO PARA ${p.name}! Entrada dura e o árbitro expulsa o nosso jogador!`,
               "log-card-red",
             );
-            if (Math.random() < currentReferee.varChance) {
+            if (matchRng.next() < currentReferee.varChance) {
               clearInterval(simInterval);
               setSimControlsDisabled(true);
               let expelledByVar = false;
@@ -2153,7 +2156,7 @@ export async function openMatchSimulation() {
 
                 await delay(getEventDelayMs(3000));
                 if (!isSimulationActive) return;
-                if (Math.random() < currentReferee.cardCancelRate) {
+                if (matchRng.next() < currentReferee.cardCancelRate) {
                   homeCards.push({ id: p.id, name: p.name, type: "yellow" });
                   if (hasYellow) {
                     p.matchRating = Math.max(2.0, (p.matchRating || 6.0) - 1.0);
@@ -2254,10 +2257,10 @@ export async function openMatchSimulation() {
           }
           updateStatsUI();
         } else if (!isHome && onPitch.length > 0) {
-          let idx = Math.floor(Math.random() * onPitch.length);
+          let idx = matchRng.int(0, onPitch.length - 1);
           let p = onPitch[idx];
           awayFouls++;
-          let cardRand = Math.random();
+          let cardRand = matchRng.next();
           const hasYellow = awayCards.some((c) => c.id === p.id && c.type === "yellow");
           if (cardRand >= 0.025 && cardRand < 0.30 && hasYellow) {
             addLog(
@@ -2275,7 +2278,7 @@ export async function openMatchSimulation() {
               `🟥 EXPULSO! ${p.name} do ${currentOpponent.name} faz falta violenta e leva o vermelho direto!`,
               "log-card-red",
             );
-            if (Math.random() < currentReferee.varChance) {
+            if (matchRng.next() < currentReferee.varChance) {
               clearInterval(simInterval);
               setSimControlsDisabled(true);
               try {
@@ -2288,7 +2291,7 @@ export async function openMatchSimulation() {
 
                 await delay(getEventDelayMs(3000));
                 if (!isSimulationActive) return;
-                if (Math.random() < currentReferee.cardCancelRate) {
+                if (matchRng.next() < currentReferee.cardCancelRate) {
                   awayCards.push({ id: p.id, name: p.name, type: "yellow" });
                   if (hasYellow) {
                     p.isExpelled = true;
@@ -2342,7 +2345,7 @@ export async function openMatchSimulation() {
           updateStatsUI();
         }
       } else {
-        let isHome = Math.random() > 0.5;
+        let isHome = matchRng.next() > 0.5;
         let targetPlayers = (isHome ? homeActivePlayers : awayActivePlayers).filter(
           (px) => px && !px.isExpelled && !homeInjuriesList.some((inj) => isHome && inj.id === px.id),
         );
@@ -2350,17 +2353,14 @@ export async function openMatchSimulation() {
           let sortedPlayers = [...targetPlayers].sort(
             (a, b) => a.currentStamina - b.currentStamina,
           );
-          let p =
-            sortedPlayers[
-              Math.floor(Math.random() * Math.min(3, sortedPlayers.length))
-            ];
+          let p = matchRng.pick(sortedPlayers.slice(0, 3));
 
           let riskFactor = 1;
           if (p.currentStamina < 50) riskFactor = 2;
           if (p.currentStamina < 30) riskFactor = 4;
           if (p.currentStamina < 15) riskFactor = 6;
 
-          if (minute >= 5 && Math.random() * 10 < riskFactor) {
+          if (minute >= 5 && matchRng.next() * 10 < riskFactor) {
             if (isGoalkeeper(p)) return;
 
             p.currentStamina = Math.max(5, p.currentStamina - 10);
@@ -2398,7 +2398,7 @@ export async function openMatchSimulation() {
         }
       }
     } else if (rand >= 53 && rand < 72) {
-      if (Math.random() > 0.3) {
+      if (matchRng.next() > 0.3) {
         const statComments = [
           `O jogo está muito disputado no meio-campo. A posse de bola no momento é de ${homePossession}% para nós e ${100 - homePossession}% para o adversário.`,
           `As defesas estão levando a melhor até aqui. Já temos um total de ${homeTackles + awayTackles} desarmes na partida.`,
@@ -2409,10 +2409,7 @@ export async function openMatchSimulation() {
           `As linhas defensivas estão altas, com ${homeOffsides + awayOffsides} impedimentos assinalados até agora.`,
           `Nenhum dos times consegue criar grandes chances no momento. Jogo muito estudado taticamente pelas duas equipes.`,
         ];
-        addLog(
-          `🎙️ Narrador: "${statComments[Math.floor(Math.random() * statComments.length)]}"`,
-          "log-neutral",
-        );
+        addLog(`🎙️ Narrador: "${matchRng.pick(statComments)}"`, "log-neutral");
       }
     }
     renderMiniPitch();
@@ -2469,6 +2466,48 @@ export async function openMatchSimulation() {
   updateStatsUI();
   startBtn.style.display = "block";
   switchMainView("simulation");
+  return {
+    seed: matchSeed,
+    stepMinute: runMinute,
+    getSnapshot: () => ({
+      seed: matchSeed,
+      minute,
+      homeScore,
+      awayScore,
+      referee: currentReferee?.name || null,
+      homeScorers: [...homeScorers],
+      awayScorers: [...awayScorers],
+      homeAssists: [...homeAssists],
+      awayAssists: [...awayAssists],
+      homeCards: [...homeCards],
+      awayCards: [...awayCards],
+      homeInjuries: [...homeInjuriesList],
+      stats: {
+        homePossession,
+        awayPossession: 100 - homePossession,
+        homeShots,
+        awayShots,
+        homeShotsOnTarget,
+        awayShotsOnTarget,
+        homePasses,
+        awayPasses,
+        homePassesCompleted,
+        awayPassesCompleted,
+        homeCorners,
+        awayCorners,
+        homeFouls,
+        awayFouls,
+        homeTackles,
+        awayTackles,
+        homeSaves,
+        awaySaves,
+        homeXG: Number(homeXG.toFixed(2)),
+        awayXG: Number(awayXG.toFixed(2)),
+      },
+      logs: [...logEntries],
+    }),
+    stop: closeSimulationView,
+  };
   } finally {
     _openingMatch = false;
   }
@@ -3307,7 +3346,10 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
         squad,
         intlData,
       );
-      if (intlData.jobOffers.length > 0 && Math.random() < 0.5) {
+      if (
+        intlData.jobOffers.length > 0 &&
+        createRNG(`${coachInfo.currentDate || "fifa"}-offers`).next() < 0.5
+      ) {
         const topOffer = intlData.jobOffers[0];
         await Storage.appendInboxMessage({
           id: `nat-offer-${topOffer.code}-${coachInfo.currentDate}`,
@@ -3341,7 +3383,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
 
     if (userNatCode && coachRoundResults.length > 0) {
       const history = (await Storage.getMatchHistory()) || [];
-      coachRoundResults.forEach((cr) => {
+      coachRoundResults.forEach((cr, idx) => {
         history.push({
           home: cr.home,
           away: cr.away,
@@ -3352,7 +3394,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
           result: cr.result,
           date: coachInfo.currentDate.split("-").reverse().join("/"),
           compType: "fifa",
-          timestamp: Date.now() + Math.random(),
+          timestamp: Date.now() + idx * 0.001,
         });
       });
       await Storage.saveMatchHistory(history.slice(-100));

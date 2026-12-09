@@ -150,6 +150,7 @@ export async function registerMatchResult(
     matchStats = null,
     mvp = null,
     scorers = null,
+    seed = null,
   } = {},
 ) {
   const stored = (await Storage.getMatchHistory()) || matchHistory || [];
@@ -169,6 +170,7 @@ export async function registerMatchResult(
     matchStats: matchStats || null,
     mvp: mvp || null,
     scorers: Array.isArray(scorers) ? scorers : null,
+    seed: seed ?? null,
     score: `${home} ${homeScore} x ${awayScore} ${away}`,
     result: userScore > oppScore ? "V" : userScore === oppScore ? "E" : "D",
     date: gameDate

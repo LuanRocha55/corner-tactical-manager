@@ -1,4 +1,5 @@
 // Dicionário Dinâmico de Narração Esportiva - Versão Premium
+import { createRNG } from "../core/rng.js";
 const goalPhrases = [
   "GOOOOOOOOOOOOOOOOOOOL! É NOSSO! Uma pintura de {player}! Bateu na bola com um carinho enorme e estufou a rede adversária! Que golaço!",
   "GOOOOOOOL! {player} manda um foguete de fora da área e a coruja dorme! Golaço espetacular!",
@@ -64,20 +65,21 @@ const oppSavePhrases = [
   "GIGANTE {goleiro}! O camisa 1 sai fechando o ângulo e impede o gol de {player}!",
 ];
 
-export const getRandomPhrase = (arr, vars) => {
-  let phrase = arr[Math.floor(Math.random() * arr.length)];
+export const getRandomPhrase = (arr, vars, rng = null) => {
+  const roll = (rng || createRNG()).next();
+  let phrase = arr[Math.floor(roll * arr.length)];
   for (const [key, value] of Object.entries(vars || {})) {
     phrase = phrase.replaceAll(`{${key}}`, () => String(value ?? ""));
   }
   return phrase;
 };
 
-export const getHomeGoalPhrase = (playerName, homeReds, awayReds) => {
+export const getHomeGoalPhrase = (playerName, homeReds, awayReds, rng = null) => {
   if (homeReds > awayReds)
-    return getRandomPhrase(goalWithDisadvantagePhrases, { player: playerName });
+    return getRandomPhrase(goalWithDisadvantagePhrases, { player: playerName }, rng);
   if (homeReds < awayReds)
-    return getRandomPhrase(goalWithAdvantagePhrases, { player: playerName });
-  return getRandomPhrase(goalPhrases, { player: playerName });
+    return getRandomPhrase(goalWithAdvantagePhrases, { player: playerName }, rng);
+  return getRandomPhrase(goalPhrases, { player: playerName }, rng);
 };
 
 export const getAwayGoalPhrase = (
@@ -85,29 +87,46 @@ export const getAwayGoalPhrase = (
   oppAttackerName,
   awayReds,
   homeReds,
+  rng = null,
 ) => {
   if (awayReds > homeReds)
-    return getRandomPhrase(awayGoalWithDisadvantagePhrases, {
-      awayTeam: awayTeamName,
-      oppAttacker: oppAttackerName,
-    });
+    return getRandomPhrase(
+      awayGoalWithDisadvantagePhrases,
+      {
+        awayTeam: awayTeamName,
+        oppAttacker: oppAttackerName,
+      },
+      rng,
+    );
   if (awayReds < homeReds)
-    return getRandomPhrase(awayGoalWithAdvantagePhrases, {
+    return getRandomPhrase(
+      awayGoalWithAdvantagePhrases,
+      {
+        awayTeam: awayTeamName,
+        oppAttacker: oppAttackerName,
+      },
+      rng,
+    );
+  return getRandomPhrase(
+    awayGoalPhrases,
+    {
       awayTeam: awayTeamName,
       oppAttacker: oppAttackerName,
-    });
-  return getRandomPhrase(awayGoalPhrases, {
-    awayTeam: awayTeamName,
-    oppAttacker: oppAttackerName,
-  });
+    },
+    rng,
+  );
 };
 
-export const getOppSavePhrase = (playerName, goleiroName) =>
-  getRandomPhrase(oppSavePhrases, { player: playerName, goleiro: goleiroName });
-export const getMissPhrase = (playerName) =>
-  getRandomPhrase(missPhrases, { player: playerName });
-export const getSavePhrase = (goleiroName, oppAttackerName) =>
-  getRandomPhrase(savePhrases, {
-    goleiro: goleiroName,
-    oppAttacker: oppAttackerName,
-  });
+export const getOppSavePhrase = (playerName, goleiroName, rng = null) =>
+  getRandomPhrase(oppSavePhrases, { player: playerName, goleiro: goleiroName }, rng);
+export const getMissPhrase = (playerName, rng = null) =>
+  getRandomPhrase(missPhrases, { player: playerName }, rng);
+export const getSavePhrase = (goleiroName, oppAttackerName, rng = null) =>
+  getRandomPhrase(
+    savePhrases,
+    {
+      goleiro: goleiroName,
+      oppAttacker: oppAttackerName,
+    },
+    rng,
+  );

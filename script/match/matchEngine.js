@@ -1,6 +1,7 @@
 import { matchInfo } from "../core/appCore.js";
 import { isGoalkeeper } from "../core/appUtils.js";
 import { Storage } from "../core/appStorage.js";
+import { createRNG } from "../core/rng.js";
 
 export const REFEREES = [
   {
@@ -35,8 +36,12 @@ export const REFEREES = [
   },
 ];
 
-export function getRandomReferee() {
-  return REFEREES[Math.floor(Math.random() * REFEREES.length)];
+export function getRandomReferee(rng = null) {
+  const activeRng = rng || createRNG();
+  if (typeof activeRng.pick === "function") {
+    return activeRng.pick(REFEREES);
+  }
+  return REFEREES[Math.floor(activeRng.next() * REFEREES.length)];
 }
 
 export function synthesizeOpponentSquad(teamName = "Adversário", ovr = 75) {

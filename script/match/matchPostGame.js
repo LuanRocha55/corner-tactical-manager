@@ -6,6 +6,7 @@ import { simulateCurrentRound } from "../league/leagueMain.js";
 import { renderLeagueData } from "../league/leagueRenderer.js";
 import { escapeHtml, isGoalkeeper, formatMoney, formatGameDateShort } from "../core/appUtils.js";
 import { processMatchdayFinances } from "../core/financeEngine.js";
+import { createRNG } from "../core/rng.js";
 
 /**
  * Calcula a nota final pós-jogo (0.0 a 10.0) a partir da nota ao vivo,
@@ -62,7 +63,10 @@ export const handleMatchPostGame = async ({
   ratingsFinalized = false,
   penaltiesResult = null,
   matchStats = null,
+  rng = null,
+  matchSeed = null,
 }) => {
+  const activeRng = rng || createRNG(matchSeed);
   const homePlayerRatings = {};
   const userTeamName = matchInfo.home || "Seu Time";
   const isUserHome = isLeagueMatch
@@ -135,7 +139,7 @@ export const handleMatchPostGame = async ({
         else r -= awayScore * 3;
       }
 
-      r += Math.random() * 15 - 7.5;
+      r += activeRng.next() * 15 - 7.5;
       finalRating = Math.max(30, Math.min(100, Math.round(r)));
     }
     homePlayerRatings[id] = finalRating / 10;
@@ -270,6 +274,7 @@ export const handleMatchPostGame = async ({
       matchStats,
       mvp: bestPlayer.name,
       scorers: homeScorers,
+      seed: matchSeed ?? rng?.seed ?? null,
     },
   );
 
@@ -308,6 +313,10 @@ export const handleMatchPostGame = async ({
 
   if (isLeagueMatch && leagueData) {
     leagueMatch.played = true;
+    const recordedSeed = matchSeed ?? rng?.seed ?? null;
+    if (recordedSeed !== null && recordedSeed !== undefined) {
+      leagueMatch.seed = recordedSeed;
+    }
     if (isHomeInLeague) {
       leagueMatch.homeScore = homeScore;
       leagueMatch.awayScore = awayScore;
@@ -404,7 +413,10 @@ export const handleMatchPostGame = async ({
       r += (awayScorers || []).filter((n) => n === p.name).length * 15;
       return {
         name: p.name,
-        rating: Math.max(30, Math.min(100, Math.round(r + (Math.random() * 15 - 7.5)))),
+        rating: Math.max(
+          30,
+          Math.min(100, Math.round(r + (activeRng.next() * 15 - 7.5))),
+        ),
       };
     });
     updateRatings(awayPlayersReport, currentOpponent.name);
@@ -448,6 +460,10 @@ export const handleMatchPostGame = async ({
     return;
   } else if (isCupMatch && leagueData) {
     cupMatch.played = true;
+    const recordedSeed = matchSeed ?? rng?.seed ?? null;
+    if (recordedSeed !== null && recordedSeed !== undefined) {
+      cupMatch.seed = recordedSeed;
+    }
     if (isHomeInCup) {
       cupMatch.homeScore = homeScore;
       cupMatch.awayScore = awayScore;
@@ -474,6 +490,10 @@ export const handleMatchPostGame = async ({
     return;
   } else if (isContinentalMatch && leagueData) {
     continentalMatch.played = true;
+    const recordedSeed = matchSeed ?? rng?.seed ?? null;
+    if (recordedSeed !== null && recordedSeed !== undefined) {
+      continentalMatch.seed = recordedSeed;
+    }
     if (isHomeInContinental) {
       continentalMatch.homeScore = homeScore;
       continentalMatch.awayScore = awayScore;
