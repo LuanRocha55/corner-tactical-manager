@@ -223,6 +223,25 @@ button {
   filter: brightness(1.06);
 }
 
+/* Botão desabilitado precisa parecer desabilitado (ex.: INICIAR BUSCA do
+   mercado antes de escolher liga/time continuava com cara de ativo). */
+.btn-primary:disabled,
+.btn-secondary:disabled,
+button:disabled {
+  opacity: 0.45;
+  filter: grayscale(0.7);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-primary:disabled:hover,
+.btn-secondary:disabled:hover {
+  transform: none;
+  filter: grayscale(0.7);
+  box-shadow: none;
+}
+
 .btn-secondary {
   background: var(--surface-2);
   color: var(--text);

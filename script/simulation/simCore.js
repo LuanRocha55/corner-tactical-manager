@@ -18,6 +18,7 @@ import { getNextUserFixture, getNationalCupName } from "../league/leagueMain.js"
 import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 import {
   getHomeGoalPhrase,
+  pickNoRepeat,
   getAwayGoalPhrase,
   getMissPhrase,
   getSavePhrase,
@@ -1853,7 +1854,7 @@ export async function openMatchSimulation(options = {}) {
                   "A bola viaja na área, passa por todo mundo e sai em tiro de meta.",
                   "Desvio de cabeça na primeira trave, mas a bola vai por cima do gol! Tiro de meta.",
                 ];
-                addLog(matchRng.pick(cornerOutcomes), "log-neutral");
+                addLog(pickNoRepeat(matchRng, cornerOutcomes, "corner"), "log-neutral");
               }
             } finally {
               if (isSimulationActive) {
@@ -2035,7 +2036,7 @@ export async function openMatchSimulation(options = {}) {
                 "A bola cruza toda a extensão da grande área e se perde pela linha de fundo.",
                 "Cabeçada do ataque adversário, mas a bola vai sem perigo por cima da meta.",
               ];
-              addLog(matchRng.pick(cornerOutcomes), "log-neutral");
+              addLog(pickNoRepeat(matchRng, cornerOutcomes, "corner"), "log-neutral");
             }
           } finally {
             if (isSimulationActive) {
@@ -2364,7 +2365,7 @@ export async function openMatchSimulation(options = {}) {
           `As linhas defensivas estão altas, com ${homeOffsides + awayOffsides} impedimentos assinalados até agora.`,
           `Nenhum dos times consegue criar grandes chances no momento. Jogo muito estudado taticamente pelas duas equipes.`,
         ];
-        addLog(`🎙️ Narrador: "${matchRng.pick(statComments)}"`, "log-neutral");
+        addLog(`🎙️ Narrador: "${pickNoRepeat(matchRng, statComments, "statComments")}"`, "log-neutral");
       }
     }
     renderMiniPitch();

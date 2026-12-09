@@ -426,6 +426,15 @@ export let fixtureViewMode = "month";
 export let selectedRoundIndex = 0;
 export let selectedMonth = 0;
 export let currentViewDivision = 0;
+
+/** Ordem alfabética estável (pt-BR) para desempate visual da classificação. */
+export function compareTeamNames(a, b) {
+  return String(a?.name || a?.id || "").localeCompare(
+    String(b?.name || b?.id || ""),
+    "pt-BR",
+    { sensitivity: "base" },
+  );
+}
 let _divisionManuallySelected = false;
 
 export function updateLeagueState(updates) {
@@ -531,11 +540,15 @@ export async function renderLeagueData() {
 
   if (!tbody) return;
 
+  // Desempate final por nome: antes da 1ª rodada todos têm 0 ponto e a
+  // ordem caía na do sorteio (tabela criada embaralhada), parecendo aleatória.
+  // Só afeta a exibição; acesso/rebaixamento seguem os critérios do core.
   currentDiv.table.sort((a, b) => {
     if (b.pts !== a.pts) return b.pts - a.pts;
     if (b.w !== a.w) return b.w - a.w;
     if (b.gd !== a.gd) return b.gd - a.gd;
-    return b.gf - a.gf;
+    if (b.gf !== a.gf) return b.gf - a.gf;
+    return compareTeamNames(a, b);
   });
 
   const zones = getStandingsZones(
@@ -821,7 +834,10 @@ export async function renderContinental() {
       gBox.className = "continental-group-card";
 
       const rows = [...g.teams]
-        .sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf)
+        .sort(
+          (a, b) =>
+            b.pts - a.pts || b.gd - a.gd || b.gf - a.gf || compareTeamNames(a, b),
+        )
         .map((t, idx) => {
           const isQual = idx < 2;
           const isUser = t.id === userTeamId;

@@ -1040,6 +1040,10 @@ export function getLeagueBadgeFallbackUrls(rawName) {
   const info = getLeagueInfo(rawName);
   const urls = [];
   if (info.espnLogoId) {
+    // Variante "dark" (logo claro) primeiro: o app usa tema escuro e logos
+    // escuros com fundo transparente sumiam (ex.: Premier League, roxo #3d195b).
+    // Quando a ESPN não tem a variante (404), o carregador cai na padrão.
+    urls.push(`https://a.espncdn.com/i/leaguelogos/soccer/500-dark/${info.espnLogoId}.png`);
     urls.push(`https://a.espncdn.com/i/leaguelogos/soccer/500/${info.espnLogoId}.png`);
   }
   if (info.apiSportsId) {

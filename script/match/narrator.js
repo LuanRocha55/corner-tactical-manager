@@ -65,9 +65,35 @@ const oppSavePhrases = [
   "GIGANTE {goleiro}! O camisa 1 sai fechando o ângulo e impede o gol de {player}!",
 ];
 
+// Última frase usada por lista, presa à instância de RNG da partida: evita a
+// mesma frase duas vezes seguidas sem consumir sorteios extras do RNG (a
+// sequência com a mesma semente continua idêntica) e sem vazar estado entre
+// partidas diferentes.
+const _lastPickByRng = new WeakMap();
+
+/**
+ * Sorteia um item de `arr` com `rng` evitando repetir o último item escolhido
+ * para a mesma `key` nesta partida. Usa exatamente UMA chamada a rng.next().
+ */
+export const pickNoRepeat = (rng, arr, key) => {
+  if (!Array.isArray(arr) || arr.length === 0) return undefined;
+  const r = rng || createRNG();
+  let idx = Math.floor(r.next() * arr.length);
+  if (arr.length > 1 && rng && typeof rng === "object") {
+    let memo = _lastPickByRng.get(rng);
+    if (!memo) {
+      memo = new Map();
+      _lastPickByRng.set(rng, memo);
+    }
+    const memoKey = key ?? arr;
+    if (memo.get(memoKey) === idx) idx = (idx + 1) % arr.length;
+    memo.set(memoKey, idx);
+  }
+  return arr[idx];
+};
+
 export const getRandomPhrase = (arr, vars, rng = null) => {
-  const roll = (rng || createRNG()).next();
-  let phrase = arr[Math.floor(roll * arr.length)];
+  let phrase = pickNoRepeat(rng, arr);
   for (const [key, value] of Object.entries(vars || {})) {
     phrase = phrase.replaceAll(`{${key}}`, () => String(value ?? ""));
   }

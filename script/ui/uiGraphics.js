@@ -4,6 +4,7 @@ import {
   getInstantLeagueBadgeUrl,
 } from "../core/badgeService.js";
 import { getLeagueInfo } from "../core/leagueCatalog.js";
+import { formatNationalityPt } from "../core/i18nPtBr.js";
 
 export function getRatingColor(rating) {
   if (rating >= 85) return "var(--rating-top)";
@@ -134,7 +135,10 @@ export function getFlag(nation) {
   if (lowerCode === "sc") lowerCode = "gb-sct";
   if (lowerCode === "ni") lowerCode = "gb-nir";
 
-  return `<img src="https://flagcdn.com/${encodeURIComponent(lowerCode)}.svg" width="16" height="12" style="vertical-align: middle; margin-right: 4px; border-radius: 2px; object-fit: cover;" alt="${escapeHtml(nation)}">`;
+  // Nome do país (PT-BR) no tooltip: em 16x12px bandeiras parecidas se
+  // confundem (ex.: Paraguai lido como Holanda).
+  const countryPt = formatNationalityPt(nation);
+  return `<img src="https://flagcdn.com/${encodeURIComponent(lowerCode)}.svg" width="16" height="12" style="vertical-align: middle; margin-right: 4px; border-radius: 2px; object-fit: cover;" alt="${escapeHtml(countryPt)}" title="${escapeHtml(countryPt)}">`;
 }
 
 export function getFormArrowConfig(form) {

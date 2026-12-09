@@ -806,7 +806,7 @@ export function renderPitchPlayers(titulares, format, squad) {
         <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
       </div>
       <div class="player-card-name-row">
-        <div class="player-card-name">${escapeHtml(p.name)}</div>
+        <div class="player-card-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
         ${renderStatusBadges(p, { showForm: false, showCaptain: true, showMatchStatus: true })}
       </div>
       ${renderStaminaBar(fitLevel)}
@@ -1421,19 +1421,34 @@ async function renderNewsFeed(info) {
     ...news,
     ...persistedInbox.filter((m) => !seenIds.has(m.id)),
   ];
-  const unreadTotal = combinedForBadge.filter(
-    (n) => !archivedIds.has(n.id) && !readIds.has(n.id) && !n.read,
-  ).length;
+  const isUnreadItem = (n) => !readIds.has(n.id) && !n.read;
+  const unreadItems = combinedForBadge.filter(
+    (n) => !archivedIds.has(n.id) && isUnreadItem(n),
+  );
+  const unreadTotal = unreadItems.length;
   updateInboxUnreadBadges(unreadTotal);
+
+  // O feed lista o MESMO conjunto que o contador conta: notícias do momento
+  // + mensagens não lidas da caixa de entrada. Antes o contador somava
+  // mensagens antigas não lidas que o feed não mostrava (ex.: "4" com 3 itens).
+  const FEED_LIMIT = 8;
+  const feedItems = [
+    ...news,
+    ...unreadItems
+      .filter((m) => !seenIds.has(m.id))
+      .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)),
+  ];
+  const visibleItems = feedItems.slice(0, FEED_LIMIT);
+  const hiddenUnread = feedItems.slice(FEED_LIMIT).filter(isUnreadItem).length;
 
   feed.innerHTML = "";
 
-  if (news.length === 0) {
+  if (visibleItems.length === 0) {
     feed.innerHTML = `<div class="inbox-empty" style="padding: 36px 20px;">Sem novas mensagens no momento.</div>`;
     return;
   }
 
-  news.forEach((item) => {
+  visibleItems.forEach((item) => {
     const title = fixEncoding(item.title);
     const desc = fixEncoding(item.desc);
     const isUnread = !readIds.has(item.id) && !item.read;
@@ -1469,6 +1484,20 @@ async function renderNewsFeed(info) {
 
     feed.appendChild(msg);
   });
+
+  if (hiddenUnread > 0) {
+    const more = document.createElement("div");
+    more.className = "news-feed-more";
+    more.setAttribute("role", "button");
+    more.tabIndex = 0;
+    more.style.cssText =
+      "padding: 10px 14px; font-size: 0.75rem; font-weight: 700; color: var(--accent); cursor: pointer; text-align: center;";
+    more.textContent = `+${hiddenUnread} não lida${hiddenUnread > 1 ? "s" : ""} na caixa de entrada`;
+    more.onclick = () => {
+      import("./views.js").then((m) => m.switchMainView("inbox"));
+    };
+    feed.appendChild(more);
+  }
 
   if (window.lucide) window.lucide.createIcons();
 }

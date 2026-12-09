@@ -206,6 +206,8 @@ input[type="range"]::-webkit-slider-runnable-track {
   display: flex;
   flex-direction: column;
   z-index: 50;
+  /* Nunca encolhe na coluna de 100vh: antes o banco era cortado na base */
+  flex-shrink: 0;
 }
 
 .bench-header {
@@ -228,6 +230,8 @@ input[type="range"]::-webkit-slider-runnable-track {
   gap: 10px;
   overflow-x: auto;
   overflow-y: hidden;
+  /* Folga para o hover (translateY -3px) e a sombra não serem cortados */
+  padding-top: 4px;
   padding-bottom: 8px;
   scroll-behavior: smooth;
 }

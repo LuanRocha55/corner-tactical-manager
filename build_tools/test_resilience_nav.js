@@ -929,13 +929,19 @@ test("Escudos Brasil + Copa: todos os 40 clubes brasileiros (Série A + Série B
     `Clubes brasileiros sem escudo instantâneo: ${missing.join(", ")}`,
   );
 
+  // Logo claro (variante "dark" da ESPN) primeiro: logos escuros sumiam no tema escuro
   assert.equal(
     LeagueCatalogMod.getInstantLeagueBadgeUrl("Copa do Brasil"),
-    "https://a.espncdn.com/i/leaguelogos/soccer/500/528.png",
+    "https://a.espncdn.com/i/leaguelogos/soccer/500-dark/528.png",
+  );
+  assert.equal(
+    LeagueCatalogMod.getInstantLeagueBadgeUrl("Premier League"),
+    "https://a.espncdn.com/i/leaguelogos/soccer/500-dark/23.png",
   );
   assert.deepEqual(
     LeagueCatalogMod.getLeagueBadgeFallbackUrls("Copa do Brasil"),
     [
+      "https://a.espncdn.com/i/leaguelogos/soccer/500-dark/528.png",
       "https://a.espncdn.com/i/leaguelogos/soccer/500/528.png",
       "https://media.api-sports.io/football/leagues/73.png",
     ],
@@ -1330,4 +1336,42 @@ test("Calendário fonte única: âncora no relógio mesmo com ano-base divergent
   schedule = LeagueCoreMod.buildUserSeasonSchedule(ld, atl.file, coach);
   schedule.filter((s) => s.played).forEach((s) => assert.ok(s.dateISO < coach.currentDate, s.key));
   assert.equal(new Set(schedule.map((s) => s.dateISO)).size, schedule.length);
+});
+
+test("Médios: narrador não repete frase seguida sem mudar o RNG, desempate alfabético e bandeira com nome do país", async () => {
+  const { createRNG } = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/rng.js")).href
+  );
+  const { pickNoRepeat } = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/match/narrator.js")).href
+  );
+  const phrases = ["a", "b", "c"];
+  const run = (seed) => {
+    const rng = createRNG(seed);
+    const out = [];
+    for (let i = 0; i < 300; i++) out.push(pickNoRepeat(rng, phrases, "k"));
+    return { out, after: rng.next() };
+  };
+  const r1 = run(1234);
+  const r2 = run(1234);
+  assert.deepEqual(r1.out, r2.out, "mesma semente deve gerar a mesma narração");
+  for (let i = 1; i < r1.out.length; i++) assert.notEqual(r1.out[i], r1.out[i - 1]);
+  // Exatamente uma chamada ao RNG por sorteio (sequência da partida preservada)
+  const ref = createRNG(1234);
+  for (let i = 0; i < 300; i++) ref.next();
+  assert.equal(r1.after, ref.next());
+
+  const table = [
+    { name: "Vasco", pts: 0, w: 0, gd: 0, gf: 0 },
+    { name: "Atlético-MG", pts: 0, w: 0, gd: 0, gf: 0 },
+    { name: "Bahia", pts: 0, w: 0, gd: 0, gf: 0 },
+  ];
+  table.sort(
+    (a, b) => b.pts - a.pts || b.w - a.w || b.gd - a.gd || b.gf - a.gf || LeagueRendererMod.compareTeamNames(a, b),
+  );
+  assert.deepEqual(table.map((t) => t.name), ["Atlético-MG", "Bahia", "Vasco"]);
+
+  const flag = UiGraphicsMod.getFlag("Paraguay");
+  assert.ok(flag.includes('title="Paraguai"'), flag);
+  assert.ok(flag.includes("flagcdn.com/py.svg"));
 });
