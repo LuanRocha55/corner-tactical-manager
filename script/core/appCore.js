@@ -428,16 +428,28 @@ export async function applyMatchResults(
       if (step.newWeek) coach.trainingUsed = false;
 
       // A cada mês virado, reduz tempo de contrato e processa finanças mensais (TV/patrocínio x folha salarial)
+      // Migração única: antes desta regra o contrato parava em 0 sem efeito,
+      // então saves antigos têm elencos inteiros zerados. Eles ganham 6 meses
+      // para receber o aviso e poder renovar.
+      if (!coach.contractExpiryRule) {
+        validSquad.forEach((p) => {
+          if (p.contractMonths === 0) p.contractMonths = 6;
+        });
+        coach.contractExpiryRule = 1;
+      }
       const expiringSoon = [];
+      const departedByContract = [];
       let monthlyFin = null;
       for (let m = 0; m < monthsToClose; m++) {
         validSquad.forEach((p) => {
           if (p.contractMonths === undefined) p.contractMonths = 24;
           if (p.contractMonths > 0) p.contractMonths--;
           if (p.contractMonths === 6 || p.contractMonths === 1) {
-            expiringSoon.push({ name: p.name, months: p.contractMonths });
+            expiringSoon.push({ id: p.id, name: p.name, months: p.contractMonths });
           }
         });
+        // Contrato zerado sai na virada do mês, antes da folha desse mês.
+        departedByContract.push(...releaseExpiredContracts(validSquad));
         const fin = processMonthlyFinances(coach, validSquad, coach.currentDate);
         monthlyFin = monthlyFin
           ? {
@@ -447,6 +459,15 @@ export async function applyMatchResults(
               lastPayroll: fin.payrollExpense,
             }
           : { ...fin, lastPayroll: fin.payrollExpense };
+      }
+
+      if (departedByContract.length > 0) {
+        const departedIds = new Set(departedByContract.map((p) => p.id));
+        coach.proposals = (coach.proposals || []).filter((x) => !departedIds.has(x.playerId));
+        for (let i = expiringSoon.length - 1; i >= 0; i--) {
+          if (departedIds.has(expiringSoon[i].id)) expiringSoon.splice(i, 1);
+        }
+        ensureCaptain();
       }
 
       // Se a janela estiver aberta, chance de propostas para jogadores listados
@@ -540,6 +561,21 @@ export async function applyMatchResults(
           title: `Contratos Próximos do Fim (${expiringSoon.length})`,
           desc: expiringSoon.map((x) => `${escapeHtml(x.name)} (${x.months}m)`).join(", "),
           longDesc: `Atenção aos vínculos abaixo que estão na reta final:<br><br>${expiringSoon.map((x) => `• <strong>${escapeHtml(x.name)}</strong>: ${x.months} ${x.months === 1 ? "mês" : "meses"} restantes`).join("<br>")}`,
+          actionLabel: "VER ELENCO",
+          actionView: "table",
+          savedDate: gameDateLabel,
+        });
+      }
+      if (departedByContract.length > 0) {
+        await Storage.appendInboxMessage({
+          id: `contracts-expired-${coach.currentDate}`,
+          type: "contract",
+          category: "squad",
+          icon: "user-minus",
+          color: "var(--danger)",
+          title: `Fim de Contrato (${departedByContract.length})`,
+          desc: departedByContract.map((p) => escapeHtml(p.name)).join(", "),
+          longDesc: `Os vínculos abaixo terminaram e os atletas deixaram o clube sem custo de transferência:<br><br>${departedByContract.map((p) => `• <strong>${escapeHtml(p.name)}</strong>`).join("<br>")}`,
           actionLabel: "VER ELENCO",
           actionView: "table",
           savedDate: gameDateLabel,
@@ -902,6 +938,38 @@ export function ensureCaptain(players = null) {
   )[0];
   newCap.captain = true;
   return newCap;
+}
+
+// Jogadores com contrato zerado que podem sair sem deixar o elenco abaixo
+// de 11 atletas ou sem goleiro.
+export function selectExpiredContractDepartures(list = []) {
+  const remaining = list.filter(Boolean);
+  const out = [];
+  for (const p of list.filter(Boolean)) {
+    if (p.contractMonths !== 0) continue;
+    if (remaining.length <= 11) break;
+    if (isGoalkeeper(p) && remaining.filter((x) => isGoalkeeper(x)).length <= 1) continue;
+    remaining.splice(remaining.indexOf(p), 1);
+    out.push(p);
+  }
+  return out;
+}
+
+// Remove do elenco quem teve o contrato encerrado. O titular que sai é
+// trocado antes pelo melhor reserva, para não deslocar a escalação em campo.
+export function releaseExpiredContracts(validSquad) {
+  const leaving = selectExpiredContractDepartures(validSquad);
+  for (const p of leaving) {
+    replaceUnavailableStarter(p);
+    const idx = squad.indexOf(p);
+    if (idx !== -1) {
+      squad.splice(idx, 1);
+      if (idx < 11 && squad[10]) squad[10].status = "titular";
+    }
+    const vIdx = validSquad.indexOf(p);
+    if (vIdx !== -1) validSquad.splice(vIdx, 1);
+  }
+  return leaving;
 }
 
 export function removePlayer(playerId) {

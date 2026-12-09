@@ -1698,3 +1698,66 @@ test("Baixos: xG, dinheiro, OVR inteiro, pós-jogo na ordem do placar, saída ú
   const market = read("script/core/transferMarket.js");
   assert.ok((market.match(/renderEmptyState\(/g) || []).length >= 4);
 });
+
+test("Contratos: zerado sai de graça respeitando 11 atletas e goleiro; renovação custa 3 salários", async () => {
+  const AppCore = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/appCore.js")).href
+  );
+  const Fin = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/financeEngine.js")).href
+  );
+  const mk = (id, extra = {}) => ({ id, name: `J${id}`, position: "MC", contractMonths: 12, ...extra });
+
+  // Elenco de 14 com 3 contratos zerados: todos saem.
+  const big = [mk(1, { aptitude: ["GOL"] }), ...Array.from({ length: 13 }, (_, i) => mk(i + 2))];
+  big[3].contractMonths = 0;
+  big[5].contractMonths = 0;
+  big[7].contractMonths = 0;
+  assert.deepEqual(AppCore.selectExpiredContractDepartures(big).map((p) => p.id), [4, 6, 8]);
+
+  // Com 12 atletas, só um sai: o elenco não fica abaixo de 11.
+  const twelve = big.slice(0, 12);
+  assert.equal(AppCore.selectExpiredContractDepartures(twelve).length, 1);
+
+  // Único goleiro com contrato zerado fica; contrato em 1 mês não sai.
+  const gkOnly = [mk(1, { aptitude: ["GOL"], contractMonths: 0 }), ...Array.from({ length: 13 }, (_, i) => mk(i + 2, { contractMonths: 1 }))];
+  assert.deepEqual(AppCore.selectExpiredContractDepartures(gkOnly), []);
+
+  // Titular que sai é trocado pelo reserva da mesma posição: a escalação não desliza.
+  const pos = ["GOL", "ZAG", "ZAG", "LD", "LE", "VOL", "MC", "MC", "PE", "PD", "ATA"];
+  const starters = pos.map((a, i) => mk(100 + i, { aptitude: [a], status: "titular" }));
+  const bench = [
+    mk(200, { aptitude: ["GOL"], status: "reserva" }),
+    mk(201, { aptitude: ["ZAG"], status: "reserva" }),
+    mk(202, { aptitude: ["ATA"], status: "reserva" }),
+  ];
+  starters[1].contractMonths = 0; // zagueiro titular com contrato encerrado
+  AppCore.squad.splice(0, AppCore.squad.length, ...starters, ...bench);
+  const valid = AppCore.squad.filter(Boolean);
+  const gone = AppCore.releaseExpiredContracts(valid);
+  assert.deepEqual(gone.map((x) => x.id), [101]);
+  assert.deepEqual(
+    AppCore.squad.slice(0, 11).map((x) => x.aptitude[0]),
+    pos,
+    "cada posição da escalação continua com a mesma função",
+  );
+  assert.equal(AppCore.squad[1].id, 201);
+  assert.equal(valid.length, 13);
+  AppCore.squad.splice(0, AppCore.squad.length);
+
+  // Saída e migração só no fechamento do mês, dentro do laço mensal.
+  const core = fs.readFileSync(path.resolve(__dirname, "../script/core/appCore.js"), "utf8");
+  const loop = core.indexOf("for (let m = 0; m < monthsToClose; m++)");
+  const release = core.indexOf("releaseExpiredContracts(validSquad));");
+  const payroll = core.indexOf("processMonthlyFinances(coach, validSquad", loop);
+  assert.ok(loop > 0 && loop < release && release < payroll, "saída dentro do laço mensal, antes da folha");
+  assert.match(core, /if \(!coach\.contractExpiryRule\)/);
+
+  const p = { id: 9, overall: 80, age: 25 };
+  assert.equal(Fin.getContractRenewalCost(p), Fin.getPlayerMonthlyWage(p) * 3);
+  assert.equal(Fin.CONTRACT_RENEWAL_MONTHS, 24);
+
+  const render = fs.readFileSync(path.resolve(__dirname, "../script/ui/render.js"), "utf8");
+  assert.match(render, /\(p\.contractMonths \?\? 24\) \/ 12/, "contrato 0 não pode aparecer como 2a 0m");
+  assert.match(render, /id="detailRenewBtn"/);
+});

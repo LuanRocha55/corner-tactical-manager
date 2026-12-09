@@ -2,6 +2,7 @@ import {
   squad,
   setActivePlayerId,
   removePlayer,
+  saveToLocal,
 } from "../core/appCore.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import { renderApp } from "../ui/uiMain.js";
@@ -15,7 +16,11 @@ import {
   isGoalkeeper,
 } from "../core/appUtils.js";
 import { Storage } from "../core/appStorage.js";
-import { recordFinanceTransaction } from "../core/financeEngine.js";
+import {
+  recordFinanceTransaction,
+  getContractRenewalCost,
+  CONTRACT_RENEWAL_MONTHS,
+} from "../core/financeEngine.js";
 
 export async function openMenu(id) {
   setActivePlayerId(id);
@@ -112,6 +117,55 @@ export async function sellPlayer(id) {
     );
     goBackView("dashboard");
   }
+}
+
+export async function renewPlayerContract(id) {
+  const p = squad.filter(Boolean).find((x) => x.id === id);
+  if (!p) {
+    showCustomModal("Jogador não encontrado no elenco.", "alert", "btn-warning");
+    return;
+  }
+  const coach = await Storage.getCoachInfo();
+  const cost = getContractRenewalCost(p);
+  const safeName = escapeHtml(p.name);
+  if (!coach || (coach.budget || 0) < cost) {
+    showCustomModal(
+      `Saldo insuficiente para renovar com <strong>${safeName}</strong>.<br><br>As luvas custam <strong>${formatMoney(cost)}</strong>.`,
+      "alert",
+      "btn-warning",
+    );
+    return;
+  }
+  const proceed = await showCustomModal(
+    `Renovar o contrato de <strong>${safeName}</strong> por mais ${CONTRACT_RENEWAL_MONTHS} meses?<br><br>Luvas: <strong>${formatMoney(cost)}</strong> (3 salários mensais), descontadas do orçamento.`,
+    "confirm",
+    "btn-primary",
+  );
+  if (!proceed) return;
+
+  const latestCoach = (await Storage.getCoachInfo()) || coach;
+  if ((latestCoach.budget || 0) < cost) {
+    showCustomModal("Saldo insuficiente para pagar as luvas.", "alert", "btn-warning");
+    return;
+  }
+  // Contrato primeiro: se algo falhar depois, o clube não paga sem renovar.
+  p.contractMonths = (p.contractMonths ?? 24) + CONTRACT_RENEWAL_MONTHS;
+  await saveToLocal();
+  recordFinanceTransaction(latestCoach, {
+    type: "expense",
+    category: "wages",
+    desc: `Luvas de renovação: ${p.name}`,
+    amount: cost,
+    dateStr: formatGameDateShort(latestCoach.currentDate),
+  });
+  await Storage.saveCoachInfo(latestCoach);
+  renderApp();
+  await openMenu(id);
+  await showCustomModal(
+    `Contrato de <strong>${safeName}</strong> renovado por mais ${CONTRACT_RENEWAL_MONTHS} meses.`,
+    "alert",
+    "btn-secondary",
+  );
 }
 
 export async function releasePlayer(id) {

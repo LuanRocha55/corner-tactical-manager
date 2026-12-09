@@ -17,6 +17,13 @@ export function getPlayerMonthlyWage(p) {
   return Math.max(15000, Math.round(getPlayerMarketValue(p) * 0.0045));
 }
 
+// Renovação de contrato: +24 meses pagando luvas de 3 salários mensais.
+export const CONTRACT_RENEWAL_MONTHS = 24;
+export const CONTRACT_RENEWAL_WAGE_MONTHS = 3;
+export function getContractRenewalCost(p) {
+  return getPlayerMonthlyWage(p) * CONTRACT_RENEWAL_WAGE_MONTHS;
+}
+
 /**
  * Folha salarial mensal total do elenco.
  */
