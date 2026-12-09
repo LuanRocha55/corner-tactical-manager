@@ -3,6 +3,7 @@
  */
 
 import { parseGameDate, normalizeCalendarType } from "./appUtils.js";
+import { careerRNG } from "./rng.js";
 
 const isSouthAmCalendar = (calendarType) =>
   normalizeCalendarType(calendarType) === "br";
@@ -117,7 +118,7 @@ export function getFIFAEvent(currentDateStr, calendarType = "europe") {
   return null;
 }
 
-export function generateFIFAMatches(type) {
+export function generateFIFAMatches(type, rng = careerRNG("fifa-matches", type)) {
   const potencies = [
     "Brasil", "Argentina", "França", "Inglaterra",
     "Alemanha", "Espanha", "Portugal", "Itália",
@@ -128,7 +129,7 @@ export function generateFIFAMatches(type) {
   if (type === "short") {
     const round1 = [];
     const round2 = [];
-    const shuffled = [...potencies].sort(() => 0.5 - Math.random());
+    const shuffled = [...potencies].sort(() => 0.5 - rng.next());
 
     for (let i = 0; i < 8; i++) {
       round1.push({
@@ -144,7 +145,7 @@ export function generateFIFAMatches(type) {
     }
     return [round1, round2];
   } else {
-    const shuffled = [...potencies].sort(() => 0.5 - Math.random());
+    const shuffled = [...potencies].sort(() => 0.5 - rng.next());
     const roundOf16 = [];
     for (let i = 0; i < 8; i++) {
       roundOf16.push({

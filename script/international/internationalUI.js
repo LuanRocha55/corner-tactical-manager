@@ -482,6 +482,8 @@ export async function renderInternationalHub(
   const refreshBtn = document.getElementById("intlRefreshOffersBtn");
   if (refreshBtn) {
     refreshBtn.onclick = async () => {
+      // Cada atualização sorteia de novo (contador entra na chave da semente).
+      intlData.offerRefreshCount = (intlData.offerRefreshCount || 0) + 1;
       intlData.jobOffers = generateNationalJobOffers(coachInfo, squad, intlData);
       await Storage.saveInternationalData(intlData);
       renderInternationalHub("career", selectedConfed, effectiveNationCode);

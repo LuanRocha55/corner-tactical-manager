@@ -58,6 +58,7 @@ import {
 import { initLeagueEvents, autoInitLeague } from "../league/leagueMain.js";
 import { renderLeagueData } from "../league/leagueRenderer.js";
 import { Storage } from "../core/appStorage.js";
+import { generateSeed, setCareerSeed } from "../core/rng.js";
 import {
   getTeamBadge,
   getCompetitionBadge,
@@ -938,6 +939,7 @@ export async function finalizeCareerSetup(selectedTeam) {
       currentDate: isBr ? "2026-01-01" : "2025-07-01",
       budget: initialBudget,
       calendarType: calendarType,
+      careerSeed: generateSeed(),
       archivedNews: [],
       proposals: [],
       pendingAutoLineup: true,
@@ -945,6 +947,8 @@ export async function finalizeCareerSetup(selectedTeam) {
 
     // 4. Salvar tudo no Storage
     await Storage.saveCoachInfo(coachData);
+    // Liga, copa e continental da carreira nova já sorteiam com a semente dela.
+    setCareerSeed(coachData.careerSeed);
     await Storage.setCurrentTeamFile(selectedTeam.file);
     await Storage.setCurrentFormation(formation);
     await Storage.saveSquad(userInitialSquad);

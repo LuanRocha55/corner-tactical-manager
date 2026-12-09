@@ -1,3 +1,4 @@
+import { careerRNG } from "../core/rng.js";
 import {
   resolveNation,
   getNationByCode,
@@ -404,7 +405,7 @@ export async function detectClubCallUps(
 export function applyInternationalDutyToClubSquad(
   userSquad = [],
   callUps = [],
-  { isTournament = false } = {},
+  { isTournament = false, rngKey = "" } = {},
 ) {
   const callUpMap = new Map(callUps.map((c) => [c.player.id, c]));
   const returnReport = [];
@@ -429,19 +430,21 @@ export function applyInternationalDutyToClubSquad(
     }
 
     // Jogador convocado realmente atuou ou viajou pela seleção
+    // (sorteios com a semente da carreira: Data FIFA + jogador).
+    const dutyRng = careerRNG("intl-duty", rngKey, p.id);
     const gamesPlayed = cu.isStarter
       ? isTournament
-        ? 3 + (Math.random() < 0.45 ? 1 : 0)
+        ? 3 + (dutyRng.next() < 0.45 ? 1 : 0)
         : 2
       : isTournament
-        ? Math.random() < 0.7 ? 1 : 0
-        : Math.random() < 0.55 ? 1 : 0;
+        ? dutyRng.next() < 0.7 ? 1 : 0
+        : dutyRng.next() < 0.55 ? 1 : 0;
 
     const staBonus = ((Number(p.stats?.sta) || 75) - 70) * 0.15;
     let drain = 4; // viagem/treinos mesmo sem entrar
-    if (gamesPlayed >= 3) drain = 22 + Math.floor(Math.random() * 12);
-    else if (gamesPlayed === 2) drain = 15 + Math.floor(Math.random() * 11);
-    else if (gamesPlayed === 1) drain = 8 + Math.floor(Math.random() * 8);
+    if (gamesPlayed >= 3) drain = 22 + Math.floor(dutyRng.next() * 12);
+    else if (gamesPlayed === 2) drain = 15 + Math.floor(dutyRng.next() * 11);
+    else if (gamesPlayed === 1) drain = 8 + Math.floor(dutyRng.next() * 8);
 
     const startFit = Number.isFinite(Number(p.fitness)) ? Number(p.fitness) : 100;
     const targetFit = Math.max(58, Math.min(98, Math.round(Math.max(startFit, 95) - drain + staBonus)));
@@ -449,14 +452,14 @@ export function applyInternationalDutyToClubSquad(
 
     const intlRating =
       gamesPlayed > 0
-        ? Math.round((6.0 + (Math.random() * 2.4 - 0.6)) * 10) / 10
+        ? Math.round((6.0 + (dutyRng.next() * 2.4 - 0.6)) * 10) / 10
         : null;
 
     let goalsScored = 0;
     if (gamesPlayed > 0 && !isGoalkeeper(p)) {
       const atkScore = p.stats?.fin || p.stats?.sho || 65;
       const goalProb = (atkScore / 100) * 0.25 * gamesPlayed;
-      if (Math.random() < goalProb) goalsScored = 1 + (Math.random() < 0.2 ? 1 : 0);
+      if (dutyRng.next() < goalProb) goalsScored = 1 + (dutyRng.next() < 0.2 ? 1 : 0);
     }
 
     if (!p.compStats) p.compStats = {};
@@ -477,9 +480,9 @@ export function applyInternationalDutyToClubSquad(
 
     // Risco pequeno e realista de lesão em jogo internacional (~3.5% por jogo atuado)
     let injured = false;
-    if (gamesPlayed > 0 && !isGoalkeeper(p) && Math.random() < gamesPlayed * 0.035) {
+    if (gamesPlayed > 0 && !isGoalkeeper(p) && dutyRng.next() < gamesPlayed * 0.035) {
       p.matchStatus = "injury";
-      p.injuryGames = 1 + (Math.random() < 0.4 ? 1 : 0);
+      p.injuryGames = 1 + (dutyRng.next() < 0.4 ? 1 : 0);
       injured = true;
     }
 

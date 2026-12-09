@@ -180,7 +180,8 @@ globalThis.fetch = async (url) => {
   return { ok: false, status: 404, json: async () => ({}) };
 };
 
-const { mulberry32, createRNG, normalizeSeed } = await import("../script/core/rng.js");
+const { mulberry32, createRNG, normalizeSeed, careerRNG, setCareerSeed, careerSeedFor } = await import("../script/core/rng.js");
+const { simulateCurrentRound, drawContinentalGroups } = await import("../script/league/leagueCore.js");
 const appCore = await import("../script/core/appCore.js");
 const { Storage } = await import("../script/core/appStorage.js");
 const { handleMatchPostGame } = await import("../script/match/matchPostGame.js");
@@ -397,4 +398,92 @@ test("sementes diferentes geram resultados diferentes na simulação de partida"
     uniqueSignatures.size >= 3,
     `Esperado >= 3 assinaturas distintas entre sementes diferentes, obtidas ${uniqueSignatures.size}`,
   );
+});
+
+test("jogabilidade inteira sem Math.random fora da lista permitida", () => {
+  const allowed = new Set([
+    "script/core/appStorage.js", // id do slot de save
+    "script/core/rng.js", // origem da semente
+    "script/simulation/audio.js", // ruído de áudio
+  ]);
+  const walk = (dir) =>
+    fs.readdirSync(path.join(rootDir, dir), { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name.endsWith(".js") ? [`${dir}/${e.name}`] : [],
+    );
+  const offenders = walk("script").filter((rel) => !allowed.has(rel) && /Math\.random/.test(read(rel)));
+  assert.deepEqual(offenders, []);
+});
+
+test("careerRNG repete por semente e chave e muda com outra semente", () => {
+  setCareerSeed(4242);
+  const a = Array.from({ length: 5 }, () => careerRNG("injury", "2025-08-10", 7).next());
+  const a2 = careerRNG("injury", "2025-08-10", 7).next();
+  const otherKey = careerRNG("injury", "2025-08-11", 7).next();
+  setCareerSeed(9999);
+  const b = careerRNG("injury", "2025-08-10", 7).next();
+  setCareerSeed(null);
+  assert.equal(a[0], a2);
+  assert.ok(a.every((v) => v === a2), "mesma chave recria o mesmo gerador");
+  assert.notEqual(a2, otherKey);
+  assert.notEqual(a2, b);
+  assert.equal(careerSeedFor({ careerSeed: 55 }), normalizeSeed(55));
+  assert.equal(
+    careerSeedFor({ teamFile: "x.json", name: "T", startDate: "1/1/2025" }),
+    careerSeedFor({ teamFile: "x.json", name: "T", startDate: "1/1/2025" }),
+  );
+});
+
+function aiLeague() {
+  const teams = ["A", "B", "C", "D", "E", "F"].map((n, i) => ({
+    id: n.toLowerCase(), name: n, ovr: 70 + i * 2, pts: 0, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, sg: 0,
+  }));
+  return {
+    type: "teste", baseYear: 2025, currentRound: 1,
+    divisions: [{ level: 1, name: "1ª Divisão", table: teams, rounds: [[
+      { home: "a", away: "b" }, { home: "c", away: "d" }, { home: "e", away: "f" },
+    ]] }],
+  };
+}
+
+async function playAiRound(seed) {
+  setCareerSeed(seed);
+  await Storage.saveLeagueData(aiLeague());
+  await simulateCurrentRound(true);
+  const data = await Storage.getLeagueData();
+  setCareerSeed(null);
+  return { scores: data.divisions[0].rounds[0].map((m) => [m.homeScore, m.awayScore]), scorers: data.scorers };
+}
+
+test("rodada da IA repete com a mesma semente de carreira", async () => {
+  const r1 = await playAiRound(1234);
+  const r2 = await playAiRound(1234);
+  assert.deepEqual(r1, r2);
+  const others = [];
+  for (const s of [5, 6, 7, 8]) others.push(JSON.stringify(await playAiRound(s)));
+  assert.ok(others.some((o) => o !== JSON.stringify(r1)), "outras sementes mudam a rodada");
+});
+
+test("sorteio continental repete com a mesma semente de carreira", () => {
+  const teams = Array.from({ length: 16 }, (_, i) => ({ id: `t${i}`, name: `T${i}`, country: `C${i % 6}` }));
+  const draw = (seed) => {
+    setCareerSeed(seed);
+    const g = drawContinentalGroups(teams, 4, (t) => t.country);
+    setCareerSeed(null);
+    return JSON.stringify(g);
+  };
+  assert.equal(draw(77), draw(77));
+});
+
+test("semente inválida vira semente fixa e carreira nova aplica a própria semente", () => {
+  const coach = { teamFile: "x.json", teamName: "X", name: "T", startDate: "1/1/2025", currentDate: "2025-07-01" };
+  const derived = careerSeedFor(coach);
+  assert.equal(careerSeedFor({ ...coach, careerSeed: "" }), derived);
+  assert.equal(careerSeedFor({ ...coach, careerSeed: NaN }), derived);
+  assert.notEqual(careerSeedFor({ name: "A", currentDate: "2025-07-01" }), careerSeedFor({ name: "B", currentDate: "2025-07-01" }));
+  const teams = read("script/ui/teams.js");
+  const save = teams.indexOf("await Storage.saveCoachInfo(coachData);");
+  const apply = teams.indexOf("setCareerSeed(coachData.careerSeed);");
+  const league = teams.indexOf("await autoInitLeague();");
+  assert.ok(save >= 0 && save < apply && apply < league, "setCareerSeed antes de gerar a liga");
+  assert.match(read("script/international/internationalUI.js"), /offerRefreshCount = \(intlData\.offerRefreshCount \|\| 0\) \+ 1/);
 });

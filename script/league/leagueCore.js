@@ -1,3 +1,4 @@
+import { careerRNG } from "../core/rng.js";
 import { Storage } from "../core/appStorage.js";
 import { renderLeagueData, updateLeagueState } from "./leagueRenderer.js";
 import { LEAGUES } from "./leagueConfig.js";
@@ -102,10 +103,11 @@ const SOUTH_AM_KEYWORDS = [
   "conmebol",
 ];
 
-function shuffleArray(arr) {
+// Embaralha com o RNG da carreira (chave estável dada por quem chama).
+function shuffleArray(arr, rng = careerRNG("shuffle", arr.length)) {
   const copy = [...arr];
   for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng.next() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
@@ -120,12 +122,15 @@ function isFemaleTeamEntry(t) {
   );
 }
 
-function buildCupData(cupTeamsInput) {
+function buildCupData(
+  cupTeamsInput,
+  rng = careerRNG("cup-draw", (cupTeamsInput || []).map((t) => t?.id ?? t?.name).join(",")),
+) {
   const validSizes = [32, 16, 8, 4, 2];
   const targetSize = validSizes.find((s) => cupTeamsInput.length >= s);
   if (!targetSize) return null;
 
-  const cupTeams = shuffleArray(cupTeamsInput.slice(0, targetSize));
+  const cupTeams = shuffleArray(cupTeamsInput.slice(0, targetSize), rng);
   const phaseNamesBySize = {
     32: [
       "16 avos (Ida)",
@@ -187,7 +192,12 @@ function buildCupData(cupTeamsInput) {
  * divisão era aleatória e saíam grupos como Flamengo, Palmeiras e Grêmio.
  * `countryOf(team)` devolve o país (ou null quando desconhecido).
  */
-export function drawContinentalGroups(teams, groupCount, countryOf = () => null) {
+export function drawContinentalGroups(
+  teams,
+  groupCount,
+  countryOf = () => null,
+  rng = careerRNG("continental-draw", (teams || []).map((t) => t?.id ?? t?.name ?? t).join(",")),
+) {
   // O sorteio é guloso e às vezes trava num grupo sem opção limpa; tenta de
   // novo e fica com o sorteio de menos repetições (normalmente zero).
   const conflicts = (groups) =>
@@ -198,7 +208,7 @@ export function drawContinentalGroups(teams, groupCount, countryOf = () => null)
   let best = null;
   let bestConflicts = Infinity;
   for (let attempt = 0; attempt < 200 && bestConflicts > 0; attempt++) {
-    const groups = drawContinentalGroupsOnce(teams, groupCount, countryOf);
+    const groups = drawContinentalGroupsOnce(teams, groupCount, countryOf, rng);
     const c = conflicts(groups);
     if (c < bestConflicts) {
       best = groups;
@@ -208,11 +218,11 @@ export function drawContinentalGroups(teams, groupCount, countryOf = () => null)
   return best;
 }
 
-function drawContinentalGroupsOnce(teams, groupCount, countryOf) {
+function drawContinentalGroupsOnce(teams, groupCount, countryOf, rng) {
   const sorted = [...teams].sort((a, b) => (Number(b.ovr) || 0) - (Number(a.ovr) || 0));
   const groups = Array.from({ length: groupCount }, () => []);
   for (let pot = 0; pot < 4; pot++) {
-    const potTeams = shuffleArray(sorted.slice(pot * groupCount, (pot + 1) * groupCount));
+    const potTeams = shuffleArray(sorted.slice(pot * groupCount, (pot + 1) * groupCount), rng);
     for (const team of potTeams) {
       const country = countryOf(team);
       const open = groups.filter((g) => g.length === pot);
@@ -220,7 +230,7 @@ function drawContinentalGroupsOnce(teams, groupCount, countryOf) {
         (g) => !country || !g.some((other) => countryOf(other) === country),
       );
       const pool = clean.length > 0 ? clean : open;
-      pool[Math.floor(Math.random() * pool.length)].push(team);
+      pool[Math.floor(rng.next() * pool.length)].push(team);
     }
   }
   return groups;
@@ -899,7 +909,7 @@ export async function autoInitLeague() {
       });
     }
 
-    const shuffledTable = shuffleArray(table);
+    const shuffledTable = shuffleArray(table, careerRNG("init-division", currentTeamFile, targetLeagueName, level));
     return {
       level,
       name: targetLeagueName,
@@ -1130,6 +1140,7 @@ export async function repairNationalCupIfNeeded(data) {
           ga: 0,
           gd: 0,
         })),
+        careerRNG("repair-serie-b", data.baseYear),
       );
       data.divisions.push({
         level: 2,
@@ -1235,6 +1246,8 @@ export async function createNewLeague(
   }
 
   const allAvailableTeams = await Storage.getTeamsList();
+  // Sorteios desta temporada (tabelas, divisões abstratas, copa) com a semente da carreira.
+  const leagueGenRng = careerRNG("new-league", normType, resolvedGender, baseYear);
   const customSquads = await Storage.getCustomSquads();
   const getClubOvr = (file, fallback = 75) => {
     const entry = customSquads?.[file];
@@ -1376,7 +1389,7 @@ export async function createNewLeague(
       let divTeams = pool
         .splice(0, size)
         .map((t) => ({ id: t.file, name: t.name, ovr: getClubOvr(t.file, t.ovr) }));
-      divTeams = shuffleArray(divTeams);
+      divTeams = shuffleArray(divTeams, leagueGenRng);
 
       const table = [];
       if (level === 1) {
@@ -1426,7 +1439,7 @@ export async function createNewLeague(
       const abstractTeams = (LEAGUES[normType] || LEAGUES["br"]).filter(
         (t) => normalizeStr(t.name) !== myNorm,
       );
-      const shuf = shuffleArray(abstractTeams);
+      const shuf = shuffleArray(abstractTeams, leagueGenRng);
       const table = [
         {
           id: myTeamId,
@@ -1525,12 +1538,12 @@ export async function createNewLeague(
 
   const cupBracketSize =
     [32, 16, 8, 4].find((s) => cupPool.length + 1 >= s) || 4;
-  cupPool = shuffleArray(cupPool);
+  cupPool = shuffleArray(cupPool, leagueGenRng);
   const cupTeams = [
     { id: myTeamId, name: myTeamName, ovr: getClubOvr(myTeamId, 80) },
     ...cupPool.slice(0, cupBracketSize - 1),
   ];
-  const cupData = buildCupData(cupTeams);
+  const cupData = buildCupData(cupTeams, leagueGenRng);
   if (cupData) {
     cupData.name = getNationalCupName(cupCountry);
   }
@@ -1700,17 +1713,20 @@ function buildTeamOvrMap(data) {
   return map;
 }
 
-function rollPenaltyShootout() {
-  let hPen = Math.floor(Math.random() * 4) + 2;
-  let aPen = Math.floor(Math.random() * 4) + 2;
+function rollPenaltyShootout(rng) {
+  let hPen = Math.floor(rng.next() * 4) + 2;
+  let aPen = Math.floor(rng.next() * 4) + 2;
   if (hPen === aPen) {
-    if (Math.random() < 0.5) hPen++;
+    if (rng.next() < 0.5) hPen++;
     else aPen++;
   }
   return [hPen, aPen];
 }
 
-export function advanceCupPhase(data) {
+export function advanceCupPhase(
+  data,
+  rng = careerRNG("cup-phase", data?.baseYear, data?.cup?.name, data?.cup?.currentPhaseIndex),
+) {
   if (!data?.cup || data.cup.finished) return false;
 
   const phaseIdx = data.cup.currentPhaseIndex;
@@ -1727,15 +1743,15 @@ export function advanceCupPhase(data) {
     if (!m.played) {
       const hOvr = ovrMap.get(m.home) || 75;
       const aOvr = ovrMap.get(m.away) || 75;
-      let hScore = Math.floor(Math.random() * 3);
-      let aScore = Math.floor(Math.random() * 3);
+      let hScore = Math.floor(rng.next() * 3);
+      let aScore = Math.floor(rng.next() * 3);
       if (hOvr > aOvr + 5) hScore += 1;
       if (aOvr > hOvr + 5) aScore += 1;
 
       let hPen = null;
       let aPen = null;
       if (isFinal && hScore === aScore) {
-        [hPen, aPen] = rollPenaltyShootout();
+        [hPen, aPen] = rollPenaltyShootout(rng);
       } else if (isVolta) {
         const idaMatch = data.cup.phases[phaseIdx - 1]?.find(
           (im) => im.home === m.away && im.away === m.home,
@@ -1744,7 +1760,7 @@ export function advanceCupPhase(data) {
           const aggHome = idaMatch.homeScore + aScore;
           const aggAway = idaMatch.awayScore + hScore;
           if (aggHome === aggAway) {
-            [hPen, aPen] = rollPenaltyShootout();
+            [hPen, aPen] = rollPenaltyShootout(rng);
           }
         }
       }
@@ -1823,7 +1839,15 @@ export function advanceCupPhase(data) {
   return true;
 }
 
-export function advanceContinentalPhase(data) {
+export function advanceContinentalPhase(
+  data,
+  rng = careerRNG(
+    "continental-phase",
+    data?.baseYear,
+    data?.continentalCup?.name,
+    data?.continentalCup?.currentPhaseIndex,
+  ),
+) {
   if (!data?.continentalCup || data.continentalCup.finished) return false;
 
   const phaseIdx = data.continentalCup.currentPhaseIndex;
@@ -1837,8 +1861,8 @@ export function advanceContinentalPhase(data) {
         if (!m.played) {
           const hOvr = ovrMap.get(m.home) || 75;
           const aOvr = ovrMap.get(m.away) || 75;
-          let hScore = Math.floor(Math.random() * 3);
-          let aScore = Math.floor(Math.random() * 3);
+          let hScore = Math.floor(rng.next() * 3);
+          let aScore = Math.floor(rng.next() * 3);
           if (hOvr > aOvr + 5) hScore += 1;
           if (aOvr > hOvr + 5) aScore += 1;
           m.homeScore = hScore;
@@ -1914,15 +1938,15 @@ export function advanceContinentalPhase(data) {
     if (!m.played) {
       const hOvr = ovrMap.get(m.home) || 75;
       const aOvr = ovrMap.get(m.away) || 75;
-      let hScore = Math.floor(Math.random() * 3);
-      let aScore = Math.floor(Math.random() * 3);
+      let hScore = Math.floor(rng.next() * 3);
+      let aScore = Math.floor(rng.next() * 3);
       if (hOvr > aOvr + 5) hScore += 1;
       if (aOvr > hOvr + 5) aScore += 1;
 
       let hPen = null;
       let aPen = null;
       if (isFinal && hScore === aScore) {
-        [hPen, aPen] = rollPenaltyShootout();
+        [hPen, aPen] = rollPenaltyShootout(rng);
       } else if (isVolta) {
         const idaMatch = data.continentalCup.phases[knockoutIdx - 1]?.find(
           (im) => im.home === m.away && im.away === m.home,
@@ -1931,7 +1955,7 @@ export function advanceContinentalPhase(data) {
           idaMatch &&
           idaMatch.homeScore + aScore === idaMatch.awayScore + hScore
         ) {
-          [hPen, aPen] = rollPenaltyShootout();
+          [hPen, aPen] = rollPenaltyShootout(rng);
         }
       }
       m.homeScore = hScore;
@@ -2097,6 +2121,9 @@ export async function simulateCurrentRound(silent = false) {
     if (!proceed) return;
   }
 
+  // Jogos da IA desta rodada com a semente da carreira (temporada + rodada).
+  const roundRng = careerRNG("round", data.baseYear, data.type, data.currentRound);
+
   if (!data.scorers) data.scorers = {};
   if (!data.assists) data.assists = {};
   if (!data.ratings) data.ratings = {};
@@ -2114,27 +2141,27 @@ export async function simulateCurrentRound(silent = false) {
             const homeOvr = homeTeam.ovr || (homeTeam.isUser ? 85 : 80);
             const awayOvr = awayTeam.ovr || (awayTeam.isUser ? 85 : 80);
 
-            const homeChance = homeOvr + 3 + Math.random() * 20;
-            const awayChance = awayOvr + Math.random() * 20;
+            const homeChance = homeOvr + 3 + roundRng.next() * 20;
+            const awayChance = awayOvr + roundRng.next() * 20;
 
             let homeGoals = 0;
             let awayGoals = 0;
 
             if (homeChance > awayChance + 15) {
-              homeGoals = Math.floor(Math.random() * 3) + 2;
-              awayGoals = Math.floor(Math.random() * 2);
+              homeGoals = Math.floor(roundRng.next() * 3) + 2;
+              awayGoals = Math.floor(roundRng.next() * 2);
             } else if (homeChance > awayChance + 3) {
-              homeGoals = Math.floor(Math.random() * 2) + 1;
-              awayGoals = Math.floor(Math.random() * 2);
+              homeGoals = Math.floor(roundRng.next() * 2) + 1;
+              awayGoals = Math.floor(roundRng.next() * 2);
             } else if (awayChance > homeChance + 15) {
-              homeGoals = Math.floor(Math.random() * 2);
-              awayGoals = Math.floor(Math.random() * 3) + 2;
+              homeGoals = Math.floor(roundRng.next() * 2);
+              awayGoals = Math.floor(roundRng.next() * 3) + 2;
             } else if (awayChance > homeChance + 3) {
-              homeGoals = Math.floor(Math.random() * 2);
-              awayGoals = Math.floor(Math.random() * 2) + 1;
+              homeGoals = Math.floor(roundRng.next() * 2);
+              awayGoals = Math.floor(roundRng.next() * 2) + 1;
             } else {
-              homeGoals = Math.floor(Math.random() * 2);
-              awayGoals = Math.floor(Math.random() * 2);
+              homeGoals = Math.floor(roundRng.next() * 2);
+              awayGoals = Math.floor(roundRng.next() * 2);
             }
 
             match.homeScore = homeGoals;
@@ -2143,7 +2170,7 @@ export async function simulateCurrentRound(silent = false) {
 
             const updateScorers = (goals, team) => {
               for (let i = 0; i < goals; i++) {
-                const scorerName = getSimulatedScorer(team.name);
+                const scorerName = getSimulatedScorer(team.name, roundRng);
                 const key = `${scorerName} (${team.name})`;
                 if (!data.scorers[key]) {
                   data.scorers[key] = {
@@ -2154,8 +2181,8 @@ export async function simulateCurrentRound(silent = false) {
                 }
                 data.scorers[key].goals++;
 
-                if (Math.random() < 0.7) {
-                  const assisterName = getSimulatedScorer(team.name + i);
+                if (roundRng.next() < 0.7) {
+                  const assisterName = getSimulatedScorer(team.name + i, roundRng);
                   if (assisterName !== scorerName) {
                     const aKey = `${assisterName} (${team.name})`;
                     if (!data.assists[aKey]) {
@@ -2176,7 +2203,7 @@ export async function simulateCurrentRound(silent = false) {
 
             const updateSimulatedRatings = (team, gf, ga) => {
               for (let i = 0; i < 3; i++) {
-                const pName = getSimulatedScorer(team.name + i + gf);
+                const pName = getSimulatedScorer(team.name + i + gf, roundRng);
                 const key = `${pName} (${team.name})`;
                 if (!data.ratings[key])
                   data.ratings[key] = {
@@ -2185,7 +2212,7 @@ export async function simulateCurrentRound(silent = false) {
                     sumRatings: 0,
                     matches: 0,
                   };
-                let r = 6.0 + Math.random() * 2.5;
+                let r = 6.0 + roundRng.next() * 2.5;
                 if (gf > ga) r += 0.8;
                 else if (gf < ga) r -= 0.5;
                 data.ratings[key].sumRatings += Math.min(10.0, r);
@@ -2244,7 +2271,7 @@ export async function simulateCurrentRound(silent = false) {
   }
 }
 
-export function getSimulatedScorer(teamName) {
+export function getSimulatedScorer(teamName, rng = careerRNG("scorer", teamName)) {
   let hash = 0;
   for (let i = 0; i < teamName.length; i++) {
     hash = teamName.charCodeAt(i) + ((hash << 5) - hash);
@@ -2268,7 +2295,7 @@ export function getSimulatedScorer(teamName) {
   const index1 = Math.abs(hash) % surnames.length;
   const index2 = Math.abs(hash * 2) % surnames.length;
 
-  if (Math.random() < 0.6) {
+  if (rng.next() < 0.6) {
     return "J. " + surnames[index1];
   } else {
     return "M. " + surnames[index2];

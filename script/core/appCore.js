@@ -1,4 +1,5 @@
 import { Storage } from "./appStorage.js";
+import { careerRNG, careerSeedFor, setCareerSeed } from "./rng.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import {
   calculateMarketValue,
@@ -380,11 +381,15 @@ export async function applyMatchResults(
     }
   });
 
+  // Duração da lesão com a semente da carreira (data do jogo + jogador).
+  const injuryDateKey = safeInjuries.length
+    ? (await Storage.getCoachInfo())?.currentDate ?? ""
+    : "";
   safeInjuries.forEach((inj) => {
     let p = squadMap.get(inj.id);
     if (p) {
       p.matchStatus = "injury";
-      p.injuryGames = 1 + Math.floor(Math.random() * 3);
+      p.injuryGames = 1 + careerRNG("injury", injuryDateKey, inj.id).int(0, 2);
       newlyInjured.push({ name: p.name, games: p.injuryGames });
       replaceUnavailableStarter(p);
       updated = true;
@@ -465,19 +470,21 @@ export async function applyMatchResults(
         ].filter((c) => normalizeStr(c) !== myTeamNorm);
 
         listedPlayers.forEach((p, idx) => {
-          if (buyerClubs.length > 0 && Math.random() < 0.3) {
-            const club = buyerClubs[Math.floor(Math.random() * buyerClubs.length)];
+          // Propostas com a semente da carreira (data + jogador).
+          const offerRng = careerRNG("proposal", coach.currentDate, p.id);
+          if (buyerClubs.length > 0 && offerRng.next() < 0.3) {
+            const club = buyerClubs[Math.floor(offerRng.next() * buyerClubs.length)];
             const type = p.transferStatus === "transfer" ? "Compra" : "Empréstimo";
-            const variance = 0.9 + Math.random() * 0.2;
+            const variance = 0.9 + offerRng.next() * 0.2;
             const mv = getPlayerMarketValue(p);
             const offerValue =
               type === "Empréstimo"
-                ? Math.round(mv * (0.15 + Math.random() * 0.1) * variance)
+                ? Math.round(mv * (0.15 + offerRng.next() * 0.1) * variance)
                 : Math.round(mv * variance);
 
             if (!coach.proposals.some((pr) => pr.playerId === p.id && pr.from === club)) {
               coach.proposals.push({
-                id: Date.now() + idx * 1000 + Math.floor(Math.random() * 1000),
+                id: Date.now() + idx * 1000 + Math.floor(offerRng.next() * 1000),
                 playerId: p.id,
                 playerName: p.name,
                 from: club,
@@ -700,6 +707,18 @@ export async function initSystem(initialSquad) {
     }
 
     const coach = await Storage.getCoachInfo();
+    // Semente da carreira: gravada no save (saves antigos ganham uma fixa).
+    if (coach) {
+      const seed = careerSeedFor(coach);
+      // Grava se faltava ou estava inválida, para não mudar a cada carregamento.
+      if (coach.careerSeed !== seed) {
+        coach.careerSeed = seed;
+        await Storage.saveCoachInfo(coach);
+      }
+      setCareerSeed(seed);
+    } else {
+      setCareerSeed(null);
+    }
     if (coach && coach.teamName) {
       setMatchInfo({ home: coach.teamName });
     } else {
@@ -773,11 +792,13 @@ export async function advanceSeason({ showModal = true } = {}) {
 
     if (stats) {
       const beforeCalc = calculateOVR(stats, 0, isGK, pos);
+      // Evolução da temporada com a semente da carreira (jogador + idade).
+      const evoRng = careerRNG("season-evolution", p.id, prevAge);
       for (const s in stats) {
         let change = 0;
-        if (prevAge <= 23) change = Math.floor(Math.random() * 4);
-        else if (prevAge <= 28) change = Math.floor(Math.random() * 2);
-        else if (prevAge >= 33) change = -Math.floor(Math.random() * 3);
+        if (prevAge <= 23) change = Math.floor(evoRng.next() * 4);
+        else if (prevAge <= 28) change = Math.floor(evoRng.next() * 2);
+        else if (prevAge >= 33) change = -Math.floor(evoRng.next() * 3);
 
         stats[s] = Math.min(99, Math.max(1, stats[s] + change));
       }

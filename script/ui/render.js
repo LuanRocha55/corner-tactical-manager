@@ -38,6 +38,15 @@ import {
 } from "./uiGraphics.js";
 import { showCustomModal } from "./uiModal.js";
 import { backButtonHtml } from "./backNav.js";
+import { careerRNG } from "../core/rng.js";
+
+// Tentativas de negociação na sessão: repetir a mesma oferta sorteia de novo.
+const _negotiationAttempts = new Map();
+function nextNegotiationAttempt(key) {
+  const n = (_negotiationAttempts.get(key) || 0) + 1;
+  _negotiationAttempts.set(key, n);
+  return n;
+}
 import { getBackTarget } from "./views.js";
 import { openMenu } from "../player/playerEditor.js";
 import { isTableView, renderTable } from "./uiTableView.js";
@@ -2626,7 +2635,7 @@ export async function renderNegotiation(
       const ratio = asked / Math.max(proposal.value, marketValue * 0.9);
       const acceptChance = Math.max(0, Math.min(0.9, 1.6 - ratio));
       const walkAwayChance = Math.max(0.1, Math.min(0.8, ratio - 1));
-      const roll = Math.random();
+      const roll = careerRNG("negotiation-counter", coach.currentDate, propId, asked, nextNegotiationAttempt(`c|${propId}|${asked}`)).next();
       if (roll < acceptChance) {
         proposal.value = asked;
         await Storage.saveCoachInfo(coach);
@@ -2692,7 +2701,7 @@ export async function renderNegotiation(
         }
         const successChance =
           offerValue >= marketValue ? 0.9 : (offerValue / marketValue) * 0.8;
-        if (Math.random() < successChance) {
+        if (careerRNG("negotiation-buy", coach.currentDate, player.id, offerValue, nextNegotiationAttempt(`b|${player.id}|${offerValue}`)).next() < successChance) {
           const buyDate = coach.currentDate
             ? formatGameDateShort(coach.currentDate)
             : new Date().toLocaleDateString("pt-BR");
@@ -3277,9 +3286,12 @@ export async function renderTraining() {
 
       if (proceed) {
         dbgToast("⚡ Simulando treinamentos...", "#f59e0b");
-        const teamReport = applyTeamTrainingPlan(squad, activePlanKey);
+        const teamReport = applyTeamTrainingPlan(squad, activePlanKey, {
+          dateKey: coach.currentDate,
+        });
         const logs = runWeeklyTraining(squad, selectedSlots, {
           intensityMult: teamReport.intensityMult,
+          dateKey: coach.currentDate,
         });
 
         coach.trainingUsed = true;

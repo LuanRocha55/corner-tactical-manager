@@ -1,5 +1,6 @@
 import { calculateOVR, applyStatDeltaToOvr, syncPlayerOvrFromForm } from "./appCore.js";
 import { calculateMarketValue, isGoalkeeper } from "./appUtils.js";
+import { careerRNG } from "./rng.js";
 
 export const TEAM_TRAINING_PLANS = {
   equilibrado: {
@@ -170,6 +171,8 @@ export function trainPlayer(player, focus, squad, options = {}) {
   const isGK = isGoalkeeper(player);
   const intensityMult = Number(options.intensityMult) || 1.0;
   const focusStr = String(focus || "fisico").trim();
+  // Treino com a semente da carreira (semana do treino + jogador + foco).
+  const trainRng = careerRNG("training", options.dateKey ?? "", player.id, focusStr);
 
   const baseChance = 0.40; // 40% de chance base semanal por atributo
   const speedMult = getEvolutionSpeedMultiplier(player, squad);
@@ -222,7 +225,7 @@ export function trainPlayer(player, focus, squad, options = {}) {
 
   targetStats.forEach((attr) => {
     if (stats[attr] !== undefined && stats[attr] < 99) {
-      if (Math.random() < finalChance) {
+      if (trainRng.next() < finalChance) {
         const oldVal = stats[attr];
         stats[attr]++;
         player.trainingXp[attr] = 0;
@@ -314,7 +317,7 @@ export function runWeeklyTraining(squad, slots, options = {}) {
 /**
  * Aplica o plano coletivo semanal de treino físico/tático em todo o elenco.
  */
-export function applyTeamTrainingPlan(squad, planKey = "equilibrado") {
+export function applyTeamTrainingPlan(squad, planKey = "equilibrado", options = {}) {
   const plan = TEAM_TRAINING_PLANS[planKey] || TEAM_TRAINING_PLANS.equilibrado;
   const valid = (squad || []).filter((p) => p && p.matchStatus !== "injury");
 
@@ -337,7 +340,7 @@ export function applyTeamTrainingPlan(squad, planKey = "equilibrado") {
     const youngCandidate = valid.find(
       (p) => (parseInt(p.age, 10) || 25) <= 23 && (Number(p.form) || 0) < 2,
     );
-    if (youngCandidate && Math.random() < 0.65) {
+    if (youngCandidate && careerRNG("training-plan", options.dateKey ?? "", youngCandidate.id).next() < 0.65) {
       youngCandidate.form = Math.min(2, (Number(youngCandidate.form) || 0) + 1);
       syncPlayerOvrFromForm(youngCandidate);
       formBoostedNames.push(youngCandidate.name);

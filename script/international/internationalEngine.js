@@ -1,4 +1,5 @@
 import { Storage } from "../core/appStorage.js";
+import { careerRNG } from "../core/rng.js";
 import {
   CONFEDERATIONS,
   NATIONS,
@@ -61,7 +62,8 @@ export function generateNationalJobOffers(coachInfo, userSquad = [], intlData = 
 
   const picked = [];
   const usedConfeds = new Set();
-  const shuffled = [...eligible].sort(() => Math.random() - 0.5);
+  const offersRng = careerRNG("intl-job-offers", coachInfo?.currentDate, intlData?.offerRefreshCount ?? 0);
+  const shuffled = [...eligible].sort(() => offersRng.next() - 0.5);
 
   // Prioriza variedade entre confederações
   for (const n of shuffled) {
@@ -170,12 +172,17 @@ function getSortedCodesForConfed(confed, intlData) {
     .map((n) => n.code);
 }
 
-export function generateConfederationMatchday(eventType, tournamentKind, intlData) {
+export function generateConfederationMatchday(
+  eventType,
+  tournamentKind,
+  intlData,
+  rng = careerRNG("intl-matchday", eventType, tournamentKind),
+) {
   const confedList = Object.keys(CONFEDERATIONS);
 
   if (eventType === "short") {
     if (tournamentKind === "friendlies") {
-      const pool = [...NATIONS].sort(() => 0.5 - Math.random()).map((n) => n.code);
+      const pool = [...NATIONS].sort(() => 0.5 - rng.next()).map((n) => n.code);
       const r1 = [];
       const r2 = [];
       for (let i = 0; i + 1 < Math.min(24, pool.length); i += 2) {
@@ -201,7 +208,7 @@ export function generateConfederationMatchday(eventType, tournamentKind, intlDat
     const r1 = [];
     const r2 = [];
     for (const confed of confedList) {
-      const codes = getSortedCodesForConfed(confed, intlData).sort(() => 0.5 - Math.random());
+      const codes = getSortedCodesForConfed(confed, intlData).sort(() => 0.5 - rng.next());
       const evenLen = codes.length - (codes.length % 2);
       for (let i = 0; i < evenLen; i += 2) {
         r1.push({ homeCode: codes[i], awayCode: codes[i + 1], confed });
@@ -289,14 +296,14 @@ export function generateConfederationMatchday(eventType, tournamentKind, intlDat
   };
 }
 
-function pickRealScorer(starters) {
+function pickRealScorer(starters, rng) {
   const outfield = (starters || []).filter((p) => p && !p.isExpelled);
   const atk = outfield.filter((p) => ["CA", "SA", "PE", "PD", "MEI"].includes(p.aptitude?.[0]));
   const mid = outfield.filter((p) => ["MC", "ME", "MD", "VOL"].includes(p.aptitude?.[0]));
-  const r = Math.random();
-  if (r < 0.68 && atk.length) return atk[Math.floor(Math.random() * atk.length)].name;
-  if (r < 0.9 && mid.length) return mid[Math.floor(Math.random() * mid.length)].name;
-  return outfield[Math.floor(Math.random() * outfield.length)]?.name || "Atleta";
+  const r = rng.next();
+  if (r < 0.68 && atk.length) return atk[Math.floor(rng.next() * atk.length)].name;
+  if (r < 0.9 && mid.length) return mid[Math.floor(rng.next() * mid.length)].name;
+  return outfield[Math.floor(rng.next() * outfield.length)]?.name || "Atleta";
 }
 
 export async function simulateNationalMatch(
@@ -304,8 +311,10 @@ export async function simulateNationalMatch(
   awayCode,
   userSquad = [],
   intlData = null,
-  { isFemale = false, allowPenalties = false, userNationalTeam = null } = {},
+  { isFemale = false, allowPenalties = false, userNationalTeam = null, rngKey = "" } = {},
 ) {
+  // Jogo de seleções com a semente da carreira (data/rodada + confronto).
+  const rng = careerRNG("intl-match", rngKey, homeCode, awayCode);
   const userNatCode = resolveNation(userNationalTeam)?.code || null;
   const homeFormation = homeCode === userNatCode ? intlData?.userFormation || "4-3-3" : "4-3-3";
   const awayFormation = awayCode === userNatCode ? intlData?.userFormation || "4-3-3" : "4-4-2";
@@ -341,7 +350,7 @@ export async function simulateNationalMatch(
     let p = 1;
     do {
       k++;
-      p *= Math.random();
+      p *= rng.next();
     } while (p > L);
     return Math.min(7, k - 1);
   };
@@ -351,22 +360,22 @@ export async function simulateNationalMatch(
 
   let penalties = null;
   if (allowPenalties && homeScore === awayScore) {
-    let hpPen = Math.floor(Math.random() * 3) + 3;
-    let apPen = Math.floor(Math.random() * 3) + 3;
+    let hpPen = Math.floor(rng.next() * 3) + 3;
+    let apPen = Math.floor(rng.next() * 3) + 3;
     while (hpPen === apPen) {
-      apPen = Math.floor(Math.random() * 3) + 3;
+      apPen = Math.floor(rng.next() * 3) + 3;
     }
     penalties = { home: hpPen, away: apPen };
   }
 
   const homeGoals = Array.from({ length: homeScore }, () => ({
-    scorer: pickRealScorer(homePack.starters),
-    min: Math.floor(Math.random() * 90) + 1,
+    scorer: pickRealScorer(homePack.starters, rng),
+    min: Math.floor(rng.next() * 90) + 1,
   })).sort((a, b) => a.min - b.min);
 
   const awayGoals = Array.from({ length: awayScore }, () => ({
-    scorer: pickRealScorer(awayPack.starters),
-    min: Math.floor(Math.random() * 90) + 1,
+    scorer: pickRealScorer(awayPack.starters, rng),
+    min: Math.floor(rng.next() * 90) + 1,
   })).sort((a, b) => a.min - b.min);
 
   // Atualiza Ranking FIFA em intlData

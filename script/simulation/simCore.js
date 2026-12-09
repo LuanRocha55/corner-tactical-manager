@@ -8,7 +8,7 @@ import {
   registerMatchResult,
   saveToLocal,
 } from "../core/appCore.js";
-import { createRNG } from "../core/rng.js";
+import { createRNG, careerRNG } from "../core/rng.js";
 import { logInfo, logWarn, logError } from "../core/appLogger.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import { switchMainView } from "../ui/uiMain.js";
@@ -2541,6 +2541,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     fifaEvent.type,
     tournamentKind,
     intlData,
+    careerRNG("intl-matchday", coachInfo.currentDate, fifaEvent.type, tournamentKind),
   );
   const confedKeys = Object.keys(CONFEDERATIONS);
   let activeConfedFilter =
@@ -2939,6 +2940,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
               isFemale,
               allowPenalties: isTournament,
               userNationalTeam: userNatCode,
+              rngKey: `${coachInfo.currentDate}|${currentRoundIdx}|${currentPhaseIdx}`,
             },
           );
           stepResults.push({ m, res });
@@ -3112,6 +3114,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
             isFemale,
             allowPenalties: isTournament,
             userNationalTeam: userNatCode,
+            rngKey: `${coachInfo.currentDate}|${currentRoundIdx}|${currentPhaseIdx}`,
           },
         );
         stepResults.push({ m, res });
@@ -3346,6 +3349,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     // Impacto real da Data FIFA sobre o elenco do clube
     const dutyReport = applyInternationalDutyToClubSquad(squad, clubCallUps, {
       isTournament,
+      rngKey: coachInfo.currentDate,
     });
     await saveToLocal();
 
