@@ -1492,3 +1492,29 @@ test("Pós-jogo: mensagem da inbox mostra xG com vírgula decimal", async () => 
   assert.doesNotMatch(msg.longDesc, /xG \d+\.\d/);
   assert.doesNotMatch(msg.longDesc, /x \d+\.\d{2}/);
 });
+
+test("Cache: todos os módulos internos são importados com a versão de appVersion.js", () => {
+  const { readAppVersion, listModules, syncIndexHtml } = require("./sync_version.js");
+  const version = readAppVersion();
+  const html = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
+
+  // index.html em dia com a versão (senão falta rodar `npm run version:sync`).
+  assert.equal(syncIndexHtml(html, version, listModules()), html,
+    "index.html desatualizado: rode `npm run version:sync`");
+
+  // Todo ?v= local (CSS, scripts e entrada uiMain.js) usa a mesma versão.
+  const refs = [...html.matchAll(/(?:css|script)\/[^"'?\s]+\?v=([\w.-]+)/g)].map((m) => m[1]);
+  assert.ok(refs.length > 0);
+  for (const v of refs) assert.equal(v, version);
+  assert.ok(html.includes(`"./script/ui/uiMain.js?v=${version}"`), "entrada uiMain.js sem a versão atual");
+
+  // O import map versiona cada módulo de script/, inclusive os importados sem ?v.
+  const mapJson = html.match(/<script type="importmap">([\s\S]*?)<\/script>/);
+  assert.ok(mapJson, "import map ausente no index.html");
+  const imports = JSON.parse(mapJson[1]).imports;
+  for (const mod of listModules()) {
+    assert.equal(imports[`./${mod}`], `./${mod}?v=${version}`, `módulo sem versão: ${mod}`);
+  }
+  // O mapa precisa vir antes do primeiro <script type="module">.
+  assert.ok(html.indexOf('type="importmap"') < html.indexOf('type="module"'));
+});
