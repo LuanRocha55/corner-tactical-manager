@@ -18,7 +18,8 @@
   padding: 8px 12px;
   border-radius: 8px;
   font-size: 0.75rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   border-left: 3px solid rgba(255, 255, 255, 0.35);
   opacity: 1;
   transition: opacity 0.5s;
@@ -912,7 +913,8 @@
   gap: 8px;
   justify-content: flex-end;
   margin-top: 1px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
 }
 
@@ -1204,7 +1206,8 @@
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--text-muted);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   font-weight: 700;
 }
@@ -1332,7 +1335,8 @@
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text-muted);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 0.74rem;
   font-weight: 700;
   white-space: nowrap;
@@ -1651,7 +1655,8 @@
 }
 
 .ts-sync-counter {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 0.76rem;
   color: var(--text-dim);
   margin-bottom: 16px;
@@ -1816,7 +1821,8 @@
 .storage-health-badge {
   padding: 2px 8px;
   border-radius: 999px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 0.68rem;
   font-weight: 800;
 }

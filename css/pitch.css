@@ -6,6 +6,9 @@
   right: 24px;
   bottom: 24px;
   min-height: 440px;
+  /* As cartas encolhem com o campo (container queries em components.css). */
+  container-type: size;
+  container-name: pitch;
   background-color: var(--pitch);
   display: none;
   background-image:

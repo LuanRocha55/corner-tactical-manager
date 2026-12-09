@@ -94,7 +94,8 @@
 }
 
 .sim-event-minute {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   opacity: 0.85;
   min-width: 36px;
@@ -408,7 +409,8 @@
 }
 
 .sim-clock {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   font-size: 1.4rem;
   color: var(--text);

@@ -407,7 +407,7 @@ export function renderVisualTeams(teams) {
           .map((s, idx) => {
             const cls =
               s.id < activeStep ? "done" : s.id === activeStep ? "active" : "";
-            const sep = idx < steps.length - 1 ? '<span class="ts-step-sep">›</span>' : "";
+            const sep = idx < steps.length - 1 ? '<span class="ts-step-sep">→</span>' : "";
             return `<span class="ts-step ${cls}">${s.label}</span>${sep}`;
           })
           .join("")}

@@ -1591,3 +1591,53 @@ test("Graves: Painel abre sem piscar o menu e o cabeçalho não muda de lugar", 
   const iWrapper = html.indexOf('<div class="main-wrapper"');
   assert.ok(iHeader > 0 && iHeader < iBody && iBody < iAside && iAside < iWrapper);
 });
+
+test("Médios: Carregar Jogo com rodapé fixo, fontes, setas, capitão, emojis e linhas clicáveis", () => {
+  const read = (rel) => fs.readFileSync(path.resolve(__dirname, "..", rel), "utf8");
+  const html = read("index.html");
+  const uiEvents = read("script/ui/uiEvents.js");
+  const css = ["base", "components", "ui", "views", "league", "simulation", "pitch", "sidebar"]
+    .map((n) => read(`css/${n}.css`)).join("\n");
+  const scripts = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(path.resolve(__dirname, "..", dir), { withFileTypes: true })) {
+      const rel = `${dir}/${e.name}`;
+      if (e.isDirectory()) walk(rel);
+      else if (e.name.endsWith(".js")) scripts.push([rel, read(rel)]);
+    }
+  };
+  walk("script");
+  const allSources = [["index.html", html], ...scripts];
+
+  // 4. Carregar Jogo: só a lista rola; Importar Backup e Voltar ficam fora dela.
+  const listStart = uiEvents.indexOf('<div class="load-game-list">');
+  const footer = uiEvents.indexOf('<div class="load-game-footer">');
+  assert.ok(listStart > 0 && footer > listStart, "rodapé do Carregar Jogo fora da lista");
+  assert.ok(uiEvents.slice(footer, footer + 600).includes("importSaveBackupBtn"));
+  assert.match(css, /\.load-game-list\s*{[^}]*max-height[^}]*overflow-y: auto/);
+
+  // 5. Bancos com rolagem visível e cartas do campo que encolhem com o campo.
+  assert.match(css, /#benchList,\s*#subInList\s*{[^}]*scrollbar-color/);
+  assert.match(css, /container-name: pitch/);
+  assert.match(css, /@container pitch/);
+
+  // 6. Duas famílias (título e corpo), radar sem fonte inexistente, uma só seta e sem ©️.
+  assert.doesNotMatch(css, /--font-mono|JetBrains/);
+  assert.doesNotMatch(html, /JetBrains/);
+  const families = new Set([...html.matchAll(/family=([A-Za-z+]+)/g)].map((m) => m[1]));
+  assert.deepEqual([...families].sort(), ["Barlow+Condensed", "Outfit"]);
+  assert.match(read("script/ui/uiGraphics.js"), /ctx\.font = "bold 10px Outfit, sans-serif"/);
+  const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{23E9}-\u{23FA}]/u;
+  for (const [file, src] of allSources) {
+    assert.doesNotMatch(src, /[➔›]|©️/, `${file}: glifo de seta/capitão fora do padrão`);
+    for (const m of src.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/g)) {
+      const text = m[1].replace(/<[^>]+>/g, "");
+      assert.doesNotMatch(text, emoji, `${file}: emoji em botão: ${text.trim().slice(0, 40)}`);
+    }
+  }
+
+  // 7. Linhas de tabela só parecem clicáveis quando abrem algo.
+  assert.match(css, /\.roster-table tr\s*{\s*cursor: default;/);
+  assert.match(css, /\.roster-table tr\.is-clickable:hover/);
+  assert.match(read("script/ui/uiTableView.js"), /tr\.classList\.add\("is-clickable"\);\s*[\s\S]{0,4000}tr\.onclick/);
+});

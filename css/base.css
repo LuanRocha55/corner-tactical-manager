@@ -43,7 +43,6 @@
   /* Typography */
   --font-sans: "Outfit", system-ui, -apple-system, sans-serif;
   --font-display: "Barlow Condensed", "Outfit", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   /* Transitions */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);

@@ -632,7 +632,7 @@ export async function renderTeamStats(compFilter = "all") {
       }
 
       const tr = document.createElement("tr");
-      tr.style.cursor = "pointer";
+      tr.className = "is-clickable";
       tr.onclick = () => openMenu(p.id);
       tr.innerHTML = `
         <td style="font-weight: bold; color: ${i < 3 ? "var(--warning)" : "#aaa"}; width: 40px;">${i + 1}º</td>
@@ -2307,10 +2307,10 @@ export async function renderPlayerDetail(playerId) {
             <div style="display: flex; flex-direction: column; gap: 15px;">
               ${
                 p.captain
-                  ? `<button id="detailSetCaptainBtn" disabled style="background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.5); color: #fbbf24; padding: 12px; border-radius: 10px; font-weight: 800; font-size: 0.8rem; cursor: default;">©️ ATUAL CAPITÃO DA EQUIPE</button>`
+                  ? `<button id="detailSetCaptainBtn" disabled style="background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.5); color: #fbbf24; padding: 12px; border-radius: 10px; font-weight: 800; font-size: 0.8rem; cursor: default;"><span class="pc-captain" aria-hidden="true">C</span> ATUAL CAPITÃO DA EQUIPE</button>`
                   : p.status === "titular"
-                    ? `<button id="detailSetCaptainBtn" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.45); color: #fbbf24; padding: 12px; border-radius: 10px; font-weight: 800; font-size: 0.8rem; cursor: pointer;">©️ DEFINIR COMO CAPITÃO</button>`
-                    : `<button id="detailSetCaptainBtn" disabled style="background: #161616; border: 1px solid #2b2b2b; color: #666; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 0.76rem; cursor: not-allowed;">©️ ESCALE COMO TITULAR PARA SER CAPITÃO</button>`
+                    ? `<button id="detailSetCaptainBtn" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.45); color: #fbbf24; padding: 12px; border-radius: 10px; font-weight: 800; font-size: 0.8rem; cursor: pointer;"><span class="pc-captain" aria-hidden="true">C</span> DEFINIR COMO CAPITÃO</button>`
+                    : `<button id="detailSetCaptainBtn" disabled style="background: #161616; border: 1px solid #2b2b2b; color: #666; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 0.76rem; cursor: not-allowed;">ESCALE COMO TITULAR PARA SER CAPITÃO</button>`
               }
               <button id="detailSellBtn" class="btn-primary" style="padding: 18px; font-weight: 900; font-size: 0.85rem; border-radius: 12px;">VENDER AGORA (80%)</button>
               
@@ -2889,7 +2889,7 @@ export async function renderTraining() {
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button id="autoFillTrainingBtn" type="button" class="btn-secondary" style="padding:8px 14px;font-size:0.76rem;font-weight:800;width:auto;margin:0;border-color:rgba(0,255,136,0.35);color:var(--accent);" ${trainingUsed ? "disabled" : ""}>
-          ✨ Auto-Escalar Melhores
+          <i data-lucide="sparkles" class="btn-inline-icon" aria-hidden="true"></i> Auto-Escalar Melhores
         </button>
         <button id="clearTrainingSlotsBtn" type="button" class="btn-secondary" style="padding:8px 12px;font-size:0.76rem;font-weight:700;width:auto;margin:0;" ${trainingUsed ? "disabled" : ""}>
           Limpar
@@ -3323,7 +3323,7 @@ export async function renderTraining() {
                     </div>`
                   : `<div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.02);padding:6px 10px;border-radius:8px;font-size:0.82rem;border:1px solid rgba(255,255,255,0.05);">
                       <span style="color:#aaa;">${escapeHtml(u.label)}</span>
-                      <span style="font-weight:800;color:#00ff88;">${u.oldVal} ➔ ${u.newVal} ▲</span>
+                      <span style="font-weight:800;color:#00ff88;">${u.oldVal} → ${u.newVal} ▲</span>
                     </div>`,
               )
               .join("");

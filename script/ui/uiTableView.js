@@ -201,6 +201,7 @@ export function renderTable() {
   const frag = document.createDocumentFragment();
   filteredPlayers.forEach((p) => {
     const tr = document.createElement("tr");
+    tr.classList.add("is-clickable");
     const mainPos = p.aptitude && p.aptitude.length > 0 ? p.aptitude[0] : "--";
     const isGK = isGoalkeeper(p);
     const pRating = getEffectiveOvr(p);

@@ -842,9 +842,9 @@ export function initCareerEvents(teams) {
       const slots = await Storage.getSlots();
       dbgToast(`💾 Encontrados ${slots.length} slots`, "#333");
       let slotsHtml = `
-      <div style="max-height: 440px; overflow-y: auto; padding-right: 6px;">
+      <div class="load-game-modal">
         <h3 style="color:var(--text); margin: 0 0 18px 0; text-align: center;">Carregar Carreira</h3>
-        <div style="display: flex; flex-direction: column; gap: 10px;">
+        <div class="load-game-list">
     `;
 
       if (slots.length === 0) {
@@ -871,7 +871,7 @@ export function initCareerEvents(teams) {
 
       slotsHtml += `
         </div>
-        <div style="display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap;">
+        <div class="load-game-footer">
           <button id="importSaveBackupBtn" class="settings-action-btn settings-action-btn--info" style="flex: 1; margin: 0; padding: 11px 14px;">
             <i data-lucide="upload"></i> IMPORTAR BACKUP (.JSON)
           </button>

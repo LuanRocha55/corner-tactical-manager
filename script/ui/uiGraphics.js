@@ -145,17 +145,17 @@ export function getFormArrowConfig(form) {
   const val = form !== undefined ? parseInt(form, 10) : 0;
   switch (val) {
     case 2:
-      return { class: "form-up", char: "➔", text: "Excelente" };
+      return { class: "form-up", char: "→", text: "Excelente" };
     case 1:
-      return { class: "form-good", char: "➔", text: "Boa" };
+      return { class: "form-good", char: "→", text: "Boa" };
     case 0:
-      return { class: "form-normal", char: "➔", text: "Normal" };
+      return { class: "form-normal", char: "→", text: "Normal" };
     case -1:
-      return { class: "form-poor", char: "➔", text: "Ruim" };
+      return { class: "form-poor", char: "→", text: "Ruim" };
     case -2:
-      return { class: "form-down", char: "➔", text: "Péssima" };
+      return { class: "form-down", char: "→", text: "Péssima" };
     default:
-      return { class: "form-normal", char: "➔", text: "Normal" };
+      return { class: "form-normal", char: "→", text: "Normal" };
   }
 }
 
@@ -215,7 +215,7 @@ export function drawRadar(canvasId, stats1, stats2 = null, isGK = false) {
   }
 
   ctx.fillStyle = "#888";
-  ctx.font = "bold 10px Inter";
+  ctx.font = "bold 10px Outfit, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (let i = 0; i < SIDES; i++) {

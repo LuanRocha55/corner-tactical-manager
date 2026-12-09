@@ -107,11 +107,16 @@
 }
 
 .roster-table tr {
-  cursor: pointer;
+  cursor: default;
   transition: background 0.18s ease;
 }
 
-.roster-table tr:hover {
+/* Só linhas que abrem algo (perfil do jogador) parecem clicáveis. */
+.roster-table tr.is-clickable {
+  cursor: pointer;
+}
+
+.roster-table tr.is-clickable:hover {
   background: rgba(56, 189, 248, 0.05);
 }
 
@@ -1081,7 +1086,8 @@
   border-radius: 999px;
   background: var(--accent);
   color: #03150e;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 0.62rem;
   font-weight: 900;
   margin-left: 4px;

@@ -73,6 +73,15 @@ import {
  * Probabilidade (%) de uma finalização virar gol: finalização do atacante
  * contra reflexo do goleiro, com leve penalidade por cansaço.
  */
+// Rótulo de botão com ícone lucide (padrão do jogo), em vez de emoji.
+function setIconLabel(btn, icon, text) {
+  if (!btn) return;
+  btn.innerHTML = icon
+    ? `<i data-lucide="${icon}" class="btn-inline-icon" aria-hidden="true"></i> ${text}`
+    : text;
+  if (typeof window !== "undefined" && window.lucide) window.lucide.createIcons();
+}
+
 function shotGoalChance(finishing, keeperReflex, stamina = 100) {
   const staminaMult = 0.78 + Math.min(100, stamina ?? 100) / 450;
   const raw = 19 + (finishing - keeperReflex) * 0.45;
@@ -1045,7 +1054,7 @@ export async function openMatchSimulation(options = {}) {
         pauseSimBtn.disabled = false;
         pauseSimBtn.style.opacity = "1";
         pauseSimBtn.style.cursor = "pointer";
-        pauseSimBtn.innerText = "⏸ Pausar";
+        setIconLabel(pauseSimBtn, "pause", "Pausar");
         pauseSimBtn.style.background = "var(--warning)";
         pauseSimBtn.style.color = "#000";
       }
@@ -1063,7 +1072,7 @@ export async function openMatchSimulation(options = {}) {
         pauseSimBtn.disabled = false;
         pauseSimBtn.style.opacity = "1";
         pauseSimBtn.style.cursor = "pointer";
-        pauseSimBtn.innerText = "▶ Retomar";
+        setIconLabel(pauseSimBtn, "play", "Retomar");
         pauseSimBtn.style.background = "var(--accent)";
         pauseSimBtn.style.color = "#000";
       }
@@ -1078,7 +1087,7 @@ export async function openMatchSimulation(options = {}) {
     isPaused = true;
     clearInterval(simInterval);
     if (pauseSimBtn) {
-      pauseSimBtn.innerText = "▶ Retomar";
+      setIconLabel(pauseSimBtn, "play", "Retomar");
       pauseSimBtn.style.background = "var(--accent)";
       pauseSimBtn.style.color = "#000";
     }
@@ -1261,7 +1270,7 @@ export async function openMatchSimulation(options = {}) {
         renderMiniPitch();
         if (newCap) {
           addLog(
-            `©️ A braçadeira de capitão é repassada para ${escapeHtml(newCap.name)}.`,
+            `<span class="pc-captain" title="Capitão">C</span> A braçadeira de capitão é repassada para ${escapeHtml(newCap.name)}.`,
             "log-neutral",
           );
         }
@@ -2080,7 +2089,7 @@ export async function openMatchSimulation(options = {}) {
               const newCap = ensureCaptain(homeActivePlayers);
               if (newCap)
                 addLog(
-                  `©️ ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`,
+                  `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`,
                   "log-neutral",
                 );
             }
@@ -2129,7 +2138,7 @@ export async function openMatchSimulation(options = {}) {
                     if (wasCaptain) {
                       const newCap = ensureCaptain(homeActivePlayers);
                       if (newCap)
-                        addLog(`©️ ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`, "log-neutral");
+                        addLog(`<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`, "log-neutral");
                     }
                     renderSubLists();
                   } else {
@@ -2155,7 +2164,7 @@ export async function openMatchSimulation(options = {}) {
                     const newCap = ensureCaptain(homeActivePlayers);
                     if (newCap)
                       addLog(
-                        `©️ ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`,
+                        `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`,
                         "log-neutral",
                       );
                   }
@@ -2187,7 +2196,7 @@ export async function openMatchSimulation(options = {}) {
                 const newCap = ensureCaptain(homeActivePlayers);
                 if (newCap)
                   addLog(
-                    `©️ ${p.name} era o capitão. A braçadeira é repassada para ${newCap.name}.`,
+                    `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira é repassada para ${newCap.name}.`,
                     "log-neutral",
                   );
               }
@@ -2332,8 +2341,8 @@ export async function openMatchSimulation(options = {}) {
               const injSlotIdx = homeActivePlayers.indexOf(p);
               triggerMatchAlertPause(
                 homeSubs < 5
-                  ? `🚑 <strong>JOGO PAUSADO — LESÃO!</strong> ${escapeHtml(p.name)} se machucou e já está selecionado no campo. Escolha um reserva no Banco para substituí-lo ou clique em ▶ Retomar.`
-                  : `🚑 <strong>JOGO PAUSADO — LESÃO!</strong> ${escapeHtml(p.name)} se machucou (5 substituições já utilizadas). Ajuste o time ou clique em ▶ Retomar.`,
+                  ? `🚑 <strong>JOGO PAUSADO — LESÃO!</strong> ${escapeHtml(p.name)} se machucou e já está selecionado no campo. Escolha um reserva no Banco para substituí-lo ou clique em Retomar.`
+                  : `🚑 <strong>JOGO PAUSADO — LESÃO!</strong> ${escapeHtml(p.name)} se machucou (5 substituições já utilizadas). Ajuste o time ou clique em Retomar.`,
                 homeSubs < 5 ? injSlotIdx : -1,
               );
             } else {
@@ -2379,7 +2388,7 @@ export async function openMatchSimulation(options = {}) {
     selectedInIdx = -1;
     startBtn.style.display = "none";
     pauseSimBtn.style.display = "block";
-    pauseSimBtn.innerText = "⏸ Pausar";
+    setIconLabel(pauseSimBtn, "pause", "Pausar");
     pauseSimBtn.style.background = "var(--warning)";
     pauseSimBtn.style.color = "#000";
     setSimControlsDisabled(false);
@@ -2511,7 +2520,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     align-items: center;
     overflow-y: auto;
     color: #fff;
-    font-family: 'Outfit', sans-serif;
+    font-family: var(--font-sans);
     padding: 24px;
     box-sizing: border-box;
   `;
@@ -2882,17 +2891,16 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
         "padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase;";
       if (hasMoreSteps()) {
         nextBtn.innerText = isTournament
-          ? "Avançar de Fase ➔"
-          : "Ir para a Rodada 2 ➔";
+          ? "Avançar de Fase →"
+          : "Ir para a Rodada 2 →";
         nextBtn.onclick = () => {
           if (isTournament) advanceKnockoutRound();
           else currentRoundIdx++;
           showSpectatorSimulation();
         };
       } else {
-        nextBtn.innerText = isTournament
-          ? "Concluir Torneio FIFA 🏆"
-          : "Concluir Data FIFA ➔";
+        if (isTournament) setIconLabel(nextBtn, "trophy", "Concluir Torneio FIFA");
+        else nextBtn.innerText = "Concluir Data FIFA →";
         nextBtn.onclick = finishFIFADate;
       }
       actionArea.appendChild(nextBtn);
@@ -2901,7 +2909,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
       simBtn.className = "btn-warning";
       simBtn.style.cssText =
         "padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase;";
-      simBtn.innerText = "Simular Confrontos ➔";
+      simBtn.innerText = "Simular Confrontos →";
       actionArea.appendChild(simBtn);
 
       simBtn.onclick = async () => {
@@ -3068,7 +3076,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     simBtn.className = "btn-warning";
     simBtn.style.cssText =
       "padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase;";
-    simBtn.innerText = "Comandar Seleção na Rodada ➔";
+    simBtn.innerText = "Comandar Seleção na Rodada →";
     actionArea.appendChild(simBtn);
     container.appendChild(actionArea);
 
@@ -3215,17 +3223,16 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
 
       if (hasMoreSteps()) {
         nextBtn.innerText = isTournament
-          ? "Avançar de Fase ➔"
-          : "Ir para a Rodada 2 ➔";
+          ? "Avançar de Fase →"
+          : "Ir para a Rodada 2 →";
         nextBtn.onclick = () => {
           if (isTournament) advanceKnockoutRound();
           else currentRoundIdx++;
           showCoachSimulation();
         };
       } else {
-        nextBtn.innerText = isTournament
-          ? "Concluir Copa de Seleções 🏆"
-          : "Concluir Data FIFA ➔";
+        if (isTournament) setIconLabel(nextBtn, "trophy", "Concluir Copa de Seleções");
+        else nextBtn.innerText = "Concluir Data FIFA →";
         nextBtn.onclick = finishFIFADate;
       }
       actionArea.appendChild(nextBtn);

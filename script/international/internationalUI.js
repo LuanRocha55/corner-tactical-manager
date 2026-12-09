@@ -423,7 +423,7 @@ export async function renderInternationalHub(
                   const picked = selectedKeys.has(p.poolKey);
                   return `<button type="button" class="intl-pool-toggle" data-key="${escapeHtml(p.poolKey)}" style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-radius:8px; cursor:pointer; text-align:left; border:1px solid ${picked ? "var(--accent)" : "#282828"}; background:${picked ? "rgba(0,255,136,0.1)" : "#171717"};">
                     <div style="min-width:0; margin-right:8px;">
-                      <div style="font-weight:800; font-size:0.8rem; color:${p.isClubPlayer ? "#38bdf8" : "#fff"}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${picked ? "✓ " : ""}${escapeHtml(p.name)}</div>
+                      <div style="font-weight:800; font-size:0.8rem; color:${p.isClubPlayer ? "#38bdf8" : "#fff"}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${picked ? '<i data-lucide="check" class="btn-inline-icon" aria-hidden="true"></i>' : ""}${escapeHtml(p.name)}</div>
                       <div style="font-size:0.68rem; color:#777;">${escapeHtml(p.clubName || "Clube")} • ${p.age || 25}A</div>
                     </div>
                     <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
@@ -462,6 +462,7 @@ export async function renderInternationalHub(
       ${bodyHtml}
     </div>
   `;
+  if (typeof window !== "undefined" && window.lucide) window.lucide.createIcons();
 
   container.querySelectorAll(".intl-tab-btn").forEach((btn) => {
     btn.onclick = () => renderInternationalHub(btn.dataset.tab, selectedConfed, effectiveNationCode);

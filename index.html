@@ -11,7 +11,7 @@
     <!-- Fontes externas: ficam num <link> próprio para que, offline, a falha seja
          reconhecida como externa (antes o @import dentro do base.css disparava o
          alerta de "arquivo não encontrado" apontando para o base.css). -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Outfit:wght@300;400;500;600;700;800;900&display=swap">
     <!-- CSS do Sistema -->
     <link rel="stylesheet" href="css/base.css?v=3.2.0">
     <link rel="stylesheet" href="css/sidebar.css?v=3.2.0">
@@ -247,7 +247,7 @@
 
                 <div class="setup-actions">
                     <button id="backToMenuBtn" type="button" class="btn-back-setup btn-back" data-back-to="mainMenu"><i data-lucide="arrow-left" class="btn-back-icon" aria-hidden="true"></i><span class="btn-back-label">Voltar ao Menu</span></button>
-                    <button id="goToTeamSelectBtn" class="btn-next-setup">PRÓXIMO PASSO ➔</button>
+                    <button id="goToTeamSelectBtn" class="btn-next-setup">PRÓXIMO PASSO →</button>
                 </div>
             </div>
         </div>
@@ -393,7 +393,7 @@
                     </div>
                     <button id="importSquadBtn" class="btn-secondary" style="width: 100%; margin-top: 8px;">Importar Elenco (JSON/CSV)</button>
                     <input type="file" id="importSquadInput" accept=".json,.csv" style="display: none;">
-                    <button id="sidebarSimulateMatchBtn" class="btn-warning btn-sim-sidebar">IR PARA O JOGO ➔</button>
+                    <button id="sidebarSimulateMatchBtn" class="btn-warning btn-sim-sidebar">IR PARA O JOGO →</button>
                 </section>
 
                 <section class="control-group"
@@ -854,8 +854,8 @@
                                             style="width: auto; padding: 9px 18px; margin-top: 0; font-size: 0.95rem;">Apito
                                             Inicial</button>
                                         <button id="penaltiesBtn" class="btn-warning"
-                                            style="display: none; width: auto; padding: 9px 18px; margin-top: 0; font-size: 0.95rem; color: #000; font-weight: bold;">Disputa
-                                            de Pênaltis 🎯</button>
+                                            style="display: none; width: auto; padding: 9px 18px; margin-top: 0; font-size: 0.95rem; color: #000; font-weight: bold;"><i data-lucide="target" class="btn-inline-icon" aria-hidden="true"></i> Disputa
+                                            de Pênaltis</button>
                                     </div>
                                 </div>
                             </div>
@@ -945,7 +945,7 @@
                                 <button id="newLeagueBtn" class="btn-primary league-hero-cta"
                                     style="display: none;">GERAR CAMPEONATO</button>
                                 <button id="nextSeasonBtn" class="btn-primary league-hero-cta"
-                                    style="display: none;">Avançar Temporada 🔄</button>
+                                    style="display: none;"><i data-lucide="refresh-cw" class="btn-inline-icon" aria-hidden="true"></i> Avançar Temporada</button>
                             </div>
                         </div>
 
@@ -980,7 +980,7 @@
                         <div id="leagueCupContent" class="league-panel" style="display: none;">
                             <div class="league-panel-header">
                                 <h3 class="league-panel-title">🏆 Chaveamento da Copa</h3>
-                                <button id="simCupBtn" class="btn-primary league-hero-cta">Simular Fase Atual ⏭️</button>
+                                <button id="simCupBtn" class="btn-primary league-hero-cta"><i data-lucide="skip-forward" class="btn-inline-icon" aria-hidden="true"></i> Simular Fase Atual</button>
                             </div>
                             <div id="cupBracket" style="display: flex; flex-direction: column; gap: 15px;"></div>
                         </div>
@@ -989,7 +989,7 @@
                         <div id="leagueContinentalContent" class="league-panel" style="display: none;">
                             <div class="league-panel-header">
                                 <h3 id="continentalTitle" class="league-panel-title">🌍 Copa Continental</h3>
-                                <button id="simContinentalBtn" class="btn-primary league-hero-cta">Simular Fase Atual ⏭️</button>
+                                <button id="simContinentalBtn" class="btn-primary league-hero-cta"><i data-lucide="skip-forward" class="btn-inline-icon" aria-hidden="true"></i> Simular Fase Atual</button>
                             </div>
                             <div id="continentalBracket" style="display: flex; flex-direction: column; gap: 15px;">
                             </div>
