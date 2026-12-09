@@ -1641,3 +1641,57 @@ test("Médios: Carregar Jogo com rodapé fixo, fontes, setas, capitão, emojis e
   assert.match(css, /\.roster-table tr\.is-clickable:hover/);
   assert.match(read("script/ui/uiTableView.js"), /tr\.classList\.add\("is-clickable"\);\s*[\s\S]{0,4000}tr\.onclick/);
 });
+
+test("Baixos: xG, dinheiro, OVR inteiro, pós-jogo na ordem do placar, saída única e Mercado vazio", async () => {
+  const read = (rel) => fs.readFileSync(path.resolve(__dirname, "..", rel), "utf8");
+  const Cards = await import(pathToFileURL(path.resolve(__dirname, "../script/ui/cardComponents.js")).href);
+  const html = read("index.html");
+  const render = read("script/ui/render.js");
+  const simCore = read("script/simulation/simCore.js");
+  const css = ["components", "ui", "pitch"].map((n) => read(`css/${n}.css`)).join("\n");
+
+  // xG nunca vira "XG" em rótulo uppercase.
+  assert.match(html, /class="sim-quick-label keep-case">xG</);
+  assert.match(simCore, /<span class="keep-case">xG<\/span> \(Expectativa\)/);
+  assert.match(css, /\.keep-case[^{]*{[^}]*text-transform: none/);
+
+  // Dinheiro num formato só (€80,0M): Finanças usa formatMoney.
+  assert.doesNotMatch(render, /toFixed\(2\)\.replace\("\.", ","\)\}M/);
+  assert.match(render, /const formatVal = \(v\) => formatMoney\(v\);/);
+
+  // OVR inteiro em todo lugar; o OVR do time guarda 1 casa em data-ovr para a lógica.
+  assert.equal(Cards.formatOvr(78.6), "79");
+  assert.match(Cards.renderOvrBadge(78.6, 1), />79<\/span>$/);
+  assert.match(render, /ovrEl\.dataset\.ovr = avgRating\.toFixed\(1\);/);
+  assert.match(read("script/ui/uiEvents.js"), /el\.dataset\?\.ovr \?\? el\.innerText/);
+
+  // Pós-jogo: estatísticas na ordem mandante x visitante, como o placar.
+  assert.equal(
+    MatchPostGameMod.formatPostGameStats({ homePossession: 58, homeShots: 14, awayShots: 6, homeXG: 2.08, awayXG: 0.62 }, true),
+    "Posse 58% x 42% | Chutes 14 x 6 | xG 2,08 x 0,62",
+  );
+  assert.equal(
+    MatchPostGameMod.formatPostGameStats({ homePossession: 58, homeShots: 14, awayShots: 6, homeXG: 2.08, awayXG: 0.62 }, false),
+    "Posse 42% x 58% | Chutes 6 x 14 | xG 0,62 x 2,08",
+  );
+
+  // Fim de partida: só "Finalizar e Salvar"; "Sair da Partida" some e volta no jogo seguinte.
+  assert.match(simCore, /const showFinalizeButton = \(\) => {[\s\S]{0,600}closeSimEl\.style\.display = "none"/);
+  assert.match(simCore, /closeSimBtnEl\.style\.display = "";/);
+  assert.match(simCore, /penaltiesBtn\.style\.display = "block";[\s\S]{0,250}closeSimDuringPens\.style\.display = "none"/);
+  assert.match(simCore, /catch \(err\)[\s\S]{0,900}closeSimAfterError\.style\.display = ""/);
+
+  // Contraste: rodapé e rótulos sobre o gramado.
+  assert.match(css, /\.footer-version {[^}]*color: var\(--text-muted\)/);
+  assert.match(css, /\.pitch\.active-selection \.grid-cell {[^}]*rgba\(241, 245, 249, 0\.72\)/);
+
+  // Subtítulo do menu com quebra equilibrada.
+  assert.match(html, /<span class="nowrap">Corner Tactical Manager<\/span> &bull; <span class="nowrap">Simulador Tático de Futebol<\/span>/);
+  assert.match(css, /\.subtitle-main {\s*text-wrap: balance;/);
+
+  // Mercado: estado vazio padrão (busca inicial, filtros sem resultado, sem vendas, sem propostas).
+  assert.match(Cards.renderEmptyState("search", "Nada"), /class="empty-state"[\s\S]*Nada/);
+  assert.match(html, /id="transferResultsList"[\s\S]{0,400}class="empty-state"/);
+  const market = read("script/core/transferMarket.js");
+  assert.ok((market.match(/renderEmptyState\(/g) || []).length >= 4);
+});

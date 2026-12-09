@@ -914,3 +914,45 @@ svg.btn-inline-icon {
   vertical-align: -0.125em;
   margin-right: 4px;
 }
+
+/* Siglas que não podem virar maiúsculas (xG) dentro de rótulos uppercase. */
+.keep-case,
+.sim-quick-label.keep-case {
+  text-transform: none !important;
+}
+
+/* Subtítulo do menu: quebra equilibrada, sem separar os trechos. */
+.subtitle-main {
+  text-wrap: balance;
+}
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Estado vazio padrão (Mercado) */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--text-muted);
+  padding: 40px 20px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+.empty-state-icon,
+svg.empty-state-icon {
+  width: 2.2rem;
+  height: 2.2rem;
+  opacity: 0.45;
+}
+.empty-state-title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--text);
+}
+.empty-state-hint {
+  color: var(--text-muted);
+  max-width: 340px;
+}

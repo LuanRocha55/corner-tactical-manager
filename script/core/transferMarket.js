@@ -1,7 +1,7 @@
 import { squad, saveToLocal, calculateOVR } from "../core/appCore.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import { getRatingColor, getFlag, getTeamLogoHTML, getFormHTML } from "../ui/uiGraphics.js";
-import { renderPosPill, renderOvrBadge } from "../ui/cardComponents.js";
+import { renderPosPill, renderOvrBadge, renderEmptyState } from "../ui/cardComponents.js";
 import { renderApp } from "../ui/render.js";
 import { Storage } from "../core/appStorage.js";
 import { getLeagueDisplayName } from "./leagueCatalog.js";
@@ -129,8 +129,8 @@ export async function initTransferMarket() {
       const coachNow = (await Storage.getCoachInfo()) || {};
       const myFile = await Storage.getCurrentTeamFile();
       if (file === myFile) {
-        resultsList.innerHTML =
-          "<div style='text-align:center; color:#888; padding:20px;'>Este é o seu próprio clube. Escolha outro time.</div>";
+        resultsList.innerHTML = renderEmptyState("shield", "Este é o seu próprio clube.", "Escolha outro time para buscar reforços.");
+        if (window.lucide) window.lucide.createIcons();
         return;
       }
       const signed = new Set(coachNow.signedPlayers || []);
@@ -177,8 +177,10 @@ export async function initTransferMarket() {
       });
 
       if (filtered.length === 0) {
-        resultsList.innerHTML =
-          "<div style='text-align:center; color:#888; padding:20px;'>Nenhum jogador corresponde aos filtros.</div>";
+        resultsList.innerHTML = oppSquad.length === 0
+          ? renderEmptyState("user-x", "Nenhum jogador disponível neste clube.", "Você já contratou todos ou o elenco não foi carregado. Tente outro clube.")
+          : renderEmptyState("filter-x", "Nenhum jogador corresponde aos filtros.", "Afrouxe o OVR mínimo, a posição ou o nome buscado.");
+        if (window.lucide) window.lucide.createIcons();
         return;
       }
 
@@ -272,11 +274,7 @@ export async function renderMyTransferMarketHub() {
   );
 
   if (listedPlayers.length === 0) {
-    list.innerHTML = `<div style="text-align: center; color: #8a8a8a; padding: 40px; border: 1px dashed #222; border-radius: 10px;">
-            <i data-lucide="info" style="width: 2rem; height: 2rem; margin-bottom: 10px; opacity: 0.2;"></i>
-            <p>Nenhum atleta do seu elenco está listado para venda.</p>
-            <small>Use a lista de elenco para colocar jogadores no mercado.</small>
-        </div>`;
+    list.innerHTML = renderEmptyState("tag", "Nenhum atleta do seu elenco está listado para venda.", "No perfil do jogador, mude o status de mercado para colocá-lo à venda.");
   } else {
     list.innerHTML = "";
     listedPlayers.forEach((p) => {

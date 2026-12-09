@@ -1027,7 +1027,7 @@ export async function openMatchSimulation(options = {}) {
       renderStatRow("statPossession", "Posse de Bola", homePossession, 100 - homePossession, true);
       renderStatRow("statShots", "Finalizações", homeShots, awayShots);
       renderStatRow("statShotsOnTarget", "No Alvo", homeShotsOnTarget, awayShotsOnTarget);
-      renderStatRow("statXG", "xG (Expectativa)", parseFloat(homeXG.toFixed(2)), parseFloat(awayXG.toFixed(2)));
+      renderStatRow("statXG", '<span class="keep-case">xG</span> (Expectativa)', parseFloat(homeXG.toFixed(2)), parseFloat(awayXG.toFixed(2)));
       renderStatRow("statPasses", "Passes", homePasses, awayPasses);
       renderStatRow("statTackles", "Desarmes", homeTackles, awayTackles);
       renderStatRow("statSaves", "Defesas", homeSaves, awaySaves);
@@ -1533,6 +1533,10 @@ export async function openMatchSimulation(options = {}) {
         startBtn.style.opacity = "1";
         startBtn.style.display = "block";
         pauseSimBtn.style.display = "none";
+        // Fim de jogo: uma saída só ("Finalizar e Salvar"). "Sair da Partida"
+        // depois dos 90' fechava sem salvar o resultado.
+        const closeSimEl = document.getElementById("closeSimBtn");
+        if (closeSimEl) closeSimEl.style.display = "none";
         if (opponentSelect && !isLeagueMatch && !isCupMatch && !isContinentalMatch) {
           opponentSelect.disabled = false;
         }
@@ -1606,6 +1610,9 @@ export async function openMatchSimulation(options = {}) {
             });
             isFinalizing = false;
             startBtn.disabled = false;
+            // Salvamento falhou: devolve a saída para o usuário não ficar preso.
+            const closeSimAfterError = document.getElementById("closeSimBtn");
+            if (closeSimAfterError) closeSimAfterError.style.display = "";
             showCustomModal(
               `Erro ao salvar resultado: ${escapeHtml(err?.message || "Erro desconhecido")}`,
               "alert",
@@ -1667,6 +1674,9 @@ export async function openMatchSimulation(options = {}) {
 
       if (needsPenalties && penaltiesBtn) {
         penaltiesBtn.style.display = "block";
+        // Pênaltis pendentes: sair agora também perderia o resultado.
+        const closeSimDuringPens = document.getElementById("closeSimBtn");
+        if (closeSimDuringPens) closeSimDuringPens.style.display = "none";
         pauseSimBtn.style.display = "none";
 
         penaltiesBtn.onclick = () => {
@@ -2406,7 +2416,9 @@ export async function openMatchSimulation(options = {}) {
       );
     scheduleSimInterval();
   };
-  document.getElementById("closeSimBtn").onclick = async () => {
+  const closeSimBtnEl = document.getElementById("closeSimBtn");
+  closeSimBtnEl.style.display = "";
+  closeSimBtnEl.onclick = async () => {
     clearInterval(simInterval);
     if (minute > 0 && minute < 90) {
       const proceed = await showCustomModal(

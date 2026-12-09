@@ -9,6 +9,7 @@ import {
 import {
   renderPosPill,
   renderOvrBadge,
+  formatOvr,
   renderStaminaBar,
   renderStatusBadges,
 } from "./cardComponents.js";
@@ -206,7 +207,7 @@ export function renderTable() {
     const isGK = isGoalkeeper(p);
     const pRating = getEffectiveOvr(p);
     tr.setAttribute("tabindex", "0");
-    tr.setAttribute("aria-label", `${p.name}, ${mainPos}, OVR ${pRating.toFixed(1).replace(".", ",")}`);
+    tr.setAttribute("aria-label", `${p.name}, ${mainPos}, OVR ${formatOvr(pRating)}`);
     const ratingColor = getRatingColor(pRating);
     const rawNat = p.nationality || "--";
     const natDisplay = formatNationalityPt(rawNat);

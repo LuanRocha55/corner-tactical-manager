@@ -326,7 +326,7 @@
   bottom: 18px;
   width: 100%;
   left: 0;
-  color: var(--text-dim);
+  color: var(--text-muted);
   font-size: 0.72rem;
   letter-spacing: 0.5px;
 }

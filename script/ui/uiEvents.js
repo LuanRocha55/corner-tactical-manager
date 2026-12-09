@@ -28,6 +28,14 @@ import {
 import { openMatchSimulation } from "../simulation/simMain.js";
 import { showCustomModal } from "./uiModal.js";
 import { backButtonInner, setBackButton } from "./backNav.js";
+
+// OVR do time com 1 casa decimal (data-ovr), como era lido antes do OVR
+// passar a ser exibido como inteiro. Cai no texto se o atributo faltar.
+function readTeamOverall() {
+  const el = document.getElementById("teamOverall");
+  if (!el) return NaN;
+  return parseFloat(String(el.dataset?.ovr ?? el.innerText ?? "").replace(",", "."));
+}
 import { normalizeStr, escapeHtml } from "../core/appUtils.js";
 import { initEditorEvents } from "../player/playerEditor.js";
 import {
@@ -319,7 +327,7 @@ async function openSettingsModal() {
     const clubMeta = teamsList.find((t) => t.file === activeTeamFile);
     const clubName = coachInfo.teamName || clubMeta?.name || "Seu Clube";
     const clubLeague = clubMeta?.league || "";
-    const clubOvr = parseFloat(String(document.getElementById("teamOverall")?.innerText || "").replace(",", ".")) || clubMeta?.ovr || 75;
+    const clubOvr = readTeamOverall() || clubMeta?.ovr || 75;
 
     const isNative = isApiNativeLeague(clubLeague);
     const syncHint = isNative
@@ -601,8 +609,7 @@ export async function setupEventListeners() {
   syncBtn?.addEventListener("click", async () => {
     if (_isSyncingSquad) return;
     const currentTeam = document.getElementById("dashTeamName")?.innerText;
-    const currentOvrText = document.getElementById("teamOverall")?.innerText;
-    const currentOvr = parseFloat(String(currentOvrText || "").replace(",", ".")) || 75;
+    const currentOvr = readTeamOverall() || 75;
 
     if (!currentTeam || currentTeam === "--") return;
 
@@ -673,7 +680,7 @@ export async function setupEventListeners() {
       const file = e.target.files?.[0];
       if (!file) return;
 
-      const currentOvr = parseFloat(String(document.getElementById("teamOverall")?.innerText || "").replace(",", ".")) || 75;
+      const currentOvr = readTeamOverall() || 75;
       try {
         const text = await file.text();
         const importedPlayers = parseImportedSquadFile(text, file.name, currentOvr);

@@ -6,6 +6,8 @@ import {
   getStaminaColor,
   renderPosPill,
   renderOvrBadge,
+  formatOvr,
+  renderEmptyState,
   renderStaminaBar,
   renderStatusBadges,
 } from "./cardComponents.js";
@@ -411,7 +413,7 @@ export function renderBench(reservas, benchSortValue) {
     res.setAttribute("role", "button");
     res.setAttribute(
       "aria-label",
-      `${p.name}, ${p.aptitude?.[0] || "??"}, OVR ${pRating.toFixed(1).replace(".", ",")}`,
+      `${p.name}, ${p.aptitude?.[0] || "??"}, OVR ${formatOvr(pRating)}`,
     );
     res.innerHTML = `
       <div class="reserve-card-top">
@@ -577,7 +579,7 @@ export async function renderTeamStats(compFilter = "all") {
         ${kpiBox("Campanha (V-E-D)", `${wins}-${draws}-${losses}`, "var(--accent)", `${totalM} jogos • ${winPct}% aprov.`)}
         ${kpiBox("Gols Pró / Contra", `${gf} : ${ga}`, "#fff", `Saldo: ${gf - ga >= 0 ? "+" : ""}${gf - ga}`)}
         ${kpiBox("Clean Sheets", `${cleanSheets}`, "#22d3ee", "Jogos sem sofrer gols")}
-        ${kpiBox("xG Médio (Pr / Co)", `${avgXG} / ${avgXGA}`, "var(--warning)", "Expectativa por jogo")}
+        ${kpiBox('<span class="keep-case">xG</span> Médio (Pr / Co)', `${avgXG} / ${avgXGA}`, "var(--warning)", "Expectativa por jogo")}
         ${kpiBox("Posse Média", `${avgPoss}`, "#00aaff", xgMatches > 0 ? `${xgMatches} jogos com dados` : "Sem dados ainda")}
         <div style="background:#141414; border:1px solid #2b2b2b; border-radius:10px; padding:10px 14px; display:flex; flex-direction:column; gap:6px;">
           <span style="font-size:0.64rem; color:#777; text-transform:uppercase; font-weight:800; letter-spacing:0.6px;">Forma Recente</span>
@@ -796,7 +798,7 @@ export function renderPitchPlayers(titulares, format, squad) {
     el.setAttribute("role", "button");
     el.setAttribute(
       "aria-label",
-      `${p.name}, ${currentZone}, OVR ${displayRating.toFixed(1).replace(".", ",")}`,
+      `${p.name}, ${currentZone}, OVR ${formatOvr(displayRating)}`,
     );
     el.style.cssText = `top: ${visualCoords.t}%; left: ${visualCoords.l}%;`;
 
@@ -911,7 +913,10 @@ export function updateTeamStatsUI(stats, titularesCount) {
 
   const ovrEl = document.getElementById("teamOverall");
   if (ovrEl) {
-    ovrEl.innerText = avgRating.toFixed(1).replace(".", ",");
+    // Exibe inteiro; o valor com 1 casa (o mesmo de antes) fica em data-ovr
+    // para a lógica que lê o OVR do time (uiEvents), sem mudar o resultado.
+    ovrEl.dataset.ovr = avgRating.toFixed(1);
+    ovrEl.innerText = formatOvr(avgRating);
     ovrEl.style.color = getRatingColor(avgRating);
   }
 
@@ -2110,7 +2115,8 @@ export async function renderProposals(
   const proposals = info.proposals || [];
   if (proposals.length === 0) {
     if (card) card.style.display = "none";
-    list.innerHTML = `<p style="color: #8a8a8a; text-align: center; padding: 30px;">Sem propostas pendentes.</p>`;
+    list.innerHTML = renderEmptyState("inbox", "Sem propostas pendentes.", "Propostas por atletas listados para venda aparecem aqui.");
+    if (window.lucide) window.lucide.createIcons();
     return;
   }
 
@@ -2210,7 +2216,7 @@ export async function renderPlayerDetail(playerId) {
       <div style="padding: 25px 40px; background: linear-gradient(90deg, #111 0%, #080808 100%); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222;">
         <div style="display: flex; align-items: center; gap: 20px; min-width: 0; flex: 1;">
           <div style="background: ${rColor}; color: #000; width: 60px; height: 60px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 900; box-shadow: 0 0 20px color-mix(in srgb, ${rColor} 28%, transparent); flex-shrink: 0;">
-            ${pRating.toFixed(1).replace(".", ",")}
+            ${formatOvr(pRating)}
           </div>
           <div style="overflow: hidden; min-width: 0;">
             <h1 style="margin: 0; color: #fff; font-size: 2rem; font-weight: 900; letter-spacing: -1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(p.name.toUpperCase())}</h1>
@@ -3405,15 +3411,8 @@ export async function renderFinances(categoryFilter = "all") {
   const balance = totalRevenue - totalExpense;
   const balanceColor = balance >= 0 ? "var(--accent)" : "#ff4444";
 
-  const formatVal = (v) => {
-    const isNegative = v < 0;
-    const abs = Math.abs(v);
-    const sign = isNegative ? "-" : "";
-    if (abs >= 1e9) return `${sign}€${(abs / 1e9).toFixed(2).replace(".", ",")}B`;
-    if (abs >= 1e6) return `${sign}€${(abs / 1e6).toFixed(2).replace(".", ",")}M`;
-    if (abs >= 1e3) return `${sign}€${(abs / 1e3).toFixed(1).replace(".", ",")}K`;
-    return `${sign}€${abs.toFixed(0)}`;
-  };
+  // Mesmo formato de dinheiro do resto do jogo (€80,0M), via formatMoney.
+  const formatVal = (v) => formatMoney(v);
 
   const statCard = (label, value, color, icon, sub = "") => `
     <div style="background:#111; border:1px solid color-mix(in srgb, ${color} 22%, transparent); border-radius:14px; padding:18px 20px; display:flex; flex-direction:column; gap:6px; position:relative; overflow:hidden;">

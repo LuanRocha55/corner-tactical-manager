@@ -27,6 +27,18 @@ export function computeFinalPlayerRating(
   return Math.max(30, Math.min(100, Math.round(r))) / 10;
 }
 
+// Estatísticas na mesma ordem do placar (mandante x visitante). Na simulação,
+// "home" é sempre o time do usuário, então troca quando ele joga fora.
+export function formatPostGameStats(matchStats, isUserHome) {
+  const pair = (userVal, oppVal) => (isUserHome ? [userVal, oppVal] : [oppVal, userVal]);
+  const dec = (v) => String(v).replace(".", ",");
+  const userPoss = Number(matchStats.homePossession) || 0;
+  const [lPoss, rPoss] = pair(userPoss, 100 - userPoss);
+  const [lShots, rShots] = pair(matchStats.homeShots, matchStats.awayShots);
+  const [lXG, rXG] = pair(matchStats.homeXG, matchStats.awayXG);
+  return `Posse ${lPoss}% x ${rPoss}% | Chutes ${lShots} x ${rShots} | xG ${dec(lXG)} x ${dec(rXG)}`;
+}
+
 export const handleMatchPostGame = async ({
   homeScore,
   awayScore,
@@ -298,7 +310,7 @@ export const handleMatchPostGame = async ({
     ? formatGameDateShort(matchDayForLabel)
     : undefined;
   const statsLine = matchStats
-    ? `<br><br><strong>Estatísticas:</strong> Posse ${matchStats.homePossession}% | Chutes ${matchStats.homeShots} x ${matchStats.awayShots} | xG ${String(matchStats.homeXG).replace(".", ",")} x ${String(matchStats.awayXG).replace(".", ",")}`
+    ? `<br><br><strong>Estatísticas:</strong> ${formatPostGameStats(matchStats, isUserHome)}`
     : "";
   const gateLine =
     matchdayRev > 0

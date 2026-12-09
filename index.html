@@ -141,7 +141,7 @@
         <div class="text-center main-menu-panel">
             <div class="menu-eyebrow">MATCHDAY TACTICAL STUDIO</div>
             <h1 class="title-main">Corner <span class="text-accent">Tactical</span></h1>
-            <p class="subtitle-main text-muted">Corner Tactical Manager &bull; Simulador Tático de Futebol</p>
+            <p class="subtitle-main text-muted"><span class="nowrap">Corner Tactical Manager</span> &bull; <span class="nowrap">Simulador Tático de Futebol</span></p>
 
             <div class="menu-btn-group">
                 <button id="menuNewGameBtn" class="btn-primary btn-large">
@@ -819,7 +819,7 @@
                                         <strong id="simQuickShots">0 - 0</strong>
                                     </div>
                                     <div class="sim-quick-stat">
-                                        <span class="sim-quick-label">xG</span>
+                                        <span class="sim-quick-label keep-case">xG</span>
                                         <strong id="simQuickXG">0.00 - 0.00</strong>
                                     </div>
                                 </div>
@@ -1263,10 +1263,10 @@
                                 </h3>
                                 <div id="transferResultsList"
                                     style="display: flex; flex-direction: column; gap: 12px; max-height: 600px; overflow-y: auto; padding-right: 8px;">
-                                    <div style="text-align: center; color: #8a8a8a; padding: 50px;">
-                                        <i data-lucide="search"
-                                            style="width: 3rem; height: 3rem; margin-bottom: 15px; opacity: 0.2;"></i>
-                                        <p>Use os filtros ao lado para buscar atletas</p>
+                                    <div class="empty-state" role="status">
+                                        <i data-lucide="search" class="empty-state-icon" aria-hidden="true"></i>
+                                        <p class="empty-state-title">Nenhuma busca ainda.</p>
+                                        <small class="empty-state-hint">Escolha uma liga e um clube ao lado para ver os atletas disponíveis.</small>
                                     </div>
                                 </div>
                             </div>

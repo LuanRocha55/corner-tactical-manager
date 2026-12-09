@@ -24,13 +24,33 @@ export function renderPosPill(pos, muted = false) {
 }
 
 /**
- * Badge sólido padronizado de OVR (qualidade do atleta: 40-99).
+ * Estado vazio padrão (ícone + título + dica), usado no Mercado.
  */
-export function renderOvrBadge(ovr, decimals = 1, extraClass = "") {
+export function renderEmptyState(icon, title, hint = "") {
+  return `<div class="empty-state" role="status">
+    <i data-lucide="${icon}" class="empty-state-icon" aria-hidden="true"></i>
+    <p class="empty-state-title">${title}</p>
+    ${hint ? `<small class="empty-state-hint">${hint}</small>` : ""}
+  </div>`;
+}
+
+/**
+ * OVR exibido: sempre inteiro (formato único do jogo). Notas de partida
+ * continuam com uma casa decimal (renderMatchNoteBadge).
+ */
+export function formatOvr(ovr) {
+  return String(Math.round(Number(ovr) || 0));
+}
+
+/**
+ * Badge sólido padronizado de OVR (qualidade do atleta: 40-99).
+ * O 2º parâmetro (casas decimais) ficou só por compatibilidade: o OVR é inteiro.
+ */
+export function renderOvrBadge(ovr, _decimals = 0, extraClass = "") {
   const val = Number(ovr) || 0;
   const color = getRatingColor(val);
   const cls = extraClass ? `pc-ovr ${extraClass}` : "pc-ovr";
-  return `<span class="${cls}" style="background: ${color};" title="OVR: ${val.toFixed(decimals).replace(".", ",")}">${val.toFixed(decimals).replace(".", ",")}</span>`;
+  return `<span class="${cls}" style="background: ${color};" title="OVR: ${formatOvr(val)}">${formatOvr(val)}</span>`;
 }
 
 /**
