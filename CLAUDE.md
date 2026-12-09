@@ -2,10 +2,23 @@
 
 Simulador tático de futebol (Electron + ES modules em `script/`). Testes: `npm run test:app`, `npm run test:tools`, `npm run test:rng`.
 
+## Economia de tokens
+
+- Consulte `graphify-out/` primeiro: `GRAPH_REPORT.md` e consultas filtradas (`graphify query "<pergunta>"`, `graphify def|callers|callees|importers|outline <nome>`). Abra só os arquivos/linhas relevantes; nunca carregue `graph.json` ou `graph.html` inteiros.
+- Subagente só quando o tamanho da mudança ou a área sensível justificar; tarefa pequena é feita direto.
+- Rode só os testes afetados pela mudança; suíte completa só antes de commit grande ou push.
+- Um item por vez, com commit no meio; não arraste contexto de tarefa encerrada.
+- Reporte resumo, não log gigante; log inteiro só quando o erro estiver escondido nele.
+
+## Grafo do código (`graphify-out/`)
+
+- Atualize o grafo depois de mudança grande: `/graphify . --update`.
+- Escopo: código e docs, sem `data/` (exclusões em `graphify-out/.graphify_build.json`).
+
 ## Delegação para subagentes (`.claude/agents/`)
 
 | Situação | Agente |
-|---|---|
+| --- | --- |
 | Mudança em simulação, partida, calendário ou save | `code-reviewer` |
 | Bug corrigido, ou código novo sem teste | `test-runner` |
 | Mudança em dados de jogador/clube/liga ou em fonte externa | `data-auditor` |
