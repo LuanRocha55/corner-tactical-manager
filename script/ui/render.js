@@ -273,9 +273,9 @@ export async function render() {
   loadBadgesLazy();
   loadLeagueLogosLazy();
 
-  // 8. Atualiza Dashboard se visível
-  const dashView = document.getElementById("dashboardView");
-  if (dashView && dashView.style.display !== "none") {
+  // 8. Atualiza o cabeçalho fixo (caixa, data, clube) em qualquer tela:
+  // ele fica fora do Painel, então renovação, venda etc. já refletem no caixa.
+  if (document.getElementById("dashBudget")) {
     const coach = await Storage.getCoachInfo();
     if (coach) await updateDashboardCoach(coach);
   }

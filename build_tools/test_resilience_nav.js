@@ -1780,3 +1780,13 @@ test("Contratos: zerado sai de graça respeitando 11 atletas e goleiro; renovaç
   assert.match(render, /\(p\.contractMonths \?\? 24\) \/ 12/, "contrato 0 não pode aparecer como 2a 0m");
   assert.match(render, /id="detailRenewBtn"/);
 });
+
+test("Cabeçalho: caixa atualiza em qualquer tela, não só no Painel", () => {
+  const render = fs.readFileSync(path.resolve(__dirname, "../script/ui/render.js"), "utf8");
+  const html = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
+  // O caixa vive no cabeçalho fixo, fora do Painel.
+  assert.ok(html.indexOf('id="dashBudget"') < html.indexOf('id="dashboardView"'));
+  const step = render.slice(render.indexOf("// 8. Atualiza o cabeçalho fixo"), render.indexOf("function handleClickSwap"));
+  assert.match(step, /getElementById\("dashBudget"\)/);
+  assert.doesNotMatch(step, /dashboardView/, "refresh do cabeçalho não pode depender do Painel visível");
+});
