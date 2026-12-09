@@ -46,3 +46,11 @@ Vale para a sessão principal e para os agentes de `.claude/agents/`.
 - Data exibida ao jogador vem sempre da carreira (`coachInfo.currentDate`), nunca do relógio do sistema.
 - Calendário de fonte única: `buildUserSeasonSchedule` / `getNextUserFixture` em `script/league/leagueCore.js`.
 - Não mudar regra de jogo nem balanceamento sem pedido explícito.
+
+## Time de agentes (12)
+
+`orchestrator`, `product-manager`, `software-architect`, `frontend-developer`, `backend-developer`, `ui-ux-reviewer`, `test-runner`, `code-reviewer`, `security-auditor`, `data-auditor`, `docs-writer`, `release-manager`.
+
+- Pedido pequeno: apenas 1 agente resolve, ou execução direta se for trivial. Não chame o time inteiro.
+- Problema grande: vários agentes podem rodar em paralelo adiantando frentes independentes, respeitando dependências e sem duplicar esforço. O `orchestrator` monta o plano quando o tamanho justificar.
+- Agentes nunca commitam nem fazem push por iniciativa própria.
