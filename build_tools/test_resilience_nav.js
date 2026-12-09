@@ -1685,6 +1685,9 @@ test("Baixos: xG, dinheiro, OVR inteiro, pós-jogo na ordem do placar, saída ú
   assert.match(css, /\.footer-version {[^}]*color: var\(--text-muted\)/);
   assert.match(css, /\.pitch\.active-selection \.grid-cell {[^}]*rgba\(241, 245, 249, 0\.72\)/);
 
+  // Selo de não lidas da inbox numa linha só.
+  assert.match(read("css/views.css"), /\.inbox-unread-pill {[^}]*white-space: nowrap;[^}]*flex-shrink: 0;/);
+
   // Subtítulo do menu com quebra equilibrada.
   assert.match(html, /<span class="nowrap">Corner Tactical Manager<\/span> &bull; <span class="nowrap">Simulador Tático de Futebol<\/span>/);
   assert.match(css, /\.subtitle-main {\s*text-wrap: balance;/);

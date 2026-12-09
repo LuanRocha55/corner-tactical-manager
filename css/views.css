@@ -677,6 +677,9 @@
   font-size: 0.62rem;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
+  /* Selo "1 nova(s)" numa linha só, sem ser espremido pelo título */
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .inbox-mini-btn {
