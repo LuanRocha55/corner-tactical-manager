@@ -298,7 +298,7 @@ export const handleMatchPostGame = async ({
     ? formatGameDateShort(matchDayForLabel)
     : undefined;
   const statsLine = matchStats
-    ? `<br><br><strong>Estatísticas:</strong> Posse ${matchStats.homePossession}% | Chutes ${matchStats.homeShots} x ${matchStats.awayShots} | xG ${matchStats.homeXG} x ${matchStats.awayXG}`
+    ? `<br><br><strong>Estatísticas:</strong> Posse ${matchStats.homePossession}% | Chutes ${matchStats.homeShots} x ${matchStats.awayShots} | xG ${String(matchStats.homeXG).replace(".", ",")} x ${String(matchStats.awayXG).replace(".", ",")}`
     : "";
   const gateLine =
     matchdayRev > 0

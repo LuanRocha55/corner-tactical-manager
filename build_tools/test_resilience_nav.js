@@ -1392,3 +1392,103 @@ test("Baixos: artigo da competição e vírgula decimal", async () => {
   assert.equal(formatMoney(1_250_000_000), "€1,25B");
   assert.equal(formatMoney(-1500), "-€2K");
 });
+
+test("Calendário do Painel: próximo jogo no dia de hoje tem um único ponto laranja (legenda PRÓXIMO JOGO)", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  const vasco = realTeamsList.find(
+    (t) => t.name.toLowerCase().includes("vasco") && t.league === "Brasileirão Série A",
+  );
+  await StorageMod.createSlot("CalPainel", vasco.file, vasco.name);
+  await StorageMod.setCurrentTeamFile(vasco.file);
+  await LeagueCoreMod.autoInitLeague();
+  const ld = await StorageMod.getLeagueData();
+
+  // Carreira nova: a data interna é o dia do próximo jogo (fonte única)
+  const info = {
+    name: "Teste",
+    teamName: vasco.name,
+    teamFile: vasco.file,
+    currentDate: "2026-01-01",
+    weekDayOffset: 0,
+    calendarType: "br",
+    budget: 0,
+  };
+  const next = LeagueCoreMod.getNextUserFixture(ld, vasco.file, info);
+  assert.ok(next, "sem próximo jogo");
+  info.currentDate = next.dateISO;
+  assert.equal(LeagueCoreMod.getNextUserFixture(ld, vasco.file, info).dateISO, info.currentDate);
+  await StorageMod.saveCoachInfo(info);
+
+  const RenderMod = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/ui/render.js")).href
+  );
+  const grid = mockDom.byId.get("calendarGrid");
+  grid.children.length = 0;
+  // O feed de notícias é disparado sem await e usa style.setProperty (fora do
+  // mock): tira o #newsFeed só durante esta chamada para isolar o calendário.
+  const newsFeed = mockDom.byId.get("newsFeed");
+  mockDom.byId.delete("newsFeed");
+  try {
+    await RenderMod.updateDashboardCoach(info);
+  } finally {
+    mockDom.byId.set("newsFeed", newsFeed);
+  }
+
+  const today = Number(info.currentDate.slice(8, 10));
+  const dayCells = grid.children.filter((c) => c.innerText !== "" && Number.isFinite(c.innerText));
+  const todayCell = dayCells.find((c) => c.innerText === today);
+  assert.ok(todayCell, "célula de hoje não renderizada");
+
+  const dotsOf = (c) => (c.children || []).filter((ch) => /border-radius: 50%/.test(ch.style.cssText || ""));
+  const warningDots = dayCells.flatMap(dotsOf).filter((dot) => /background: var\(--warning\)/.test(dot.style.cssText));
+  assert.equal(warningDots.length, 1, "deve haver exatamente um ponto de PRÓXIMO JOGO no mês");
+  assert.ok(dotsOf(todayCell).includes(warningDots[0]), "o ponto laranja deve estar no dia de hoje");
+  assert.match(todayCell.style.cssText, /border: 2px solid var\(--warning\)/);
+});
+
+test("Pós-jogo: mensagem da inbox mostra xG com vírgula decimal", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  await StorageMod.createSlot("PosJogoXG", "vasco.json", "Vasco");
+  await StorageMod.saveCoachInfo({ teamName: "Vasco", currentDate: "2026-02-04", budget: 1_000_000 });
+  const { createRNG } = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/rng.js")).href
+  );
+  const squad = [{ id: "p1", name: "Jogador Um", aptitude: ["MC"], ovr: 75 }];
+  await MatchPostGameMod.handleMatchPostGame({
+    homeScore: 2,
+    awayScore: 0,
+    matchInfo: { home: "Vasco" },
+    currentOpponent: { name: "Rival FC", ovr: 70 },
+    homePlayedIds: ["p1"],
+    homeScorersIds: [],
+    homeCards: [],
+    homeScorers: [],
+    awayScorers: [],
+    homeAssists: [],
+    awayAssists: [],
+    leagueData: null,
+    currentMatchDate: null,
+    homeInjuriesList: [],
+    homeFitnessTracker: {},
+    homeAssistsIds: [],
+    homeTacklesIds: [],
+    isLeagueMatch: false,
+    isCupMatch: false,
+    isContinentalMatch: false,
+    awayActivePlayers: [],
+    closeSimulationView: () => {},
+    squad,
+    applyMatchResults: async () => {},
+    registerMatchResult: async () => {},
+    matchStats: { homePossession: 58, homeShots: 14, awayShots: 6, homeXG: 2.08, awayXG: 0.62 },
+    rng: createRNG(42),
+  });
+
+  const msg = (await StorageMod.getInbox()).find((m) => m.type === "match-result");
+  assert.ok(msg, "mensagem pós-jogo não gravada na inbox");
+  assert.ok(msg.longDesc.includes("xG 2,08 x 0,62"), msg.longDesc);
+  assert.doesNotMatch(msg.longDesc, /xG \d+\.\d/);
+  assert.doesNotMatch(msg.longDesc, /x \d+\.\d{2}/);
+});

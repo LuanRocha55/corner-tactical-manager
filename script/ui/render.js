@@ -2002,6 +2002,9 @@ async function renderCalendar(info) {
       border = "1px solid var(--accent)";
       boxShadow = "0 0 15px rgba(0,255,136,0.4)";
       transform = "scale(1.1)";
+      // Jogo hoje: mantém o destaque de "hoje", mas com a borda do próximo jogo
+      // (antes o estilo de hoje apagava a marcação e a legenda ficava sem dia).
+      if (match?.isNext) border = "2px solid var(--warning)";
     }
 
     const isWeekend =
@@ -2037,7 +2040,9 @@ async function renderCalendar(info) {
     if (isToday || match) {
       const dot = document.createElement("div");
       let dotColor = "#000";
-      if (!isToday && match) {
+      if (match?.isNext) {
+        dotColor = "var(--warning)";
+      } else if (!isToday && match) {
         dotColor = match.isNext
           ? "var(--warning)"
           : match.isFuture
@@ -2046,7 +2051,9 @@ async function renderCalendar(info) {
             ? "var(--rating-high)"
             : "#ff4444";
       }
-      dot.style.cssText = `position: absolute; bottom: 2px; width: 4px; height: 4px; background: ${dotColor}; border-radius: 50%;`;
+      const dotSize = match?.isNext ? 6 : 4;
+      const dotRing = match?.isNext && isToday ? " box-shadow: 0 0 0 1px #000;" : "";
+      dot.style.cssText = `position: absolute; bottom: 2px; width: ${dotSize}px; height: ${dotSize}px; background: ${dotColor}; border-radius: 50%;${dotRing}`;
       dayEl.appendChild(dot);
     }
 
