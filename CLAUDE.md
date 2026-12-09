@@ -23,6 +23,7 @@ Simulador tático de futebol (Electron + ES modules em `script/`). Testes: `npm 
 | Bug corrigido, ou código novo sem teste | `test-runner` |
 | Mudança em dados de jogador/clube/liga ou em fonte externa | `data-auditor` |
 | Mudança de comportamento visível, comando, estrutura de pastas, formato de save ou testes | `docs-writer` |
+| Mudança visual, de layout, navegação ou texto de tela | `ui-ux-reviewer` |
 
 - Tarefa trivial: faça direto, sem subagente.
 - Rodar teste existente não precisa de subagente.
