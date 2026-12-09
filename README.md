@@ -84,6 +84,7 @@ corner/
 │   ├── backfill_espn_teams.js     # Preenche clubes vazios via ESPN
 │   ├── organize_south_america.js  # Separa ligas sul-americanas e sincroniza o Brasileirão
 │   ├── update_squads.js    # Atualiza elencos (CSV, TheSportsDB, API-Football ou patch)
+│   ├── sync_version.js     # Repassa APP_VERSION para o index.html (`npm run version:sync`)
 │   ├── test_pipeline.js    # Testes do pipeline de dados
 │   ├── test_rng_determinism.mjs   # Testes de determinismo do RNG
 │   └── test_resilience_nav.js     # Testes de storage, navegação, ligas, sync e regressões
@@ -122,6 +123,14 @@ Como o projeto usa **ES6 Modules**, não abra o `index.html` diretamente via `fi
 Ou, com Python instalado: `python3 -m http.server` na pasta do projeto e abra `http://localhost:8000`.
 
 O jogo também roda no **GitHub Pages**, publicado a partir da branch `main`.
+
+### Publicar uma nova versão
+A versão de cache do jogo fica só em `script/core/appVersion.js` (`APP_VERSION`, hoje `3.2.0`). A cada deploy:
+
+1. Mude `APP_VERSION`.
+2. Rode `npm run version:sync`. Ele atualiza o `?v=` dos CSS e scripts no `index.html` e regenera o import map que versiona cada módulo de `script/`.
+
+Não edite o bloco `IMPORTMAP` do `index.html` à mão. Ao criar um arquivo de módulo novo em `script/`, rode `npm run version:sync` também, para ele entrar no import map. Assim o navegador com cache antigo não mistura arquivos de deploys diferentes.
 
 ### Opção 2 — Aplicativo Desktop (Electron)
 O `main.js` abre o jogo numa janela própria e serve os arquivos do projeto pelo endereço interno `app://game/`, então os ES Modules e a leitura de `data/` funcionam como no navegador. Use **F12** (ou **Ctrl+Shift+I**) para abrir o DevTools.
@@ -200,10 +209,10 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 
 ```bash
 npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
-npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, sync de elencos e regressões (calendário único, data interna, OVR, narrador, artigo/vírgula) — 28 testes
+npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, sync de elencos e regressões (calendário único, data interna, OVR, narrador, artigo/vírgula, versão de cache do `index.html`) — 31 testes
 npm run test:rng     # determinismo do RNG com semente — 4 testes
 ```
-O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado.
+O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado. O `test:app` falha se o `index.html` estiver desatualizado em relação a `APP_VERSION` (falta rodar `npm run version:sync`).
 
 ## Proteção Anti-Crash
 
@@ -211,7 +220,7 @@ O `index.html` inclui um monitor de inicialização que detecta abertura incorre
 
 * **Logs de diagnóstico:** o `appLogger.js` guarda erros de runtime, avisos de sync e eventos de partida/escalação. Pelo alerta de erro dá para ver, copiar ou baixar os logs em `.txt`.
 * **CSP:** o `index.html` tem uma Content-Security-Policy que só libera os domínios usados (EA/ESPN/TheSportsDB/API-Football, flagcdn, unpkg, cdnjs, Google Fonts). Ao adicionar uma API nova, inclua o domínio no `connect-src` ou `img-src`.
-* **Cache-busting:** CSS e scripts são carregados com `?v=X.Y.Z`. Aumente a versão ao publicar para o navegador não usar arquivos antigos.
+* **Cache-busting:** CSS, scripts e todos os módulos de `script/` (via import map) são carregados com `?v=X.Y.Z`, a partir de `APP_VERSION`. Veja [Publicar uma nova versão](#publicar-uma-nova-versão).
 
 ## Autor
 
