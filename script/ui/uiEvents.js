@@ -27,6 +27,7 @@ import {
 } from "../tactics/pitchTactics.js";
 import { openMatchSimulation } from "../simulation/simMain.js";
 import { showCustomModal } from "./uiModal.js";
+import { backButtonInner, setBackButton } from "./backNav.js";
 import { normalizeStr, escapeHtml } from "../core/appUtils.js";
 import { initEditorEvents } from "../player/playerEditor.js";
 import {
@@ -254,7 +255,7 @@ async function openSettingsModal() {
         </button>
       </div>
 
-      <button id="modalBackBtn" class="btn-secondary" style="padding: 10px 20px; width: 100%; margin: 0;">VOLTAR</button>
+      <button id="modalBackBtn" type="button" class="btn-secondary btn-back" style="padding: 10px 20px; width: 100%; margin: 0;"><i data-lucide="x" class="btn-back-icon" aria-hidden="true"></i><span class="btn-back-label">Fechar</span></button>
     </div>
   `,
     "custom",
@@ -470,8 +471,16 @@ export async function setupEventListeners() {
     navInboxDashboardBtn: "dashboard",
     navTeamStatsDashboardBtn: "dashboard",
     navLeagueDashboardBtn: "dashboard",
-    navTransferDashboardBtn: "dashboard"
   };
+
+  // Mercado: em "Minhas Vendas" o Voltar retorna à busca; na busca, ao Painel.
+  document.getElementById("navTransferDashboardBtn")?.addEventListener("click", (e) => {
+    if (e.currentTarget.dataset.backTo === "marketSearch") {
+      document.getElementById("transferTabBuyBtn")?.click();
+    } else {
+      switchMainView("dashboard");
+    }
+  });
 
   Object.entries(navLinks).forEach(([id, view]) => {
     const el = document.getElementById(id);
@@ -497,7 +506,7 @@ export async function setupEventListeners() {
       if (openModal) return;
       if (getCurrentView() === "playerDetail") {
         e.preventDefault();
-        goBackView("table");
+        goBackView("dashboard");
       }
     });
   }
@@ -538,6 +547,7 @@ export async function setupEventListeners() {
     document.getElementById("marketSellSection").style.display = "none";
     document.getElementById("transferTabBuyBtn").className = "btn-primary";
     document.getElementById("transferTabSellBtn").className = "btn-secondary";
+    setBackButton(document.getElementById("navTransferDashboardBtn"), "dashboard");
   });
 
   document.getElementById("transferTabSellBtn")?.addEventListener("click", async () => {
@@ -545,6 +555,7 @@ export async function setupEventListeners() {
     document.getElementById("marketSellSection").style.display = "grid";
     document.getElementById("transferTabBuyBtn").className = "btn-secondary";
     document.getElementById("transferTabSellBtn").className = "btn-primary";
+    setBackButton(document.getElementById("navTransferDashboardBtn"), "marketSearch");
 
     // Atualizar lista de vendas e propostas
     const { renderMyTransferMarketHub } = await import("../core/transferMarket.js");
@@ -864,7 +875,7 @@ export function initCareerEvents(teams) {
           <button id="importSaveBackupBtn" class="settings-action-btn settings-action-btn--info" style="flex: 1; margin: 0; padding: 11px 14px;">
             <i data-lucide="upload"></i> IMPORTAR BACKUP (.JSON)
           </button>
-          <button id="modalBackBtn" class="btn-secondary" style="flex: 1; margin: 0; padding: 11px 14px;">VOLTAR AO MENU</button>
+          <button id="modalBackBtn" type="button" class="btn-secondary btn-back" data-back-to="mainMenu" style="flex: 1; margin: 0; padding: 11px 14px;">${backButtonInner("mainMenu")}</button>
         </div>
       </div>`;
 

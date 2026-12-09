@@ -46,6 +46,7 @@ import {
   normalizeTeamName,
 } from "./uiGraphics.js";
 import { showCustomModal } from "./uiModal.js";
+import { backButtonInner } from "./backNav.js";
 import { normalizeStr, escapeHtml } from "../core/appUtils.js";
 import { initEditorEvents, openMenu } from "../player/playerEditor.js";
 import {
@@ -450,9 +451,7 @@ export function renderVisualTeams(teams) {
             </div>
           </div>
 
-          <button id="backToCoachBtnSelect" type="button" class="ts-back-btn">
-            <i data-lucide="arrow-left" style="width:16px;height:16px;"></i> VOLTAR AO PERFIL
-          </button>
+          <button id="backToCoachBtnSelect" type="button" class="ts-back-btn btn-back" data-back-to="coachProfile">${backButtonInner("coachProfile")}</button>
         </div>
       </div>
     `;
@@ -486,9 +485,7 @@ export function renderVisualTeams(teams) {
       <div class="ts-screen-wrap">
         <div class="ts-topbar">
           <div class="ts-topbar-left">
-            <button id="backToGenderBtn" type="button" class="ts-back-btn">
-              <i data-lucide="arrow-left" style="width:15px;height:15px;"></i> MODALIDADE
-            </button>
+            <button id="backToGenderBtn" type="button" class="ts-back-btn btn-back" data-back-to="gender">${backButtonInner("gender")}</button>
             <div>
               <h1 class="ts-title ts-title-sm">ESCOLHA O <span style="color:${accentHex};">CAMPEONATO</span></h1>
               <p class="ts-subtitle" style="margin-top:3px;font-size:0.84rem;">Selecione uma liga para ver os clubes disponíveis</p>
@@ -664,9 +661,7 @@ export function renderVisualTeams(teams) {
       <div class="ts-screen-wrap">
         <div class="ts-topbar">
           <div class="ts-topbar-left">
-            <button id="backToLeaguesBtn" type="button" class="ts-back-btn">
-              <i data-lucide="arrow-left" style="width:15px;height:15px;"></i> CAMPEONATOS
-            </button>
+            <button id="backToLeaguesBtn" type="button" class="ts-back-btn btn-back" data-back-to="leagues">${backButtonInner("leagues")}</button>
             <div style="display:flex;align-items:center;gap:12px;">
               <div class="ts-league-header-badge">
                 <img class="league-logo-img" data-league="${escapeHtml(leagueName)}" ${instantLeagueLogo ? `src="${escapeHtml(instantLeagueLogo)}" data-instant="1"` : ""}

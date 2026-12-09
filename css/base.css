@@ -317,3 +317,39 @@ button:disabled {
     scroll-behavior: auto !important;
   }
 }
+
+/* Carregamento direto para o Painel (classe boot-jump posta pelo index.html) */
+.boot-loading {
+  display: none;
+}
+.boot-jump .boot-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--bg, #0a0a0a);
+  color: var(--text-muted, #a0a0a0);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.boot-jump #mainMenuScreen,
+.boot-jump #coachCreationScreen,
+.boot-jump #teamSelectionScreen,
+.boot-jump #mainApp {
+  visibility: hidden !important;
+}
+.boot-loading-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid rgba(255, 255, 255, 0.12);
+  border-top-color: var(--accent, #00ff88);
+  border-radius: 50%;
+  animation: boot-spin 0.8s linear infinite;
+}
+@keyframes boot-spin {
+  to { transform: rotate(360deg); }
+}

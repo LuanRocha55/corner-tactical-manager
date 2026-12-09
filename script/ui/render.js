@@ -35,6 +35,8 @@ import {
   getTeamLogoHTML,
 } from "./uiGraphics.js";
 import { showCustomModal } from "./uiModal.js";
+import { backButtonHtml } from "./backNav.js";
+import { getBackTarget } from "./views.js";
 import { openMenu } from "../player/playerEditor.js";
 import { isTableView, renderTable } from "./uiTableView.js";
 import { Storage, formatInboxGameDate } from "../core/appStorage.js";
@@ -1745,7 +1747,6 @@ export async function renderInbox(
             </div>
           </div>
         </div>
-        <button id="inboxReaderBackBtn" type="button" class="inbox-action-btn inbox-action-btn--ghost" style="height: 36px; padding: 0 13px; font-size: 0.7rem;">← VOLTAR</button>
       </div>
 
       <div class="inbox-sender-bar">
@@ -1777,17 +1778,6 @@ export async function renderInbox(
       </div>
     </div>
   `;
-
-  const backReaderBtn = document.getElementById("inboxReaderBackBtn");
-  if (backReaderBtn) {
-    backReaderBtn.onclick = () => {
-      if (typeof window.goBackView === "function") {
-        window.goBackView("dashboard");
-      } else {
-        window.switchMainView("dashboard");
-      }
-    };
-  }
 
   const actionBtn = document.getElementById("inboxActionBtn");
   if (actionBtn && selectedItem.actionView) {
@@ -2231,10 +2221,7 @@ export async function renderPlayerDetail(playerId) {
             </div>
           </div>
         </div>
-        <button onclick="window.goBackView ? window.goBackView('dashboard') : window.switchMainView('dashboard')" style="background: #222; border: 1px solid #333; color: #fff; width: 120px; height: 45px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s; flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 8px; margin-left: 20px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='#222'">
-          <i data-lucide="arrow-left" style="width: 1rem; height: 1rem;"></i>
-          VOLTAR
-        </button>
+        ${backButtonHtml(getBackTarget("dashboard"), { id: "playerDetailBackBtn", className: "player-detail-back", onclick: "window.goBackView('dashboard')", style: "background: #222; border: 1px solid #333; color: #fff; min-width: 120px; height: 45px; padding: 0 16px; border-radius: 8px; cursor: pointer; flex-shrink: 0; margin-left: 20px;" })}
       </div>
 
       <!-- Main Content: Três Colunas Reorganizadas -->
@@ -2443,7 +2430,7 @@ export async function renderNegotiation(
   }
 
   if (!player) {
-    container.innerHTML = `<div style="padding: 40px; text-align: center;"><p style="color: #666;">Jogador não encontrado.</p><button onclick="switchMainView('transfer')" class="btn-primary" style="width: auto; margin-top: 20px;">VOLTAR</button></div>`;
+    container.innerHTML = `<div style="padding: 40px; text-align: center;"><p style="color: #666;">Jogador não encontrado.</p>${backButtonHtml("transfer", { className: "btn-primary", onclick: "switchMainView('transfer')", style: "margin-top: 20px;" })}</div>`;
     return;
   }
 
@@ -3500,9 +3487,7 @@ export async function renderFinances(categoryFilter = "all") {
             <div style="font-size:0.8rem; color:#666; margin-top:4px; text-transform:uppercase; letter-spacing:1.3px; font-weight:700;">Balanço & Projeção • ${escapeHtml(coachInfo.teamName || "")}</div>
           </div>
         </div>
-        <button onclick="window.switchMainView('dashboard')" style="background:#1a1a1a; border:1px solid #333; color:#888; padding:10px 20px; border-radius:10px; cursor:pointer; font-size:0.82rem; font-weight:800; display:flex; align-items:center; gap:8px;">
-          <i data-lucide="arrow-left" style="width: 1rem; height: 1rem;"></i> VOLTAR
-        </button>
+        ${backButtonHtml("dashboard", { id: "financeBackBtn", className: "finance-back", onclick: "window.switchMainView('dashboard')", style: "background:#1a1a1a; border:1px solid #333; color:#888; padding:10px 20px; border-radius:10px; cursor:pointer; font-size:0.82rem;" })}
       </div>
 
       <!-- KPI Cards -->

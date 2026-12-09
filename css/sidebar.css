@@ -2,7 +2,8 @@
 .sidebar {
   flex: 0 0 380px;
   width: 380px;
-  height: 100vh;
+  height: auto;
+  min-height: 0;
   background: var(--sidebar);
   backdrop-filter: var(--glass-blur);
   border-right: 1px solid var(--border);
@@ -293,6 +294,10 @@ input[type="range"]::-webkit-slider-runnable-track {
   .main-app-container {
     flex-direction: column;
     overflow-y: auto;
+  }
+  .app-body {
+    flex-direction: column;
+    overflow: visible;
   }
   .sidebar {
     flex: 0 0 auto;

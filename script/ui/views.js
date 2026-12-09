@@ -6,6 +6,7 @@ import {
 } from "./render.js";
 import { setTableView } from "./uiTableView.js";
 import { showToast } from "./uiUtils.js";
+import { setBackButton } from "./backNav.js";
 
 const KNOWN_VIEWS = new Set([
   "dashboard",
@@ -40,14 +41,18 @@ export function resetViewState() {
   previousMainView = "dashboard";
 }
 
-export function goBackView(fallback = "dashboard") {
-  const target =
-    previousMainView &&
+// Destino do Voltar das telas de detalhe (perfil do jogador): a tela de onde se
+// veio, ou o Painel. O rótulo do botão usa o mesmo valor (backNav.js).
+export function getBackTarget(fallback = "dashboard") {
+  return previousMainView &&
     previousMainView !== currentMainView &&
     !NON_RETURNABLE_VIEWS.has(previousMainView)
-      ? previousMainView
-      : fallback;
-  switchMainView(target);
+    ? previousMainView
+    : fallback;
+}
+
+export function goBackView(fallback = "dashboard") {
+  switchMainView(getBackTarget(fallback));
 }
 
 export function switchMainView(viewName, options = {}) {
@@ -89,7 +94,7 @@ export function switchMainView(viewName, options = {}) {
   const finance = document.getElementById("financeView");
   const bench = document.querySelector(".bottom-bench");
   const sidebar = document.getElementById("sidebar");
-  const globalHeader = document.querySelector(".main-wrapper header");
+  const globalHeader = document.querySelector("#mainApp .app-header");
   const mainContent = document.querySelector(".main-content");
 
   if (pitch) pitch.style.display = "none";
@@ -190,6 +195,7 @@ export function switchMainView(viewName, options = {}) {
     const sellBtn = document.getElementById("transferTabSellBtn");
     if (buyBtn) buyBtn.className = "btn-primary";
     if (sellBtn) sellBtn.className = "btn-secondary";
+    setBackButton(document.getElementById("navTransferDashboardBtn"), "dashboard");
 
     import("../core/transferMarket.js")
       .then((m) => m.initTransferMarket())

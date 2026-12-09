@@ -1,4 +1,5 @@
 import { Storage } from "../core/appStorage.js";
+import { backButtonHtml } from "../ui/backNav.js";
 import { squad } from "../core/appCore.js";
 import { getFIFAEvent, getMajorTournamentForYear } from "../core/fifaCalendar.js";
 import {
@@ -446,7 +447,7 @@ export async function renderInternationalHub(
           <h1 style="margin:0; font-size:1.75rem; font-weight:900; color:#fff;">Central Internacional &amp; Seleções</h1>
           <p style="margin:4px 0 0 0; font-size:0.82rem; color:#888;">Confederações, ciclo da Copa do Mundo, titulares reais e convocações do clube</p>
         </div>
-        <button onclick="window.switchMainView('dashboard')" class="btn-secondary" style="width:auto; margin:0; padding:9px 16px;">Voltar ao Painel</button>
+        ${backButtonHtml("dashboard", { id: "internationalBackBtn", onclick: "window.switchMainView('dashboard')", style: "margin:0; padding:9px 16px;" })}
       </div>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap;">

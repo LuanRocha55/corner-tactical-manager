@@ -821,3 +821,22 @@ option {
     display: none;
   }
 }
+
+/* Botão Voltar: padrão único (script/ui/backNav.js) */
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  white-space: nowrap;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+.btn-back .btn-back-icon,
+.btn-back svg.lucide {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}

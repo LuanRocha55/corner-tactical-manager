@@ -7,6 +7,12 @@ import { installLogger, logInfo, logError } from "../core/appLogger.js";
 
 let _mainCalled = false;
 
+// Fim do carregamento direto para o Painel: libera as telas escondidas pela
+// classe boot-jump (posta no <html> pelo index.html antes do primeiro desenho).
+function endBootJump() {
+  if (typeof document !== "undefined") document.documentElement?.classList?.remove("boot-jump");
+}
+
 export async function main() {
   if (_mainCalled) {
     console.warn("main() chamado mais de uma vez — ignorado.");
@@ -85,12 +91,14 @@ export async function main() {
       
       if (coach) await updateDashboardCoach(coach);
       render();
+      endBootJump();
       dbgToast("🚀 Carreira iniciada!", "#1a5c2a");
     } else {
       showScreen("mainMenuScreen");
       dbgToast("🆕 Menu pronto!", "#1a5c2a");
     }
   } catch (error) {
+    endBootJump();
     logError("INIT", "Erro crítico no Main", { message: error?.message, stack: error?.stack });
     showToast(`Erro crítico ao iniciar: ${error.message}`, "error", 6000);
     dbgToast("❌ ERRO CRÍTICO: " + error.message, "#8b0000", 30000);

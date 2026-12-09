@@ -532,6 +532,15 @@
   flex: 1;
   height: 100vh;
   overflow: hidden;
+  flex-direction: column;
+}
+
+/* Cabeçalho fixo no topo; barra lateral e conteúdo dividem o espaço abaixo. */
+.app-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* Sidebar Esquerda (Navegação Tática) */

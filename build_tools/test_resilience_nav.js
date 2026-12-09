@@ -97,6 +97,7 @@ function createMockDom() {
     "dashTeamLogo",
     "squadHighlights",
     "rosterTableBody",
+    "navTransferDashboardBtn",
   ];
 
   const byId = new Map();
@@ -134,7 +135,7 @@ function createMockDom() {
     removeEventListener: () => {},
     querySelector: (selector) => {
       if (selector === ".bottom-bench") return bench;
-      if (selector === ".main-wrapper header") return globalHeader;
+      if (selector === "#mainApp .app-header") return globalHeader;
       if (selector === ".main-content") return mainContent;
       if (selector === '#globalNavBar .global-nav-btn[data-nav="inbox"]') {
         return navButtons.find((b) => b.dataset.nav === "inbox") || null;
@@ -1520,4 +1521,73 @@ test("Cache: todos os módulos internos são importados com a versão de appVers
   }
   // O mapa precisa vir antes do primeiro <script type="module">.
   assert.ok(html.indexOf('type="importmap"') < html.indexOf('type="module"'));
+});
+
+test("Graves: Voltar com regra única (ícone, rótulo com destino e destino previsível)", async () => {
+  const BackNav = await import(pathToFileURL(path.resolve(__dirname, "../script/ui/backNav.js")).href);
+  const read = (rel) => fs.readFileSync(path.resolve(__dirname, "..", rel), "utf8");
+  const sources = {
+    "index.html": read("index.html"),
+    "script/ui/render.js": read("script/ui/render.js"),
+    "script/ui/teams.js": read("script/ui/teams.js"),
+    "script/ui/uiEvents.js": read("script/ui/uiEvents.js"),
+    "script/international/internationalUI.js": read("script/international/internationalUI.js"),
+  };
+
+  // Nenhum rótulo solto de Voltar ("VOLTAR", "← VOLTAR", "MODALIDADE", "CAMPEONATOS").
+  for (const [file, src] of Object.entries(sources)) {
+    assert.doesNotMatch(src, />\s*(?:←\s*)?VOLTAR(?:\s+AO\s+\w+)?\s*</, `${file}: Voltar sem destino`);
+    assert.doesNotMatch(src, /<\/i>\s*(?:MODALIDADE|CAMPEONATOS)\s*</, `${file}: Voltar com nome de tela`);
+  }
+  // Os Voltar estáticos do index.html usam a mesma seta e dizem o destino.
+  const staticBacks = [...sources["index.html"].matchAll(/<button[^>]*\bbtn-back\b[^>]*>([\s\S]*?)<\/button>/g)];
+  assert.ok(staticBacks.length >= 6, `poucos botões Voltar padronizados: ${staticBacks.length}`);
+  for (const [, inner] of staticBacks) {
+    assert.match(inner, /data-lucide="arrow-left"/);
+    assert.match(inner, /Voltar (?:ao|à|aos|às) /);
+  }
+  // Inbox: um só Voltar (o da leitura, com destino diferente, saiu).
+  assert.doesNotMatch(sources["script/ui/render.js"], /inboxReaderBackBtn/);
+
+  assert.equal(BackNav.backLabel("dashboard"), "Voltar ao Painel");
+  assert.equal(BackNav.backLabel("table"), "Voltar ao Elenco");
+  assert.equal(BackNav.backLabel("marketSearch"), "Voltar à Busca");
+
+  // Perfil do jogador: o rótulo mostra a tela de origem, a mesma que goBackView usa.
+  ViewsMod.resetViewState();
+  ViewsMod.switchMainView("table");
+  ViewsMod.switchMainView("playerDetail");
+  assert.equal(ViewsMod.getBackTarget("dashboard"), "table");
+  ViewsMod.goBackView("dashboard");
+  assert.equal(ViewsMod.getCurrentView(), "table");
+
+  // Mercado: em Minhas Vendas o Voltar vai para a busca; ao reabrir o Mercado, volta ao Painel.
+  const marketBack = mockDom.byId.get("navTransferDashboardBtn");
+  BackNav.setBackButton(marketBack, "marketSearch");
+  assert.equal(marketBack.dataset.backTo, "marketSearch");
+  assert.match(marketBack.innerHTML, /Voltar à Busca/);
+  ViewsMod.switchMainView("transfer");
+  assert.equal(marketBack.dataset.backTo, "dashboard");
+  assert.match(marketBack.innerHTML, /Voltar ao Painel/);
+  assert.match(sources["script/ui/uiEvents.js"], /backTo === "marketSearch"[\s\S]{0,120}transferTabBuyBtn/);
+});
+
+test("Graves: Painel abre sem piscar o menu e o cabeçalho não muda de lugar", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
+  const css = fs.readFileSync(path.resolve(__dirname, "../css/base.css"), "utf8");
+  const initJs = fs.readFileSync(path.resolve(__dirname, "../script/ui/init.js"), "utf8");
+
+  // Clique no clube recarrega com fut_jump_to_dash: o <head> já esconde o menu e mostra carregamento.
+  const head = html.slice(0, html.indexOf("<body"));
+  assert.match(head, /fut_jump_to_dash[\s\S]{0,120}classList\.add\("boot-jump"\)/);
+  assert.match(html, /id="bootLoadingScreen"/);
+  assert.match(css, /\.boot-jump #mainMenuScreen/);
+  assert.ok((initJs.match(/endBootJump\(\)/g) || []).length >= 2, "init.js precisa liberar a tela no fim e em erro");
+
+  // Cabeçalho acima da barra lateral (Prancheta/Elenco/Treinos), fora do main-wrapper.
+  const iHeader = html.indexOf('<header class="app-header">');
+  const iBody = html.indexOf('<div class="app-body">');
+  const iAside = html.indexOf('<aside class="sidebar"');
+  const iWrapper = html.indexOf('<div class="main-wrapper"');
+  assert.ok(iHeader > 0 && iHeader < iBody && iBody < iAside && iAside < iWrapper);
 });
