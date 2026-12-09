@@ -1,0 +1,13 @@
+{
+  "runs": [
+    {
+      "date": "2026-12-09T12:28:11.592431+00:00",
+      "input_tokens": 141068,
+      "output_tokens": 0,
+      "files": 81,
+      "note": "subagent total tokens (harness reports combined in+out)"
+    }
+  ],
+  "total_input_tokens": 141068,
+  "total_output_tokens": 0
+}

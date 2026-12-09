@@ -1,0 +1,8 @@
+{
+  "excludes": [
+    "data/",
+    "*.ogg",
+    "assets/"
+  ],
+  "gitignore": true
+}
