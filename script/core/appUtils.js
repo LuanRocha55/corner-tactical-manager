@@ -85,9 +85,13 @@ export const calculateMarketValue = (rating, age = 25) => {
 /**
  * Curva de variação do momento (p.form entre -2 e +2) estilo PES/eFootball.
  */
+// Bônus positivos reduzidos (antes +2/+4): uma única boa atuação (nota >= 8)
+// sobe a forma em +1 e inflava o OVR exibido em +2 logo após um jogo (+4 com
+// a segunda). Agora cada degrau de forma vale +1 OVR, então um jogo sozinho
+// nunca move o OVR exibido mais de 1 ponto. O baseOvr não é alterado por jogos.
 export const FORM_OVR_DELTAS = {
-  2: 4.0,
-  1: 2.0,
+  2: 2.0,
+  1: 1.0,
   0: 0,
   "-1": -2.5,
   "-2": -5.0,

@@ -1175,3 +1175,159 @@ test("Calendário: Copa/continental no meio de semana e a temporada brasileira t
   assert.equal(Cal.getSeasonStartDate(2027, "br"), "2027-01-01");
   assert.equal(Cal.getSeasonStartDate(2026, "eu"), "2026-07-01");
 });
+
+test("Calendário fonte única: datas não colidem, um só próximo jogo e ele cai na data interna da carreira", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  const vasco = realTeamsList.find(
+    (t) => t.name.toLowerCase().includes("vasco") && t.league === "Brasileirão Série A",
+  );
+  await StorageMod.createSlot("Calendario", vasco.file, vasco.name);
+  await StorageMod.setCurrentTeamFile(vasco.file);
+  await LeagueCoreMod.autoInitLeague();
+  const ld = await StorageMod.getLeagueData();
+  const Cal = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/fifaCalendar.js")).href
+  );
+  const { parseGameDate, toGameDateStr } = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/appUtils.js")).href
+  );
+  const coach = { currentDate: "2026-01-01", weekDayOffset: 0, calendarType: "br" };
+
+  const schedule = LeagueCoreMod.buildUserSeasonSchedule(ld, vasco.file, coach);
+  assert.ok(schedule.length >= 38, `jogos do usuário: ${schedule.length}`);
+  const dates = schedule.map((s) => s.dateISO);
+  assert.equal(new Set(dates).size, dates.length, "dois jogos do usuário na mesma data");
+  assert.ok(dates.every((d) => d.startsWith("2026-")), "temporada brasileira fora do ano");
+
+  // Avança jogo a jogo como o simulador: o próximo jogo é sempre um só e
+  // sempre na data interna do treinador (Painel = Liga = simulador).
+  for (let step = 0; step < 6; step++) {
+    const next = LeagueCoreMod.getNextUserFixture(ld, vasco.file, coach);
+    assert.ok(next && next.isCurrentActive, `passo ${step}: sem próximo jogo ativo`);
+    assert.equal(next.dateISO, coach.currentDate, `passo ${step} (${next.key})`);
+    const nextFlags = LeagueCoreMod.buildUserSeasonSchedule(ld, vasco.file, coach).filter(
+      (s) => s.key === next.key,
+    );
+    assert.equal(nextFlags.length, 1);
+
+    next.match.played = true;
+    if (next.type === "league") ld.currentRound += 1;
+    else if (next.type === "cup") ld.cup.currentPhaseIndex += 1;
+    else ld.continentalCup.currentPhaseIndex += 1;
+    const d = parseGameDate(coach.currentDate);
+    for (let g = 0; g < 12; g++) {
+      const ev = Cal.getFIFAEvent(toGameDateStr(d), "br");
+      if (!ev) break;
+      d.setDate(d.getDate() + Cal.advanceAfterFIFAWindow(coach, ev.type === "tournament"));
+    }
+    d.setDate(d.getDate() + Cal.advanceAfterMatch(coach, next.type).days);
+    coach.currentDate = toGameDateStr(d);
+  }
+
+  // Painel/inbox e simulador não podem voltar a calcular datas por conta própria
+  const renderSrc = fs.readFileSync(path.resolve(__dirname, "../script/ui/render.js"), "utf8");
+  const simSrc = fs.readFileSync(path.resolve(__dirname, "../script/simulation/simCore.js"), "utf8");
+  for (const src of [renderSrc, simSrc]) {
+    assert.ok(src.includes("getNextUserFixture("));
+    assert.ok(!/getMatchDate\(/.test(src), "cálculo de data paralelo ao leagueCore");
+  }
+});
+
+test("Data interna: inbox usa a data da carreira, nunca o relógio do sistema", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  await StorageMod.createSlot("DataInterna", "vasco.json", "Vasco");
+  await StorageMod.saveCoachInfo({ teamName: "Vasco", currentDate: "2031-03-15" });
+
+  const { formatInboxGameDate } = await import(storageUrl);
+  assert.equal(formatInboxGameDate("2026-01-08"), "08/01/2026");
+  assert.equal(formatInboxGameDate("08/01/2026"), "08/01/2026");
+  assert.equal(formatInboxGameDate(""), "");
+
+  await StorageMod.appendInboxMessage({ id: "sem-data", title: "X", desc: "Y" });
+  await StorageMod.appendInboxMessage({ id: "iso", title: "X", desc: "Y", savedDate: "2031-04-02" });
+  const inbox = await StorageMod.getInbox();
+  assert.equal(inbox.find((m) => m.id === "sem-data").savedDate, "15/03/2031");
+  assert.equal(inbox.find((m) => m.id === "iso").savedDate, "02/04/2031");
+
+  const renderSrc = fs.readFileSync(path.resolve(__dirname, "../script/ui/render.js"), "utf8");
+  assert.ok(
+    !/new Date\(\w+\.timestamp\)\.toLocaleDateString/.test(renderSrc),
+    "inbox voltou a exibir a data real do timestamp",
+  );
+});
+
+test("OVR: um jogo não infla o OVR exibido (máx. +1) e nunca altera o baseOvr", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  await StorageMod.createSlot("OvrTest", "vasco.json", "Vasco");
+  const AppCore = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/appCore.js")).href
+  );
+  const player = {
+    id: "ovr-1",
+    name: "Craque Teste",
+    baseOvr: 80,
+    ovr: 80,
+    rating: 80,
+    form: 0,
+    aptitude: ["MC"],
+    fitness: 100,
+    matchStatus: "normal",
+  };
+  AppCore.squad.length = 0;
+  AppCore.squad.push(player);
+
+  const play = (rating) =>
+    AppCore.applyMatchResults({ "ovr-1": rating }, [], [], [], [], [], { "ovr-1": 70 }, "friendly", 0);
+
+  await play(9.5);
+  assert.equal(player.baseOvr, 80);
+  assert.ok(player.ovr - 80 <= 1, `após 1 jogo: OVR ${player.ovr}`);
+
+  await play(9.5);
+  assert.equal(player.baseOvr, 80);
+  assert.ok(player.ovr - 80 <= 2, `após 2 jogos: OVR ${player.ovr}`);
+
+  // Sincronizar várias vezes não compõe o bônus de forma
+  AppCore.syncPlayerOvrFromForm(player);
+  AppCore.syncPlayerOvrFromForm(player);
+  assert.equal(player.baseOvr, 80);
+  assert.ok(player.ovr <= 82);
+  AppCore.squad.length = 0;
+});
+
+test("Calendário fonte única: âncora no relógio mesmo com ano-base divergente (MLS) e rodadas simuladas pela IA", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  const atl = realTeamsList.find((t) => t.file === "atlantaunited.json");
+  assert.ok(atl, "Atlanta United precisa existir em data/teamsList.json");
+  await StorageMod.createSlot("MLS", atl.file, atl.name);
+  await StorageMod.setCurrentTeamFile(atl.file);
+  await LeagueCoreMod.autoInitLeague();
+  const ld = await StorageMod.getLeagueData();
+
+  // Carreira nova fora de Europa/Brasil começa em 2025-07-01 ("eu"), mas a
+  // liga tem ano-base 2026: o próximo jogo tem de cair na data do relógio.
+  const coach = { currentDate: "2025-07-01", weekDayOffset: 0, calendarType: "eu" };
+  let next = LeagueCoreMod.getNextUserFixture(ld, atl.file, coach);
+  assert.equal(next.dateISO, coach.currentDate);
+  let schedule = LeagueCoreMod.buildUserSeasonSchedule(ld, atl.file, coach);
+  assert.ok(schedule.every((s) => s.dateISO >= coach.currentDate), "jogo pendente antes do relógio");
+  assert.equal(new Set(schedule.map((s) => s.dateISO)).size, schedule.length);
+
+  // IA simula 3 rodadas do usuário sem mexer no relógio: o próximo jogo
+  // continua na data interna e os disputados ficam antes dela.
+  const userDiv = ld.divisions.find((d) => d.table.some((t) => t.isUser)) || ld.divisions[0];
+  for (let r = 0; r < 3; r++) {
+    const m = userDiv.rounds[r].find((x) => x.home === atl.file || x.away === atl.file);
+    if (m) m.played = true;
+  }
+  ld.currentRound = 4;
+  next = LeagueCoreMod.getNextUserFixture(ld, atl.file, coach);
+  assert.equal(next.dateISO, coach.currentDate, `próximo (${next.key}) fora do relógio`);
+  schedule = LeagueCoreMod.buildUserSeasonSchedule(ld, atl.file, coach);
+  schedule.filter((s) => s.played).forEach((s) => assert.ok(s.dateISO < coach.currentDate, s.key));
+  assert.equal(new Set(schedule.map((s) => s.dateISO)).size, schedule.length);
+});

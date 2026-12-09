@@ -24,7 +24,7 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 * **Análise visual:** gráficos de radar em Canvas API para comparação de atributos entre atletas.
 * **Mercado de transferências:** busca, negociação, compra e venda de atletas, com controle de orçamento.
 * **Treinamento 2.0:** foco por setor (ataque, meio, defesa, goleiro, físico) ou por posição (`pos:XX`) para ensinar posições vizinhas, potencial de evolução por idade, plano semanal do time e sugestão automática dos melhores slots.
-* **OVR efetivo pelo momento:** o OVR exibido e usado em jogo é `baseOvr + forma × 1,5`; o `baseOvr` continua valendo para mercado e evolução.
+* **OVR efetivo pelo momento:** o OVR exibido e usado em jogo é o `baseOvr` somado ao bônus da forma (forma +1/+2 → +1/+2; forma −1/−2 → −2,5/−5). Um jogo move a forma em no máximo um degrau, então não sobe o OVR exibido mais de 1 ponto; o `baseOvr` continua valendo para mercado e evolução.
 * **Estatísticas do time:** gols, assistências, notas médias e histórico da temporada.
 * **Cores separadas:** badges de OVR (40-99) e de nota de partida (0-10) usam escalas de cor diferentes (`cardComponents.js`).
 

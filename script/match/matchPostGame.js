@@ -233,6 +233,12 @@ export const handleMatchPostGame = async ({
     leagueData.lastMatchDate = currentMatchDate;
   }
 
+  // Data interna do DIA DO JOGO: applyMatchResults avança o relógio da
+  // carreira para o próximo compromisso, então o relatório, o histórico e a
+  // bilheteria precisam usar a data capturada antes (antes ficavam com a data
+  // do jogo seguinte).
+  const matchDayISO = (await Storage.getCoachInfo())?.currentDate || null;
+
   await applyMatchResults(
     homePlayerRatings,
     homeScorersIds,
@@ -255,7 +261,7 @@ export const handleMatchPostGame = async ({
       oppName: currentOpponent.name,
       oppOvr: oppOvrEst,
       isWin,
-      gameDate: coachForDate.currentDate,
+      gameDate: matchDayISO || coachForDate.currentDate,
     });
     if (matchdayRev > 0) {
       await Storage.saveCoachInfo(coachForDate);
@@ -270,7 +276,7 @@ export const handleMatchPostGame = async ({
     {
       isHome: isUserHome,
       compType,
-      gameDate: coachForDate?.currentDate || null,
+      gameDate: matchDayISO || coachForDate?.currentDate || null,
       matchStats,
       mvp: bestPlayer.name,
       scorers: homeScorers,
@@ -287,8 +293,9 @@ export const handleMatchPostGame = async ({
           ? "Amistoso"
           : "Liga Nacional";
   const resultLabel = isWin ? "Vitória" : isDraw ? "Empate" : "Derrota";
-  const savedDateLabel = coachForDate?.currentDate
-    ? formatGameDateShort(coachForDate.currentDate)
+  const matchDayForLabel = matchDayISO || coachForDate?.currentDate;
+  const savedDateLabel = matchDayForLabel
+    ? formatGameDateShort(matchDayForLabel)
     : undefined;
   const statsLine = matchStats
     ? `<br><br><strong>Estatísticas:</strong> Posse ${matchStats.homePossession}% | Chutes ${matchStats.homeShots} x ${matchStats.awayShots} | xG ${matchStats.homeXG} x ${matchStats.awayXG}`

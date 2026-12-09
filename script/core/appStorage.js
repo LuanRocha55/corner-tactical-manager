@@ -37,6 +37,18 @@ let _idbHealthy = true;
 let _activeSlot = null;
 let _teamsListCache = null;
 let _badgeWriteQueue = Promise.resolve();
+/**
+ * Normaliza a data de uma mensagem da inbox para "DD/MM/AAAA" a partir da
+ * data interna do jogo ("AAAA-MM-DD"). Datas já formatadas passam direto.
+ */
+export function formatInboxGameDate(value) {
+  if (!value) return "";
+  const str = String(value);
+  const iso = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+  return str;
+}
+
 let _inboxWriteQueue = Promise.resolve();
 
 function getIdb() {
@@ -434,8 +446,15 @@ export const Storage = {
   async appendInboxMessage(msg) {
     const run = async () => {
       const inbox = await this.getInbox();
-      const dateKey =
-        msg.savedDate || msg.gameDate || new Date().toISOString().split("T")[0];
+      // Data INTERNA da carreira (nunca o relógio do sistema operacional):
+      // antes, mensagens sem data saíam com a data real do computador.
+      let dateKey = msg.savedDate || msg.gameDate || "";
+      if (!dateKey) {
+        const coach = await this.getCoachInfo().catch(() => null);
+        dateKey = formatInboxGameDate(coach?.currentDate);
+      } else {
+        dateKey = formatInboxGameDate(dateKey);
+      }
       const alreadyExists = inbox.some(
         (m) => m.id === msg.id && m.savedDate === dateKey,
       );

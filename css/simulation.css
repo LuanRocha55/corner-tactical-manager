@@ -557,3 +557,10 @@
     max-height: 340px;
   }
 }
+
+/* Artilheiros/cartões no placar: itens inteiros, sem cortar nomes no meio */
+#simScorers .sim-scorer-item {
+  display: inline-block;
+  white-space: nowrap;
+  margin: 0 4px;
+}

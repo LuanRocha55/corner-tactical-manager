@@ -2,9 +2,20 @@ import { Storage } from "../core/appStorage.js";
 import { renderLeagueData, updateLeagueState } from "./leagueRenderer.js";
 import { LEAGUES } from "./leagueConfig.js";
 import { showCustomModal } from "../ui/uiModal.js";
-import { normalizeStr } from "../core/appUtils.js";
+import {
+  normalizeStr,
+  parseGameDate,
+  toGameDateStr,
+  formatGameDateShort,
+  normalizeCalendarType,
+} from "../core/appUtils.js";
 import { getLeagueInfo } from "../core/leagueCatalog.js";
-import { getSeasonStartDate } from "../core/fifaCalendar.js";
+import {
+  getSeasonStartDate,
+  getFIFAEvent,
+  advanceAfterMatch,
+  advanceAfterFIFAWindow,
+} from "../core/fifaCalendar.js";
 
 const FEM_KEYWORDS = [
   "Vrouwen",
@@ -280,35 +291,77 @@ function buildContinentalData(contName, contTeamsInput, countryOf = () => null) 
   };
 }
 
-export function getMatchDate(type, index, totalRounds) {
+function getSeasonOriginDate(startMonth = 0, baseYear = 2026) {
+  const y = Number(baseYear) || 2026;
+  const m = Number.isFinite(Number(startMonth)) ? Number(startMonth) : 0;
+  return new Date(y, m, 1, 12, 0, 0);
+}
+
+function getFirstSundayOnOrAfter(startDate) {
+  const d = new Date(startDate.getTime());
+  const shift = (7 - d.getDay()) % 7;
+  d.setDate(d.getDate() + shift);
+  return d;
+}
+
+/**
+ * Fonte única de cálculo de datas por competição.
+ * - Liga: sempre aos domingos, espaçada uniformemente ao longo da temporada.
+ * - Copa Nacional: sempre às quartas-feiras (nunca colide com Liga nem Continental).
+ * - Continental: sempre às quintas-feiras (nunca colide com Liga nem Copa).
+ * Retorna o deslocamento em dias corridos a partir de 01/(startMonth+1)/baseYear.
+ */
+export function getMatchDate(
+  type,
+  index,
+  totalRounds,
+  startMonth = 0,
+  baseYear = 2026,
+) {
+  const origin = getSeasonOriginDate(startMonth, baseYear);
+  const firstSunday = getFirstSundayOnOrAfter(origin);
+  const originOffset = Math.round((firstSunday - origin) / 86400000);
+  const safeIdx = Math.max(0, Number(index) || 0);
+
   if (type === "league") {
-    const safeTotal = Math.max(1, totalRounds || 1);
-    const month = Math.floor((index * 10) / safeTotal);
-    let roundsInMonthBefore = 0;
-    for (let i = 0; i < index; i++) {
-      if (Math.floor((i * 10) / safeTotal) === month) roundsInMonthBefore++;
-    }
-    const day = Math.min(28, 4 + roundsInMonthBefore * 7);
-    return month * 30 + day;
-  } else if (type === "cup") {
-    // Escala as 9 fases dentro de [20..250] para terminar antes do fim da temporada
-    return 20 + Math.round((index * 230) / 8);
-  } else if (type === "continental") {
-    // Escala as 10 fases dentro de [25..265] para terminar antes do fim da temporada
-    return 25 + Math.round((index * 240) / 9);
+    const safeTotal = Math.max(1, Number(totalRounds) || 38);
+    const maxWeek = Math.max(safeTotal - 1, 43);
+    const weekIdx =
+      safeTotal <= 1
+        ? 0
+        : Math.floor((safeIdx * maxWeek) / (safeTotal - 1));
+    return originOffset + weekIdx * 7;
+  }
+  if (type === "cup") {
+    // Quartas-feiras (+3 dias após o domingo da semana) entre as semanas 2 e 38
+    const weekIdx = 2 + Math.floor((safeIdx * 36) / 8);
+    return originOffset + weekIdx * 7 + 3;
+  }
+  if (type === "continental") {
+    // Quintas-feiras (+4 dias após o domingo da semana) entre as semanas 3 e 39
+    const weekIdx = 3 + Math.floor((safeIdx * 36) / 9);
+    return originOffset + weekIdx * 7 + 4;
   }
   return 9999;
 }
 
-export function formatMatchDate(dateNumber, startMonth = 0, baseYear = 2026) {
-  if (dateNumber === 9999 || !Number.isFinite(dateNumber)) return "";
-  const relativeMonth = Math.floor(dateNumber / 30);
-  const day = dateNumber % 30 || 1;
+export function getMatchDateISO(
+  type,
+  index,
+  totalRounds,
+  startMonth = 0,
+  baseYear = 2026,
+) {
+  const offsetDays = getMatchDate(type, index, totalRounds, startMonth, baseYear);
+  if (offsetDays === 9999 || !Number.isFinite(offsetDays)) return null;
+  const d = getSeasonOriginDate(startMonth, baseYear);
+  d.setDate(d.getDate() + offsetDays);
+  return toGameDateStr(d);
+}
 
-  const absoluteMonth = (startMonth + relativeMonth) % 12;
-  const yearOffset = Math.floor((startMonth + relativeMonth) / 12);
-  const year = baseYear + yearOffset;
-
+export function formatMatchDateISO(dateISO) {
+  if (!dateISO) return "";
+  const d = parseGameDate(dateISO);
   const months = [
     "Jan",
     "Fev",
@@ -323,7 +376,267 @@ export function formatMatchDate(dateNumber, startMonth = 0, baseYear = 2026) {
     "Nov",
     "Dez",
   ];
-  return `${day.toString().padStart(2, "0")} ${months[absoluteMonth]} ${year}`;
+  return `${String(d.getDate()).padStart(2, "0")} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+export function formatMatchDate(dateNumber, startMonth = 0, baseYear = 2026) {
+  if (dateNumber === 9999 || !Number.isFinite(dateNumber)) return "";
+  const d = getSeasonOriginDate(startMonth, baseYear);
+  d.setDate(d.getDate() + dateNumber);
+  return formatMatchDateISO(toGameDateStr(d));
+}
+
+function resolveScheduleTeamName(leagueData, teamId) {
+  if (!teamId) return "Desconhecido";
+  const allDivTeams = (leagueData?.divisions || []).flatMap((d) => d.table || []);
+  const found =
+    allDivTeams.find((t) => t.id === teamId) ||
+    leagueData?.cup?.teams?.find((t) => t.id === teamId) ||
+    leagueData?.continentalCup?.teams?.find((t) => t.id === teamId);
+  if (found?.name) return found.name;
+  return String(teamId)
+    .replace(/\.json$/i, "")
+    .replace(/_/g, " ");
+}
+
+/**
+ * Fonte única do calendário completo do usuário (Liga + Copa + Continental).
+ * Garante datas consistentes entre Painel, Liga e Simulador e proíbe dois jogos no mesmo dia.
+ */
+export function buildUserSeasonSchedule(leagueData, userTeamId, clock = null) {
+  if (!leagueData || !userTeamId) return [];
+
+  const startMonth = Number.isFinite(Number(leagueData.startMonth))
+    ? Number(leagueData.startMonth)
+    : 0;
+  const baseYear = Number(leagueData.baseYear) || 2026;
+  const divisions = leagueData.divisions || [leagueData];
+  const userDiv =
+    divisions.find((d) =>
+      (d.table || []).some((t) => t.isUser || t.id === userTeamId),
+    ) || divisions[0];
+  const userTotalRounds = userDiv?.rounds?.length || 0;
+  const rawItems = [];
+
+  if (userDiv?.rounds) {
+    userDiv.rounds.forEach((round, rIndex) => {
+      const m = (round || []).find(
+        (x) => x.home === userTeamId || x.away === userTeamId,
+      );
+      if (!m) return;
+      rawItems.push({
+        key: `league-${rIndex}`,
+        type: "league",
+        index: rIndex,
+        compName: userDiv.name || "Liga Nacional",
+        title: `Rodada ${rIndex + 1}`,
+        match: m,
+        dateNum: getMatchDate("league", rIndex, userTotalRounds, startMonth, baseYear),
+        dateISO: getMatchDateISO("league", rIndex, userTotalRounds, startMonth, baseYear),
+        isCurrentActive: rIndex === (leagueData.currentRound || 1) - 1 && !m.played,
+      });
+    });
+  }
+
+  if (leagueData.cup?.phases) {
+    leagueData.cup.phases.forEach((phaseMatches, phaseIdx) => {
+      const m = (phaseMatches || []).find(
+        (x) => x.home === userTeamId || x.away === userTeamId,
+      );
+      if (!m) return;
+      const phaseLabel =
+        leagueData.cup.phaseNames?.[phaseIdx] || `Fase ${phaseIdx + 1}`;
+      rawItems.push({
+        key: `cup-${phaseIdx}`,
+        type: "cup",
+        index: phaseIdx,
+        compName: leagueData.cup.name || "Copa Nacional",
+        title: `${leagueData.cup.name || "Copa Nacional"} · ${phaseLabel}`,
+        match: m,
+        dateNum: getMatchDate("cup", phaseIdx, userTotalRounds, startMonth, baseYear),
+        dateISO: getMatchDateISO("cup", phaseIdx, userTotalRounds, startMonth, baseYear),
+        isCurrentActive:
+          !leagueData.cup.finished &&
+          phaseIdx === (leagueData.cup.currentPhaseIndex ?? 0) &&
+          !m.played,
+      });
+    });
+  }
+
+  if (leagueData.continentalCup) {
+    const cont = leagueData.continentalCup;
+    (cont.groups || []).forEach((group) => {
+      (group.matches || []).forEach((m) => {
+        if (m.home !== userTeamId && m.away !== userTeamId) return;
+        const idx = Math.max(0, (m.round || 1) - 1);
+        rawItems.push({
+          key: `continental-${idx}`,
+          type: "continental",
+          index: idx,
+          compName: cont.name || "Continental",
+          title: `${cont.name || "Continental"} · Rodada ${m.round}`,
+          match: m,
+          dateNum: getMatchDate("continental", idx, userTotalRounds, startMonth, baseYear),
+          dateISO: getMatchDateISO("continental", idx, userTotalRounds, startMonth, baseYear),
+          isCurrentActive:
+            !cont.finished &&
+            idx === (cont.currentPhaseIndex ?? 0) &&
+            !m.played,
+        });
+      });
+    });
+
+    (cont.phases || []).forEach((phaseMatches, knockoutIdx) => {
+      const phaseIdx = knockoutIdx + 3;
+      const m = (phaseMatches || []).find(
+        (x) => x.home === userTeamId || x.away === userTeamId,
+      );
+      if (!m) return;
+      const phaseLabel = cont.phaseNames?.[phaseIdx] || "Mata-Mata";
+      rawItems.push({
+        key: `continental-${phaseIdx}`,
+        type: "continental",
+        index: phaseIdx,
+        compName: cont.name || "Continental",
+        title: `${cont.name || "Continental"} · ${phaseLabel}`,
+        match: m,
+        dateNum: getMatchDate("continental", phaseIdx, userTotalRounds, startMonth, baseYear),
+        dateISO: getMatchDateISO("continental", phaseIdx, userTotalRounds, startMonth, baseYear),
+        isCurrentActive:
+          !cont.finished &&
+          phaseIdx === (cont.currentPhaseIndex ?? 0) &&
+          !m.played,
+      });
+    });
+  }
+
+  const typeOrder = { league: 0, cup: 1, continental: 2 };
+  rawItems.sort(
+    (a, b) =>
+      a.dateNum - b.dateNum ||
+      (typeOrder[a.type] ?? 9) - (typeOrder[b.type] ?? 9),
+  );
+
+  // Datas reais: as MESMAS regras do relógio da carreira (appCore/simCore):
+  // liga fecha a semana, Copa/continental são meio de semana (+3 dias) e
+  // Datas FIFA pausam o calendário.
+  // Âncora: o próximo jogo ATIVO (o que o simulador vai disputar) cai SEMPRE
+  // na data interna do treinador (clock), nos dois sentidos; os seguintes são
+  // projetados para frente a partir dela e os já disputados antes dela, para
+  // trás. Assim Painel, Liga, inbox e simulador sempre batem, mesmo quando a
+  // IA simulou rodadas sem mexer no relógio ou quando o ano-base da liga não
+  // coincide com a data inicial da carreira.
+  // Sem calendarType salvo, usa o mesmo padrão do simulador/appCore ("eu").
+  const calendarType = normalizeCalendarType(
+    clock
+      ? clock.calendarType || "eu"
+      : startMonth >= 6
+        ? "eu"
+        : "br",
+  );
+  const seasonStartISO = getSeasonStartDate(baseYear, calendarType);
+  const clockISO =
+    typeof clock?.currentDate === "string" &&
+    /^\d{4}-\d{2}-\d{2}/.test(clock.currentDate)
+      ? clock.currentDate.slice(0, 10)
+      : null;
+  const anchorIdx = clockISO
+    ? rawItems.findIndex((it) => it.isCurrentActive && !it.match.played)
+    : -1;
+
+  const cursor = anchorIdx >= 0
+    ? {
+        date: parseGameDate(clockISO),
+        weekDayOffset: Math.max(0, Math.min(6, Number(clock.weekDayOffset) || 0)),
+      }
+    : { date: parseGameDate(seasonStartISO), weekDayOffset: 0 };
+  const skipFifaWindows = () => {
+    for (let guard = 0; guard < 12; guard++) {
+      const ev = getFIFAEvent(toGameDateStr(cursor.date), calendarType);
+      if (!ev) return;
+      cursor.date.setDate(
+        cursor.date.getDate() +
+          advanceAfterFIFAWindow(cursor, ev.type === "tournament"),
+      );
+    }
+  };
+
+  // Datas (Date) por índice: projeção para frente a partir da âncora (ou do
+  // início da temporada, sem relógio) e para trás para os anteriores.
+  const dates = new Array(rawItems.length);
+  const fwdStart = anchorIdx >= 0 ? anchorIdx : 0;
+  for (let i = fwdStart; i < rawItems.length; i++) {
+    skipFifaWindows();
+    dates[i] = new Date(cursor.date.getTime());
+    const step = advanceAfterMatch(cursor, rawItems[i].type);
+    cursor.date.setDate(cursor.date.getDate() + step.days);
+  }
+  for (let i = fwdStart - 1; i >= 0; i--) {
+    const d = new Date(dates[i + 1].getTime());
+    const isMid = (it) => it && (it.type === "cup" || it.type === "continental");
+    // Intervalo depois do jogo i (mesmas regras de advanceAfterMatch):
+    // meio de semana = 3 dias; liga = 4 se houve meio de semana antes, senão 7.
+    const gap = isMid(rawItems[i]) ? 3 : isMid(rawItems[i - 1]) ? 4 : 7;
+    d.setDate(d.getDate() - gap);
+    dates[i] = d;
+  }
+  const seasonStart = new Date(
+    Math.min(parseGameDate(seasonStartISO).getTime(), (dates[0] || parseGameDate(seasonStartISO)).getTime()),
+  );
+  const usedDates = new Set();
+
+  return rawItems.map((item, i) => {
+    const played = Boolean(item.match.played);
+    const dObj = new Date(dates[i].getTime());
+    let iso = toGameDateStr(dObj);
+    // Garante que o clube do usuário nunca tenha dois jogos na mesma data
+    // (as datas já são estritamente crescentes; isto é só uma rede de segurança)
+    while (usedDates.has(iso)) {
+      dObj.setDate(dObj.getDate() + 1);
+      iso = toGameDateStr(dObj);
+    }
+    usedDates.add(iso);
+
+    const adjustedDateNum = Math.round((dObj - seasonStart) / 86400000);
+    const rawRelMonth =
+      (dObj.getFullYear() - baseYear) * 12 + (dObj.getMonth() - startMonth);
+    const relativeMonth = ((rawRelMonth % 12) + 12) % 12;
+    const homeName = resolveScheduleTeamName(leagueData, item.match.home);
+    const awayName = resolveScheduleTeamName(leagueData, item.match.away);
+    const isHome = item.match.home === userTeamId;
+    const opponentId = isHome ? item.match.away : item.match.home;
+    const opponentName = isHome ? awayName : homeName;
+
+    return {
+      ...item,
+      dateNum: adjustedDateNum,
+      dateISO: iso,
+      dateShort: formatGameDateShort(iso),
+      dateDisplay: formatMatchDateISO(iso),
+      year: dObj.getFullYear(),
+      month: dObj.getMonth(),
+      day: dObj.getDate(),
+      relativeMonth,
+      homeId: item.match.home,
+      awayId: item.match.away,
+      homeName,
+      awayName,
+      isHome,
+      opponentId,
+      opponentName,
+      played,
+    };
+  });
+}
+
+/**
+ * Retorna o ÚNICO próximo jogo válido do clube do usuário considerando todas as competições.
+ */
+export function getNextUserFixture(leagueData, userTeamId, clock = null) {
+  const schedule = buildUserSeasonSchedule(leagueData, userTeamId, clock);
+  const activeCandidates = schedule.filter((item) => item.isCurrentActive && !item.played);
+  if (activeCandidates.length > 0) return activeCandidates[0];
+  return schedule.find((item) => !item.played) || null;
 }
 
 const GENERIC_REGIONS = new Set([

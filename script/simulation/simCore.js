@@ -14,7 +14,7 @@ import { showCustomModal } from "../ui/uiModal.js";
 import { switchMainView } from "../ui/uiMain.js";
 import { setTableView } from "../ui/uiTableView.js";
 import { Storage } from "../core/appStorage.js";
-import { getMatchDate, getNationalCupName } from "../league/leagueMain.js";
+import { getNextUserFixture, getNationalCupName } from "../league/leagueMain.js";
 import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 import {
   getHomeGoalPhrase,
@@ -228,78 +228,21 @@ export async function openMatchSimulation(options = {}) {
     userDiv = leagueData.divisions
       ? leagueData.divisions.find((d) => d.table.some((t) => t.isUser))
       : leagueData;
-    const totalRounds = userDiv.rounds.length;
-
-    let nextLeagueDate = 9999;
-    let nextLeagueMatch = null;
-    let nextLeagueRound = leagueData.currentRound - 1;
-    if (nextLeagueRound < totalRounds) {
-      nextLeagueDate = getMatchDate("league", nextLeagueRound, totalRounds);
-      const currentMatches = userDiv.rounds[nextLeagueRound];
-      // Ignora partidas já jogadas: antes o mesmo jogo podia ser disputado
-      // de novo (e somar pontos duas vezes) se a rodada não tivesse avançado.
-      nextLeagueMatch = currentMatches.find(
-        (m) => !m.played && (m.home === myTeamId || m.away === myTeamId),
-      );
-    }
-
-    let nextCupDate = 9999;
-    let nextCupMatch = null;
-    let nextCupPhase = leagueData.cup ? leagueData.cup.currentPhaseIndex : 9999;
-    if (
-      leagueData.cup &&
-      !leagueData.cup.finished &&
-      nextCupPhase < leagueData.cup.phases.length
-    ) {
-      nextCupDate = getMatchDate("cup", nextCupPhase, totalRounds);
-      const phaseMatches = leagueData.cup.phases[nextCupPhase] || [];
-      nextCupMatch = phaseMatches.find(
-        (m) => !m.played && (m.home === myTeamId || m.away === myTeamId),
-      );
-    }
-
-    let nextContDate = 9999;
-    let nextContMatch = null;
-    let nextContPhase = leagueData.continentalCup
-      ? leagueData.continentalCup.currentPhaseIndex
-      : 9999;
-    if (leagueData.continentalCup && !leagueData.continentalCup.finished) {
-      // Fase de grupos (índices 0-2) fica em groups[].matches; o mata-mata
-      // fica em phases[índice - 3]. Antes a busca usava phases[índice] e o
-      // usuário nunca disputava os próprios jogos continentais.
-      const cont = leagueData.continentalCup;
-      let phaseMatches = [];
-      if (nextContPhase < 3) {
-        phaseMatches = (cont.groups || []).flatMap((g) =>
-          (g.matches || []).filter((m) => m.round === nextContPhase + 1),
-        );
-      } else {
-        phaseMatches = (cont.phases || [])[nextContPhase - 3] || [];
-      }
-      nextContMatch = phaseMatches.find(
-        (m) => !m.played && (m.home === myTeamId || m.away === myTeamId),
-      );
-      if (nextContMatch)
-        nextContDate = getMatchDate("continental", nextContPhase, totalRounds);
-    }
-
-    let matches = [];
-    if (nextLeagueMatch)
-      matches.push({
-        type: "league",
-        date: nextLeagueDate,
-        match: nextLeagueMatch,
-      });
-    if (nextCupMatch)
-      matches.push({ type: "cup", date: nextCupDate, match: nextCupMatch });
-    if (nextContMatch)
-      matches.push({
-        type: "continental",
-        date: nextContDate,
-        match: nextContMatch,
-      });
-
-    matches.sort((a, b) => a.date - b.date);
+    // Fonte única do calendário (leagueCore.getNextUserFixture): o mesmo jogo
+    // anunciado no Painel/inbox e marcado como "Próximo Jogo" na aba Liga.
+    // Só vale o jogo da rodada/fase ATUAL ainda não disputado (nunca rejoga
+    // partida já jogada nem antecipa fase futura).
+    const nextFixture = getNextUserFixture(leagueData, myTeamId, coachInfo);
+    const matches =
+      nextFixture && nextFixture.isCurrentActive && !nextFixture.match.played
+        ? [
+            {
+              type: nextFixture.type,
+              date: nextFixture.dateNum,
+              match: nextFixture.match,
+            },
+          ]
+        : [];
 
     if (matches.length > 0) {
       const nextMatchInfo = matches[0];
@@ -1030,15 +973,17 @@ export async function openMatchSimulation(options = {}) {
       const formatScorers = (scorersArr, cardsArr) => {
         const counts = {};
         scorersArr.forEach((n) => (counts[n] = (counts[n] || 0) + 1));
+        // Uma linha para gols e outra para cartões (quebrando só se precisar):
+        // antes cada item ocupava uma linha e a área de 52px cortava a lista.
         let html = Object.entries(counts)
-          .map(([n, c]) => `⚽ ${escapeHtml(n)} ${c > 1 ? `(${c})` : ""}`)
-          .join("<br>");
+          .map(([n, c]) => `<span class="sim-scorer-item">⚽ ${escapeHtml(n)}${c > 1 ? ` (${c})` : ""}</span>`)
+          .join(" ");
 
         if (cardsArr.length > 0) {
           if (html) html += "<br>";
           html += cardsArr
-            .map((c) => `${c.type === "red" ? "🟥" : "🟨"} ${escapeHtml(c.name)}`)
-            .join("<br>");
+            .map((c) => `<span class="sim-scorer-item">${c.type === "red" ? "🟥" : "🟨"} ${escapeHtml(c.name)}</span>`)
+            .join(" ");
         }
         return html;
       };
@@ -1328,14 +1273,24 @@ export async function openMatchSimulation(options = {}) {
     };
   }
 
+  // Minuto exibido: o relógio interno avança 2-4 min por lance e só é
+  // limitado depois dos eventos do lance. Sem isto, um gol aparecia como 91'
+  // ANTES do apito final de 90' (e 46'/47' antes do intervalo de 45').
+  // Exibe como acréscimo (90+1', 45+2') sem alterar o minuto interno, para
+  // não mudar resultados de partidas com a mesma semente.
+  const formatMatchMinute = (m) => {
+    if (!isHalfTime && m > 45) return `45+${m - 45}'`;
+    if (m > 90) return `90+${m - 90}'`;
+    return `${m}'`;
+  };
   const logEntries = [];
   const addLog = (text, type = "log-neutral") => {
-    logEntries.push({ minute, type, text });
+    logEntries.push({ minute, minuteLabel: formatMatchMinute(minute), type, text });
     const el = document.createElement("div");
     const isKey = type !== "log-neutral" || /⚽|📺|🔄|ALTERAÇÃO TÁTICA/.test(text);
     el.dataset.key = isKey ? "1" : "0";
     el.className = `log-entry ${type}${logFilterMode === "key" && !isKey ? " sim-log-hidden" : ""}`;
-    el.innerHTML = `<strong style="font-size:0.9rem;">${minute}'</strong> &nbsp; ${text}`;
+    el.innerHTML = `<strong style="font-size:0.9rem;">${formatMatchMinute(minute)}</strong> &nbsp; ${text}`;
     logContainer.appendChild(el);
 
     setTimeout(() => {
@@ -1742,7 +1697,7 @@ export async function openMatchSimulation(options = {}) {
 
     updateStatsUI();
 
-    timeEl.innerText = minute + "'";
+    timeEl.innerText = formatMatchMinute(minute);
     syncProgressUI();
     const rand = matchRng.next() * 100;
 

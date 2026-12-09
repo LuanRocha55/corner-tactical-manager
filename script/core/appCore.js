@@ -502,7 +502,7 @@ export async function applyMatchResults(
           color: monthlyFin.netMonthly >= 0 ? "var(--accent)" : "#ff4444",
           title: `Fechamento Mensal: ${netSign}${formatMoney(Math.abs(monthlyFin.netMonthly))}`,
           desc: `Patrocínio/TV: +${formatMoney(monthlyFin.sponsorIncome)} | Folha salarial: -${formatMoney(monthlyFin.payrollExpense)}`,
-          longDesc: `Resumo financeiro mensal do clube:<br><br><strong>Patrocínio Máster & Direitos de TV:</strong> +${formatMoney(monthlyFin.sponsorIncome)}<br><strong>Folha Salarial Mensal:</strong> -${formatMoney(monthlyFin.payrollExpense)}<br><strong>Saldo em Caixa Atual:</strong> ${formatMoney(coach.budget)}<br><strong>Verba de Transferências:</strong> ${formatMoney(coach.transferBudget)}`,
+          longDesc: `Resumo financeiro mensal do clube:<br><br><strong>Patrocínio Máster & Direitos de TV:</strong> +${formatMoney(monthlyFin.sponsorIncome)}<br><strong>Folha Salarial Mensal:</strong> -${formatMoney(monthlyFin.payrollExpense)}<br><strong>Saldo em Caixa Atual:</strong> ${formatMoney(coach.budget)}<br><strong>Verba de Transferências:</strong> ${formatMoney(coach.transferBudget)} <em>(parte do caixa liberada para reforços)</em>`,
           actionLabel: "VER FINANÇAS",
           actionView: "finance",
           savedDate: gameDateLabel,

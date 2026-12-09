@@ -1,5 +1,9 @@
 import { Storage } from "../core/appStorage.js";
-import { getMatchDate, formatMatchDate, updateMonthUI } from "./leagueMain.js";
+import {
+  buildUserSeasonSchedule,
+  getNextUserFixture,
+  updateMonthUI,
+} from "./leagueMain.js";
 import {
   repairNationalCupIfNeeded,
   resolveLeagueCountry,
@@ -607,11 +611,21 @@ export async function renderFixtures(forceUpdateParams = false) {
   const currentRoundIdx =
     totalRounds > 0 ? Math.min(data.currentRound - 1, totalRounds - 1) : 0;
 
+  const userTeamId = getUserTeamId(data);
+  // Fonte única: mesmas datas do Painel (relógio interno da carreira)
+  const coachClock = await Storage.getCoachInfo();
+  const fullSchedule = buildUserSeasonSchedule(data, userTeamId, coachClock);
+  const nextFixture = getNextUserFixture(data, userTeamId, coachClock);
+
   if (forceUpdateParams || typeof selectedRoundIndex === "undefined") {
     const safeTotal = Math.max(1, totalRounds);
+    const defaultMonth =
+      nextFixture && Number.isFinite(nextFixture.relativeMonth)
+        ? Math.max(0, Math.min(11, nextFixture.relativeMonth))
+        : Math.floor((currentRoundIdx * 10) / safeTotal);
     updateLeagueState({
       selectedRoundIndex: currentRoundIdx,
-      selectedMonth: Math.floor((currentRoundIdx * 10) / safeTotal),
+      selectedMonth: defaultMonth,
     });
   }
   updateMonthUI();
@@ -628,100 +642,9 @@ export async function renderFixtures(forceUpdateParams = false) {
   let matchesFound = false;
 
   if (fixtureViewMode === "month") {
-    const userTeamId = getUserTeamId(data);
-    const schedule = [];
-
-    if (userTotalRounds > 0) {
-      userDiv.rounds.forEach((round, rIndex) => {
-        const roundMonth = Math.floor((rIndex * 10) / userTotalRounds);
-        if (roundMonth === selectedMonth) {
-          const userMatch = round.find(
-            (m) => m.home === userTeamId || m.away === userTeamId,
-          );
-          if (userMatch) {
-            schedule.push({
-              type: "league",
-              index: rIndex,
-              match: userMatch,
-              title: `Rodada ${rIndex + 1}`,
-            });
-          }
-        }
-      });
-    }
-
-    if (data.cup) {
-      for (let phaseIdx = 0; phaseIdx < data.cup.phases.length; phaseIdx++) {
-        const dateNum = getMatchDate("cup", phaseIdx, userTotalRounds);
-        const matchMonth = Math.floor(dateNum / 30);
-        if (matchMonth === selectedMonth) {
-          const phaseMatches = data.cup.phases[phaseIdx];
-          const userMatch = phaseMatches.find(
-            (m) => m.home === userTeamId || m.away === userTeamId,
-          );
-          if (userMatch) {
-            schedule.push({
-              type: "cup",
-              index: phaseIdx,
-              match: userMatch,
-              title: `${data.cup.name || "Copa Nacional"} · ${data.cup.phaseNames[phaseIdx]}`,
-            });
-          }
-        }
-      }
-    }
-
-    if (data.continentalCup) {
-      data.continentalCup.groups.forEach((group) => {
-        group.matches.forEach((m) => {
-          if (m.home === userTeamId || m.away === userTeamId) {
-            const dateNum = getMatchDate(
-              "continental",
-              m.round - 1,
-              userTotalRounds,
-            );
-            const matchMonth = Math.floor(dateNum / 30);
-            if (matchMonth === selectedMonth) {
-              schedule.push({
-                type: "continental",
-                index: m.round - 1,
-                match: m,
-                title: `${data.continentalCup.name} · Rodada ${m.round}`,
-              });
-            }
-          }
-        });
-      });
-
-      for (
-        let knockoutIdx = 0;
-        knockoutIdx < data.continentalCup.phases.length;
-        knockoutIdx++
-      ) {
-        const phaseIdx = knockoutIdx + 3;
-        const dateNum = getMatchDate("continental", phaseIdx, userTotalRounds);
-        const matchMonth = Math.floor(dateNum / 30);
-        if (matchMonth === selectedMonth) {
-          const phaseMatches = data.continentalCup.phases[knockoutIdx];
-          const userMatch = phaseMatches.find(
-            (m) => m.home === userTeamId || m.away === userTeamId,
-          );
-          if (userMatch) {
-            schedule.push({
-              type: "continental",
-              index: phaseIdx,
-              match: userMatch,
-              title: `${data.continentalCup.name} · ${data.continentalCup.phaseNames[phaseIdx] || "Mata-Mata"}`,
-            });
-          }
-        }
-      }
-    }
-
-    schedule.forEach((item) => {
-      item.dateNum = getMatchDate(item.type, item.index, userTotalRounds);
-    });
-    schedule.sort((a, b) => a.dateNum - b.dateNum);
+    const schedule = fullSchedule.filter(
+      (item) => item.relativeMonth === selectedMonth,
+    );
 
     if (schedule.length > 0) {
       const frag = document.createDocumentFragment();
@@ -730,27 +653,13 @@ export async function renderFixtures(forceUpdateParams = false) {
         const match = item.match;
         let statusLabel = "";
 
-        if (item.type === "league") {
-          if (data.currentRound - 1 === item.index) {
-            statusLabel = `<span class="fixture-status-pill fixture-status-pill--next">Próximo Jogo</span>`;
-          } else if (data.currentRound - 1 > item.index) {
-            statusLabel = `<span class="fixture-status-pill fixture-status-pill--done">Finalizada</span>`;
-          }
-        } else if (item.type === "cup") {
-          if (data.cup.currentPhaseIndex === item.index && !match.played) {
-            statusLabel = `<span class="fixture-status-pill fixture-status-pill--next">Próximo Jogo</span>`;
-          } else if (match.played) {
-            statusLabel = `<span class="fixture-status-pill fixture-status-pill--done">Finalizada</span>`;
-          }
-        } else if (item.type === "continental") {
-          if (
-            data.continentalCup.currentPhaseIndex === item.index &&
-            !match.played
-          ) {
-            statusLabel = `<span class="fixture-status-pill fixture-status-pill--next">Próximo Jogo</span>`;
-          } else if (match.played) {
-            statusLabel = `<span class="fixture-status-pill fixture-status-pill--done">Finalizada</span>`;
-          }
+        if (nextFixture && item.key === nextFixture.key) {
+          statusLabel = `<span class="fixture-status-pill fixture-status-pill--next">Próximo Jogo</span>`;
+        } else if (
+          match.played ||
+          (item.type === "league" && data.currentRound - 1 > item.index)
+        ) {
+          statusLabel = `<span class="fixture-status-pill fixture-status-pill--done">Finalizada</span>`;
         }
 
         const compTag =
@@ -762,29 +671,10 @@ export async function renderFixtures(forceUpdateParams = false) {
 
         const roundHeader = document.createElement("div");
         roundHeader.className = "fixture-date-header";
-        const dateStr = formatMatchDate(
-          item.dateNum,
-          data.startMonth || 0,
-          data.baseYear || 2026,
-        );
-        roundHeader.innerHTML = `<span class="fixture-date-left">${compTag}<span>${escapeHtml(dateStr)} · ${escapeHtml(item.title)}</span></span>${statusLabel}`;
+        roundHeader.innerHTML = `<span class="fixture-date-left">${compTag}<span>${escapeHtml(item.dateDisplay)} · ${escapeHtml(item.title)}</span></span>${statusLabel}`;
 
-        const getTeamNameInfo = (id) => {
-          const t = teamData[id];
-          if (t) return normalizeTeamName(t.name);
-          if (data.continentalCup && data.continentalCup.teams) {
-            const c = data.continentalCup.teams.find((x) => x.id === id);
-            if (c) return normalizeTeamName(c.name);
-          }
-          if (data.cup && data.cup.teams) {
-            const ct = data.cup.teams.find((x) => x.id === id);
-            if (ct) return normalizeTeamName(ct.name);
-          }
-          return "Desconhecido";
-        };
-
-        const homeTeamName = getTeamNameInfo(match.home);
-        const awayTeamName = getTeamNameInfo(match.away);
+        const homeTeamName = normalizeTeamName(item.homeName);
+        const awayTeamName = normalizeTeamName(item.awayName);
 
         const matchEl = document.createElement("div");
         matchEl.className = "fixture-item user-match";

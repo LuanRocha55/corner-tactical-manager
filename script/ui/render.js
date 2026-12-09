@@ -37,7 +37,7 @@ import {
 import { showCustomModal } from "./uiModal.js";
 import { openMenu } from "../player/playerEditor.js";
 import { isTableView, renderTable } from "./uiTableView.js";
-import { Storage } from "../core/appStorage.js";
+import { Storage, formatInboxGameDate } from "../core/appStorage.js";
 import {
   showOnlyFitPlayers,
   isSwapMode,
@@ -59,7 +59,10 @@ import {
   normalizeStr,
 } from "../core/appUtils.js";
 import { getFIFAEvent, getSeasonWeek } from "../core/fifaCalendar.js";
-import { getMatchDate } from "../league/leagueCore.js";
+import {
+  buildUserSeasonSchedule,
+  getNextUserFixture,
+} from "../league/leagueCore.js";
 import {
   formatTacticalStylePt,
   formatNationalityPt,
@@ -1043,7 +1046,12 @@ export async function updateDashboardCoach(info) {
     teamLogoEl.innerHTML = getTeamLogoHTML(info.teamName, "", 32);
     loadBadgesLazy();
   }
-  if (budgetEl) budgetEl.innerText = formatMoney(info.budget || 0);
+  if (budgetEl) {
+    budgetEl.innerText = `Caixa ${formatMoney(info.budget || 0)}`;
+    budgetEl.title = Number.isFinite(Number(info.transferBudget))
+      ? `Saldo em caixa do clube. Verba de transferências liberada: ${formatMoney(info.transferBudget)} (o restante fica reservado para folha e operação).`
+      : "Saldo em caixa do clube.";
+  }
 
   if (dateEl && info.currentDate) {
     dateEl.innerText = formatGameDate(info.currentDate);
@@ -1172,42 +1180,16 @@ export async function getNewsList(info, includeArchived = false) {
         import("../simulation/simMain.js").then((m) => m.openMatchSimulation()),
     });
   } else if (leagueData && !leagueData.finished) {
-    const cupPhase = leagueData.cup?.phases?.[leagueData.cup.currentPhaseIndex];
-    const nextCupMatch =
-      !leagueData.cup?.finished && Array.isArray(cupPhase)
-        ? cupPhase.find((m) => !m.played && (m.home === info.teamFile || m.away === info.teamFile))
-        : null;
-    const contIdx = leagueData.continentalCup?.currentPhaseIndex ?? 0;
-    const contMatches =
-      !leagueData.continentalCup?.finished && leagueData.continentalCup
-        ? contIdx < 3
-          ? (leagueData.continentalCup.groups || []).flatMap((g) =>
-              (g.matches || []).filter((m) => m.round === contIdx + 1),
-            )
-          : leagueData.continentalCup.phases?.[contIdx - 3] || []
-        : [];
-    const nextContMatch = contMatches.find(
-      (m) => !m.played && (m.home === info.teamFile || m.away === info.teamFile),
-    );
-
+    // Fonte única (leagueCore.getNextUserFixture): o mesmo jogo que a aba
+    // Liga marca como "Próximo Jogo" e que o simulador vai disputar.
+    const nextFixture = getNextUserFixture(leagueData, info.teamFile, info);
+    const nextKind =
+      nextFixture && nextFixture.isCurrentActive ? nextFixture.type : null;
+    const nextCupMatch = nextKind === "cup" ? nextFixture.match : null;
+    const nextContMatch = nextKind === "continental" ? nextFixture.match : null;
+    const userMatch = nextKind === "league" ? nextFixture.match : null;
+    const contIdx = nextKind === "continental" ? nextFixture.index : 0;
     const userDiv = getUserDivision(leagueData, info.teamFile);
-    const round = userDiv?.rounds?.[leagueData.currentRound - 1];
-    const userMatch = round?.find(
-      (m) => !m.played && (m.home === info.teamFile || m.away === info.teamFile),
-    );
-
-    // Mesmo critério do simulador (openMatchSimulation): o jogo com a data
-    // mais próxima vem primeiro. Antes a Copa sempre tinha prioridade e o
-    // painel anunciava "Copa: X" quando o próximo jogo era da liga.
-    const totalLeagueRounds = userDiv?.rounds?.length || 0;
-    const upcoming = [
-      userMatch && { kind: "league", date: getMatchDate("league", leagueData.currentRound - 1, totalLeagueRounds) },
-      nextCupMatch && { kind: "cup", date: getMatchDate("cup", leagueData.cup.currentPhaseIndex, totalLeagueRounds) },
-      nextContMatch && { kind: "continental", date: getMatchDate("continental", contIdx, totalLeagueRounds) },
-    ]
-      .filter(Boolean)
-      .sort((a, b) => a.date - b.date);
-    const nextKind = upcoming[0]?.kind || null;
 
     if (nextCupMatch && nextKind === "cup") {
       const oppId = nextCupMatch.home === info.teamFile ? nextCupMatch.away : nextCupMatch.home;
@@ -1457,10 +1439,8 @@ async function renderNewsFeed(info) {
     const isUnread = !readIds.has(item.id) && !item.read;
     const itemColor = item.color || "var(--accent)";
     const dateLabel =
-      item.savedDate ||
-      (item.timestamp
-        ? new Date(item.timestamp).toLocaleDateString("pt-BR")
-        : "");
+      formatInboxGameDate(item.savedDate || item.gameDate) ||
+      formatInboxGameDate(info?.currentDate);
 
     const msg = document.createElement("div");
     msg.className = `news-feed-item${isUnread ? " unread" : ""}`;
@@ -1686,10 +1666,8 @@ export async function renderInbox(
     const catKey = inferInboxCategory(item);
     const catMeta = CATEGORY_META[catKey] || CATEGORY_META.default;
     const dateLabel =
-      item.savedDate ||
-      (item.timestamp
-        ? new Date(item.timestamp).toLocaleDateString("pt-BR")
-        : "");
+      formatInboxGameDate(item.savedDate || item.gameDate) ||
+      formatInboxGameDate(coach.currentDate);
 
     const msg = document.createElement("div");
     msg.className = `inbox-item${isUnread ? " unread" : ""}${isSelected ? " selected" : ""}`;
@@ -1714,11 +1692,10 @@ export async function renderInbox(
   const selectedColor = selectedItem.color || "var(--accent)";
   const selectedCat = inferInboxCategory(selectedItem);
   const selectedCatMeta = CATEGORY_META[selectedCat] || CATEGORY_META.default;
+  // Sempre a data interna da carreira (nunca o relógio do computador)
   const selectedDate =
-    selectedItem.savedDate ||
-    (selectedItem.timestamp
-      ? new Date(selectedItem.timestamp).toLocaleDateString("pt-BR")
-      : "Hoje");
+    formatInboxGameDate(selectedItem.savedDate || selectedItem.gameDate) ||
+    formatInboxGameDate(coach.currentDate);
 
   // Renderizar Conteúdo
   content.innerHTML = `
@@ -1868,45 +1845,25 @@ async function renderCalendar(info) {
     }
   });
 
-  // 2. Marcar Futuro (Baseado na Round atual e no salto de 7 dias)
+  // 2. Marcar Futuro: mesma fonte de datas da aba Liga (leagueCore), que
+  // projeta Liga + Copa + Continental a partir da data interna da carreira.
+  // Antes só a liga era projetada (+7 dias por rodada) e as datas divergiam.
   if (leagueData && !leagueData.finished && info.teamFile) {
-    const userFile = info.teamFile;
-    const currentRound = leagueData.currentRound || 1;
-    // Tenta pegar a primeira divisão ou o objeto raiz
-    const rounds = getUserDivision(leagueData, userFile)?.rounds || [];
-
-    for (let r = currentRound; r <= rounds.length; r++) {
-      const weekDiff = r - currentRound;
-      const matchDate = parseGameDate(info.currentDate);
-      matchDate.setDate(matchDate.getDate() + weekDiff * 7);
-
-      if (matchDate.getMonth() === month && matchDate.getFullYear() === year) {
-        const roundMatches = rounds[r - 1];
-        if (roundMatches) {
-          const userMatch = roundMatches.find(
-            (m) => m.home === userFile || m.away === userFile,
-          );
-          if (userMatch) {
-            const d = matchDate.getDate();
-            if (!matchEvents[d]) {
-              matchEvents[d] = {
-                opponent:
-                  userMatch.home === userFile
-                    ? getLeagueTeamName(leagueData, userMatch.away)
-                    : getLeagueTeamName(leagueData, userMatch.home),
-                isFuture: true,
-              };
-            }
-          }
-        }
-      }
-      // Se já passou do mês atual, para de procurar
-      if (
-        matchDate.getFullYear() > year ||
-        (matchDate.getFullYear() === year && matchDate.getMonth() > month)
+    const schedule = buildUserSeasonSchedule(leagueData, info.teamFile, info);
+    const next = getNextUserFixture(leagueData, info.teamFile, info);
+    schedule
+      .filter(
+        (item) => !item.played && item.month === month && item.year === year,
       )
-        break;
-    }
+      .forEach((item) => {
+        if (matchEvents[item.day]) return;
+        matchEvents[item.day] = {
+          opponent: normalizeTeamName(item.opponentName),
+          compType: item.type,
+          isFuture: true,
+          isNext: Boolean(next && next.key === item.key),
+        };
+      });
   }
 
   const months = [
@@ -1987,7 +1944,11 @@ async function renderCalendar(info) {
     }
 
     if (match) {
-      if (match.isFuture) {
+      if (match.isNext) {
+        border = "1px solid var(--warning)";
+        bgColor = "rgba(255, 170, 0, 0.12)";
+        color = "#fff";
+      } else if (match.isFuture) {
         border = "1px solid var(--accent)";
         bgColor = "rgba(0, 255, 136, 0.1)";
         color = "#fff";
@@ -2046,7 +2007,9 @@ async function renderCalendar(info) {
       const dot = document.createElement("div");
       let dotColor = "#000";
       if (!isToday && match) {
-        dotColor = match.isFuture
+        dotColor = match.isNext
+          ? "var(--warning)"
+          : match.isFuture
           ? "var(--accent)"
           : match.result === "V"
             ? "var(--rating-high)"
@@ -2563,7 +2526,7 @@ export async function renderNegotiation(
           <div style="background: rgba(255,255,255,0.02); border: 1px solid #222; border-radius: 15px; padding: 20px;">
             <div style="display: flex; align-items: center; gap: 10px; color: #555; font-size: 0.7rem;">
                <i data-lucide="info" style="width: 1rem; height: 1rem;"></i>
-               <span>Seu orçamento atual: <strong style="color: var(--accent);">${formatMoney(coach.budget || 0)}</strong></span>
+               <span>Saldo em caixa (limite da oferta): <strong style="color: var(--accent);">${formatMoney(coach.budget || 0)}</strong>${Number.isFinite(Number(coach.transferBudget)) ? ` · Verba recomendada pela diretoria: <strong style="color: #00aaff;">${formatMoney(coach.transferBudget)}</strong>` : ""}</span>
             </div>
           </div>
 
@@ -3395,6 +3358,15 @@ export async function renderFinances(categoryFilter = "all") {
   ensureFinanceFields(coachInfo);
   const budget = coachInfo.budget || 0;
   const transferBudget = coachInfo.transferBudget || 0;
+  // A verba é a parte do caixa que a diretoria libera para reforços (começa
+  // em 75%; o resto fica reservado para folha e operação). Antes os dois
+  // números apareciam sem relação explícita (ex.: €80M x €60M).
+  const transferPct =
+    budget > 0 ? Math.round((transferBudget / budget) * 100) : 0;
+  const transferBudgetNote =
+    budget > 0
+      ? `${transferPct}% do caixa liberado pela diretoria; ${formatMoney(Math.max(0, budget - transferBudget))} reservados para folha e operação`
+      : "Disponível para reforços";
   const transactions = coachInfo.transactions || [];
   const payrollMonthly = calculateMonthlyPayroll(squad);
   const clubOvr = calculateClubAverageOvr(squad);
@@ -3497,8 +3469,8 @@ export async function renderFinances(categoryFilter = "all") {
 
       <!-- KPI Cards -->
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap:14px;">
-        ${statCard("Saldo em Caixa", formatVal(budget), "#22d3ee", "wallet", "Reserva total do clube")}
-        ${statCard("Verba Transferências", formatVal(transferBudget), "#00aaff", "shopping-bag", "Disponível para reforços")}
+        ${statCard("Saldo em Caixa", formatVal(budget), "#22d3ee", "wallet", "Todo o dinheiro do clube (inclui a verba)")}
+        ${statCard("Verba Transferências", formatVal(transferBudget), "#00aaff", "shopping-bag", transferBudgetNote)}
         ${statCard("Folha Salarial / Mês", formatVal(payrollMonthly), "#ff8844", "users", `${squad.filter(Boolean).length} atletas no elenco`)}
         ${statCard("Patrocínio & TV / Mês", formatVal(sponsorMonthly), "var(--accent)", "tv", `Receita recorrente (OVR ${Math.round(clubOvr)})`)}
         ${statCard("Resultado Temporada", (balance >= 0 ? "+" : "") + formatVal(balance), balanceColor, "activity", `Saldo mensal proj.: ${projectedMonthly >= 0 ? "+" : ""}${formatVal(projectedMonthly)}`)}
