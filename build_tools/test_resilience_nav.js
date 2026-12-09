@@ -1830,9 +1830,12 @@ test("Sem clube: liberado vai para a lista do Mercado por 6 meses", async () => 
   assert.equal(entries[0].player.name, "Lino");
   const hurt = Fin.toFreeAgentEntries([{ id: 8, injuryGames: 2, suspensionGames: 1, matchStatus: "injury" }], "2026-04-01")[0].player;
   assert.equal("injuryGames" in hurt || "suspensionGames" in hurt || "matchStatus" in hurt, false, "lesão/suspensão não acompanham");
-  for (const k of ["captain", "status", "wageMultiplier", "renewalRefusedMonth"]) {
+  for (const k of ["captain", "status"]) {
     assert.equal(k in entries[0].player, false, `${k} não acompanha o jogador liberado`);
   }
+  // Salário com aumentos e recusa do mês acompanham: deixar vencer não sai melhor que renovar.
+  assert.equal(entries[0].player.wageMultiplier, 1.21);
+  assert.equal(entries[0].player.renewalRefusedMonth, "2026-03");
   assert.equal(Fin.pruneFreeAgents(entries, "2026-09-15").length, 1, "5 meses: ainda na lista");
   assert.equal(Fin.pruneFreeAgents(entries, "2026-10-01").length, 0, "6 meses: sai da lista");
   assert.equal(Fin.pruneFreeAgents(entries, "2027-01-01").length, 0);
@@ -1884,4 +1887,14 @@ test("Revisão: renovação re-checa após o confirm, recontratado volta inteiro
   assert.match(sign, /fitness: 100,\s*form: 0,/);
   const core = fs.readFileSync(path.resolve(__dirname, "../script/core/appCore.js"), "utf8");
   assert.match(core, /await saveToLocal\(\);\s*await Storage\.saveCoachInfo\(coach\);\s*const gameDateLabel/);
+});
+
+test("Sem clube: ex-jogador volta com o salário e pode recusar", () => {
+  const editor = fs.readFileSync(path.resolve(__dirname, "../script/player/playerEditor.js"), "utf8");
+  const sign = editor.slice(editor.indexOf("export async function signFreeAgent"), editor.indexOf("export async function releasePlayer"));
+  assert.match(sign, /p\.renewalRefusedMonth === monthKey/);
+  assert.match(sign, /careerRNG\("fa-sign", faId, monthKey\)\.next\(\) < getRenewalRefusalChance\(p\)/);
+  const roll = sign.indexOf('careerRNG("fa-sign"');
+  assert.ok(roll > 0 && roll < sign.indexOf("recordFinanceTransaction"), "luvas só depois de aceitar");
+  assert.doesNotMatch(sign, /wageMultiplier/, "não zera os aumentos ao voltar");
 });

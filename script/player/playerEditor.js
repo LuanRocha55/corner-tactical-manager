@@ -225,6 +225,16 @@ export async function signFreeAgent(faId) {
   const p = entry.player;
   const safeName = escapeHtml(p.name);
   const cost = getContractRenewalCost(p);
+  // Quem recusou renovar (ou recusou voltar) neste mês recusa de novo.
+  const monthKey = String(coach.currentDate || "").slice(0, 7);
+  if (p.renewalRefusedMonth === monthKey) {
+    showCustomModal(
+      `<strong>${safeName}</strong> já recusou voltar neste mês. Tente de novo no mês que vem.`,
+      "alert",
+      "btn-warning",
+    );
+    return false;
+  }
   if ((coach.budget || 0) < cost) {
     showCustomModal(
       `Saldo insuficiente para contratar <strong>${safeName}</strong>.<br><br>As luvas custam <strong>${formatMoney(cost)}</strong>.`,
@@ -234,7 +244,7 @@ export async function signFreeAgent(faId) {
     return false;
   }
   const proceed = await showCustomModal(
-    `Contratar <strong>${safeName}</strong> sem custo de transferência?<br><br>Contrato: <strong>${FREE_AGENT_CONTRACT_MONTHS} meses</strong><br>Salário: <strong>${formatMoney(getPlayerMonthlyWage(p))}</strong> /mês<br>Luvas: <strong>${formatMoney(cost)}</strong> (3 salários)`,
+    `Contratar <strong>${safeName}</strong> sem custo de transferência?<br><br>Contrato: <strong>${FREE_AGENT_CONTRACT_MONTHS} meses</strong><br>Salário: <strong>${formatMoney(getPlayerMonthlyWage(p))}</strong> /mês<br>Luvas: <strong>${formatMoney(cost)}</strong> (3 salários), pagas só se ele aceitar.`,
     "confirm",
     "btn-primary",
   );
@@ -246,6 +256,19 @@ export async function signFreeAgent(faId) {
     showCustomModal("Não foi possível concluir a contratação.", "alert", "btn-warning");
     return false;
   }
+  // Resposta pela semente da carreira, como na renovação; vale para o mês.
+  if (careerRNG("fa-sign", faId, monthKey).next() < getRenewalRefusalChance(p)) {
+    const stored = (latest.freeAgents || []).find((x) => x.faId === faId);
+    if (stored) stored.player.renewalRefusedMonth = monthKey;
+    await Storage.saveCoachInfo(latest);
+    await showCustomModal(
+      `<strong>${safeName}</strong> recusou a proposta. Tente de novo no mês que vem.`,
+      "alert",
+      "btn-warning",
+    );
+    return false;
+  }
+  delete p.renewalRefusedMonth;
   const valid = squad.filter(Boolean);
   const used = new Set(valid.map((x) => x.number));
   const number =

@@ -56,8 +56,6 @@ export function toFreeAgentEntries(players = [], currentDate = "", fromClub = ""
       captain,
       status,
       matchStatus,
-      renewalRefusedMonth,
-      wageMultiplier,
       contractRollover,
       injuryGames,
       suspensionGames,
