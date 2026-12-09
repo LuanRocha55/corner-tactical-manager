@@ -68,6 +68,8 @@ import {
   formatNationalityPt,
   formatPlaystylePt,
   formatPlayerPlaystylesPt,
+  porCompeticao,
+  validoPorCompeticao,
 } from "../core/i18nPtBr.js";
 import {
   FINANCE_CATEGORIES,
@@ -407,7 +409,7 @@ export function renderBench(reservas, benchSortValue) {
     res.setAttribute("role", "button");
     res.setAttribute(
       "aria-label",
-      `${p.name}, ${p.aptitude?.[0] || "??"}, OVR ${pRating.toFixed(1)}`,
+      `${p.name}, ${p.aptitude?.[0] || "??"}, OVR ${pRating.toFixed(1).replace(".", ",")}`,
     );
     res.innerHTML = `
       <div class="reserve-card-top">
@@ -547,8 +549,8 @@ export async function renderTeamStats(compFilter = "all") {
       }
     });
 
-    const avgXG = xgMatches > 0 ? (xgFor / xgMatches).toFixed(2) : "--";
-    const avgXGA = xgMatches > 0 ? (xgAgainst / xgMatches).toFixed(2) : "--";
+    const avgXG = xgMatches > 0 ? (xgFor / xgMatches).toFixed(2).replace(".", ",") : "--";
+    const avgXGA = xgMatches > 0 ? (xgAgainst / xgMatches).toFixed(2).replace(".", ",") : "--";
     const avgPoss = possMatches > 0 ? `${Math.round(possSum / possMatches)}%` : "--";
     const formBadges = filteredMatches
       .slice(-5)
@@ -577,7 +579,7 @@ export async function renderTeamStats(compFilter = "all") {
         ${kpiBox("Posse Média", `${avgPoss}`, "#00aaff", xgMatches > 0 ? `${xgMatches} jogos com dados` : "Sem dados ainda")}
         <div style="background:#141414; border:1px solid #2b2b2b; border-radius:10px; padding:10px 14px; display:flex; flex-direction:column; gap:6px;">
           <span style="font-size:0.64rem; color:#777; text-transform:uppercase; font-weight:800; letter-spacing:0.6px;">Forma Recente</span>
-          <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">${formBadges || '<span style="font-size:0.75rem; color:#555;">Sem jogos</span>'}</div>
+          <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">${formBadges || '<span style="font-size:0.75rem; color: #8a8a8a;">Sem jogos</span>'}</div>
         </div>
       </div>
     `;
@@ -673,7 +675,7 @@ export async function renderTeamStats(compFilter = "all") {
     [...validSquad].sort((a, b) => getMetric(b, "avgRating") - getMetric(a, "avgRating")),
     "avgRating",
     "var(--warning)",
-    (val) => val.toFixed(1),
+    (val) => val.toFixed(1).replace(".", ","),
     true,
   );
   renderList(
@@ -792,7 +794,7 @@ export function renderPitchPlayers(titulares, format, squad) {
     el.setAttribute("role", "button");
     el.setAttribute(
       "aria-label",
-      `${p.name}, ${currentZone}, OVR ${displayRating.toFixed(1)}`,
+      `${p.name}, ${currentZone}, OVR ${displayRating.toFixed(1).replace(".", ",")}`,
     );
     el.style.cssText = `top: ${visualCoords.t}%; left: ${visualCoords.l}%;`;
 
@@ -903,11 +905,11 @@ export function updateTeamStatsUI(stats, titularesCount) {
   if (starsEl) starsEl.innerText = getStarsHTML(avgRating);
 
   const ageEl = document.getElementById("teamAge");
-  if (ageEl) ageEl.innerText = (stats.totalAge / titularesCount).toFixed(1);
+  if (ageEl) ageEl.innerText = (stats.totalAge / titularesCount).toFixed(1).replace(".", ",");
 
   const ovrEl = document.getElementById("teamOverall");
   if (ovrEl) {
-    ovrEl.innerText = avgRating.toFixed(1);
+    ovrEl.innerText = avgRating.toFixed(1).replace(".", ",");
     ovrEl.style.color = getRatingColor(avgRating);
   }
 
@@ -1126,7 +1128,7 @@ export async function getNewsList(info, includeArchived = false) {
         color: resColor,
         title: `${resText}: ${scoreDisplay}`,
         desc: `Pós-jogo: ${homeName} vs ${awayName} (${compName}).`,
-        longDesc: `Prezado Treinador,<br><br>A partida válida pela <strong>${compName}</strong> entre <strong>${homeName}</strong> e <strong>${awayName}</strong> terminou em <strong>${scoreDisplay}</strong>.`,
+        longDesc: `Prezado Treinador,<br><br>A partida ${validoPorCompeticao(compName, "f").replace(compName, `<strong>${compName}</strong>`)} entre <strong>${homeName}</strong> e <strong>${awayName}</strong> terminou em <strong>${scoreDisplay}</strong>.`,
         actionLabel: "VER TABELA",
         actionView: "league",
         savedDate: m.date || gameDateStr,
@@ -1242,8 +1244,8 @@ export async function getNewsList(info, includeArchived = false) {
         icon: "trophy",
         color: "var(--warning)",
         title: `Rodada ${leagueData.currentRound}: ${opponent}`,
-        desc: `Enfrentaremos o ${opponent} ${stadium} pela ${leagueName}.`,
-        longDesc: `O clima no vestiário é de foco total para o próximo confronto contra o <strong>${opponent}</strong>, válido pela <strong>${leagueName}</strong> — Rodada ${leagueData.currentRound}.<br><br>Jogaremos <strong>${stadium}</strong>. Nossa equipe de análise já mapeou os pontos fortes e fracos do adversário.`,
+        desc: `Enfrentaremos o ${opponent} ${stadium} ${porCompeticao(leagueName)}.`,
+        longDesc: `O clima no vestiário é de foco total para o próximo confronto contra o <strong>${opponent}</strong>, ${validoPorCompeticao(leagueName).replace(leagueName, `<strong>${leagueName}</strong>`)} — Rodada ${leagueData.currentRound}.<br><br>Jogaremos <strong>${stadium}</strong>. Nossa equipe de análise já mapeou os pontos fortes e fracos do adversário.`,
         actionLabel: "IR PARA O JOGO",
         actionView: "simulation",
         savedDate: gameDateStr,
@@ -1271,7 +1273,7 @@ export async function getNewsList(info, includeArchived = false) {
     const notes = p.ratingHistory
       .map(
         (r) =>
-          `<span style="background: ${r >= 7 ? "var(--rating-high)" : r >= 6 ? "var(--warning)" : "#ff4444"}; color: #000; padding: 2px 6px; border-radius: 4px; font-weight: bold; margin-right: 5px;">${r.toFixed(1)}</span>`,
+          `<span style="background: ${r >= 7 ? "var(--rating-high)" : r >= 6 ? "var(--warning)" : "#ff4444"}; color: #000; padding: 2px 6px; border-radius: 4px; font-weight: bold; margin-right: 5px;">${r.toFixed(1).replace(".", ",")}</span>`,
       )
       .join(" ");
     news.push({
@@ -1280,7 +1282,7 @@ export async function getNewsList(info, includeArchived = false) {
       icon: "trending-up",
       color: "var(--accent)",
       title: `Destaque: ${safeName}`,
-      desc: `Melhor média recente: ${(p.ratingHistory.reduce((s, v) => s + v, 0) / p.ratingHistory.length).toFixed(1)} — notas: ${p.ratingHistory.join(" | ")}`,
+      desc: `Melhor média recente: ${(p.ratingHistory.reduce((s, v) => s + v, 0) / p.ratingHistory.length).toFixed(1).replace(".", ",")} — notas: ${p.ratingHistory.join(" | ")}`,
       longDesc: `Temos um relatório sobre o desempenho recente de <strong>${safeName}</strong>.<br><br>Nas últimas partidas, o atleta manteve uma regularidade impressionante. Confira as notas das últimas atuações:<br><br>${notes}<br><br>Este nível de consistência é fundamental para a estabilidade tática da equipe.`,
       actionLabel: "VER ELENCO",
       actionView: "table",
@@ -1921,7 +1923,7 @@ async function renderCalendar(info) {
   weekDays.forEach((d) => {
     const dayHead = document.createElement("div");
     dayHead.style.cssText =
-      "font-size: 0.55rem; color: #333; font-weight: 900; padding: 2px 0;";
+      "font-size: 0.55rem; color: #8a8a8a; font-weight: 900; padding: 2px 0;";
     dayHead.innerText = d;
     grid.appendChild(dayHead);
   });
@@ -2111,7 +2113,7 @@ export async function renderProposals(
   const proposals = info.proposals || [];
   if (proposals.length === 0) {
     if (card) card.style.display = "none";
-    list.innerHTML = `<p style="color: #444; text-align: center; padding: 30px;">Sem propostas pendentes.</p>`;
+    list.innerHTML = `<p style="color: #8a8a8a; text-align: center; padding: 30px;">Sem propostas pendentes.</p>`;
     return;
   }
 
@@ -2195,13 +2197,13 @@ export async function renderPlayerDetail(playerId) {
   const pRating = getEffectiveOvr(p);
   const rColor = getRatingColor(pRating);
   const formNum = Number(p.form) || 0;
-  const formDeltaStr = formNum !== 0 ? `${formNum > 0 ? "+" : ""}${(formNum * 1.5).toFixed(1)}` : "";
+  const formDeltaStr = formNum !== 0 ? `${formNum > 0 ? "+" : ""}${(formNum * 1.5).toFixed(1).replace(".", ",")}` : "";
   const formBadgeHtml =
     formNum !== 0
       ? `<span style="background: rgba(255,255,255,0.06); border: 1px solid #333; color: #bbb; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;">${getFormHTML(p.form)} Base ${Math.round(p.baseOvr ?? pRating)} (${formDeltaStr})</span>`
       : `<span style="display: inline-flex; align-items: center;">${getFormHTML(p.form)}</span>`;
   const mainPos = p.aptitude?.[0] || "CA";
-  const styleText = formatPlayerPlaystylesPt(p, "N/A");
+  const styleText = formatPlayerPlaystylesPt(p, "--");
   const natDisplay = formatNationalityPt(p.nationality || "Brasil");
 
   container.innerHTML = `
@@ -2211,7 +2213,7 @@ export async function renderPlayerDetail(playerId) {
       <div style="padding: 25px 40px; background: linear-gradient(90deg, #111 0%, #080808 100%); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222;">
         <div style="display: flex; align-items: center; gap: 20px; min-width: 0; flex: 1;">
           <div style="background: ${rColor}; color: #000; width: 60px; height: 60px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 900; box-shadow: 0 0 20px color-mix(in srgb, ${rColor} 28%, transparent); flex-shrink: 0;">
-            ${pRating.toFixed(1)}
+            ${pRating.toFixed(1).replace(".", ",")}
           </div>
           <div style="overflow: hidden; min-width: 0;">
             <h1 style="margin: 0; color: #fff; font-size: 2rem; font-weight: 900; letter-spacing: -1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(p.name.toUpperCase())}</h1>
@@ -2254,15 +2256,15 @@ export async function renderPlayerDetail(playerId) {
              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
                <div style="text-align: center; background: rgba(255,255,255,0.02); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03);">
                  <div style="color: var(--accent); font-size: 1.8rem; font-weight: 900;">${p.goals || 0}</div>
-                 <div style="color: #555; font-size: 0.65rem; text-transform: uppercase; margin-top: 5px;">Gols Marcados</div>
+                 <div style="color: #8a8a8a; font-size: 0.65rem; text-transform: uppercase; margin-top: 5px;">Gols Marcados</div>
                </div>
                <div style="text-align: center; background: rgba(255,255,255,0.02); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03);">
                  <div style="color: #00aaff; font-size: 1.8rem; font-weight: 900;">${p.assists || 0}</div>
-                 <div style="color: #555; font-size: 0.65rem; text-transform: uppercase; margin-top: 5px;">Assistências</div>
+                 <div style="color: #8a8a8a; font-size: 0.65rem; text-transform: uppercase; margin-top: 5px;">Assistências</div>
                </div>
                <div style="text-align: center; background: rgba(255,255,255,0.02); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03);">
-                 <div style="color: var(--warning); font-size: 1.8rem; font-weight: 900;">${p.avgRating ? p.avgRating.toFixed(1) : "--"}</div>
-                 <div style="color: #555; font-size: 0.65rem; text-transform: uppercase; margin-top: 5px;">Nota Média</div>
+                 <div style="color: var(--warning); font-size: 1.8rem; font-weight: 900;">${p.avgRating ? p.avgRating.toFixed(1).replace(".", ",") : "--"}</div>
+                 <div style="color: #8a8a8a; font-size: 0.65rem; text-transform: uppercase; margin-top: 5px;">Nota Média</div>
                </div>
              </div>
           </div>
@@ -2274,31 +2276,31 @@ export async function renderPlayerDetail(playerId) {
             <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 25px;">Contrato</h4>
             <div style="display: flex; flex-direction: column; gap: 20px;">
               <div>
-                <label style="color: #444; font-size: 0.65rem; text-transform: uppercase; display: block; margin-bottom: 5px;">Valor de Mercado</label>
+                <label style="color: #8a8a8a; font-size: 0.65rem; text-transform: uppercase; display: block; margin-bottom: 5px;">Valor de Mercado</label>
                 <div style="color: var(--accent); font-size: 1.6rem; font-weight: 900;">${formatMoney(getPlayerMarketValue(p))}</div>
               </div>
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
                 <div>
-                  <label style="color: #444; font-size: 0.6rem; text-transform: uppercase;">Mercado</label>
+                  <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase;">Mercado</label>
                   <div style="color: #fff; font-size: 0.85rem; font-weight: bold; margin-top: 2px;">${p.transferStatus === "transfer" ? "À VENDA" : p.transferStatus === "loan" ? "EMPRÉSTIMO" : "INTOCÁVEL"}</div>
                 </div>
                 <div>
-                  <label style="color: #444; font-size: 0.6rem; text-transform: uppercase;">Vínculo</label>
+                  <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase;">Vínculo</label>
                   <div style="color: #fff; font-size: 0.85rem; font-weight: bold; margin-top: 2px;">${Math.floor((p.contractMonths || 24) / 12)}a ${(p.contractMonths || 24) % 12}m</div>
                 </div>
               </div>
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
                 <div>
-                  <label style="color: #444; font-size: 0.6rem; text-transform: uppercase;">Estilo</label>
+                  <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase;">Estilo</label>
                   <div style="color: var(--warning); font-size: 0.85rem; font-weight: bold; margin-top: 2px;">${escapeHtml(styleText)}</div>
                 </div>
                 <div>
-                  <label style="color: #444; font-size: 0.6rem; text-transform: uppercase;">Salário</label>
+                  <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase;">Salário</label>
                   <div style="color: #fff; font-size: 0.85rem; font-weight: bold; margin-top: 2px;">${formatMoney(getPlayerMarketValue(p) * 0.005)} /mês</div>
                 </div>
               </div>
               <div>
-                <label style="color: #444; font-size: 0.6rem; text-transform: uppercase; display: block; margin-bottom: 8px;">Condição Física (${Math.floor(p.fitness ?? 100)}%)</label>
+                <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase; display: block; margin-bottom: 8px;">Condição Física (${Math.floor(p.fitness ?? 100)}%)</label>
                 ${renderStaminaBar(p.fitness ?? 100)}
               </div>
             </div>
@@ -2495,9 +2497,9 @@ export async function renderNegotiation(
           </div>
 
           <div style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 20px;">
-            <h3 style="color: #fff; font-size: 0.75rem; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px; color: #555;">Último Desempenho</h3>
+            <h3 style="color: #fff; font-size: 0.75rem; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px; color: #8a8a8a;">Último Desempenho</h3>
             <div style="display: flex; gap: 8px;">
-               ${(player.ratingHistory || []).map((r) => (r > 10 ? r / 10 : r)).map((r) => `<div style="background: ${getMatchNoteColor(r)}; color: #000; width: 35px; height: 35px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.8rem;">${r.toFixed(1)}</div>`).join("")}
+               ${(player.ratingHistory || []).map((r) => (r > 10 ? r / 10 : r)).map((r) => `<div style="background: ${getMatchNoteColor(r)}; color: #000; width: 35px; height: 35px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.8rem;">${r.toFixed(1).replace(".", ",")}</div>`).join("")}
             </div>
           </div>
         </div>
@@ -2509,7 +2511,7 @@ export async function renderNegotiation(
                 <i data-lucide="users" style="width: 3.5rem; height: 3.5rem; color: var(--accent);"></i>
              </div>
              <h3 style="color: #fff; font-size: 1.2rem; font-weight: 800;">Os diretores estão reunidos</h3>
-             <p style="color: #555; max-width: 400px; line-height: 1.6;">${isBuying ? `Aguardando sua proposta oficial para ser apresentada ao <strong>${escapeHtml(player.clubName || "clube detentor")}</strong>.` : `O <strong>${escapeHtml(proposal ? proposal.from : "clube interessado")}</strong> apresentou os termos abaixo para a liberação imediata do atleta.`}</p>
+             <p style="color: #8a8a8a; max-width: 400px; line-height: 1.6;">${isBuying ? `Aguardando sua proposta oficial para ser apresentada ao <strong>${escapeHtml(player.clubName || "clube detentor")}</strong>.` : `O <strong>${escapeHtml(proposal ? proposal.from : "clube interessado")}</strong> apresentou os termos abaixo para a liberação imediata do atleta.`}</p>
           </div>
           
           <div style="background: rgba(0,0,0,0.4); padding: 30px; border-top: 1px solid #222; text-align: center;">
@@ -2527,7 +2529,7 @@ export async function renderNegotiation(
             <div style="margin-bottom: 30px;">
               <label style="display: block; font-size: 0.65rem; color: #666; margin-bottom: 15px; font-weight: 800; text-transform: uppercase;">Ajustar Valor (OFERTA)</label>
               <input type="range" id="negValueSlider" min="${sliderMin}" max="${sliderMax}" step="50000" value="${initialValue}" style="width: 100%; height: 6px; background: #222; border-radius: 5px; outline: none; cursor: pointer; accent-color: var(--accent);">
-              <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.65rem; color: #444;">
+              <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.65rem; color: #8a8a8a;">
                 <span>Min: ${formatMoney(sliderMin)}</span>
                 <span>Max: ${formatMoney(sliderMax)}</span>
               </div>
@@ -2553,7 +2555,7 @@ export async function renderNegotiation(
           </div>
 
           <div style="background: rgba(255,255,255,0.02); border: 1px solid #222; border-radius: 15px; padding: 20px;">
-            <div style="display: flex; align-items: center; gap: 10px; color: #555; font-size: 0.7rem;">
+            <div style="display: flex; align-items: center; gap: 10px; color: #8a8a8a; font-size: 0.7rem;">
                <i data-lucide="info" style="width: 1rem; height: 1rem;"></i>
                <span>Saldo em caixa (limite da oferta): <strong style="color: var(--accent);">${formatMoney(coach.budget || 0)}</strong>${Number.isFinite(Number(coach.transferBudget)) ? ` · Verba recomendada pela diretoria: <strong style="color: #00aaff;">${formatMoney(coach.transferBudget)}</strong>` : ""}</span>
             </div>
@@ -2928,8 +2930,8 @@ export async function renderTraining() {
         });
 
       slotEl.innerHTML = `
-        <div style="font-weight: 800; color: #555; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px;">Slot 0${i + 1}</div>
-        <div style="margin: auto 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #444;">
+        <div style="font-weight: 800; color: #8a8a8a; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px;">Slot 0${i + 1}</div>
+        <div style="margin: auto 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #8a8a8a;">
           <i data-lucide="user-plus" style="width: 2.5rem; height: 2.5rem; color: #333;"></i>
           <span style="font-size: 0.85rem; font-weight: 600;">Nenhum jogador escalado</span>
         </div>
@@ -3017,7 +3019,7 @@ export async function renderTraining() {
         <div style="display: flex; flex-direction: column; gap: 6px; background: rgba(255,255,255,0.01); padding: 9px; border-radius: 10px; border: 1px solid #222;">
           <div style="display: flex; justify-content: space-between; font-size: 0.72rem;">
             <span style="color: #666;">Desenvolvimento:</span>
-            <strong style="color: ${potentialColor};">${potential} (x${speedMult.toFixed(2)})</strong>
+            <strong style="color: ${potentialColor};">${potential} (x${speedMult.toFixed(2).replace(".", ",")})</strong>
           </div>
           <div style="display: flex; justify-content: space-between; font-size: 0.72rem;">
             <span style="color: #666;">Ritmo de Jogo:</span>
@@ -3025,14 +3027,14 @@ export async function renderTraining() {
           </div>
           <div style="display: flex; justify-content: space-between; font-size: 0.72rem;">
             <span style="color: #666;">Nota Média:</span>
-            <strong style="color: ${player.matchesPlayed ? getMatchNoteColor(player.avgRating || 6.0) : "#666"};">${player.matchesPlayed ? (player.avgRating || 6.0).toFixed(1) : "--"}</strong>
+            <strong style="color: ${player.matchesPlayed ? getMatchNoteColor(player.avgRating || 6.0) : "#666"};">${player.matchesPlayed ? (player.avgRating || 6.0).toFixed(1).replace(".", ",") : "--"}</strong>
           </div>
         </div>
 
         ${xpHtml}
 
         <div style="display: flex; flex-direction: column; gap: 5px; text-align: left; margin-top: auto;">
-          <label style="font-size: 0.68rem; color: #555; font-weight: 800; text-transform: uppercase;">Foco do Treinamento</label>
+          <label style="font-size: 0.68rem; color: #8a8a8a; font-weight: 800; text-transform: uppercase;">Foco do Treinamento</label>
           <select data-slot="${i}" class="slot-focus-select" style="width: 100%; padding: 8px 10px; background: #1a1a1a; border: 1px solid #333; color: #fff; border-radius: 8px; font-size: 0.82rem; outline: none; cursor: pointer;" ${trainingUsed ? "disabled" : ""}>
             <option value="Fisico" ${slot.focus === "Fisico" ? "selected" : ""}>🏃 Físico (Sta, ${isGK ? "Vel, Alc" : "Fis, Vel"})</option>
             ${
@@ -3161,7 +3163,7 @@ export async function renderTraining() {
         <td><strong style="color: ${getRatingColor(pOvr)}; font-size: 1rem;">${Math.round(pOvr)}</strong></td>
         <td style="min-width: 85px;">${renderStaminaBar(fitLevel, true)}</td>
         <td>${player.matchesPlayed || 0} jogos <span style="font-size: 0.7rem; color: #666; margin-left: 4px;">(${rhythm}%)</span></td>
-        <td><strong style="color: ${player.matchesPlayed ? getMatchNoteColor(avg) : "#666"};">${player.matchesPlayed ? avg.toFixed(1) : "--"}</strong></td>
+        <td><strong style="color: ${player.matchesPlayed ? getMatchNoteColor(avg) : "#666"};">${player.matchesPlayed ? avg.toFixed(1).replace(".", ",") : "--"}</strong></td>
         <td><span style="color: ${potentialColor}; font-weight: bold; font-size: 0.75rem;">${potential.toUpperCase()}</span></td>
         <td>${actionBtn}</td>
       `;
@@ -3413,9 +3415,9 @@ export async function renderFinances(categoryFilter = "all") {
     const isNegative = v < 0;
     const abs = Math.abs(v);
     const sign = isNegative ? "-" : "";
-    if (abs >= 1e9) return `${sign}€${(abs / 1e9).toFixed(2)}B`;
-    if (abs >= 1e6) return `${sign}€${(abs / 1e6).toFixed(2)}M`;
-    if (abs >= 1e3) return `${sign}€${(abs / 1e3).toFixed(1)}K`;
+    if (abs >= 1e9) return `${sign}€${(abs / 1e9).toFixed(2).replace(".", ",")}B`;
+    if (abs >= 1e6) return `${sign}€${(abs / 1e6).toFixed(2).replace(".", ",")}M`;
+    if (abs >= 1e3) return `${sign}€${(abs / 1e3).toFixed(1).replace(".", ",")}K`;
     return `${sign}€${abs.toFixed(0)}`;
   };
 

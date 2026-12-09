@@ -1077,7 +1077,7 @@ function renderStatRows(tbodyId, rows, { isRating = false, accentColor = "var(--
     if (entry.isUser) tr.className = "stat-row-user";
     const rankClass = i < 3 ? ` top-${i + 1}` : "";
     const valColor = isRating ? getStatRatingColor(entry.value) : accentColor;
-    const formattedVal = isRating ? Number(entry.value).toFixed(1) : entry.value;
+    const formattedVal = isRating ? Number(entry.value).toFixed(1).replace(".", ",") : entry.value;
 
     tr.innerHTML = `
       <td style="text-align: center;">

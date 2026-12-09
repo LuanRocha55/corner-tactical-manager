@@ -318,7 +318,7 @@ async function openSettingsModal() {
     const clubMeta = teamsList.find((t) => t.file === activeTeamFile);
     const clubName = coachInfo.teamName || clubMeta?.name || "Seu Clube";
     const clubLeague = clubMeta?.league || "";
-    const clubOvr = parseFloat(document.getElementById("teamOverall")?.innerText) || clubMeta?.ovr || 75;
+    const clubOvr = parseFloat(String(document.getElementById("teamOverall")?.innerText || "").replace(",", ".")) || clubMeta?.ovr || 75;
 
     const isNative = isApiNativeLeague(clubLeague);
     const syncHint = isNative
@@ -591,7 +591,7 @@ export async function setupEventListeners() {
     if (_isSyncingSquad) return;
     const currentTeam = document.getElementById("dashTeamName")?.innerText;
     const currentOvrText = document.getElementById("teamOverall")?.innerText;
-    const currentOvr = parseFloat(currentOvrText) || 75;
+    const currentOvr = parseFloat(String(currentOvrText || "").replace(",", ".")) || 75;
 
     if (!currentTeam || currentTeam === "--") return;
 
@@ -662,7 +662,7 @@ export async function setupEventListeners() {
       const file = e.target.files?.[0];
       if (!file) return;
 
-      const currentOvr = parseFloat(document.getElementById("teamOverall")?.innerText) || 75;
+      const currentOvr = parseFloat(String(document.getElementById("teamOverall")?.innerText || "").replace(",", ".")) || 75;
       try {
         const text = await file.text();
         const importedPlayers = parseImportedSquadFile(text, file.name, currentOvr);

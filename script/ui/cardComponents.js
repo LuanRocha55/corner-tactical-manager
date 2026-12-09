@@ -30,7 +30,7 @@ export function renderOvrBadge(ovr, decimals = 1, extraClass = "") {
   const val = Number(ovr) || 0;
   const color = getRatingColor(val);
   const cls = extraClass ? `pc-ovr ${extraClass}` : "pc-ovr";
-  return `<span class="${cls}" style="background: ${color};" title="OVR: ${val.toFixed(decimals)}">${val.toFixed(decimals)}</span>`;
+  return `<span class="${cls}" style="background: ${color};" title="OVR: ${val.toFixed(decimals).replace(".", ",")}">${val.toFixed(decimals).replace(".", ",")}</span>`;
 }
 
 /**
@@ -40,7 +40,7 @@ export function renderMatchNoteBadge(note, extraClass = "") {
   const val = Number(note) || 6.0;
   const color = getMatchNoteColor(val);
   const cls = extraClass ? `pc-ovr pc-note ${extraClass}` : "pc-ovr pc-note";
-  return `<span class="${cls}" style="background: ${color}; color: #000;" title="Nota na Partida: ${val.toFixed(1)}">${val.toFixed(1)}</span>`;
+  return `<span class="${cls}" style="background: ${color}; color: #000;" title="Nota na Partida: ${val.toFixed(1).replace(".", ",")}">${val.toFixed(1).replace(".", ",")}</span>`;
 }
 
 /**

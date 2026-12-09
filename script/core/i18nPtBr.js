@@ -310,3 +310,23 @@ export function formatPlayerPlaystylesPt(player, emptyFallback = "--") {
   }
   return emptyFallback;
 }
+
+// Competições com nome masculino ("o Brasileirão", "o Campeonato Paulista").
+// Todo o resto ("a Premier League", "a Copa do Brasil", "a Libertadores") é feminino.
+const MASCULINE_COMPETITION_PREFIXES = ["brasileirão", "campeonato", "paulistão", "carioca", "gauchão", "mineiro", "torneio", "mundial", "estadual", "brasileiro"];
+
+export function competitionArticle(name) {
+  const first = String(name || "").trim().toLowerCase().split(/\s+/)[0] || "";
+  return MASCULINE_COMPETITION_PREFIXES.includes(first) ? "o" : "a";
+}
+
+// "pelo Brasileirão" / "pela Premier League"
+export function porCompeticao(name) {
+  return `${competitionArticle(name) === "o" ? "pelo" : "pela"} ${name}`;
+}
+
+// "válido pelo Brasileirão" / "válida pela Copa" concordando com a partida/confronto
+export function validoPorCompeticao(name, nounGender = "m") {
+  const adj = nounGender === "f" ? "válida" : "válido";
+  return `${adj} ${porCompeticao(name)}`;
+}

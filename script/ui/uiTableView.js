@@ -205,7 +205,7 @@ export function renderTable() {
     const isGK = isGoalkeeper(p);
     const pRating = getEffectiveOvr(p);
     tr.setAttribute("tabindex", "0");
-    tr.setAttribute("aria-label", `${p.name}, ${mainPos}, OVR ${pRating.toFixed(1)}`);
+    tr.setAttribute("aria-label", `${p.name}, ${mainPos}, OVR ${pRating.toFixed(1).replace(".", ",")}`);
     const ratingColor = getRatingColor(pRating);
     const rawNat = p.nationality || "--";
     const natDisplay = formatNationalityPt(rawNat);
@@ -230,7 +230,7 @@ export function renderTable() {
       <td>${renderOvrBadge(pRating, 1)}</td>
       <td style="text-align: center; font-weight: bold; color: var(--accent);">${p.goals || 0}</td>
       <td style="text-align: center; font-weight: bold; color: #00aaff;">${p.assists || 0}</td>
-      <td style="text-align: center; font-weight: bold; color: ${p.avgRating ? getMatchNoteColor(p.avgRating) : "#666"};">${p.avgRating ? p.avgRating.toFixed(1) : "--"}</td>
+      <td style="text-align: center; font-weight: bold; color: ${p.avgRating ? getMatchNoteColor(p.avgRating) : "#666"};">${p.avgRating ? p.avgRating.toFixed(1).replace(".", ",") : "--"}</td>
       <td>${p.age || "--"}</td>
       <td>${escapeHtml(p.foot || "--")}</td>
       <td><span style="font-size: 0.7rem; border: 1px solid #444; padding: 2px 4px; border-radius: 4px; display: inline-flex; align-items: center;">${flagHtml}${escapeHtml(natDisplay)}</span></td>

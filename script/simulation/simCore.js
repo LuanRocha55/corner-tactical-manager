@@ -726,7 +726,7 @@ export async function openMatchSimulation(options = {}) {
       node.style.transition = "all 0.2s ease";
 
       const matchNote = p.matchRating || 6.0;
-      const ovrLabel = matchNote.toFixed(1);
+      const ovrLabel = matchNote.toFixed(1).replace(".", ",");
 
       let bottomLeftHtml = "";
       const isYellow = homeCards.some(
@@ -1003,9 +1003,9 @@ export async function openMatchSimulation(options = {}) {
         container.innerHTML = `
           <div style="margin-bottom: 12px;">
             <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: #888; font-weight: bold; text-transform: uppercase; margin-bottom: 4px;">
-              <span>${homeVal}${isPercentage ? "%" : ""}</span>
+              <span>${String(homeVal).replace(".", ",")}${isPercentage ? "%" : ""}</span>
               <span>${label}</span>
-              <span>${awayVal}${isPercentage ? "%" : ""}</span>
+              <span>${String(awayVal).replace(".", ",")}${isPercentage ? "%" : ""}</span>
             </div>
             <div style="height: 6px; background: #222; border-radius: 3px; display: flex; overflow: hidden; border: 1px solid #333;">
               <div style="width: ${homePct}%; background: var(--accent); transition: width 0.5s ease-out; border-right: 1px solid #000;"></div>
@@ -1034,7 +1034,7 @@ export async function openMatchSimulation(options = {}) {
 
       setElText("simQuickPoss", `${homePossession}% - ${100 - homePossession}%`);
       setElText("simQuickShots", `${homeShots} - ${awayShots}`);
-      setElText("simQuickXG", `${homeXG.toFixed(2)} - ${awayXG.toFixed(2)}`);
+      setElText("simQuickXG", `${homeXG.toFixed(2).replace(".", ",")} - ${awayXG.toFixed(2).replace(".", ",")}`);
     };
 
   const togglePause = () => {

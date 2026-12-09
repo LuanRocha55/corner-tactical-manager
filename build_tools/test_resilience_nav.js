@@ -1375,3 +1375,20 @@ test("Médios: narrador não repete frase seguida sem mudar o RNG, desempate alf
   assert.ok(flag.includes('title="Paraguai"'), flag);
   assert.ok(flag.includes("flagcdn.com/py.svg"));
 });
+
+test("Baixos: artigo da competição e vírgula decimal", async () => {
+  const { formatMoney } = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/appUtils.js")).href
+  );
+  const { porCompeticao, validoPorCompeticao } = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/i18nPtBr.js")).href
+  );
+  assert.equal(porCompeticao("Brasileirão"), "pelo Brasileirão");
+  assert.equal(porCompeticao("Premier League"), "pela Premier League");
+  assert.equal(porCompeticao("Copa do Brasil"), "pela Copa do Brasil");
+  assert.equal(validoPorCompeticao("Brasileirão", "f"), "válida pelo Brasileirão");
+
+  assert.equal(formatMoney(80_000_000), "€80,0M");
+  assert.equal(formatMoney(1_250_000_000), "€1,25B");
+  assert.equal(formatMoney(-1500), "-€2K");
+});

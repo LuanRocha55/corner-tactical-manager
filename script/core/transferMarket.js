@@ -272,7 +272,7 @@ export async function renderMyTransferMarketHub() {
   );
 
   if (listedPlayers.length === 0) {
-    list.innerHTML = `<div style="text-align: center; color: #444; padding: 40px; border: 1px dashed #222; border-radius: 10px;">
+    list.innerHTML = `<div style="text-align: center; color: #8a8a8a; padding: 40px; border: 1px dashed #222; border-radius: 10px;">
             <i data-lucide="info" style="width: 2rem; height: 2rem; margin-bottom: 10px; opacity: 0.2;"></i>
             <p>Nenhum atleta do seu elenco está listado para venda.</p>
             <small>Use a lista de elenco para colocar jogadores no mercado.</small>

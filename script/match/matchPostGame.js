@@ -214,7 +214,7 @@ export const handleMatchPostGame = async ({
     <p style="font-size: 1.2rem; font-weight: bold; margin: 0;">${escapeHtml(leftName)} ${scoreDisplay} ${escapeHtml(rightName)}</p>
   </div>
   <div style="text-align: center; margin-bottom: 15px; color: var(--warning); font-weight: bold;">
-    🌟 MVP da Partida: ${escapeHtml(bestPlayer.name)} (${((bestPlayer.rating || 60) / 10).toFixed(1)})
+    🌟 MVP da Partida: ${escapeHtml(bestPlayer.name)} (${((bestPlayer.rating || 60) / 10).toFixed(1).replace(".", ",")})
   </div>
   ${scorersHTML}
   <div style="max-height: 350px; overflow-y: auto; text-align: left; background: #1a1a1a; padding: 10px; border-radius: 8px; font-size: 0.9rem;">`;
@@ -222,7 +222,7 @@ export const handleMatchPostGame = async ({
   playersReport.forEach((p) => {
     reportHTML += `<div style="display: flex; justify-content: space-between; padding: 8px 5px; border-bottom: 1px solid #333;">
       <span>${escapeHtml(p.name)}</span>
-      <strong style="color: ${getMatchNoteColor((p.rating || 60) / 10)}">${((p.rating || 60) / 10).toFixed(1)}</strong>
+      <strong style="color: ${getMatchNoteColor((p.rating || 60) / 10)}">${((p.rating || 60) / 10).toFixed(1).replace(".", ",")}</strong>
   </div>`;
   });
   reportHTML += `</div>`;
@@ -311,8 +311,8 @@ export const handleMatchPostGame = async ({
     icon: isWin ? "check-circle" : isDraw ? "minus-circle" : "x-circle",
     color: isWin ? "var(--rating-high)" : isDraw ? "var(--warning)" : "#ff4444",
     title: `${resultLabel}: ${leftName} ${scoreDisplay} ${rightName}`,
-    desc: `${compLabel} • MVP: ${escapeHtml(bestPlayer.name)} (${((bestPlayer.rating || 60) / 10).toFixed(1)})`,
-    longDesc: `Relatório oficial pós-jogo (<strong>${compLabel}</strong>):<br><br><strong>Placar:</strong> ${escapeHtml(leftName)} ${scoreDisplay} ${escapeHtml(rightName)}<br><strong>MVP:</strong> ${escapeHtml(bestPlayer.name)} (${((bestPlayer.rating || 60) / 10).toFixed(1)})<br><strong>Nossos gols:</strong> ${homeScorers.length ? escapeHtml(homeScorers.join(", ")) : "Nenhum"}${statsLine}${gateLine}`,
+    desc: `${compLabel} • MVP: ${escapeHtml(bestPlayer.name)} (${((bestPlayer.rating || 60) / 10).toFixed(1).replace(".", ",")})`,
+    longDesc: `Relatório oficial pós-jogo (<strong>${compLabel}</strong>):<br><br><strong>Placar:</strong> ${escapeHtml(leftName)} ${scoreDisplay} ${escapeHtml(rightName)}<br><strong>MVP:</strong> ${escapeHtml(bestPlayer.name)} (${((bestPlayer.rating || 60) / 10).toFixed(1).replace(".", ",")})<br><strong>Nossos gols:</strong> ${homeScorers.length ? escapeHtml(homeScorers.join(", ")) : "Nenhum"}${statsLine}${gateLine}`,
     actionLabel: compType === "league" ? "VER TABELA" : "VER ESTATÍSTICAS",
     actionView: compType === "league" ? "league" : "teamStats",
     savedDate: savedDateLabel,

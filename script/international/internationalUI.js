@@ -111,7 +111,7 @@ export async function renderInternationalHub(
                 `,
                     )
                     .join("")
-                : `<div style="color:#555; font-size:0.85rem; padding:24px; text-align:center;">Nenhum atleta do clube está convocado no momento.</div>`
+                : `<div style="color: #8a8a8a; font-size:0.85rem; padding:24px; text-align:center;">Nenhum atleta do clube está convocado no momento.</div>`
             }
           </div>
         </div>
@@ -204,7 +204,7 @@ export async function renderInternationalHub(
                         </div>`;
                       })
                       .join("")
-                  : `<div style="color:#555; font-size:0.82rem; padding:24px; text-align:center;">Nenhum torneio concluído ainda. Avance até a próxima janela internacional!</div>`
+                  : `<div style="color: #8a8a8a; font-size:0.82rem; padding:24px; text-align:center;">Nenhum torneio concluído ainda. Avance até a próxima janela internacional!</div>`
               }
             </div>
           </div>
@@ -225,7 +225,7 @@ export async function renderInternationalHub(
                         </div>`;
                       })
                       .join("")
-                  : `<div style="color:#555; font-size:0.82rem; padding:24px; text-align:center;">Nenhum confronto internacional simulado ainda nesta carreira.</div>`
+                  : `<div style="color: #8a8a8a; font-size:0.82rem; padding:24px; text-align:center;">Nenhum confronto internacional simulado ainda nesta carreira.</div>`
               }
             </div>
           </div>
