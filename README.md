@@ -17,12 +17,13 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 * **Perfil do treinador:** definição de estilo tático (Posse de Bola, Contra-Ataque, Ataque Total e Retranca) e formação favorita.
 * **Base ampla de clubes:** 739 clubes reais em `data/teams/`, organizados em 82 ligas e competições com nomes em português, país, bandeira e escudos reais (`leagueCatalog.js`, `teamBadgeMap.js`, `badgeService.js`).
 * **Elenco atualizado ao criar a carreira:** um save novo sincroniza o elenco do clube escolhido (veja *Sincronização de elencos* abaixo).
-* **Caixa de entrada:** resultados de partidas, vendas e reforços e avisos da seleção (guarda até 120 mensagens, sem duplicatas).
+* **Caixa de entrada:** resultados de partidas, vendas e reforços e avisos da seleção (guarda até 120 mensagens, sem duplicatas). As datas vêm sempre da carreira (`coachInfo.currentDate`), nunca do relógio do sistema.
+* **Interface em pt-BR:** valores com vírgula decimal (ex.: €80,0M), competições com artigo ("pelo Brasileirão", "pela Premier League") e botão *Voltar ao Painel*.
 
 ### Gerenciamento de Elenco
 * **Editor de atletas:** edição de atributos, posições, pé preferido, idade, nacionalidade e estilo de jogo.
 * **Análise visual:** gráficos de radar em Canvas API para comparação de atributos entre atletas.
-* **Mercado de transferências:** busca, negociação, compra e venda de atletas, com controle de orçamento.
+* **Mercado de transferências:** busca, negociação, compra e venda de atletas, com controle de orçamento: a oferta é limitada pelo saldo em caixa e a tela mostra a verba recomendada pela diretoria.
 * **Treinamento 2.0:** foco por setor (ataque, meio, defesa, goleiro, físico) ou por posição (`pos:XX`) para ensinar posições vizinhas, potencial de evolução por idade, plano semanal do time e sugestão automática dos melhores slots.
 * **OVR efetivo pelo momento:** o OVR exibido e usado em jogo é o `baseOvr` somado ao bônus da forma (forma +1/+2 → +1/+2; forma −1/−2 → −2,5/−5). Um jogo move a forma em no máximo um degrau, então não sobe o OVR exibido mais de 1 ponto; o `baseOvr` continua valendo para mercado e evolução.
 * **Estatísticas do time:** gols, assistências, notas médias e histórico da temporada.
@@ -31,6 +32,7 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 ### Finanças
 * **Folha salarial e receitas:** salário mensal proporcional ao valor de mercado, patrocínio e direitos de TV conforme o OVR do clube e renda de bilheteria por jogo em casa (`financeEngine.js`).
 * **Extrato:** cada entrada e saída fica registrada, com fechamento automático na virada do mês.
+* **Caixa x verba:** o cabeçalho mostra o **Caixa** (todo o dinheiro do clube); o tooltip informa a verba de transferências, a parte do caixa liberada pela diretoria para reforços (o restante fica reservado para folha e operação).
 
 ### Seleções (Hub Internacional)
 * **Convites de seleções:** propostas para treinar seleções, com aceitar ou pedir demissão (`script/international/`).
@@ -45,12 +47,14 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 * **Exportação:** salvamento da prancheta em imagem PNG (`html2canvas`) ou configuração JSON.
 
 ### Motor de Simulação e Temporada
-* **Simulação dinâmica:** narração e log de eventos com gols, cartões, substituições, pênaltis, VAR e sons de estádio sintetizados com Web Audio.
+* **Simulação dinâmica:** narração e log de eventos com gols, cartões, substituições, pênaltis, VAR e sons de estádio sintetizados com Web Audio. A narração não repete a mesma frase em seguida (sorteio pelo RNG com semente).
+* **Acréscimos e placar:** lances após 45' e 90' aparecem como acréscimo (45+2', 90+1'); artilheiros e cartões ficam numa lista compacta, sem nomes cortados.
 * **Mini-campo vertical:** acompanhamento visual da partida em campo vertical.
 * **Lesões e expulsões:** a partida pausa em lesão para substituição; expulsão do goleiro abre a vaga certa no gol.
 * **Estatísticas completas:** posse de bola, chutes no alvo, passes, desarmes e defesas do goleiro.
 * **Fator árbitro:** variação de rigor disciplinar em cada partida.
-* **Ligas com divisões:** carreiras no Brasil ligam Série A e Série B; as faixas da tabela (classificação, rebaixamento) seguem o padrão EA FC.
+* **Ligas com divisões:** carreiras no Brasil ligam Série A e Série B; as faixas da tabela (classificação, rebaixamento) seguem o padrão EA FC. Empate em pontos, saldo e gols pró é desempatado pela ordem alfabética (pt-BR), o que também ordena a tabela inicial.
+* **Calendário único:** Painel, Liga, caixa de entrada e simulador usam a mesma fonte (`buildUserSeasonSchedule` / `getNextUserFixture` em `leagueCore.js`): um só *Próximo Jogo*, com datas projetadas a partir da data da carreira e sem dois jogos no mesmo dia.
 * **Copas e continentais:** copa nacional por país (ex.: Copa do Brasil com 32 clubes brasileiros) e fases continentais.
 * **Ligas sul-americanas:** clubes separados por país (Argentina, Chile, Colômbia etc.), com Brasileirão Série A sincronizado pela ESPN.
 
@@ -81,7 +85,8 @@ corner/
 │   ├── organize_south_america.js  # Separa ligas sul-americanas e sincroniza o Brasileirão
 │   ├── update_squads.js    # Atualiza elencos (CSV, TheSportsDB, API-Football ou patch)
 │   ├── test_pipeline.js    # Testes do pipeline de dados
-│   └── test_resilience_nav.js     # Testes de storage, navegação, ligas e sync
+│   ├── test_rng_determinism.mjs   # Testes de determinismo do RNG
+│   └── test_resilience_nav.js     # Testes de storage, navegação, ligas, sync e regressões
 ├── css/                    # Folhas de estilo modularizadas (base, pitch, sidebar, simulation, views)
 ├── data/
 │   ├── teams/              # Arquivos JSON individuais de elencos e clubes
@@ -194,8 +199,9 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 ## Testes
 
 ```bash
-npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas)
-npm run test:app     # storage, navegação entre as 13 telas, ligas/copas e sync de elencos
+npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
+npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, sync de elencos e regressões (calendário único, data interna, OVR, narrador, artigo/vírgula) — 28 testes
+npm run test:rng     # determinismo do RNG com semente — 4 testes
 ```
 O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado.
 
