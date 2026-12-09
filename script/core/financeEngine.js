@@ -15,7 +15,9 @@ export const FINANCE_CATEGORIES = {
  */
 export function getPlayerMonthlyWage(p) {
   if (!p) return 0;
-  return Math.max(15000, Math.round(getPlayerMarketValue(p) * 0.0045));
+  // wageMultiplier guarda os aumentos de renovação (1,10 por renovação).
+  const mult = Number(p.wageMultiplier) > 0 ? Number(p.wageMultiplier) : 1;
+  return Math.max(15000, Math.round(getPlayerMarketValue(p) * 0.0045 * mult));
 }
 
 // Renovação de contrato: +24 meses pagando luvas de 3 salários mensais.
@@ -23,6 +25,30 @@ export const CONTRACT_RENEWAL_MONTHS = 24;
 export const CONTRACT_RENEWAL_WAGE_MONTHS = 3;
 export function getContractRenewalCost(p) {
   return getPlayerMonthlyWage(p) * CONTRACT_RENEWAL_WAGE_MONTHS;
+}
+// Só renova quem tem até 12 meses de vínculo; o vínculo não passa de 60.
+export const CONTRACT_RENEWAL_WINDOW_MONTHS = 12;
+export const CONTRACT_MAX_MONTHS = 60;
+// Cada renovação aumenta o salário em 10%.
+export const CONTRACT_RENEWAL_RAISE = 1.1;
+
+export function canRenewContract(p) {
+  return (p?.contractMonths ?? 24) <= CONTRACT_RENEWAL_WINDOW_MONTHS;
+}
+
+export function renewedContractMonths(p) {
+  return Math.min(CONTRACT_MAX_MONTHS, (p?.contractMonths ?? 24) + CONTRACT_RENEWAL_MONTHS);
+}
+
+// Chance de o jogador recusar: maior para veterano e para craque.
+export function getRenewalRefusalChance(p) {
+  const ovr = parseFloat(p?.baseOvr ?? p?.ovr ?? p?.rating) || 60;
+  const age = p?.age || 25;
+  let chance = 0.1;
+  if (ovr >= 80) chance += 0.15;
+  if (ovr >= 85) chance += 0.1;
+  if (age >= 31) chance += 0.15;
+  return Math.min(0.5, chance);
 }
 
 // Contrato inicial de carreira nova: 12 a 48 meses, pela semente da carreira,

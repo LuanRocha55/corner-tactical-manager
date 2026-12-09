@@ -1790,3 +1790,30 @@ test("Cabeçalho: caixa atualiza em qualquer tela, não só no Painel", () => {
   assert.match(step, /getElementById\("dashBudget"\)/);
   assert.doesNotMatch(step, /dashboardView/, "refresh do cabeçalho não pode depender do Painel visível");
 });
+
+test("Renovação: janela de 12 meses, teto de 60, aumento de 10% e recusa por perfil", async () => {
+  const Fin = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/financeEngine.js")).href
+  );
+  assert.equal(Fin.canRenewContract({ contractMonths: 13 }), false);
+  assert.equal(Fin.canRenewContract({ contractMonths: 12 }), true);
+  assert.equal(Fin.canRenewContract({ contractMonths: 0 }), true);
+  assert.equal(Fin.renewedContractMonths({ contractMonths: 12 }), 36);
+  assert.equal(Fin.renewedContractMonths({ contractMonths: 50 }), 60, "vínculo não passa de 60 meses");
+
+  const base = { id: 1, marketValue: 40_000_000 };
+  const raised = { ...base, wageMultiplier: 1.1 };
+  assert.equal(Fin.getPlayerMonthlyWage(raised), Math.round(Fin.getPlayerMonthlyWage(base) * 1.1));
+  assert.equal(Fin.getPlayerMonthlyWage({ ...base, wageMultiplier: 0 }), Fin.getPlayerMonthlyWage(base));
+
+  const young = Fin.getRenewalRefusalChance({ ovr: 70, age: 23 });
+  const star = Fin.getRenewalRefusalChance({ ovr: 86, age: 24 });
+  const veteranStar = Fin.getRenewalRefusalChance({ ovr: 86, age: 33 });
+  assert.ok(young < star && star < veteranStar && veteranStar <= 0.5);
+
+  const editor = fs.readFileSync(path.resolve(__dirname, "../script/player/playerEditor.js"), "utf8");
+  assert.match(editor, /careerRNG\("renewal", p\.id, monthKey\)/, "recusa pela semente, fixa no mês");
+  assert.match(editor, /renewalRefusedMonth === monthKey/);
+  const render = fs.readFileSync(path.resolve(__dirname, "../script/ui/render.js"), "utf8");
+  assert.match(render, /formatMoney\(getPlayerMonthlyWage\(p\)\)\} \/mês/, "ficha mostra o salário real da folha");
+});

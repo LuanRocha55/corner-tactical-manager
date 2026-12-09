@@ -19,8 +19,14 @@ import { Storage } from "../core/appStorage.js";
 import {
   recordFinanceTransaction,
   getContractRenewalCost,
-  CONTRACT_RENEWAL_MONTHS,
+  getPlayerMonthlyWage,
+  canRenewContract,
+  renewedContractMonths,
+  getRenewalRefusalChance,
+  CONTRACT_RENEWAL_WINDOW_MONTHS,
+  CONTRACT_RENEWAL_RAISE,
 } from "../core/financeEngine.js";
+import { careerRNG } from "../core/rng.js";
 
 export async function openMenu(id) {
   setActivePlayerId(id);
@@ -128,6 +134,23 @@ export async function renewPlayerContract(id) {
   const coach = await Storage.getCoachInfo();
   const cost = getContractRenewalCost(p);
   const safeName = escapeHtml(p.name);
+  if (!canRenewContract(p)) {
+    showCustomModal(
+      `A renovação só abre quando faltam ${CONTRACT_RENEWAL_WINDOW_MONTHS} meses ou menos de contrato.`,
+      "alert",
+      "btn-warning",
+    );
+    return;
+  }
+  const monthKey = String(coach?.currentDate || "").slice(0, 7);
+  if (p.renewalRefusedMonth && p.renewalRefusedMonth === monthKey) {
+    showCustomModal(
+      `<strong>${safeName}</strong> já recusou a renovação neste mês. Tente de novo no mês que vem.`,
+      "alert",
+      "btn-warning",
+    );
+    return;
+  }
   if (!coach || (coach.budget || 0) < cost) {
     showCustomModal(
       `Saldo insuficiente para renovar com <strong>${safeName}</strong>.<br><br>As luvas custam <strong>${formatMoney(cost)}</strong>.`,
@@ -137,7 +160,7 @@ export async function renewPlayerContract(id) {
     return;
   }
   const proceed = await showCustomModal(
-    `Renovar o contrato de <strong>${safeName}</strong> por mais ${CONTRACT_RENEWAL_MONTHS} meses?<br><br>Luvas: <strong>${formatMoney(cost)}</strong> (3 salários mensais), descontadas do orçamento.`,
+    `Propor renovação a <strong>${safeName}</strong>?<br><br>Novo vínculo: <strong>${renewedContractMonths(p)} meses</strong><br>Salário: ${formatMoney(getPlayerMonthlyWage(p))} → <strong>${formatMoney(Math.round(getPlayerMonthlyWage(p) * CONTRACT_RENEWAL_RAISE))}</strong> /mês<br>Luvas: <strong>${formatMoney(cost)}</strong> (3 salários), pagas só se ele aceitar.`,
     "confirm",
     "btn-primary",
   );
@@ -148,8 +171,22 @@ export async function renewPlayerContract(id) {
     showCustomModal("Saldo insuficiente para pagar as luvas.", "alert", "btn-warning");
     return;
   }
+  // Resposta do jogador pela semente da carreira; vale para o mês inteiro.
+  if (careerRNG("renewal", p.id, monthKey).next() < getRenewalRefusalChance(p)) {
+    p.renewalRefusedMonth = monthKey;
+    await saveToLocal();
+    await showCustomModal(
+      `<strong>${safeName}</strong> recusou a proposta de renovação. Tente de novo no mês que vem.`,
+      "alert",
+      "btn-warning",
+    );
+    return;
+  }
   // Contrato primeiro: se algo falhar depois, o clube não paga sem renovar.
-  p.contractMonths = (p.contractMonths ?? 24) + CONTRACT_RENEWAL_MONTHS;
+  const newMonths = renewedContractMonths(p);
+  p.contractMonths = newMonths;
+  p.wageMultiplier = Math.round((Number(p.wageMultiplier) > 0 ? Number(p.wageMultiplier) : 1) * CONTRACT_RENEWAL_RAISE * 1000) / 1000;
+  delete p.renewalRefusedMonth;
   await saveToLocal();
   recordFinanceTransaction(latestCoach, {
     type: "expense",
@@ -162,7 +199,7 @@ export async function renewPlayerContract(id) {
   renderApp();
   await openMenu(id);
   await showCustomModal(
-    `Contrato de <strong>${safeName}</strong> renovado por mais ${CONTRACT_RENEWAL_MONTHS} meses.`,
+    `Contrato de <strong>${safeName}</strong> renovado: ${newMonths} meses de vínculo, salário de ${formatMoney(getPlayerMonthlyWage(p))} /mês.`,
     "alert",
     "btn-secondary",
   );

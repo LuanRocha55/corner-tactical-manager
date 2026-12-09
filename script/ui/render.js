@@ -92,7 +92,9 @@ import {
   ensureFinanceFields,
   recordFinanceTransaction,
   getContractRenewalCost,
-  CONTRACT_RENEWAL_MONTHS,
+  getPlayerMonthlyWage,
+  canRenewContract,
+  CONTRACT_RENEWAL_WINDOW_MONTHS,
 } from "../core/financeEngine.js";
 
 /** Divisão da liga em que está o time do usuário (não necessariamente a 1ª). */
@@ -2307,7 +2309,7 @@ export async function renderPlayerDetail(playerId) {
                 </div>
                 <div>
                   <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase;">Salário</label>
-                  <div style="color: #fff; font-size: 0.85rem; font-weight: bold; margin-top: 2px;">${formatMoney(getPlayerMarketValue(p) * 0.005)} /mês</div>
+                  <div style="color: #fff; font-size: 0.85rem; font-weight: bold; margin-top: 2px;">${formatMoney(getPlayerMonthlyWage(p))} /mês</div>
                 </div>
               </div>
               <div>
@@ -2338,7 +2340,11 @@ export async function renderPlayerDetail(playerId) {
                   <option value="loan" ${p.transferStatus === "loan" ? "selected" : ""}>Status: Listar Empréstimo</option>
                 </select>
               </div>
-              <button id="detailRenewBtn" class="btn-secondary" style="padding: 12px; border-radius: 10px; font-weight: 800; font-size: 0.75rem;">RENOVAR +${CONTRACT_RENEWAL_MONTHS} MESES (${formatMoney(getContractRenewalCost(p))})</button>
+              ${
+                canRenewContract(p)
+                  ? `<button id="detailRenewBtn" class="btn-secondary" style="padding: 12px; border-radius: 10px; font-weight: 800; font-size: 0.75rem;">PROPOR RENOVAÇÃO (luvas ${formatMoney(getContractRenewalCost(p))})</button>`
+                  : `<button id="detailRenewBtn" class="btn-secondary" disabled title="A renovação abre com ${CONTRACT_RENEWAL_WINDOW_MONTHS} meses ou menos de contrato." style="padding: 12px; border-radius: 10px; font-weight: 700; font-size: 0.72rem;">RENOVAÇÃO A PARTIR DE ${CONTRACT_RENEWAL_WINDOW_MONTHS} MESES</button>`
+              }
               <button id="detailReleaseBtn" style="background: transparent; border: 1px solid var(--danger); color: var(--danger); padding: 12px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 0.75rem; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,0,0,0.05)'" onmouseout="this.style.background='transparent'">RESCINDIR CONTRATO</button>
             </div>
           </div>
