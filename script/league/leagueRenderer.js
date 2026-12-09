@@ -452,8 +452,8 @@ export function updateLeagueState(updates) {
 
 export async function renderLeagueData() {
   const data = await Storage.getLeagueData();
-  const repaired = await repairNationalCupIfNeeded(data);
-  if (repaired && typeof document !== "undefined") {
+  await repairNationalCupIfNeeded(data);
+  if (typeof document !== "undefined") {
     const coach = await Storage.getCoachInfo();
     const dateEl = document.getElementById("dashGameDate");
     if (dateEl && coach?.currentDate) {

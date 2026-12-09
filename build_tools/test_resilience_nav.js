@@ -93,6 +93,7 @@ function createMockDom() {
     "dashTeamName",
     "dashCoachName",
     "dashCoachStyle",
+    "dashGameDate",
     "dashBudget",
     "dashTeamLogo",
     "squadHighlights",
@@ -1105,6 +1106,173 @@ test("Liga: generateFixtures alterna o mando (sem sequências longas em casa ou 
       const longest = Math.max(...seq.match(/H+|A+/g).map((s) => s.length));
       assert.ok(longest <= 3, `${t.id} com ${longest} jogos seguidos com o mesmo mando (${seq})`);
     }
+  }
+});
+
+test("League: simulateCurrentRound avança o relógio no fixture do usuário e fecha mês uma vez", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+
+  const teams = realTeamsList.filter((t) => t.league === "Brasileirão Série A").slice(0, 4);
+  const user = teams[0];
+  assert.equal(teams.length, 4, "precisa de quatro clubes reais para os fixtures");
+  const slotId = await StorageMod.createSlot("Avanço de rodada", user.file, user.name);
+  await StorageMod.setActiveSlot(slotId);
+  await StorageMod.setCurrentTeamFile(user.file);
+
+  const coach = {
+    name: "Treinador Teste",
+    teamName: user.name,
+    teamFile: user.file,
+    currentDate: "2026-01-28",
+    calendarType: "br",
+    weekDayOffset: 0,
+    budget: 50_000_000,
+    transferBudget: 25_000_000,
+    contractExpiryRule: 1,
+  };
+  await StorageMod.saveCoachInfo(coach);
+
+  const table = teams.map((team, i) => ({
+    id: team.file,
+    name: team.name,
+    ovr: team.ovr || 75,
+    isUser: team.file === user.file,
+    pts: 0,
+    p: 0,
+    w: 0,
+    d: 0,
+    l: 0,
+    gf: 0,
+    ga: 0,
+    gd: 0,
+  }));
+  const rounds = [
+    [
+      { home: teams[0].file, away: teams[1].file, played: false },
+      { home: teams[2].file, away: teams[3].file, played: false },
+    ],
+    [
+      { home: teams[0].file, away: teams[2].file, played: false },
+      { home: teams[1].file, away: teams[3].file, played: false },
+    ],
+    [
+      { home: teams[0].file, away: teams[3].file, played: false },
+      { home: teams[1].file, away: teams[2].file, played: false },
+    ],
+  ];
+  await StorageMod.saveLeagueData({
+    type: "br",
+    startMonth: 0,
+    baseYear: 2026,
+    currentRound: 1,
+    divisions: [{ level: 1, name: "Brasileirão Série A", table, rounds }],
+  });
+
+  const AppCore = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/appCore.js")).href
+  );
+  const Cal = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/fifaCalendar.js")).href
+  );
+  const AppUtils = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/appUtils.js")).href
+  );
+  const Rng = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/rng.js")).href
+  );
+  const previousSquad = [...AppCore.squad];
+  AppCore.squad.splice(0, AppCore.squad.length, ...Array.from({ length: 11 }, (_, i) => ({
+    id: `round-regression-${i}`,
+    name: `Atleta ${i}`,
+    baseOvr: 75,
+    ovr: 75,
+    contractMonths: 24,
+  })));
+  await StorageMod.saveSquad(AppCore.squad);
+  Rng.setCareerSeed(7081);
+
+  const assertScheduleMatchesClock = async () => {
+    const ld = await StorageMod.getLeagueData();
+    const currentCoach = await StorageMod.getCoachInfo();
+    const schedule = LeagueCoreMod.buildUserSeasonSchedule(ld, user.file, currentCoach);
+    for (let i = 1; i < schedule.length; i++) {
+      assert.ok(
+        schedule[i - 1].dateISO < schedule[i].dateISO,
+        `${schedule[i - 1].dateISO} não antecede ${schedule[i].dateISO}`,
+      );
+    }
+    const next = LeagueCoreMod.getNextUserFixture(ld, user.file, currentCoach);
+    assert.ok(next, "fixture seguinte não encontrado");
+    assert.equal(next.dateISO, currentCoach.currentDate);
+  };
+
+  try {
+    const initialCoach = await StorageMod.getCoachInfo();
+    const normalStepDays = Cal.advanceAfterMatch(initialCoach, "league").days;
+    assert.equal(normalStepDays, 7);
+    const initialNext = LeagueCoreMod.getNextUserFixture(
+      await StorageMod.getLeagueData(),
+      user.file,
+      initialCoach,
+    );
+    assert.equal(initialNext.dateISO, initialCoach.currentDate);
+
+    await LeagueCoreMod.simulateCurrentRound(true);
+    let updatedLeague = await StorageMod.getLeagueData();
+    assert.equal(
+      updatedLeague.divisions[0].rounds[0].find(
+        (match) => match.home === user.file || match.away === user.file,
+      ).played,
+      true,
+      "o fixture do usuário deve ser simulado ao avançar a rodada",
+    );
+    let updatedCoach = await StorageMod.getCoachInfo();
+    assert.equal(updatedCoach.currentDate, "2026-02-04");
+    await LeagueRendererMod.renderLeagueData();
+    assert.equal(
+      mockDom.byId.get("dashGameDate").innerText,
+      AppUtils.formatGameDate(updatedCoach.currentDate),
+      "o cabeçalho deve refletir a nova data após renderizar a Liga",
+    );
+    await assertScheduleMatchesClock();
+
+    let monthly = updatedCoach.transactions.filter(
+      (transaction) => transaction.desc === "Patrocínio Máster & Direitos de TV (mensal)",
+    );
+    assert.equal(monthly.length, 1, "primeira virada de mês deve aplicar uma receita mensal");
+    assert.equal(AppCore.squad[0].contractMonths, 23, "contrato deve reduzir um mês");
+
+    await LeagueCoreMod.simulateCurrentRound(true);
+    updatedLeague = await StorageMod.getLeagueData();
+    assert.equal(
+      updatedLeague.divisions[0].rounds[1].find(
+        (match) => match.home === user.file || match.away === user.file,
+      ).played,
+      true,
+      "o fixture do usuário da rodada seguinte também deve ser simulado",
+    );
+    updatedCoach = await StorageMod.getCoachInfo();
+    assert.equal(updatedCoach.currentDate, "2026-02-11");
+    await assertScheduleMatchesClock();
+    monthly = updatedCoach.transactions.filter(
+      (transaction) => transaction.desc === "Patrocínio Máster & Direitos de TV (mensal)",
+    );
+    assert.equal(monthly.length, 1, "a rodada seguinte no mesmo mês não deve repetir a receita");
+    assert.equal(
+      updatedCoach.transactions.filter((transaction) => transaction.desc.startsWith("Folha salarial mensal")).length,
+      1,
+      "a folha mensal deve ser lançada uma única vez",
+    );
+    assert.equal(AppCore.squad[0].contractMonths, 23, "contrato não deve reduzir novamente no mesmo mês");
+    assert.equal(
+      (await StorageMod.getInbox()).filter((message) => message.id?.startsWith("finance-monthly-")).length,
+      1,
+      "deve haver um único fechamento mensal na inbox",
+    );
+  } finally {
+    AppCore.squad.splice(0, AppCore.squad.length, ...previousSquad);
+    Rng.setCareerSeed(null);
   }
 });
 

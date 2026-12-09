@@ -54,7 +54,7 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 * **Estatísticas completas:** posse de bola, chutes no alvo, passes, desarmes e defesas do goleiro.
 * **Fator árbitro:** variação de rigor disciplinar em cada partida.
 * **Ligas com divisões:** carreiras no Brasil ligam Série A e Série B; as faixas da tabela (classificação, rebaixamento) seguem o padrão EA FC. Empate em pontos, saldo e gols pró é desempatado pela ordem alfabética (pt-BR), o que também ordena a tabela inicial.
-* **Calendário único:** Painel, Liga, caixa de entrada e simulador usam a mesma fonte (`buildUserSeasonSchedule` / `getNextUserFixture` em `leagueCore.js`): um só *Próximo Jogo*, com datas projetadas a partir da data da carreira e sem dois jogos no mesmo dia.
+* **Calendário único:** Painel, Liga, caixa de entrada e simulador usam a mesma fonte (`buildUserSeasonSchedule` / `getNextUserFixture` em `leagueCore.js`): um só *Próximo Jogo*, com datas projetadas a partir da data da carreira e sem dois jogos no mesmo dia. Ao avançar pela Liga uma rodada cujo jogo do usuário ainda não foi jogado, a data da carreira usa o mesmo fluxo pós-jogo/mensal do Painel, mantendo cronograma compartilhado e caixa de entrada sincronizados.
 * **Copas e continentais:** copa nacional por país (ex.: Copa do Brasil com 32 clubes brasileiros) e fases continentais.
 * **Ligas sul-americanas:** clubes separados por país (Argentina, Chile, Colômbia etc.), com Brasileirão Série A sincronizado pela ESPN.
 

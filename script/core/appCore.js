@@ -239,8 +239,10 @@ export async function applyMatchResults(
   playersFitness = {},
   compType = "league",
   oppScore = null,
+  options = {},
 ) {
-  let updated = false;
+  const advanceCareerOnly = options?.advanceCareerOnly === true;
+  let updated = advanceCareerOnly;
   const safeRatings = playerRatings || {};
   const safeScorers = Array.isArray(scorersIds) ? scorersIds : [];
   const safeAssists = Array.isArray(assistsIds) ? assistsIds : [];
@@ -250,13 +252,14 @@ export async function applyMatchResults(
   const safeFitness = playersFitness || {};
 
   const validSquad = squad.filter(Boolean);
-  const squadMap = new Map(validSquad.map((p) => [p.id, p]));
+  const playersToUpdate = advanceCareerOnly ? [] : validSquad;
+  const squadMap = new Map(playersToUpdate.map((p) => [p.id, p]));
   const recoveredNames = [];
   const newlySuspended = [];
   const newlyInjured = [];
 
   // Cumprimento de suspensões e recuperação de lesões de jogos anteriores.
-  validSquad.forEach((p) => {
+  playersToUpdate.forEach((p) => {
     if (p.matchStatus === "red" || p.matchStatus === "injury") {
       const wasInjured = p.matchStatus === "injury";
       const key = p.matchStatus === "red" ? "suspensionGames" : "injuryGames";
@@ -271,7 +274,7 @@ export async function applyMatchResults(
     }
   });
 
-  validSquad.forEach((p) => {
+  playersToUpdate.forEach((p) => {
     if (!p.compStats) p.compStats = {};
     if (!p.compStats[compType]) {
       p.compStats[compType] = {

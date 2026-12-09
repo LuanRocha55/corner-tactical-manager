@@ -1,5 +1,6 @@
 import { careerRNG } from "../core/rng.js";
 import { Storage } from "../core/appStorage.js";
+import { applyMatchResults } from "../core/appCore.js";
 import { renderLeagueData, updateLeagueState } from "./leagueRenderer.js";
 import { LEAGUES } from "./leagueConfig.js";
 import { showCustomModal } from "../ui/uiModal.js";
@@ -2129,6 +2130,8 @@ export async function simulateCurrentRound(silent = false) {
     if (!proceed) return;
   }
 
+  const shouldAdvanceCareer = Boolean(userMatch && !userMatch.played);
+
   // Jogos da IA desta rodada com a semente da carreira (temporada + rodada).
   const roundRng = careerRNG("round", data.baseYear, data.type, data.currentRound);
 
@@ -2261,6 +2264,11 @@ export async function simulateCurrentRound(silent = false) {
 
   data.currentRound++;
   await Storage.saveLeagueData(data);
+  if (shouldAdvanceCareer) {
+    await applyMatchResults({}, [], [], [], [], [], {}, "league", null, {
+      advanceCareerOnly: true,
+    });
+  }
 
   if (!silent) {
     if (data.currentRound > totalRounds) {
