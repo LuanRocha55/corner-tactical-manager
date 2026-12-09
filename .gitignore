@@ -26,3 +26,8 @@ scratch/
 .gemini/
 all_players.csv.bak
 all_players.csv.tmp
+
+# graphify: estado local da máquina (caminhos absolutos, interpretador, carimbo de consulta)
+graphify-out/.graphify_python
+graphify-out/.graphify_root
+graphify-out/cache/last_query_stamp
