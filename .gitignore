@@ -30,4 +30,7 @@ all_players.csv.tmp
 # graphify: estado local da máquina (caminhos absolutos, interpretador, carimbo de consulta)
 graphify-out/.graphify_python
 graphify-out/.graphify_root
-graphify-out/cache/last_query_stamp
+# graphify: cache, custo e visualização são regeneráveis; ficam só no disco
+graphify-out/cache/
+graphify-out/cost.json
+graphify-out/graph.html
