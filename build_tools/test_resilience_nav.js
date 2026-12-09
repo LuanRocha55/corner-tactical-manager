@@ -1508,6 +1508,9 @@ test("Cache: todos os módulos internos são importados com a versão de appVers
   for (const v of refs) assert.equal(v, version);
   assert.ok(html.includes(`"./script/ui/uiMain.js?v=${version}"`), "entrada uiMain.js sem a versão atual");
 
+  // O rodapé mostra a mesma versão.
+  assert.ok(html.includes(`Versão ${version}`), "rodapé sem a versão atual");
+
   // O import map versiona cada módulo de script/, inclusive os importados sem ?v.
   const mapJson = html.match(/<script type="importmap">([\s\S]*?)<\/script>/);
   assert.ok(mapJson, "import map ausente no index.html");
