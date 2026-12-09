@@ -76,6 +76,7 @@ corner/
 ├── assets/
 │   └── sounds/             # Efeitos sonoros de estádio e arbitragem (.ogg)
 ├── .github/workflows/
+│   ├── tests.yml           # CI: roda as três suítes de teste a cada push e PR
 │   └── update-players.yml  # Atualização automática da base de jogadores
 ├── build_tools/
 │   ├── update_all.js       # Pipeline completo: CSV → times JSON → SQLite
@@ -128,7 +129,7 @@ O jogo também roda no **GitHub Pages**, publicado a partir da branch `main`.
 A versão de cache do jogo fica só em `script/core/appVersion.js` (`APP_VERSION`, hoje `3.2.0`). A cada deploy:
 
 1. Mude `APP_VERSION`.
-2. Rode `npm run version:sync`. Ele atualiza o `?v=` dos CSS e scripts no `index.html` e regenera o import map que versiona cada módulo de `script/`.
+2. Rode `npm run version:sync`. Ele atualiza o `?v=` dos CSS e scripts e o rótulo de versão do rodapé no `index.html`, e regenera o import map que versiona cada módulo de `script/`.
 
 Não edite o bloco `IMPORTMAP` do `index.html` à mão. Ao criar um arquivo de módulo novo em `script/`, rode `npm run version:sync` também, para ele entrar no import map. Assim o navegador com cache antigo não mistura arquivos de deploys diferentes.
 
@@ -213,6 +214,8 @@ npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, sync
 npm run test:rng     # determinismo do RNG com semente — 4 testes
 ```
 O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado. O `test:app` falha se o `index.html` estiver desatualizado em relação a `APP_VERSION` (falta rodar `npm run version:sync`).
+
+**CI:** o workflow `.github/workflows/tests.yml` roda `test:app`, `test:tools` e `test:rng` a cada push e pull request (aba **Actions → Testes** no GitHub). Ele só avisa: o GitHub Pages publica direto da `main`, então um teste falhando marca o commit com ❌, mas não impede a publicação.
 
 ## Proteção Anti-Crash
 
