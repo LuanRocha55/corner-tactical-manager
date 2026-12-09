@@ -52,7 +52,17 @@ const monthNumber = (key) => {
 export function toFreeAgentEntries(players = [], currentDate = "", fromClub = "") {
   const since = String(currentDate).slice(0, 7);
   return (players || []).filter(Boolean).map((p) => {
-    const { captain, status, matchStatus, renewalRefusedMonth, wageMultiplier, contractRollover, ...rest } = p;
+    const {
+      captain,
+      status,
+      matchStatus,
+      renewalRefusedMonth,
+      wageMultiplier,
+      contractRollover,
+      injuryGames,
+      suspensionGames,
+      ...rest
+    } = p;
     return {
       faId: `fa-${currentDate}-${p.id}`,
       since,

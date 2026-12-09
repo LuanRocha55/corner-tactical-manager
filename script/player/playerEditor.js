@@ -168,6 +168,12 @@ export async function renewPlayerContract(id) {
   if (!proceed) return;
 
   const latestCoach = (await Storage.getCoachInfo()) || coach;
+  // Confere de novo: um segundo clique pode ter renovado enquanto este
+  // confirm esperava na fila de modais.
+  if (!canRenewContract(p) || p.renewalRefusedMonth === monthKey) {
+    showCustomModal("Esta proposta já foi respondida.", "alert", "btn-warning");
+    return;
+  }
   if ((latestCoach.budget || 0) < cost) {
     showCustomModal("Saldo insuficiente para pagar as luvas.", "alert", "btn-warning");
     return;
@@ -252,6 +258,8 @@ export async function signFreeAgent(faId) {
     status: "reserva",
     matchStatus: "normal",
     captain: false,
+    fitness: 100,
+    form: 0,
     transferStatus: "none",
     contractMonths: FREE_AGENT_CONTRACT_MONTHS,
     number,

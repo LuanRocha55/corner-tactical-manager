@@ -534,6 +534,9 @@ export async function applyMatchResults(
           }
         });
       }
+      // Elenco antes do coach: quem saiu para "Sem clube" não pode ficar
+      // gravado nos dois lugares se o app fechar entre as gravações.
+      await saveToLocal();
       await Storage.saveCoachInfo(coach);
 
       const gameDateLabel = formatGameDateShort(coach.currentDate);

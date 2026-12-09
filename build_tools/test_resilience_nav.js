@@ -1828,6 +1828,8 @@ test("Sem clube: liberado vai para a lista do Mercado por 6 meses", async () => 
   assert.equal(entries[0].since, "2026-04");
   assert.equal(entries[0].fromClub, "Meu Clube");
   assert.equal(entries[0].player.name, "Lino");
+  const hurt = Fin.toFreeAgentEntries([{ id: 8, injuryGames: 2, suspensionGames: 1, matchStatus: "injury" }], "2026-04-01")[0].player;
+  assert.equal("injuryGames" in hurt || "suspensionGames" in hurt || "matchStatus" in hurt, false, "lesão/suspensão não acompanham");
   for (const k of ["captain", "status", "wageMultiplier", "renewalRefusedMonth"]) {
     assert.equal(k in entries[0].player, false, `${k} não acompanha o jogador liberado`);
   }
@@ -1870,4 +1872,16 @@ test("Mínimo de 11: contrato zerado que não sai é prorrogado mês a mês", as
   const payroll = core.indexOf("processMonthlyFinances(coach, validSquad", loop);
   assert.ok(release < rollover && rollover < payroll, "prorrogado entra na folha do mês");
   assert.match(core, /Contratos Prorrogados Mês a Mês/);
+});
+
+test("Revisão: renovação re-checa após o confirm, recontratado volta inteiro e elenco grava antes do coach", () => {
+  const editor = fs.readFileSync(path.resolve(__dirname, "../script/player/playerEditor.js"), "utf8");
+  const renew = editor.slice(editor.indexOf("export async function renewPlayerContract"), editor.indexOf("export async function signFreeAgent"));
+  const confirmAt = renew.indexOf('"confirm"');
+  const recheck = renew.indexOf("if (!canRenewContract(p) || p.renewalRefusedMonth === monthKey)");
+  assert.ok(confirmAt > 0 && recheck > confirmAt, "janela e recusa conferidas de novo depois do confirm");
+  const sign = editor.slice(editor.indexOf("export async function signFreeAgent"));
+  assert.match(sign, /fitness: 100,\s*form: 0,/);
+  const core = fs.readFileSync(path.resolve(__dirname, "../script/core/appCore.js"), "utf8");
+  assert.match(core, /await saveToLocal\(\);\s*await Storage\.saveCoachInfo\(coach\);\s*const gameDateLabel/);
 });
