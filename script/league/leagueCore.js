@@ -236,7 +236,7 @@ function drawContinentalGroupsOnce(teams, groupCount, countryOf, rng) {
   return groups;
 }
 
-function buildContinentalData(contName, contTeamsInput, countryOf = () => null) {
+function buildContinentalData(contName, contTeamsInput, countryOf = () => null, rng) {
   const groupCount =
     contTeamsInput.length >= 32
       ? 8
@@ -247,7 +247,7 @@ function buildContinentalData(contName, contTeamsInput, countryOf = () => null) 
           : 0;
   if (groupCount === 0) return null;
 
-  const drawn = drawContinentalGroups(contTeamsInput.slice(0, groupCount * 4), groupCount, countryOf);
+  const drawn = drawContinentalGroups(contTeamsInput.slice(0, groupCount * 4), groupCount, countryOf, rng);
   const contTeamsInfo = drawn.flat();
   const groups = [];
   for (let i = 0; i < groupCount; i++) {
@@ -780,7 +780,7 @@ export function getNationalCupName(countryOrLeague) {
   return CUP_NAMES_BY_COUNTRY[resolved] || "Copa Nacional";
 }
 
-function buildNationalCup(userEntry, leagueName, filteredTeams, getClubOvr) {
+function buildNationalCup(userEntry, leagueName, filteredTeams, getClubOvr, rng) {
   const userCountry = resolveLeagueCountry(leagueName);
   let sameCountryPool = filteredTeams.filter((t) => {
     if (t.file === userEntry.id) return false;
@@ -814,7 +814,7 @@ function buildNationalCup(userEntry, leagueName, filteredTeams, getClubOvr) {
     })),
   ];
 
-  const cupData = buildCupData(cupTeams);
+  const cupData = buildCupData(cupTeams, rng);
   if (cupData) {
     cupData.name = getNationalCupName(userCountry);
   }
@@ -1166,6 +1166,7 @@ export async function repairNationalCupIfNeeded(data) {
       userLeague,
       filteredTeams,
       getClubOvr,
+      careerRNG("repair-cup", data.baseYear, userLeague),
     );
     if (rebuiltCup) {
       data.cup = rebuiltCup;
@@ -1603,10 +1604,17 @@ export async function createNewLeague(
   }
 
   const leagueByFile = new Map(allAvailableTeams.map((t) => [t.file, t.league]));
-  const continentalData = buildContinentalData(continentalName, contTeamsInfo, (t) => {
-    const league = leagueByFile.get(t.id);
-    return league ? resolveLeagueCountry(league) : null;
-  });
+  // Sorteio da temporada: a semente da liga inclui o ano, então os mesmos
+  // classificados não repetem os grupos todo ano.
+  const continentalData = buildContinentalData(
+    continentalName,
+    contTeamsInfo,
+    (t) => {
+      const league = leagueByFile.get(t.id);
+      return league ? resolveLeagueCountry(league) : null;
+    },
+    leagueGenRng,
+  );
 
   const leagueData = {
     currentRound: 1,

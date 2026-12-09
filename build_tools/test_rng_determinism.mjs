@@ -487,3 +487,21 @@ test("semente inválida vira semente fixa e carreira nova aplica a própria seme
   assert.ok(save >= 0 && save < apply && apply < league, "setCareerSeed antes de gerar a liga");
   assert.match(read("script/international/internationalUI.js"), /offerRefreshCount = \(intlData\.offerRefreshCount \|\| 0\) \+ 1/);
 });
+
+test("sorteio continental muda a cada temporada com os mesmos classificados", () => {
+  const teams = Array.from({ length: 32 }, (_, i) => ({ id: `t${i}`, name: `T${i}`, ovr: 70 + (i % 10) }));
+  const season = (year) => {
+    setCareerSeed(2024);
+    const g = drawContinentalGroups(teams, 8, () => null, careerRNG("new-league", "league", "male", year));
+    setCareerSeed(null);
+    return JSON.stringify(g);
+  };
+  assert.equal(season(2025), season(2025), "mesma temporada repete");
+  assert.notEqual(season(2025), season(2026), "temporada nova sorteia de novo");
+
+  const core = read("script/league/leagueCore.js");
+  const create = core.slice(core.indexOf("export async function createNewLeague("));
+  assert.match(create, /buildContinentalData\(\s*continentalName,[\s\S]*?leagueGenRng,\s*\)/);
+  assert.match(create, /buildCupData\(cupTeams, leagueGenRng\)/);
+  assert.match(core, /careerRNG\("repair-cup", data\.baseYear, userLeague\)/);
+});
