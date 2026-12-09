@@ -29,6 +29,16 @@ Simulador tático de futebol (Electron + ES modules em `script/`). Testes: `npm 
 - Agentes nunca commitam nem fazem push.
 - Use subagente com critério: cada um custa tokens.
 
+## Iniciativa dos agentes
+
+Vale para a sessão principal e para os agentes de `.claude/agents/`.
+
+1. Erro encontrado durante a execução: se for pequeno, estiver no caminho da tarefa atual e houver teste provando a correção, corrija na hora e reporte no resumo final. Se for grande, fora do caminho ou sem teste, não corrija: reporte com evidência e sugestão.
+2. Melhoria identificada: nunca implemente por conta própria. Sugira no resumo final, no máximo 3 por tarefa, cada uma com benefício, custo estimado em tokens e risco.
+3. Nunca mude regra de negócio, balanceamento ou comportamento visível por iniciativa própria.
+4. Iniciativa não autoriza commit nem push além do que já foi pedido, nem chamar subagente extra só para caçar melhoria.
+5. Sugestão repetida e recusada não volta.
+
 ## Regras do projeto
 
 - RNG com semente (`script/core/rng.js`) preservado: nada de `Math.random()` em partida/simulação.
