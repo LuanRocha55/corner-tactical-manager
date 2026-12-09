@@ -1,4 +1,5 @@
 import { getPlayerMarketValue, formatGameDateShort } from "./appUtils.js";
+import { careerRNG } from "./rng.js";
 
 export const FINANCE_CATEGORIES = {
   transfers: "Transferências",
@@ -22,6 +23,20 @@ export const CONTRACT_RENEWAL_MONTHS = 24;
 export const CONTRACT_RENEWAL_WAGE_MONTHS = 3;
 export function getContractRenewalCost(p) {
   return getPlayerMonthlyWage(p) * CONTRACT_RENEWAL_WAGE_MONTHS;
+}
+
+// Contrato inicial de carreira nova: 12 a 48 meses, pela semente da carreira,
+// para o elenco não vencer inteiro no mesmo mês.
+export const INITIAL_CONTRACT_MIN_MONTHS = 12;
+export const INITIAL_CONTRACT_MAX_MONTHS = 48;
+export function assignInitialContracts(players = []) {
+  (players || []).filter(Boolean).forEach((p, i) => {
+    p.contractMonths = careerRNG("initial-contract", p.id ?? i).int(
+      INITIAL_CONTRACT_MIN_MONTHS,
+      INITIAL_CONTRACT_MAX_MONTHS,
+    );
+  });
+  return players;
 }
 
 /**

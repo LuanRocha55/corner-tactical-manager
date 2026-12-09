@@ -1753,6 +1753,25 @@ test("Contratos: zerado sai de graça respeitando 11 atletas e goleiro; renovaç
   assert.ok(loop > 0 && loop < release && release < payroll, "saída dentro do laço mensal, antes da folha");
   assert.match(core, /if \(!coach\.contractExpiryRule\)/);
 
+  // Contratos iniciais espalhados entre 12 e 48 meses, repetíveis pela semente.
+  const Rng = await import(pathToFileURL(path.resolve(__dirname, "../script/core/rng.js")).href);
+  const team = () => Array.from({ length: 25 }, (_, i) => ({ id: `p${i}` }));
+  Rng.setCareerSeed(31337);
+  const c1 = Fin.assignInitialContracts(team()).map((x) => x.contractMonths);
+  const c2 = Fin.assignInitialContracts(team()).map((x) => x.contractMonths);
+  Rng.setCareerSeed(4);
+  const c3 = Fin.assignInitialContracts(team()).map((x) => x.contractMonths);
+  Rng.setCareerSeed(null);
+  assert.deepEqual(c1, c2);
+  assert.notDeepEqual(c1, c3);
+  assert.ok(c1.every((m) => Number.isInteger(m) && m >= 12 && m <= 48));
+  assert.ok(new Set(c1).size >= 8, "elenco não vence todo no mesmo mês");
+  const teamsSrc = fs.readFileSync(path.resolve(__dirname, "../script/ui/teams.js"), "utf8");
+  assert.ok(
+    teamsSrc.indexOf("setCareerSeed(coachData.careerSeed);") < teamsSrc.indexOf("assignInitialContracts(userInitialSquad);") &&
+      teamsSrc.indexOf("assignInitialContracts(userInitialSquad);") < teamsSrc.indexOf("await Storage.saveSquad(userInitialSquad);"),
+  );
+
   const p = { id: 9, overall: 80, age: 25 };
   assert.equal(Fin.getContractRenewalCost(p), Fin.getPlayerMonthlyWage(p) * 3);
   assert.equal(Fin.CONTRACT_RENEWAL_MONTHS, 24);

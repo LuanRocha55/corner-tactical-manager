@@ -429,11 +429,13 @@ export async function applyMatchResults(
 
       // A cada mês virado, reduz tempo de contrato e processa finanças mensais (TV/patrocínio x folha salarial)
       // Migração única: antes desta regra o contrato parava em 0 sem efeito,
-      // então saves antigos têm elencos inteiros zerados. Eles ganham 6 meses
-      // para receber o aviso e poder renovar.
+      // então saves antigos têm elencos inteiros zerados. Eles ganham de 6 a
+      // 24 meses (semente da carreira), para não vencer todos juntos.
       if (!coach.contractExpiryRule) {
         validSquad.forEach((p) => {
-          if (p.contractMonths === 0) p.contractMonths = 6;
+          if (p.contractMonths === 0) {
+            p.contractMonths = careerRNG("contract-migration", p.id).int(6, 24);
+          }
         });
         coach.contractExpiryRule = 1;
       }

@@ -59,6 +59,7 @@ import { initLeagueEvents, autoInitLeague } from "../league/leagueMain.js";
 import { renderLeagueData } from "../league/leagueRenderer.js";
 import { Storage } from "../core/appStorage.js";
 import { generateSeed, setCareerSeed } from "../core/rng.js";
+import { assignInitialContracts } from "../core/financeEngine.js";
 import {
   getTeamBadge,
   getCompetitionBadge,
@@ -949,6 +950,7 @@ export async function finalizeCareerSetup(selectedTeam) {
     await Storage.saveCoachInfo(coachData);
     // Liga, copa e continental da carreira nova já sorteiam com a semente dela.
     setCareerSeed(coachData.careerSeed);
+    assignInitialContracts(userInitialSquad);
     await Storage.setCurrentTeamFile(selectedTeam.file);
     await Storage.setCurrentFormation(formation);
     await Storage.saveSquad(userInitialSquad);
