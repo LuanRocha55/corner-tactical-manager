@@ -1,0 +1,36 @@
+name: Testes
+
+# Roda as três suítes a cada push e pull request. Só avisa: o GitHub Pages
+# publica direto da branch main, então um ❌ aqui não impede a publicação.
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install production dependencies
+        run: npm ci --omit=dev
+
+      - name: test:app (inclui index.html em dia com APP_VERSION)
+        run: npm run test:app
+
+      - name: test:tools
+        run: npm run test:tools
+
+      - name: test:rng
+        run: npm run test:rng
