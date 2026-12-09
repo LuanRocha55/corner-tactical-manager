@@ -690,6 +690,9 @@ option {
 }
 
 .player-card-name {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
   font-size: 0.75rem;
   font-weight: 700;
   color: #f8fafc;
@@ -702,13 +705,13 @@ option {
   line-height: 1.1;
   word-break: break-word;
   text-shadow: 0 1px 3px rgba(2, 6, 23, 0.9);
-  max-width: 82%;
 }
 
 .player-card-status-icons {
   display: flex;
   align-items: center;
   gap: 3px;
+  flex-shrink: 0;
 }
 
 .player-card-stamina {
