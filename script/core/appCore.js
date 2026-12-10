@@ -987,7 +987,12 @@ function buildSeasonRollover(year, league, coach) {
   const retired = roster.filter((p) => Number.isInteger(p.retiresAfterSeason) && p.retiresAfterSeason <= year);
   const nextYear = year + 1;
   const europeanCalendar = league?.startMonth === 7 || String(league?.seasonName ?? "").includes("/");
-  const savedDate = getSeasonStartDate(nextYear, coach?.calendarType || (europeanCalendar ? "eu" : "br"));
+  // Data das mensagens da virada: a data atual do jogo no momento da virada,
+  // não o início da próxima temporada no calendário. Sem data atual no save,
+  // mantém a derivação antiga (nunca o relógio do sistema).
+  const savedDate = coach?.currentDate
+    ? formatGameDateShort(coach.currentDate)
+    : getSeasonStartDate(nextYear, coach?.calendarType || (europeanCalendar ? "eu" : "br"));
   for (const p of retired) evolutionLog.push("🏁 <strong>" + escapeHtml(p.name) + "</strong> se aposentou.");
   for (const p of roster) {
     if (retired.includes(p)) continue;

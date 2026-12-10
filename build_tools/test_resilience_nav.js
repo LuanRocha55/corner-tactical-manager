@@ -2447,9 +2447,10 @@ test("Temporada: save legado anuncia antes, restaura backup e repõe o goleiro a
   const inbox = await StorageMod.getInbox();
   const retirement = inbox.filter((msg) => msg.id === "retirement-2027-1");
   assert.equal(retirement.length, 1);
-  assert.equal(retirement[0].savedDate, "01/01/2027");
+  assert.equal(retirement[0].savedDate, "15/12/2026", "data da virada é a data atual do jogo, não o início da temporada");
   assert.match(retirement[0].desc, /ao fim desta temporada/);
   assert.equal(inbox.filter((msg) => msg.id === "academy-intake-2027").length, 1);
+  assert.equal(inbox.find((msg) => msg.id === "academy-intake-2027").savedDate, "15/12/2026", "base usa a data atual do jogo na virada");
 
   const coach = await StorageMod.getCoachInfo();
   coach.freeAgents = [{ player: { retiresAfterSeason: 2027 } }, { player: { name: "Disponível" } }];
@@ -2492,7 +2493,7 @@ test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na fic
       assert.ok(p.baseOvr < min && min < p.academyPotentialOvr && p.academyPotentialOvr < max && max <= 99);
     }
     const [mail] = await StorageMod.getInbox();
-    assert.equal(mail.savedDate, "01/07/" + (baseYear + 1));
+    assert.equal(mail.savedDate, "31/05/" + (baseYear + 1), "data da virada é a data atual do jogo, não o início da temporada");
     assert.match(mail.longDesc, /potencial estimado \d+–\d+ OVR/);
     return promoted;
   };
@@ -2541,7 +2542,10 @@ test("Base: teto de seis preserva o elenco mínimo e repõe o goleiro após apos
   assert.equal(roster.filter((p) => p.aptitude[0] === "GOL").length, 2, "fornada garante 2 goleiros no elenco");
   assert.deepEqual(roster.filter((p) => p.id <= 12).map((p) => p.id), [1]);
   assert.equal(new Set(roster.map((p) => p.number)).size, 11);
-  assert.ok((await StorageMod.getInbox()).some((msg) => msg.id === "emergency-signings-2027"));
+  const rolloverInbox = await StorageMod.getInbox();
+  assert.ok(rolloverInbox.some((msg) => msg.id === "emergency-signings-2027"));
+  assert.equal(rolloverInbox.find((msg) => msg.id === "emergency-signings-2027").savedDate, "15/12/2026", "emergenciais usam a data atual do jogo na virada");
+  assert.equal(rolloverInbox.find((msg) => msg.id === "academy-intake-2027").savedDate, "15/12/2026", "base usa a data atual do jogo na virada");
 });
 
 test("Base: teto de potencial limita o OVR no treino (trainPlayer)", async () => {
