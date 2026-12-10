@@ -93,6 +93,11 @@ export function simulatePenaltyShootout(homeOvr, awayOvr, rng) {
     if (homePen > awayPen + PENALTY_REGULAR_ROUNDS - awayTaken) {
       return [homePen, awayPen];
     }
+    // Depois da cobrança do mandante, o visitante pode já ter vencido:
+    // sem esta checagem ele cobraria uma cobrança a mais (e consumiria RNG).
+    if (awayPen > homePen + PENALTY_REGULAR_ROUNDS - homeTaken) {
+      return [homePen, awayPen];
+    }
 
     awayTaken++;
     awayPen += takePenalty(awayConversion);

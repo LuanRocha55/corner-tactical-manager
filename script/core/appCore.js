@@ -16,7 +16,9 @@ import {
   getEffectiveOvr,
   getFormOvrDelta,
 } from "./appUtils.js";
-import { processMonthlyFinances, toFreeAgentEntries, pruneFreeAgents } from "./financeEngine.js";
+import { processMonthlyFinances, toFreeAgentEntries, pruneFreeAgents, calculateClubAverageOvr } from "./financeEngine.js";
+import { getLeagueInfo } from "./leagueCatalog.js";
+import { formatNationalityPt } from "./i18nPtBr.js";
 import { advanceAfterMatch, getSeasonStartDate } from "./fifaCalendar.js";
 import { dbgToast } from "../ui/uiUtils.js";
 
@@ -197,7 +199,14 @@ export function applyStatDeltaToOvr(p, prevCalc, nextCalc) {
   if (!p) return;
   const base = Number(p.baseOvr ?? p.ovr ?? p.rating) || 75;
   const delta = Number.isFinite(nextCalc - prevCalc) ? nextCalc - prevCalc : 0;
-  p.baseOvr = Math.min(99, Math.max(40, base + delta));
+  let nextBase = Math.min(99, Math.max(40, base + delta));
+  // Potencial como teto: nenhum jovem passa do academyPotential[1] da ficha,
+  // nem na evolução de temporada nem no treino (ambos passam por aqui).
+  const potentialMax = Array.isArray(p.academyPotential) ? Number(p.academyPotential[1]) : NaN;
+  if (Number.isFinite(potentialMax) && potentialMax >= 1 && potentialMax <= 99) {
+    nextBase = Math.max(40, Math.min(nextBase, potentialMax));
+  }
+  p.baseOvr = nextBase;
   syncPlayerOvrFromForm(p);
 }
 
@@ -880,10 +889,24 @@ const ACADEMY_FIRST_NAMES = {
 };
 const ACADEMY_LAST_NAMES = ["Alves", "Costa", "Dias", "Lima", "Martins", "Mendes", "Rocha", "Silva", "Sousa", "Vieira"];
 
-function promoteAcademyPlayers(roster, retired, year, gender) {
+function promoteAcademyPlayers(roster, retired, year, gender, clubCountry = "") {
   const retiredSet = new Set(retired);
   const active = roster.filter((p) => !retiredSet.has(p));
-  const averageOvr = roster.reduce((sum, p) => sum + (Number(p.baseOvr) || 65), 0) / (roster.length || 1);
+  // Jovem da base é do país do clube, não do aposentado que repõe: usa a dica
+  // da liga/divisão quando ela combina com o elenco e, senão, a nacionalidade
+  // dominante entre os que ficam (no formato já usado no save).
+  const nationalityCounts = new Map();
+  for (const p of active) {
+    if (p.nationality) nationalityCounts.set(p.nationality, (nationalityCounts.get(p.nationality) || 0) + 1);
+  }
+  const dominantNationality = [...nationalityCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const hintedNationality = clubCountry
+    ? active.find((p) => p.nationality && normalizeStr(formatNationalityPt(p.nationality)) === normalizeStr(formatNationalityPt(clubCountry)))?.nationality || clubCountry
+    : null;
+  const clubNationality = hintedNationality || dominantNationality || active[0]?.nationality || roster[0]?.nationality;
+  // OVR inicial da fornada deriva da força dos titulares (top 11 do clube),
+  // não da média do elenco inteiro, que os reservas puxam para baixo.
+  const averageOvr = calculateClubAverageOvr(roster);
   const usedNumbers = new Set(active.map((p) => Number(p.number)));
   let nextId = Math.max(0, ...roster.map((p) => Number(p.id) || 0)) + 1;
 
@@ -891,10 +914,17 @@ function promoteAcademyPlayers(roster, retired, year, gender) {
     const pos = player.aptitude?.[0];
     return { player, position: ALL_POSITIONS.includes(pos) ? pos : "MC" };
   });
-  if (!active.some(isGoalkeeper)) {
-    const keeperIndex = vacancies.findIndex(({ position }) => position === "GOL");
-    const keeper = keeperIndex >= 0 ? vacancies.splice(keeperIndex, 1)[0] : { position: "GOL" };
-    vacancies.unshift(keeper);
+  // A fornada garante pelo menos 2 goleiros no elenco: vagas de goleiro
+  // (dos aposentados ou criadas) vão para a frente, dentro do tamanho da
+  // fornada, até completar os que faltam entre os que ficam.
+  const missingKeepers = Math.max(0, 2 - active.filter(isGoalkeeper).length);
+  if (missingKeepers > 0) {
+    const keeperVacancies = [];
+    for (let i = vacancies.length - 1; i >= 0 && keeperVacancies.length < missingKeepers; i--) {
+      if (vacancies[i].position === "GOL") keeperVacancies.unshift(vacancies.splice(i, 1)[0]);
+    }
+    while (keeperVacancies.length < missingKeepers) keeperVacancies.push({ position: "GOL" });
+    vacancies.unshift(...keeperVacancies);
   }
 
   const coverage = new Map(ALL_POSITIONS.map((pos) => [pos, active.filter((p) => p.aptitude?.[0] === pos).length]));
@@ -926,7 +956,7 @@ function promoteAcademyPlayers(roster, retired, year, gender) {
     const player = normalizePlayer({
       id: nextId++,
       name: rng.pick(firstNames) + " " + rng.pick(ACADEMY_LAST_NAMES),
-      nationality: vacancy?.player?.nationality || roster[0]?.nationality,
+      nationality: fromAcademy ? clubNationality : vacancy?.player?.nationality || clubNationality,
       number, age, ovr, stats,
       aptitude: expandAptitudes([position]),
       contractMonths: fromAcademy ? 36 : 12,
@@ -1035,7 +1065,12 @@ function buildSeasonRollover(year, league, coach) {
     }
   }
 
-  const { nextSquad, promoted, emergency } = promoteAcademyPlayers(roster, retired, nextYear, league?.gender);
+  const userDivision = (league?.divisions || []).find((d) => d.table?.some((t) => t.isUser));
+  const leagueNameForCountry = league?.name || league?.leagueName || userDivision?.name || league?.divisions?.[0]?.name || matchInfo.tournament || "";
+  const catalogCountry = leagueNameForCountry ? getLeagueInfo(leagueNameForCountry).country : "";
+  const clubCountry = (typeof league?.country === "string" && league.country) ||
+    (catalogCountry && !["América do Sul", "Europa", "Internacional"].includes(catalogCountry) ? catalogCountry : "");
+  const { nextSquad, promoted, emergency } = promoteAcademyPlayers(roster, retired, nextYear, league?.gender, clubCountry);
   for (const p of promoted) {
     evolutionLog.push("🌱 <strong>" + escapeHtml(p.name) + "</strong> subiu da base (" + p.aptitude[0] + ").");
   }

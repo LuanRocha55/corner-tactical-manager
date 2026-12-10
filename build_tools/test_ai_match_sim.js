@@ -140,3 +140,18 @@ test("pênaltis terminam sem empate e respeitam cinco cobranças iniciais", asyn
   assert.deepEqual(runCappedShootout(85, 70, 0.52), [1, 0]);
   assert.deepEqual(runCappedShootout(70, 85, 0.48), [0, 1]);
 });
+
+test("pênaltis da IA: visitante já vencido após cobrança do mandante não cobra a mais", async () => {
+  const [{ simulatePenaltyShootout }] = await modulesPromise;
+  // 0 = gol, 0.99 = erro (conversão de 75% com OVRs iguais).
+  // Rodadas 1–3: 3x3. Rodada 4: mandante erra, visitante faz 4x3.
+  // Rodada 5: mandante erra e o visitante já venceu (4 > 3 + 0 restantes),
+  // então a quinta cobrança do visitante não pode sair.
+  const sequence = [0, 0, 0, 0, 0, 0, 0.99, 0, 0.99];
+  let draws = 0;
+  const result = simulatePenaltyShootout(75, 75, {
+    next: () => (draws++, sequence[draws - 1] ?? 0),
+  });
+  assert.deepEqual(result, [3, 4]);
+  assert.equal(draws, 9, "visitante não cobra a quinta após já ter vencido");
+});

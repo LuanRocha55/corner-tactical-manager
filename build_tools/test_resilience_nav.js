@@ -2484,7 +2484,7 @@ test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na fic
     await AppCore.advanceSeason({ showModal: false, league: { baseYear, startMonth: 7, gender: "female" } });
     const promoted = (await StorageMod.getSquad()).filter((p) => p.academyPotential);
     assert.equal(promoted.length, 3);
-    assert.ok(promoted.some((p) => p.aptitude[0] === "GOL"));
+    assert.equal(promoted.filter((p) => p.aptitude[0] === "GOL").length, 2, "fornada garante 2 goleiros no elenco");
     assert.equal(new Set((await StorageMod.getSquad()).map((p) => p.number)).size, 12);
     for (const p of promoted) {
       assert.ok(p.age >= 16 && p.age <= 19 && p.contractMonths === 36);
@@ -2537,8 +2537,86 @@ test("Base: teto de seis preserva o elenco mínimo e repõe o goleiro após apos
   assert.equal(intake.length, 6);
   assert.equal(emergency.length, 4);
   assert.ok(emergency.every((p) => p.age >= 24 && p.age <= 29 && !p.academyPotential));
-  assert.deepEqual(intake.map((p) => p.aptitude[0]).sort(), ["GOL", "LD", "MC", "VOL", "ZD", "ZE"]);
+  assert.deepEqual(intake.map((p) => p.aptitude[0]).sort(), ["GOL", "GOL", "LD", "VOL", "ZD", "ZE"]);
+  assert.equal(roster.filter((p) => p.aptitude[0] === "GOL").length, 2, "fornada garante 2 goleiros no elenco");
   assert.deepEqual(roster.filter((p) => p.id <= 12).map((p) => p.id), [1]);
   assert.equal(new Set(roster.map((p) => p.number)).size, 11);
   assert.ok((await StorageMod.getInbox()).some((msg) => msg.id === "emergency-signings-2027"));
+});
+
+test("Base: teto de potencial limita o OVR no treino (trainPlayer)", async () => {
+  const { trainPlayer } = await import("../script/core/training.js");
+  const youth = {
+    id: 99, name: "Jovem Teto", age: 18, ovr: 73, baseOvr: 73, rating: 73,
+    aptitude: ["MC"], nationality: "Brazil", academyPotential: [70, 74],
+    stats: { vel: 73, fin: 73, pas: 73, dri: 73, def: 73, fis: 73, sta: 73 },
+    matchesPlayed: 10, avgRating: 7.2, trainingXp: {},
+  };
+  let upgrades = 0;
+  for (let day = 1; day <= 30; day++) {
+    upgrades += trainPlayer(youth, "fisico", [youth], { dateKey: "2027-01-" + String(day).padStart(2, "0") }).length;
+  }
+  assert.ok(upgrades > 0, "treino precisa ter evoluído atributos no período");
+  assert.ok(youth.baseOvr <= 74, `OVR ${youth.baseOvr} passou do teto 74`);
+});
+
+test("Base: teto de potencial limita o OVR na evolução de temporada", async () => {
+  const AppCore = await import("../script/core/appCore.js");
+  await StorageMod.clearAll();
+  await StorageMod.createSlot("TetoEvolucao", "br.json", "Clube");
+  await StorageMod.saveCoachInfo({ careerSeed: 7, currentDate: "2026-12-15", calendarType: "br" });
+  const others = ["GOL", "GOL", "ZE", "ZD", "LE", "LD", "VOL", "MEI", "PE", "CA", "PD"].map((pos, i) => ({
+    id: i + 2, name: "Atleta " + i, ovr: 70, age: 25, aptitude: [pos], number: i + 2, nationality: "Brazil",
+  }));
+  await StorageMod.saveSquad([
+    {
+      id: 1, name: "Jovem Teto", ovr: 73, baseOvr: 73, age: 18, aptitude: ["MC"], number: 1, nationality: "Brazil",
+      academyPotential: [70, 74], academyPotentialOvr: 72,
+      stats: { vel: 73, fin: 73, pas: 73, dri: 73, def: 73, fis: 73, sta: 73 },
+    },
+    ...others,
+  ]);
+  assert.equal(await AppCore.initSystem(), true);
+  await AppCore.advanceSeason({ showModal: false, league: { baseYear: 2026, startMonth: 0 } });
+  const youth = (await StorageMod.getSquad()).find((p) => p.id === 1);
+  assert.ok(Math.max(...Object.values(youth.stats)) > 73, "evolução da temporada precisa ter mexido nos atributos");
+  assert.equal(youth.baseOvr, 74, `OVR ${youth.baseOvr} devia parar no teto 74`);
+});
+
+test("Base: OVR inicial da fornada deriva do top 11 do clube", async () => {
+  const AppCore = await import("../script/core/appCore.js");
+  await StorageMod.clearAll();
+  await StorageMod.createSlot("Top11", "br.json", "Clube");
+  await StorageMod.saveCoachInfo({ careerSeed: 11, currentDate: "2026-12-15", calendarType: "br" });
+  const positions = ["GOL", "GOL", "ZE", "ZD", "LE", "LD", "VOL", "MC", "MEI", "PE", "CA", "PD", "SA", "ZE", "ZD", "MC", "MEI", "PE", "CA", "PD"];
+  await StorageMod.saveSquad(positions.map((pos, i) => ({
+    id: i + 1, name: "Atleta " + i, ovr: i < 11 ? 95 : 40, age: 25, aptitude: [pos], number: i + 1, nationality: "Brazil",
+  })));
+  assert.equal(await AppCore.initSystem(), true);
+  await AppCore.advanceSeason({ showModal: false, league: { baseYear: 2026, startMonth: 0 } });
+  const promoted = (await StorageMod.getSquad()).filter((p) => p.academyPotential);
+  assert.equal(promoted.length, 3);
+  // Média do elenco inteiro (70,25) daria teto de OVR ~68; o top 11 (95) mira 78.
+  assert.ok(promoted.every((p) => p.baseOvr >= 70), `fornada fraca demais: ${promoted.map((p) => p.baseOvr)}`);
+});
+
+test("Base: jovem promovido herda o país do clube, não o do aposentado", async () => {
+  const AppCore = await import("../script/core/appCore.js");
+  await StorageMod.clearAll();
+  await StorageMod.createSlot("PaisClube", "br.json", "Clube");
+  await StorageMod.saveCoachInfo({ careerSeed: 5, currentDate: "2026-12-15", calendarType: "br" });
+  const positions = ["GOL", "GOL", "ZE", "ZD", "LE", "LD", "VOL", "MC", "MEI", "PE", "CA", "PD"];
+  await StorageMod.saveSquad(positions.map((pos, i) => ({
+    id: i + 1, name: "Atleta " + i, ovr: 75, age: i === 11 ? 42 : 25, aptitude: [pos], number: i + 1,
+    nationality: i === 11 ? "Argentina" : "Brazil",
+    ...(i === 11 ? { retiresAfterSeason: 2026 } : {}),
+  })));
+  assert.equal(await AppCore.initSystem(), true);
+  await AppCore.advanceSeason({
+    showModal: false,
+    league: { baseYear: 2026, startMonth: 0, divisions: [{ name: "Brasileirão Série A", table: [{ isUser: true }] }] },
+  });
+  const promoted = (await StorageMod.getSquad()).filter((p) => p.academyPotential);
+  assert.equal(promoted.length, 3);
+  assert.ok(promoted.every((p) => p.nationality === "Brazil"), `nacionalidades: ${promoted.map((p) => p.nationality)}`);
 });
