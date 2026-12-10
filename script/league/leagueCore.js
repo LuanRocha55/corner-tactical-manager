@@ -1,7 +1,7 @@
 import { careerRNG } from "../core/rng.js";
 import { simulateAiMatch, simulatePenaltyShootout } from "./aiMatchSim.js";
 import { Storage } from "../core/appStorage.js";
-import { applyMatchResults } from "../core/appCore.js";
+import { applyMatchResults, squad } from "../core/appCore.js";
 import { renderLeagueData, updateLeagueState } from "./leagueRenderer.js";
 import { LEAGUES } from "./leagueConfig.js";
 import { showCustomModal } from "../ui/uiModal.js";
@@ -10,6 +10,7 @@ import {
   parseGameDate,
   toGameDateStr,
   formatGameDateShort,
+  isGoalkeeper,
   normalizeCalendarType,
 } from "../core/appUtils.js";
 import { getLeagueInfo } from "../core/leagueCatalog.js";
@@ -2119,6 +2120,7 @@ export async function simulateCurrentRound(silent = false) {
   }
 
   const shouldAdvanceCareer = Boolean(userMatch && !userMatch.played);
+  let userMatchStats = null;
 
   // Jogos da IA desta rodada com a semente da carreira (temporada + rodada).
   const roundRng = careerRNG("round", data.baseYear, data.type, data.currentRound);
@@ -2151,6 +2153,7 @@ export async function simulateCurrentRound(silent = false) {
             match.played = true;
 
             const updateScorers = (goals, team) => {
+              const goalEvents = [];
               for (let i = 0; i < goals; i++) {
                 const scorerName = getSimulatedScorer(team.name, roundRng);
                 const key = `${scorerName} (${team.name})`;
@@ -2163,6 +2166,8 @@ export async function simulateCurrentRound(silent = false) {
                 }
                 data.scorers[key].goals++;
 
+                const event = { assisted: false };
+                goalEvents.push(event);
                 if (roundRng.next() < 0.7) {
                   const assisterName = getSimulatedScorer(team.name + i, roundRng);
                   if (assisterName !== scorerName) {
@@ -2175,15 +2180,20 @@ export async function simulateCurrentRound(silent = false) {
                       };
                     }
                     data.assists[aKey].assists++;
+                    event.assisted = true;
                   }
                 }
               }
+              return goalEvents;
             };
 
-            if (homeGoals > 0) updateScorers(homeGoals, homeTeam);
-            if (awayGoals > 0) updateScorers(awayGoals, awayTeam);
+            const homeGoalEvents =
+              homeGoals > 0 ? updateScorers(homeGoals, homeTeam) : [];
+            const awayGoalEvents =
+              awayGoals > 0 ? updateScorers(awayGoals, awayTeam) : [];
 
             const updateSimulatedRatings = (team, gf, ga) => {
+              const simulatedRatings = [];
               for (let i = 0; i < 3; i++) {
                 const pName = getSimulatedScorer(team.name + i + gf, roundRng);
                 const key = `${pName} (${team.name})`;
@@ -2197,12 +2207,37 @@ export async function simulateCurrentRound(silent = false) {
                 let r = 6.0 + roundRng.next() * 2.5;
                 if (gf > ga) r += 0.8;
                 else if (gf < ga) r -= 0.5;
-                data.ratings[key].sumRatings += Math.min(10.0, r);
+                r = Math.min(10.0, r);
+                data.ratings[key].sumRatings += r;
                 data.ratings[key].matches++;
+                simulatedRatings.push(r);
               }
+              return simulatedRatings;
             };
-            updateSimulatedRatings(homeTeam, homeGoals, awayGoals);
-            updateSimulatedRatings(awayTeam, awayGoals, homeGoals);
+            const homeSimulatedRatings = updateSimulatedRatings(
+              homeTeam,
+              homeGoals,
+              awayGoals,
+            );
+            const awaySimulatedRatings = updateSimulatedRatings(
+              awayTeam,
+              awayGoals,
+              homeGoals,
+            );
+
+            if (match === userMatch) {
+              userMatchStats = homeTeam.isUser
+                ? {
+                    opponentGoals: awayGoals,
+                    goalEvents: homeGoalEvents,
+                    ratings: homeSimulatedRatings,
+                  }
+                : {
+                    opponentGoals: homeGoals,
+                    goalEvents: awayGoalEvents,
+                    ratings: awaySimulatedRatings,
+                  };
+            }
 
             homeTeam.p++;
             homeTeam.gf += homeGoals;
@@ -2236,9 +2271,110 @@ export async function simulateCurrentRound(silent = false) {
   data.currentRound++;
   await Storage.saveLeagueData(data);
   if (shouldAdvanceCareer) {
-    await applyMatchResults({}, [], [], [], [], [], {}, "league", null, {
-      advanceCareerOnly: true,
+    const availablePlayers = squad.filter((player) => player && player.id != null);
+    const starters = availablePlayers
+      .filter((player) => player.status === "titular")
+      .slice(0, 11);
+    const availableReserves = availablePlayers.filter(
+      (player) =>
+        player.status === "reserva" &&
+        player.matchStatus !== "red" &&
+        player.matchStatus !== "injury",
+    );
+    const participants = [...starters];
+
+    // Reproduz a reposição do fluxo ao vivo: um titular indisponível sai da
+    // escalação e só entra um reserva elegível que efetivamente cubra sua vaga.
+    starters.forEach((starter, index) => {
+      if (starter.matchStatus !== "red" && starter.matchStatus !== "injury") {
+        return;
+      }
+      const position = starter.aptitude?.[0];
+      let reserveIndex = availableReserves.findIndex(
+        (player) => player.aptitude?.[0] === position,
+      );
+      if (
+        reserveIndex === -1 &&
+        position
+      ) {
+        reserveIndex = availableReserves.findIndex((player) =>
+          player.aptitude?.includes(position),
+        );
+      }
+      if (reserveIndex === -1 && availableReserves.length > 0) {
+        reserveIndex = availableReserves.reduce(
+          (bestIndex, player, candidateIndex, players) =>
+            (player.ovr ?? 0) > (players[bestIndex].ovr ?? 0)
+              ? candidateIndex
+              : bestIndex,
+          0,
+        );
+      }
+      participants[index] =
+        reserveIndex === -1 ? null : availableReserves.splice(reserveIndex, 1)[0];
     });
+
+    const eligiblePlayers = participants.filter(
+      (player, index, list) =>
+        player &&
+        player.id != null &&
+        list.findIndex((candidate) => candidate?.id === player.id) === index,
+    );
+    const scorerIds = [];
+    const assistIds = [];
+    const playerRatings = {};
+
+    if (userMatchStats && eligiblePlayers.length > 0) {
+      userMatchStats.goalEvents.forEach((event) => {
+        const scorerIndex = roundRng.int(0, eligiblePlayers.length - 1);
+        const scorer = eligiblePlayers[scorerIndex];
+        scorerIds.push(scorer.id);
+
+        if (event.assisted && eligiblePlayers.length > 1) {
+          const assistCandidates = eligiblePlayers.filter(
+            (player) => player.id !== scorer.id,
+          );
+          const assister =
+            assistCandidates[roundRng.int(0, assistCandidates.length - 1)];
+          assistIds.push(assister.id);
+        }
+      });
+
+      const ratingCandidates = [...eligiblePlayers];
+      const simulatedRatings = [...userMatchStats.ratings];
+      const participatingGoalkeeper =
+        userMatchStats.opponentGoals === 0
+          ? ratingCandidates.find(isGoalkeeper)
+          : null;
+      if (participatingGoalkeeper && simulatedRatings.length > 0) {
+        playerRatings[participatingGoalkeeper.id] = simulatedRatings.shift();
+        ratingCandidates.splice(
+          ratingCandidates.findIndex(
+            (player) => player.id === participatingGoalkeeper.id,
+          ),
+          1,
+        );
+      }
+      simulatedRatings.forEach((rating) => {
+        if (ratingCandidates.length === 0) return;
+        const playerIndex = roundRng.int(0, ratingCandidates.length - 1);
+        const [player] = ratingCandidates.splice(playerIndex, 1);
+        playerRatings[player.id] = rating;
+      });
+    }
+
+    await applyMatchResults(
+      playerRatings,
+      scorerIds,
+      assistIds,
+      [],
+      [],
+      [],
+      {},
+      "league",
+      userMatchStats?.opponentGoals ?? null,
+      { statsOnly: true },
+    );
   }
 
   if (silent) return null;

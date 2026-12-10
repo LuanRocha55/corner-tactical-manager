@@ -1227,15 +1227,18 @@ test("League: simulateCurrentRound avança o relógio no fixture do usuário e f
     pathToFileURL(path.resolve(__dirname, "../script/core/rng.js")).href
   );
   const previousSquad = [...AppCore.squad];
-  AppCore.squad.splice(0, AppCore.squad.length, ...Array.from({ length: 11 }, (_, i) => ({
+  AppCore.squad.splice(0, AppCore.squad.length, ...Array.from({ length: 14 }, (_, i) => ({
     id: `round-regression-${i}`,
     name: `Atleta ${i}`,
+    status: i < 11 ? "titular" : "reserva",
+    matchStatus: i === 10 ? "injury" : i === 13 ? "red" : "normal",
+    aptitude: i === 0 ? ["GOL"] : i === 10 || i === 11 ? ["MC"] : ["CA"],
     baseOvr: 75,
     ovr: 75,
     contractMonths: 24,
   })));
   await StorageMod.saveSquad(AppCore.squad);
-  Rng.setCareerSeed(7081);
+  Rng.setCareerSeed(42);
 
   const assertScheduleMatchesClock = async () => {
     const ld = await StorageMod.getLeagueData();
@@ -1263,6 +1266,16 @@ test("League: simulateCurrentRound avança o relógio no fixture do usuário e f
     );
     assert.equal(initialNext.dateISO, initialCoach.currentDate);
 
+    const preSimulationLeague = JSON.parse(
+      JSON.stringify(await StorageMod.getLeagueData()),
+    );
+    const preSimulationCoach = JSON.parse(
+      JSON.stringify(await StorageMod.getCoachInfo()),
+    );
+    const preSimulationSquad = JSON.parse(JSON.stringify(AppCore.squad));
+    const preSimulationInbox = JSON.parse(
+      JSON.stringify(await StorageMod.getInbox()),
+    );
     await LeagueCoreMod.simulateCurrentRound(true);
     let updatedLeague = await StorageMod.getLeagueData();
     assert.equal(
@@ -1271,6 +1284,91 @@ test("League: simulateCurrentRound avança o relógio no fixture do usuário e f
       ).played,
       true,
       "o fixture do usuário deve ser simulado ao avançar a rodada",
+    );
+    const userTableEntry = updatedLeague.divisions[0].table.find(
+      (team) => team.id === user.file,
+    );
+    const userMatch = updatedLeague.divisions[0].rounds[0].find(
+      (match) => match.home === user.file || match.away === user.file,
+    );
+    assert.deepEqual(
+      [userMatch.homeScore, userMatch.awayScore],
+      [2, 0],
+      "a semente fixa deve cobrir gols e clean sheet sem depender de placar aleatório",
+    );
+    assert.equal(
+      AppCore.squad.reduce((total, player) => total + (player.goals || 0), 0),
+      userTableEntry.gf,
+      "gols dos jogadores da squad devem acompanhar o GF acumulado da tabela",
+    );
+    assert.ok(
+      AppCore.squad.some((player) => player.matchesPlayed > 0 && player.avgRating > 0),
+      "a simulação deve registrar notas e partidas dos jogadores sorteados",
+    );
+    const eligibleIds = new Set(
+      AppCore.squad
+        .filter((player) => player.status === "titular" && player.id !== "round-regression-10")
+        .map((player) => player.id)
+        .concat("round-regression-11"),
+    );
+    assert.equal(
+      AppCore.squad.find((player) => player.id === "round-regression-0").cleanSheets,
+      1,
+      "o goleiro titular que atuou deve receber clean sheet",
+    );
+    assert.ok(
+      AppCore.squad
+        .filter((player) => !eligibleIds.has(player.id))
+        .every(
+          (player) =>
+            !player.goals &&
+            !player.assists &&
+            !player.matchesPlayed &&
+            !player.cleanSheets,
+        ),
+      "reservas não utilizados e jogadores indisponíveis não recebem estatísticas",
+    );
+
+    const firstSimulation = {
+      score: [userMatch.homeScore, userMatch.awayScore],
+      playerStats: AppCore.squad.map((player) => ({
+        id: player.id,
+        goals: player.goals || 0,
+        assists: player.assists || 0,
+        matchesPlayed: player.matchesPlayed || 0,
+        avgRating: player.avgRating || 0,
+        cleanSheets: player.cleanSheets || 0,
+      })),
+    };
+    await StorageMod.saveLeagueData(preSimulationLeague);
+    await StorageMod.saveCoachInfo(preSimulationCoach);
+    await StorageMod.saveInbox(preSimulationInbox);
+    AppCore.squad.splice(
+      0,
+      AppCore.squad.length,
+      ...preSimulationSquad,
+    );
+    await StorageMod.saveSquad(AppCore.squad);
+    Rng.setCareerSeed(42);
+    await LeagueCoreMod.simulateCurrentRound(true);
+    updatedLeague = await StorageMod.getLeagueData();
+    const repeatedUserMatch = updatedLeague.divisions[0].rounds[0].find(
+      (match) => match.home === user.file || match.away === user.file,
+    );
+    assert.deepEqual(
+      {
+        score: [repeatedUserMatch.homeScore, repeatedUserMatch.awayScore],
+        playerStats: AppCore.squad.map((player) => ({
+          id: player.id,
+          goals: player.goals || 0,
+          assists: player.assists || 0,
+          matchesPlayed: player.matchesPlayed || 0,
+          avgRating: player.avgRating || 0,
+          cleanSheets: player.cleanSheets || 0,
+        })),
+      },
+      firstSimulation,
+      "a mesma semente deve repetir placar e atribuição individual",
     );
     let updatedCoach = await StorageMod.getCoachInfo();
     assert.equal(updatedCoach.currentDate, "2026-02-04");

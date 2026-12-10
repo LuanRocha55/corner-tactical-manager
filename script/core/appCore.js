@@ -242,7 +242,8 @@ export async function applyMatchResults(
   options = {},
 ) {
   const advanceCareerOnly = options?.advanceCareerOnly === true;
-  let updated = advanceCareerOnly;
+  const statsOnly = options?.statsOnly === true;
+  let updated = advanceCareerOnly || statsOnly;
   const safeRatings = playerRatings || {};
   const safeScorers = Array.isArray(scorersIds) ? scorersIds : [];
   const safeAssists = Array.isArray(assistsIds) ? assistsIds : [];
@@ -259,20 +260,22 @@ export async function applyMatchResults(
   const newlyInjured = [];
 
   // Cumprimento de suspensões e recuperação de lesões de jogos anteriores.
-  playersToUpdate.forEach((p) => {
-    if (p.matchStatus === "red" || p.matchStatus === "injury") {
-      const wasInjured = p.matchStatus === "injury";
-      const key = p.matchStatus === "red" ? "suspensionGames" : "injuryGames";
-      const left = (p[key] ?? 1) - 1;
-      if (left <= 0) {
-        p.matchStatus = "normal";
-        delete p[key];
-        if (wasInjured) recoveredNames.push(p.name);
-      } else {
-        p[key] = left;
+  if (!statsOnly) {
+    playersToUpdate.forEach((p) => {
+      if (p.matchStatus === "red" || p.matchStatus === "injury") {
+        const wasInjured = p.matchStatus === "injury";
+        const key = p.matchStatus === "red" ? "suspensionGames" : "injuryGames";
+        const left = (p[key] ?? 1) - 1;
+        if (left <= 0) {
+          p.matchStatus = "normal";
+          delete p[key];
+          if (wasInjured) recoveredNames.push(p.name);
+        } else {
+          p[key] = left;
+        }
       }
-    }
-  });
+    });
+  }
 
   playersToUpdate.forEach((p) => {
     if (!p.compStats) p.compStats = {};
@@ -293,16 +296,18 @@ export async function applyMatchResults(
       if (p.compStats[compType].cleanSheets === undefined) p.compStats[compType].cleanSheets = 0;
     }
 
-    // Atualiza a energia
-    let currentFit = Number.isFinite(Number(p.fitness)) ? Number(p.fitness) : 100;
-    if (Number.isFinite(Number(safeFitness[p.id]))) {
-      currentFit = Number(safeFitness[p.id]);
+    if (!statsOnly) {
+      // Atualiza a energia
+      let currentFit = Number.isFinite(Number(p.fitness)) ? Number(p.fitness) : 100;
+      if (Number.isFinite(Number(safeFitness[p.id]))) {
+        currentFit = Number(safeFitness[p.id]);
+      }
+      const played =
+        Number.isFinite(Number(safeFitness[p.id])) &&
+        safeRatings[p.id] !== undefined;
+      p.fitness = Math.min(100, Math.max(0, Math.round(currentFit + (played ? 25 : 35))));
+      updated = true;
     }
-    const played =
-      Number.isFinite(Number(safeFitness[p.id])) &&
-      safeRatings[p.id] !== undefined;
-    p.fitness = Math.min(100, Math.max(0, Math.round(currentFit + (played ? 25 : 35))));
-    updated = true;
 
     // Atualiza a forma/moral preservando o baseOvr real do jogador
     if (safeRatings[p.id] !== undefined) {
