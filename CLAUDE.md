@@ -40,6 +40,18 @@ Vale para a sessão principal e para os agentes de `.claude/agents/`.
 4. Iniciativa não autoriza commit nem push além do que já foi pedido, nem chamar subagente extra só para caçar melhoria.
 5. Sugestão repetida e recusada não volta.
 
+## Autocorreção de erros de ambiente
+
+Erros de ambiente recuperáveis não param a tarefa. Ao encontrar um, interprete a causa, corrija e continue, registrando no relatório o que aconteceu e como foi resolvido. Casos conhecidos:
+
+- `npm` bloqueado pela política de execução do PowerShell: use `npm.cmd`. O mesmo vale para `npx`, que vira `npx.cmd`.
+- Caminho em formato Unix (`/c/Users/...`) não encontrado no Windows: converta para o formato Windows (`C:\Users\...`) e tente de novo.
+- Pasta ou arquivo ainda inexistente que a própria tarefa deve criar: crie e continue.
+- Comando que falhou por sintaxe de shell diferente entre PowerShell e bash: reescreva na sintaxe do shell atual e tente de novo.
+- Teste que falha por `index.html` desatualizado após mudança de versão: rode `npm.cmd run version:sync` e rode o teste outra vez.
+
+Limites da autocorreção: no máximo 2 tentativas por erro. Pare e reporte ao proprietário apenas quando o erro envolver permissão negada pelo ambiente, decisão de produto, risco de perda de dados, push, gasto externo ou quando as tentativas se esgotarem. Nunca contorne uma negação de permissão trocando de ferramenta ou de caminho para o mesmo efeito.
+
 ## Regras do projeto
 
 - RNG com semente (`script/core/rng.js`) preservado: nada de `Math.random()` em partida/simulação.
