@@ -881,57 +881,73 @@ const ACADEMY_FIRST_NAMES = {
 const ACADEMY_LAST_NAMES = ["Alves", "Costa", "Dias", "Lima", "Martins", "Mendes", "Rocha", "Silva", "Sousa", "Vieira"];
 
 function promoteAcademyPlayers(roster, retired, year, gender) {
-  const active = roster.filter((p) => !retired.includes(p));
+  const retiredSet = new Set(retired);
+  const active = roster.filter((p) => !retiredSet.has(p));
   const averageOvr = roster.reduce((sum, p) => sum + (Number(p.baseOvr) || 65), 0) / (roster.length || 1);
   const usedNumbers = new Set(active.map((p) => Number(p.number)));
   let nextId = Math.max(0, ...roster.map((p) => Number(p.id) || 0)) + 1;
 
-  // Reposição primeiro nas posições dos aposentados, depois onde há menos cobertura.
-  const positions = retired.map((p) => {
-    const pos = p.aptitude?.[0];
-    return ALL_POSITIONS.includes(pos) ? pos : "MC";
+  const vacancies = retired.map((player) => {
+    const pos = player.aptitude?.[0];
+    return { player, position: ALL_POSITIONS.includes(pos) ? pos : "MC" };
   });
-  const coverage = new Map(ALL_POSITIONS.map((pos) => [pos, active.filter((p) => p.aptitude?.[0] === pos).length]));
-  if (!coverage.get("GOL") && !positions.includes("GOL")) positions.push("GOL");
-  for (const pos of positions) coverage.set(pos, (coverage.get(pos) || 0) + 1);
+  if (!active.some(isGoalkeeper)) {
+    const keeperIndex = vacancies.findIndex(({ position }) => position === "GOL");
+    const keeper = keeperIndex >= 0 ? vacancies.splice(keeperIndex, 1)[0] : { position: "GOL" };
+    vacancies.unshift(keeper);
+  }
 
+  const coverage = new Map(ALL_POSITIONS.map((pos) => [pos, active.filter((p) => p.aptitude?.[0] === pos).length]));
   const firstNames = ACADEMY_FIRST_NAMES[gender] || ACADEMY_FIRST_NAMES.male;
-  const intakeSize = Math.max(1, positions.length, 11 - active.length);
+  const intakeSize = Math.min(6, Math.max(3, vacancies.length, 11 - active.length));
+  const emergencySize = Math.max(0, 11 - active.length - intakeSize);
+  const quality = [-6, 0, 0, 6][careerRNG("academy-quality", year).int(0, 3)];
   const promoted = [];
-  for (let i = 0; i < intakeSize; i++) {
-    const rng = careerRNG("academy-intake", year, i);
+  const emergency = [];
+  const replacements = new Map();
+  const extraPlayers = [];
+  for (let i = 0; i < intakeSize + emergencySize; i++) {
+    const fromAcademy = i < intakeSize;
+    const rng = careerRNG(fromAcademy ? "academy-intake" : "emergency-signing", year, i);
+    const vacancy = vacancies[i];
     const leastCovered = Math.min(...coverage.values());
-    const position = positions[i] || rng.pick(ALL_POSITIONS.filter((pos) => coverage.get(pos) === leastCovered));
-    if (!positions[i]) coverage.set(position, coverage.get(position) + 1);
-    const age = rng.int(16, 19);
+    const position = vacancy?.position || rng.pick(ALL_POSITIONS.filter((pos) => coverage.get(pos) === leastCovered));
+    coverage.set(position, coverage.get(position) + 1);
+    const age = fromAcademy ? rng.int(16, 19) : rng.int(24, 29);
     const targetOvr = Math.min(78, Math.max(40, Math.round(averageOvr) - rng.int(8, 16)));
     const statNames = position === "GOL"
       ? ["ref", "pos", "alc", "seg", "esp", "vel", "sta"]
       : ["vel", "fin", "pas", "dri", "def", "fis", "sta"];
     const stats = Object.fromEntries(statNames.map((key) => [key, targetOvr + rng.int(-6, 6)]));
     const ovr = Math.round(calculateOVR(stats, 0, position === "GOL", position));
-    const min = ovr + rng.int(4, 8);
-    const max = Math.min(99, min + rng.int(8, 12));
     let number = 1;
     while (usedNumbers.has(number) && number < 99) number++;
     usedNumbers.add(number);
-    promoted.push(normalizePlayer({
+    const player = normalizePlayer({
       id: nextId++,
       name: rng.pick(firstNames) + " " + rng.pick(ACADEMY_LAST_NAMES),
-      nationality: retired[i]?.nationality || roster[0]?.nationality,
+      nationality: vacancy?.player?.nationality || roster[0]?.nationality,
       number, age, ovr, stats,
       aptitude: expandAptitudes([position]),
-      academyPotential: [min, max],
-      contractMonths: 36,
-    }));
+      contractMonths: fromAcademy ? 36 : 12,
+    });
+    if (fromAcademy) {
+      const potential = Math.min(95, ovr + 15 + quality + rng.int(-2, 2));
+      player.academyPotentialOvr = potential;
+      player.academyPotential = [potential - rng.int(3, 6), Math.min(99, potential + rng.int(3, 6))];
+      promoted.push(player);
+    } else {
+      emergency.push(player);
+    }
+    if (vacancy?.player) replacements.set(vacancy.player, player);
+    else extraPlayers.push(player);
   }
 
-  // Os demais titulares mantêm suas posições na escalação.
-  const replacements = new Map(retired.map((p, i) => [p, promoted[i]]));
-  const nextSquad = roster.map((p) => replacements.get(p) || p);
-  nextSquad.push(...promoted.slice(retired.length));
+  // Preserva os titulares que ficam e remove aposentados mesmo sem reposição direta.
+  const nextSquad = roster.map((p) => retiredSet.has(p) ? replacements.get(p) : p).filter(Boolean);
+  nextSquad.push(...extraPlayers);
   nextSquad.forEach((p, i) => { p.status = i < 11 ? "titular" : "reserva"; });
-  return { nextSquad, promoted };
+  return { nextSquad, promoted, emergency };
 }
 
 function buildSeasonRollover(year, league, coach) {
@@ -1019,7 +1035,7 @@ function buildSeasonRollover(year, league, coach) {
     }
   }
 
-  const { nextSquad, promoted } = promoteAcademyPlayers(roster, retired, nextYear, league?.gender);
+  const { nextSquad, promoted, emergency } = promoteAcademyPlayers(roster, retired, nextYear, league?.gender);
   for (const p of promoted) {
     evolutionLog.push("🌱 <strong>" + escapeHtml(p.name) + "</strong> subiu da base (" + p.aptitude[0] + ").");
   }
@@ -1031,12 +1047,28 @@ function buildSeasonRollover(year, league, coach) {
     category: "squad",
     icon: "user-plus",
     title: "Promoções da base",
-    desc: promoted.length === 1 ? "Um jovem subiu ao elenco principal." : promoted.length + " jovens subiram ao elenco principal.",
+    desc: promoted.length + " jovens subiram ao elenco principal.",
     longDesc: prospects.join("<br>"),
     actionLabel: "VER ELENCO",
     actionView: "table",
     savedDate,
   });
+  if (emergency.length) {
+    for (const p of emergency) {
+      evolutionLog.push("✍️ <strong>" + escapeHtml(p.name) + "</strong> chegou como reforço emergencial.");
+    }
+    messages.push({
+      id: "emergency-signings-" + nextYear,
+      category: "squad",
+      icon: "users",
+      title: "Reforços emergenciais",
+      desc: "O clube completou o elenco mínimo com contratos de 12 meses.",
+      longDesc: emergency.map((p) => escapeHtml(p.name) + " (" + p.aptitude[0] + ")").join("<br>"),
+      actionLabel: "VER ELENCO",
+      actionView: "table",
+      savedDate,
+    });
+  }
   const retiredPlayers = retired.map(({ id, name, nationality, academyPotential }) => ({
     id, name, nationality, fromAcademy: Boolean(academyPotential),
   }));
