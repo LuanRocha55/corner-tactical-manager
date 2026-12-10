@@ -128,10 +128,15 @@ test("pênaltis terminam sem empate e respeitam cinco cobranças iniciais", asyn
   assert.deepEqual(cappedResult, [26, 25]);
   assert.equal(cappedDraws, 51);
 
-  let weightedDraws = 0;
-  const weightedResult = simulatePenaltyShootout(85, 70, {
-    next: () => (++weightedDraws === 51 ? 0.7 : 0.99),
-  });
-  assert.deepEqual(weightedResult, [0, 1]);
-  assert.equal(weightedDraws, 51);
+  const runCappedShootout = (homeOvr, awayOvr, finalDraw) => {
+    let draws = 0;
+    const result = simulatePenaltyShootout(homeOvr, awayOvr, {
+      next: () => (++draws === 51 ? finalDraw : 0.99),
+    });
+    assert.equal(draws, 51);
+    return result;
+  };
+
+  assert.deepEqual(runCappedShootout(85, 70, 0.52), [1, 0]);
+  assert.deepEqual(runCappedShootout(70, 85, 0.48), [0, 1]);
 });
