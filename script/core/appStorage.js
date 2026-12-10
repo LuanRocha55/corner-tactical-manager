@@ -51,6 +51,13 @@ export function formatInboxGameDate(value) {
 
 let _inboxWriteQueue = Promise.resolve();
 
+function readSquadState(saved) {
+  return {
+    squad: Array.isArray(saved) ? saved : saved?.squad ?? null,
+    seasonRollover: saved?.seasonRollover ?? null,
+  };
+}
+
 function getIdb() {
   if (typeof window !== "undefined" && window.idbKeyval) {
     return window.idbKeyval;
@@ -328,11 +335,14 @@ export const Storage = {
     return slotKey(slot, key);
   },
 
-  async getSquad() {
-    return (await get(await this.k("squad_data"))) || null;
+  async getSquadState() {
+    return readSquadState(await get(await this.k("squad_data")));
   },
-  async saveSquad(squad) {
-    await set(await this.k("squad_data"), squad);
+  async getSquad() {
+    return (await this.getSquadState()).squad;
+  },
+  async saveSquad(squad, seasonRollover = null) {
+    await set(await this.k("squad_data"), seasonRollover ? { squad, seasonRollover } : squad);
   },
   async removeSquad() {
     await del(await this.k("squad_data"));
@@ -580,6 +590,7 @@ export const Storage = {
     for (const key of SLOT_DATA_KEYS) {
       raw[key] = await get(slotKey(targetSlot, key));
     }
+    const { squad, seasonRollover } = readSquadState(raw.squad_data);
 
     return {
       format: "ctm-career-save",
@@ -587,7 +598,8 @@ export const Storage = {
       app: "corner-tactical-manager",
       exportedAt: new Date().toISOString(),
       slotMeta,
-      squad: overrides.squad !== undefined ? overrides.squad : raw.squad_data,
+      squad: overrides.squad !== undefined ? overrides.squad : squad,
+      ...(seasonRollover ? { seasonRollover } : {}),
       formations:
         overrides.formations !== undefined ? overrides.formations : raw.futTactics,
       matchHistory:
@@ -719,7 +731,9 @@ export const Storage = {
       };
     }
 
-    const hasSquad = Array.isArray(payload.squad) && payload.squad.length > 0;
+    const saved = readSquadState(payload.squad);
+    const seasonRollover = payload.seasonRollover ?? saved.seasonRollover;
+    const hasSquad = Array.isArray(saved.squad) && saved.squad.length > 0;
     const hasCoach =
       payload.coach && typeof payload.coach === "object" && !Array.isArray(payload.coach);
 
@@ -743,7 +757,7 @@ export const Storage = {
     });
 
     const singleMap = {
-      squad_data: payload.squad,
+      squad_data: seasonRollover ? { squad: saved.squad, seasonRollover } : saved.squad,
       futTactics: payload.formations,
       matchHistory: payload.matchHistory,
       coachInfo: hasCoach ? coach : null,
@@ -774,7 +788,7 @@ export const Storage = {
       type: "single",
       importedSlots: [createdSlot],
       count: 1,
-      playerCount: Array.isArray(payload.squad) ? payload.squad.length : 0,
+      playerCount: hasSquad ? saved.squad.length : 0,
     };
   },
 };

@@ -17,10 +17,11 @@ import {
   getFormOvrDelta,
 } from "./appUtils.js";
 import { processMonthlyFinances, toFreeAgentEntries, pruneFreeAgents } from "./financeEngine.js";
-import { advanceAfterMatch } from "./fifaCalendar.js";
+import { advanceAfterMatch, getSeasonStartDate } from "./fifaCalendar.js";
 import { dbgToast } from "../ui/uiUtils.js";
 
 export let squad = [];
+let seasonRollover = null;
 export let formations = {};
 export let defaultFormations = {};
 export let matchInfo = {};
@@ -746,7 +747,7 @@ export function performSwap(id1, id2) {
 }
 
 export function saveToLocal() {
-  return Storage.saveSquad(squad.squad || squad);
+  return Storage.saveSquad(squad, seasonRollover);
 }
 
 export function saveTacticsToLocal() {
@@ -759,15 +760,11 @@ export async function initSystem(initialSquad) {
     Object.keys(matchInfo).forEach((k) => delete matchInfo[k]);
     activePlayerId = null;
 
-    const saved = await Storage.getSquad();
+    const saved = await Storage.getSquadState();
+    seasonRollover = saved.seasonRollover;
     let rawSquad = [];
-    if (saved) {
-      if (!Array.isArray(saved) && saved.squad) {
-        rawSquad = saved.squad;
-      } else {
-        rawSquad = Array.isArray(saved) ? saved : [];
-      }
-      squad = rawSquad.filter(Boolean).map(normalizePlayer);
+    if (Array.isArray(saved.squad)) {
+      squad = saved.squad.filter(Boolean).map(normalizePlayer);
       squad.forEach((p, idx) => {
         p.status = idx < 11 ? "titular" : "reserva";
       });
@@ -860,10 +857,95 @@ export async function downloadJSON() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function advanceSeason({ showModal = true } = {}) {
+export function getRetirementChance(player) {
+  const position = player.aptitude?.[0];
+  const age = Number(player.age) || 25;
+  let firstAge = 34;
+  if (isGoalkeeper(player)) firstAge = 37;
+  else if (position === "ZE" || position === "ZD") firstAge = 35;
+  else if (["LE", "LD", "ME", "MD", "PE", "PD"].includes(position)) firstAge = 33;
+  return age < firstAge ? 0 : Math.min(100, 8 + (age - firstAge) * 12) / 100;
+}
+
+export function formatAcademyPotential(player) {
+  const [min, max] = Array.isArray(player.academyPotential) ? player.academyPotential : [];
+  return Number.isInteger(min) && Number.isInteger(max) && min >= 1 && max <= 99 && min < max
+    ? min + "–" + max + " OVR"
+    : "";
+}
+
+const ACADEMY_FIRST_NAMES = {
+  female: ["Alice", "Bianca", "Clara", "Helena", "Inês", "Júlia", "Lara", "Luísa", "Marina", "Sofia"],
+  male: ["André", "Bruno", "Daniel", "Gabriel", "Hugo", "Lucas", "Mateus", "Rafael", "Tiago", "Tomás"],
+};
+const ACADEMY_LAST_NAMES = ["Alves", "Costa", "Dias", "Lima", "Martins", "Mendes", "Rocha", "Silva", "Sousa", "Vieira"];
+
+function promoteAcademyPlayers(roster, retired, year, gender) {
+  const active = roster.filter((p) => !retired.includes(p));
+  const averageOvr = roster.reduce((sum, p) => sum + (Number(p.baseOvr) || 65), 0) / (roster.length || 1);
+  const usedNumbers = new Set(active.map((p) => Number(p.number)));
+  let nextId = Math.max(0, ...roster.map((p) => Number(p.id) || 0)) + 1;
+
+  // Reposição primeiro nas posições dos aposentados, depois onde há menos cobertura.
+  const positions = retired.map((p) => {
+    const pos = p.aptitude?.[0];
+    return ALL_POSITIONS.includes(pos) ? pos : "MC";
+  });
+  const coverage = new Map(ALL_POSITIONS.map((pos) => [pos, active.filter((p) => p.aptitude?.[0] === pos).length]));
+  if (!coverage.get("GOL") && !positions.includes("GOL")) positions.push("GOL");
+  for (const pos of positions) coverage.set(pos, (coverage.get(pos) || 0) + 1);
+
+  const firstNames = ACADEMY_FIRST_NAMES[gender] || ACADEMY_FIRST_NAMES.male;
+  const intakeSize = Math.max(1, positions.length, 11 - active.length);
+  const promoted = [];
+  for (let i = 0; i < intakeSize; i++) {
+    const rng = careerRNG("academy-intake", year, i);
+    const leastCovered = Math.min(...coverage.values());
+    const position = positions[i] || rng.pick(ALL_POSITIONS.filter((pos) => coverage.get(pos) === leastCovered));
+    if (!positions[i]) coverage.set(position, coverage.get(position) + 1);
+    const age = rng.int(16, 19);
+    const targetOvr = Math.min(78, Math.max(40, Math.round(averageOvr) - rng.int(8, 16)));
+    const statNames = position === "GOL"
+      ? ["ref", "pos", "alc", "seg", "esp", "vel", "sta"]
+      : ["vel", "fin", "pas", "dri", "def", "fis", "sta"];
+    const stats = Object.fromEntries(statNames.map((key) => [key, targetOvr + rng.int(-6, 6)]));
+    const ovr = Math.round(calculateOVR(stats, 0, position === "GOL", position));
+    const min = ovr + rng.int(4, 8);
+    const max = Math.min(99, min + rng.int(8, 12));
+    let number = 1;
+    while (usedNumbers.has(number) && number < 99) number++;
+    usedNumbers.add(number);
+    promoted.push(normalizePlayer({
+      id: nextId++,
+      name: rng.pick(firstNames) + " " + rng.pick(ACADEMY_LAST_NAMES),
+      nationality: retired[i]?.nationality || roster[0]?.nationality,
+      number, age, ovr, stats,
+      aptitude: expandAptitudes([position]),
+      academyPotential: [min, max],
+      contractMonths: 36,
+    }));
+  }
+
+  // Os demais titulares mantêm suas posições na escalação.
+  const replacements = new Map(retired.map((p, i) => [p, promoted[i]]));
+  const nextSquad = roster.map((p) => replacements.get(p) || p);
+  nextSquad.push(...promoted.slice(retired.length));
+  nextSquad.forEach((p, i) => { p.status = i < 11 ? "titular" : "reserva"; });
+  return { nextSquad, promoted };
+}
+
+function buildSeasonRollover(year, league, coach) {
   const evolutionLog = [];
-  for (const p of squad.filter(Boolean)) {
-    const prevAge = p.age || 25;
+  const messages = [];
+  const roster = structuredClone(squad.filter(Boolean));
+  const retired = roster.filter((p) => Number.isInteger(p.retiresAfterSeason) && p.retiresAfterSeason <= year);
+  const nextYear = year + 1;
+  const europeanCalendar = league?.startMonth === 7 || String(league?.seasonName ?? "").includes("/");
+  const savedDate = getSeasonStartDate(nextYear, coach?.calendarType || (europeanCalendar ? "eu" : "br"));
+  for (const p of retired) evolutionLog.push("🏁 <strong>" + escapeHtml(p.name) + "</strong> se aposentou.");
+  for (const p of roster) {
+    if (retired.includes(p)) continue;
+    const prevAge = Number(p.age) || 25;
     p.age = prevAge + 1;
     const isGK = isGoalkeeper(p);
     const pos = p.aptitude?.[0] || null;
@@ -918,8 +1000,91 @@ export async function advanceSeason({ showModal = true } = {}) {
     delete p.suspensionGames;
     delete p.injuryGames;
     syncPlayerOvrFromForm(p);
+
+    const chance = getRetirementChance(p);
+    if (!p.retiresAfterSeason && chance > 0 && careerRNG("retirement", nextYear, p.id).chance(chance)) {
+      p.retiresAfterSeason = nextYear;
+      const name = escapeHtml(p.name);
+      messages.push({
+        id: "retirement-" + nextYear + "-" + p.id,
+        category: "squad",
+        icon: "history",
+        title: "Aposentadoria anunciada: " + name,
+        desc: name + " vai se aposentar ao fim desta temporada.",
+        longDesc: "<strong>" + name + "</strong> anunciou que esta será sua última temporada. Planeje a reposição para a próxima.",
+        actionLabel: "VER ELENCO",
+        actionView: "table",
+        savedDate,
+      });
+    }
   }
-  await saveToLocal();
+
+  const { nextSquad, promoted } = promoteAcademyPlayers(roster, retired, nextYear, league?.gender);
+  for (const p of promoted) {
+    evolutionLog.push("🌱 <strong>" + escapeHtml(p.name) + "</strong> subiu da base (" + p.aptitude[0] + ").");
+  }
+  const prospects = promoted.map((p) =>
+    escapeHtml(p.name) + " (" + p.aptitude[0] + ", " + p.age + " anos) · potencial estimado " + formatAcademyPotential(p),
+  );
+  messages.push({
+    id: "academy-intake-" + nextYear,
+    category: "squad",
+    icon: "user-plus",
+    title: "Promoções da base",
+    desc: promoted.length === 1 ? "Um jovem subiu ao elenco principal." : promoted.length + " jovens subiram ao elenco principal.",
+    longDesc: prospects.join("<br>"),
+    actionLabel: "VER ELENCO",
+    actionView: "table",
+    savedDate,
+  });
+  const retiredPlayers = retired.map(({ id, name, nationality, academyPotential }) => ({
+    id, name, nationality, fromAcademy: Boolean(academyPotential),
+  }));
+  return { nextSquad, rollover: { year, evolutionLog, messages, retiredPlayers } };
+}
+
+export async function advanceSeason({ showModal = true, league } = {}) {
+  league ??= await Storage.getLeagueData();
+  const coach = await Storage.getCoachInfo();
+  const year = Number(league?.baseYear) || Number.parseInt(league?.seasonName, 10) || (league?.startMonth === 7 ? 2025 : 2026);
+  if (seasonRollover?.year !== year) {
+    const { nextSquad, rollover } = buildSeasonRollover(year, league, coach);
+    const previousSquad = squad;
+    squad = nextSquad;
+    ensureCaptain();
+    try {
+      // O elenco e a virada são gravados juntos para retomar inbox e liga em caso de falha.
+      await Storage.saveSquad(squad, rollover);
+    } catch (error) {
+      squad = previousSquad;
+      throw error;
+    }
+    seasonRollover = rollover;
+  }
+  const { evolutionLog, messages, retiredPlayers } = seasonRollover;
+  if (coach) {
+    const expiredFreeAgents = (coach.freeAgents || []).filter(({ player }) =>
+      Number.isInteger(player?.retiresAfterSeason) && player.retiresAfterSeason <= year,
+    );
+    const retiredIds = new Set(retiredPlayers.map((p) => p.id));
+    const proposals = (coach.proposals || []).filter((p) => !retiredIds.has(p.playerId));
+    const retiredHistory = [...(coach.retiredPlayers || [])];
+    for (const player of [...retiredPlayers, ...expiredFreeAgents.map((entry) => entry.player)]) {
+      if (!player.name || !player.nationality || player.fromAcademy || player.academyPotential) continue;
+      const alreadyListed = retiredHistory.some((p) =>
+        normalizeStr(p.name) === normalizeStr(player.name) && normalizeStr(p.nationality) === normalizeStr(player.nationality),
+      );
+      if (!alreadyListed) retiredHistory.push({ name: player.name, nationality: player.nationality });
+    }
+    if (expiredFreeAgents.length || proposals.length !== (coach.proposals || []).length ||
+      retiredHistory.length !== (coach.retiredPlayers || []).length) {
+      coach.freeAgents = (coach.freeAgents || []).filter((entry) => !expiredFreeAgents.includes(entry));
+      coach.proposals = proposals;
+      coach.retiredPlayers = retiredHistory;
+      await Storage.saveCoachInfo(coach);
+    }
+  }
+  for (const message of messages) await Storage.appendInboxMessage(message);
 
   if (showModal) {
     const reportHtml = `

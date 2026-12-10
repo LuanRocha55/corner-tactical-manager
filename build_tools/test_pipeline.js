@@ -373,7 +373,8 @@ test("nationalSquads.js mantém sintaxe ESM válida e suporta cabeçalhos EA, sn
   });
 
   const url = `${pathToFileURL(modPath).href}?t=${Date.now()}`;
-  const { loadGlobalPlayerPool } = await import(url);
+  const { buildNationalPool, loadGlobalPlayerPool } = await import(url);
+  const { Storage } = await import("../script/core/appStorage.js");
 
   const malePool = await loadGlobalPlayerPool(false);
   const femalePool = await loadGlobalPlayerPool(true);
@@ -386,6 +387,15 @@ test("nationalSquads.js mantém sintaxe ESM válida e suporta cabeçalhos EA, sn
   assert.equal(femalePool.length, 1);
   assert.equal(femalePool[0].name, "Marta Test");
   assert.equal(femalePool[0].foot, "Canhoto");
+
+  assert.deepEqual((await buildNationalPool("BRA")).map((p) => p.name), ["Vini Test"]);
+  await Storage.saveCoachInfo({ retiredPlayers: [{ name: "Vini Test", nationality: "Brasil" }] });
+  try {
+    assert.deepEqual(await buildNationalPool("BRA"), []);
+    assert.equal((await buildNationalPool("BRA", [], true))[0].name, "Marta Test");
+  } finally {
+    await Storage.removeCoachInfo();
+  }
 });
 
 test("fetchEaFiltersTeamMap e buildTeamNameMap recuperam clube vazio por team.id", async () => {

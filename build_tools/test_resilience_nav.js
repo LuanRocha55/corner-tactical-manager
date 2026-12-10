@@ -2404,3 +2404,108 @@ test("Sem clube: ex-jogador volta com o salário e pode recusar", () => {
   assert.ok(roll > 0 && roll < sign.indexOf("recordFinanceTransaction"), "luvas só depois de aceitar");
   assert.doesNotMatch(sign, /wageMultiplier/, "não zera os aumentos ao voltar");
 });
+
+test("Temporada: save legado anuncia antes, restaura backup e repõe o goleiro aposentado", async (t) => {
+  const AppCore = await import("../script/core/appCore.js");
+  const Rng = await import("../script/core/rng.js");
+  await StorageMod.clearAll();
+  await StorageMod.createSlot("Legado", "old.json", "Clube");
+  await StorageMod.saveCoachInfo({ currentDate: "2026-12-15", calendarType: "br", teamName: "Clube" });
+  const positions = ["GOL", "LE", "ZE", "ZD", "LD", "VOL", "MC", "MEI", "PE", "CA", "PD"];
+  await StorageMod.saveSquad({ squad: positions.map((pos, i) => ({
+    id: i + 1, name: "Atleta " + (i + 1), ovr: 73, age: i === 0 ? "45" : i === 8 ? 32 : 25,
+    aptitude: [pos], captain: i === 0, goals: 3, number: i + 1, nationality: "Brazil",
+  })) });
+  assert.equal(await AppCore.initSystem(), true);
+  assert.ok(Number.isInteger((await StorageMod.getCoachInfo()).careerSeed));
+  assert.ok(AppCore.squad.every((p) => !p.retiresAfterSeason && !p.academyPotential));
+
+  const first = { baseYear: 2026, startMonth: 0 };
+  const second = { baseYear: 2027, startMonth: 0 };
+  const wingerAnnounces = Rng.careerRNG("retirement", 2027, 9).chance(0.08);
+  const append = t.mock.method(StorageMod, "appendInboxMessage", async () => { throw new Error("Falha no inbox"); });
+  await assert.rejects(AppCore.advanceSeason({ showModal: false, league: first }), /Falha no inbox/);
+  append.mock.restore();
+
+  const interrupted = await StorageMod.getSquad();
+  assert.equal(interrupted[0].id, 1);
+  assert.equal(interrupted[0].age, 46);
+  assert.equal(interrupted[0].retiresAfterSeason, 2027);
+  assert.equal(Boolean(interrupted[8].retiresAfterSeason), wingerAnnounces);
+  assert.equal(interrupted.filter((p) => p.academyPotential).length, 1);
+  const backup = JSON.parse(JSON.stringify(await StorageMod.exportSlot(null, { squad: AppCore.squad })));
+  assert.deepEqual(backup.squad, interrupted);
+  assert.equal(backup.seasonRollover.year, first.baseYear);
+  const imported = await StorageMod.importSaveBundle(backup);
+  assert.equal(imported.playerCount, interrupted.length);
+  await StorageMod.setActiveSlot(imported.importedSlots[0].id);
+  assert.equal(await AppCore.initSystem(), true);
+  await AppCore.saveToLocal();
+  await AppCore.advanceSeason({ showModal: false, league: first });
+  await AppCore.advanceSeason({ showModal: false, league: first });
+  assert.deepEqual(await StorageMod.getSquad(), interrupted);
+  const inbox = await StorageMod.getInbox();
+  const retirement = inbox.filter((msg) => msg.id === "retirement-2027-1");
+  assert.equal(retirement.length, 1);
+  assert.equal(retirement[0].savedDate, "01/01/2027");
+  assert.match(retirement[0].desc, /ao fim desta temporada/);
+  assert.equal(inbox.filter((msg) => msg.id === "academy-intake-2027").length, 1);
+
+  const coach = await StorageMod.getCoachInfo();
+  coach.freeAgents = [{ player: { retiresAfterSeason: 2027 } }, { player: { name: "Disponível" } }];
+  coach.proposals = [{ playerId: 1 }, { playerId: 2 }];
+  await StorageMod.saveCoachInfo(coach);
+  const report = await AppCore.advanceSeason({ showModal: false, league: second });
+  const roster = await StorageMod.getSquad();
+  assert.match(report.join(" "), /Atleta 1<\/strong> se aposentou/);
+  assert.equal(roster.some((p) => p.id === 1), false);
+  assert.equal(roster[0].aptitude[0], "GOL");
+  assert.equal(roster[0].status, "titular");
+  assert.equal(roster.find((p) => p.id === 2).goals, 0);
+  assert.equal(roster.filter((p) => p.captain).length, 1);
+  assert.ok(roster[0].academyPotential && roster.length >= 11);
+  const updated = await StorageMod.getCoachInfo();
+  assert.deepEqual(updated.proposals, [{ playerId: 2 }]);
+  assert.deepEqual(updated.freeAgents, [{ player: { name: "Disponível" } }]);
+  assert.ok(updated.retiredPlayers.some((p) => p.name === "Atleta 1" && p.nationality === "Brazil"));
+});
+
+test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na ficha", async (t) => {
+  const AppCore = await import("../script/core/appCore.js");
+  const Render = await import("../script/ui/render.js");
+  await StorageMod.clearAll();
+  const run = async (seed) => {
+    await StorageMod.createSlot("Base", "eu.json", "Clube");
+    await StorageMod.saveCoachInfo({ careerSeed: seed, currentDate: "2026-05-31", calendarType: "eu" });
+    await StorageMod.saveSquad(Array.from({ length: 9 }, (_, i) => ({
+      id: i + 1, name: "Atleta " + i, ovr: 70, age: 24, aptitude: ["MC"], number: i + 1,
+    })));
+    assert.equal(await AppCore.initSystem(), true);
+    await AppCore.advanceSeason({ showModal: false, league: { baseYear: 2025, startMonth: 7, gender: "female" } });
+    const promoted = (await StorageMod.getSquad()).filter((p) => p.academyPotential);
+    assert.equal(promoted.length, 2);
+    assert.ok(promoted.some((p) => p.aptitude[0] === "GOL"));
+    assert.equal(new Set((await StorageMod.getSquad()).map((p) => p.number)).size, 11);
+    for (const p of promoted) {
+      assert.ok(p.age >= 16 && p.age <= 19 && p.contractMonths === 36);
+      const [min, max] = p.academyPotential;
+      assert.ok(p.baseOvr < min && min < max && max <= 99);
+    }
+    const [mail] = await StorageMod.getInbox();
+    assert.equal(mail.savedDate, "01/07/2026");
+    assert.match(mail.longDesc, /potencial estimado \d+–\d+ OVR/);
+    return promoted;
+  };
+  assert.deepEqual(await run(4521), await run(4521));
+  const different = await run(1524);
+  assert.notDeepEqual(await run(4521), different);
+
+  const ids = ["detailAttributeBars", "detailSellBtn", "detailReleaseBtn", "detailRenewBtn", "detailMarketStatusSelect"];
+  for (const id of ids) mockDom.byId.set(id, createMockElement("div", id));
+  t.after(() => ids.forEach((id) => mockDom.byId.delete(id)));
+  const youth = AppCore.squad.find((p) => p.academyPotential);
+  await Render.renderPlayerDetail(youth.id);
+  const detail = mockDom.byId.get("playerDetailView").innerHTML;
+  assert.match(detail, /Potencial estimado \(base\) <strong[^>]*>\d+–\d+ OVR<\/strong>/);
+  assert.equal(AppCore.formatAcademyPotential({ academyPotential: 85 }), "");
+});

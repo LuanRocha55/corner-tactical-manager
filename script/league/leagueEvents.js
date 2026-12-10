@@ -381,16 +381,24 @@ export function initLeagueEvents() {
           }
         }
 
-        // Executa a evolução antes de gravar o histórico para não duplicar em caso de erro
-        const evolutionLog = await advanceSeason({ showModal: false });
+        const baseYear = Number(currentData.baseYear) || Number.parseInt(currentData.seasonName, 10) ||
+          (currentData.startMonth === 7 ? 2025 : 2026);
+        if (currentData.baseYear !== baseYear) {
+          currentData.baseYear = baseYear;
+          await Storage.saveLeagueData(currentData);
+        }
+        const evolutionLog = await advanceSeason({ showModal: false, league: currentData });
         const history = (await Storage.getSeasonHistory()) || [];
-        history.push({
-          season: history.length + 1,
-          leagueWinner,
-          cupWinner: cupWinnerName,
-          topScorer: topScorerStr,
-        });
-        await Storage.saveSeasonHistory(history);
+        if (!history.some((entry) => entry.baseYear === baseYear)) {
+          history.push({
+            season: history.length + 1,
+            baseYear,
+            leagueWinner,
+            cupWinner: cupWinnerName,
+            topScorer: topScorerStr,
+          });
+          await Storage.saveSeasonHistory(history);
+        }
 
         const leagueType = currentData.type || (await getAutoLeagueType());
         const gender = currentData.gender || "male";

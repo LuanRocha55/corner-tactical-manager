@@ -507,3 +507,13 @@ test("sorteio continental muda a cada temporada com os mesmos classificados", ()
   assert.match(create, /buildCupData\(cupTeams, leagueGenRng\)/);
   assert.match(core, /careerRNG\("repair-cup", data\.baseYear, userLeague\)/);
 });
+
+test("aposentadoria depende da idade e do desgaste da posição", () => {
+  for (const [position, threshold] of [["PE", 33], ["MC", 34], ["ZE", 35], ["GOL", 37]]) {
+    const chance = (age) => appCore.getRetirementChance({ age, aptitude: [position] });
+    assert.equal(chance(threshold - 1), 0);
+    assert.equal(chance(threshold), 0.08);
+    assert.ok(chance(threshold + 1) > chance(threshold));
+    assert.equal(chance(threshold + 8), 1);
+  }
+});

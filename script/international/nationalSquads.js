@@ -1,4 +1,5 @@
 import { careerRNG } from "../core/rng.js";
+import { Storage } from "../core/appStorage.js";
 import {
   resolveNation,
   getNationByCode,
@@ -215,8 +216,11 @@ export async function buildNationalPool(nationCode, userSquad = [], isFemale = f
   const nation = getNationByCode(nationCode);
   if (!nation) return [];
 
-  const csvPool = await loadGlobalPlayerPool(isFemale);
-  const nationCsv = csvPool.filter((p) => p.nationCode === nation.code);
+  const [csvPool, coach] = await Promise.all([loadGlobalPlayerPool(isFemale), Storage.getCoachInfo()]);
+  const retiredNames = new Set((coach?.retiredPlayers || [])
+    .filter((p) => resolveNation(p.nationality)?.code === nation.code)
+    .map((p) => normalizeStr(p.name)));
+  const nationCsv = csvPool.filter((p) => p.nationCode === nation.code && !retiredNames.has(normalizeStr(p.name)));
   const byName = new Map();
 
   nationCsv.forEach((p) => {

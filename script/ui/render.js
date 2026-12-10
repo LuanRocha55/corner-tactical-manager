@@ -18,6 +18,8 @@ import {
   performSwap,
   calculateOVR,
   ensureCaptain,
+  formatAcademyPotential,
+  saveToLocal,
 } from "../core/appCore.js";
 import {
   getEfootballPosition,
@@ -2221,6 +2223,7 @@ export async function renderPlayerDetail(playerId) {
   const mainPos = p.aptitude?.[0] || "CA";
   const styleText = formatPlayerPlaystylesPt(p, "--");
   const natDisplay = formatNationalityPt(p.nationality || "Brasil");
+  const academyPotential = formatAcademyPotential(p);
 
   container.innerHTML = `
     <div style="height: 100%; display: flex; flex-direction: column; background: #080808; border-radius: 15px; overflow: hidden; border: 1px solid var(--border);">
@@ -2312,6 +2315,8 @@ export async function renderPlayerDetail(playerId) {
                   <div style="color: #fff; font-size: 0.85rem; font-weight: bold; margin-top: 2px;">${formatMoney(getPlayerMonthlyWage(p))} /mês</div>
                 </div>
               </div>
+              ${academyPotential ? `<div style="color: #bbb; font-size: 0.85rem;">Potencial estimado (base) <strong style="color: #fff;">${academyPotential}</strong></div>` : ""}
+              ${p.retiresAfterSeason ? `<div style="color: var(--warning); font-size: 0.85rem;">Aposentadoria anunciada</div>` : ""}
               <div>
                 <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase; display: block; margin-bottom: 8px;">Condição Física (${Math.floor(p.fitness ?? 100)}%)</label>
                 ${renderStaminaBar(p.fitness ?? 100)}
@@ -3312,7 +3317,7 @@ export async function renderTraining() {
           focus: s.focus || "Fisico",
         }));
         await Storage.saveCoachInfo(coach);
-        await Storage.saveSquad(squad);
+        await saveToLocal();
 
         const staminaTag =
           teamReport.staminaDelta >= 0
