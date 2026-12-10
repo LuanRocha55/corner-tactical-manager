@@ -233,8 +233,11 @@ export function initLeagueEvents() {
       _leagueActionInFlight = true;
       simRoundBtn.disabled = true;
       try {
-        await simulateCurrentRound(false);
+        const notice = await simulateCurrentRound(false);
         await renderLeagueData();
+        if (notice) {
+          await showCustomModal(notice, "alert", "btn-primary");
+        }
       } finally {
         _leagueActionInFlight = false;
         simRoundBtn.disabled = false;

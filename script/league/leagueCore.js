@@ -2069,19 +2069,11 @@ export async function simulateCurrentRound(silent = false) {
     }
     if (advancedAny) {
       await Storage.saveLeagueData(data);
-      if (!silent) {
-        showCustomModal(
-          "Fases finais da Copa/Continental simuladas! Você já pode avançar de temporada.",
-          "alert",
-          "btn-primary",
-        );
-      }
-      return;
+      return silent
+        ? null
+        : "Fases finais da Copa/Continental simuladas! Você já pode avançar de temporada.";
     }
-    if (!silent) {
-      showCustomModal("O campeonato já terminou!", "alert", "btn-warning");
-    }
-    return;
+    return silent ? null : "O campeonato já terminou!";
   }
 
   const currentLeagueDate = getMatchDate(
@@ -2270,21 +2262,10 @@ export async function simulateCurrentRound(silent = false) {
     });
   }
 
-  if (!silent) {
-    if (data.currentRound > totalRounds) {
-      showCustomModal(
-        "O campeonato acabou! Verifique a tabela de classificação final.",
-        "alert",
-        "btn-primary",
-      );
-    } else {
-      showCustomModal(
-        "Rodada finalizada com sucesso! A tabela foi atualizada.",
-        "alert",
-        "btn-primary",
-      );
-    }
-  }
+  if (silent) return null;
+  return data.currentRound > totalRounds
+    ? "O campeonato acabou! Verifique a tabela de classificação final."
+    : "Rodada finalizada com sucesso! A tabela foi atualizada.";
 }
 
 export function getSimulatedScorer(teamName, rng = careerRNG("scorer", teamName)) {

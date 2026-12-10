@@ -99,6 +99,9 @@ function createMockDom() {
     "squadHighlights",
     "rosterTableBody",
     "navTransferDashboardBtn",
+    "tabTournament",
+    "simRoundBtn",
+    "leagueCurrentRound",
   ];
 
   const byId = new Map();
@@ -126,14 +129,43 @@ function createMockDom() {
     b.dataset.nav = v;
     return b;
   });
+  const modal = createMockElement("div", "customModal");
+  const modalContent = createMockElement("div", "");
+  modal.querySelector = (selector) =>
+    selector === ".modal-content" ? modalContent : null;
+  const modalOk = createMockElement("button", "customModalOk");
+  let autoDismissModal = true;
+  const addModalClass = modal.classList.add;
+  modal.classList.add = (...names) => {
+    addModalClass(...names);
+    if (names.includes("show") && autoDismissModal) {
+      queueMicrotask(() => {
+        if (modal.classList.contains("show")) modalOk.onclick?.();
+      });
+    }
+  };
+  byId.set("customModal", modal);
+  byId.set("customModalMessage", createMockElement("div", "customModalMessage"));
+  byId.set("customModalInput", createMockElement("input", "customModalInput"));
+  byId.set("customModalOk", modalOk);
+  byId.set("customModalCancel", createMockElement("button", "customModalCancel"));
+  const eventListeners = new Map();
 
   const mockDocument = {
     body: createMockElement("body", ""),
     activeElement: null,
     getElementById: (id) => byId.get(id) || null,
     createElement: (tag) => createMockElement(tag, ""),
-    addEventListener: () => {},
-    removeEventListener: () => {},
+    addEventListener: (type, listener) => {
+      if (!eventListeners.has(type)) eventListeners.set(type, new Set());
+      eventListeners.get(type).add(listener);
+    },
+    removeEventListener: (type, listener) => {
+      eventListeners.get(type)?.delete(listener);
+    },
+    dispatchEvent: (event) => {
+      eventListeners.get(event.type)?.forEach((listener) => listener(event));
+    },
     querySelector: (selector) => {
       if (selector === ".bottom-bench") return bench;
       if (selector === "#mainApp .app-header") return globalHeader;
@@ -156,6 +188,9 @@ function createMockDom() {
     mainContent,
     navButtons,
     mockDocument,
+    setModalAutoDismiss: (value) => {
+      autoDismissModal = Boolean(value);
+    },
   };
 }
 
@@ -272,6 +307,12 @@ const uiGraphicsUrl = pathToFileURL(
 const i18nUrl = pathToFileURL(
   path.resolve(__dirname, "../script/core/i18nPtBr.js"),
 ).href;
+const leagueEventsUrl = pathToFileURL(
+  path.resolve(__dirname, "../script/league/leagueEvents.js"),
+).href;
+const uiModalUrl = pathToFileURL(
+  path.resolve(__dirname, "../script/ui/uiModal.js"),
+).href;
 
 // Wait-free top-level references resolved inside tests
 let StorageMod;
@@ -284,6 +325,8 @@ let TeamBadgeMapMod;
 let MatchPostGameMod;
 let UiGraphicsMod;
 let I18nMod;
+let LeagueEventsMod;
+let UiModalMod;
 
 test.before(async () => {
   StorageMod = (await import(storageUrl)).Storage;
@@ -296,6 +339,8 @@ test.before(async () => {
   MatchPostGameMod = await import(matchPostGameUrl);
   UiGraphicsMod = await import(uiGraphicsUrl);
   I18nMod = await import(i18nUrl);
+  LeagueEventsMod = await import(leagueEventsUrl);
+  UiModalMod = await import(uiModalUrl);
 });
 
 test("Storage: cria slots únicos mesmo no mesmo milissegundo e isola dados entre carreiras", async () => {
@@ -1273,6 +1318,140 @@ test("League: simulateCurrentRound avança o relógio no fixture do usuário e f
   } finally {
     AppCore.squad.splice(0, AppCore.squad.length, ...previousSquad);
     Rng.setCareerSeed(null);
+  }
+});
+
+test("Modal: OK e Escape fecham o alerta e a fila mostra um overlay por vez", async () => {
+  mockDom.setModalAutoDismiss(false);
+  const modal = mockDom.byId.get("customModal");
+  const message = mockDom.byId.get("customModalMessage");
+  const okButton = mockDom.byId.get("customModalOk");
+  const waitForOpen = async () => {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (modal.classList.contains("show")) return;
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    assert.fail("modal não foi aberto");
+  };
+
+  try {
+    const firstModal = UiModalMod.showCustomModal("Primeiro aviso", "alert");
+    await waitForOpen();
+    assert.equal(modal.getAttribute("aria-hidden"), "false");
+    assert.equal(message.innerHTML, "Primeiro aviso");
+
+    const secondModal = UiModalMod.showCustomModal("Segundo aviso", "alert");
+    await Promise.resolve();
+    assert.equal(message.innerHTML, "Primeiro aviso", "o segundo aviso deve aguardar o primeiro");
+    okButton.onclick();
+    assert.equal(await firstModal, true);
+    await waitForOpen();
+    assert.equal(message.innerHTML, "Segundo aviso");
+
+    mockDom.mockDocument.dispatchEvent({
+      type: "keydown",
+      key: "Escape",
+      preventDefault() {},
+    });
+    assert.equal(await secondModal, true);
+    assert.equal(modal.classList.contains("show"), false);
+    assert.equal(modal.getAttribute("aria-hidden"), "true");
+  } finally {
+    mockDom.setModalAutoDismiss(true);
+  }
+});
+
+test("League: espera o render e fechar o aviso antes de liberar novo avanço", async () => {
+  mockDom.setModalAutoDismiss(false);
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+
+  const teams = realTeamsList.filter((t) => t.league === "Brasileirão Série A").slice(0, 4);
+  const user = teams[0];
+  const table = teams.map((team) => ({
+    id: team.file,
+    name: team.name,
+    ovr: team.ovr || 75,
+    isUser: team.file === user.file,
+    pts: 0,
+    p: 0,
+    w: 0,
+    d: 0,
+    l: 0,
+    gf: 0,
+    ga: 0,
+    gd: 0,
+  }));
+  const rounds = [
+    [
+      { home: user.file, away: teams[1].file, played: true, homeScore: 0, awayScore: 0 },
+      { home: teams[2].file, away: teams[3].file, played: false },
+    ],
+    [
+      { home: user.file, away: teams[2].file, played: true, homeScore: 0, awayScore: 0 },
+      { home: teams[1].file, away: teams[3].file, played: false },
+    ],
+    [
+      { home: user.file, away: teams[3].file, played: true, homeScore: 0, awayScore: 0 },
+      { home: teams[1].file, away: teams[2].file, played: false },
+    ],
+    [
+      { home: user.file, away: teams[1].file, played: true, homeScore: 0, awayScore: 0 },
+      { home: teams[2].file, away: teams[3].file, played: false },
+    ],
+  ];
+  await StorageMod.saveLeagueData({
+    type: "br",
+    startMonth: 0,
+    baseYear: 2026,
+    currentRound: 1,
+    divisions: [{ level: 1, name: "Brasileirão Série A", table, rounds }],
+  });
+
+  try {
+    LeagueEventsMod.initLeagueEvents();
+    const advanceButton = mockDom.byId.get("simRoundBtn");
+    const modal = mockDom.byId.get("customModal");
+    const waitForOpen = async () => {
+      for (let attempt = 0; attempt < 100; attempt++) {
+        if (modal.classList.contains("show")) return;
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      assert.fail("avançar a rodada não abriu o aviso");
+    };
+
+    for (let round = 1; round <= 3; round++) {
+      const advance = advanceButton.onclick();
+      await waitForOpen();
+      assert.equal(advanceButton.disabled, true, "o botão fica bloqueado enquanto o aviso está aberto");
+      assert.equal(
+        mockDom.byId.get("leagueCurrentRound").innerText,
+        round + 1,
+        "a Liga deve ser renderizada antes de apresentar o aviso",
+      );
+
+      await advanceButton.onclick();
+      assert.equal(
+        (await StorageMod.getLeagueData()).currentRound,
+        round + 1,
+        "cliques adicionais não avançam nem enfileiram outro aviso",
+      );
+
+      if (round % 2 === 1) {
+        mockDom.mockDocument.dispatchEvent({
+          type: "keydown",
+          key: "Escape",
+          preventDefault() {},
+        });
+      } else {
+        mockDom.byId.get("customModalOk").onclick();
+      }
+      await advance;
+      assert.equal(modal.classList.contains("show"), false);
+      assert.equal(advanceButton.disabled, false);
+    }
+  } finally {
+    mockDom.setModalAutoDismiss(true);
   }
 });
 

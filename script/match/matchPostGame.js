@@ -3,7 +3,6 @@ import { showCustomModal } from "../ui/uiModal.js";
 import { getRatingColor, getMatchNoteColor } from "../ui/uiGraphics.js";
 import { renderApp, switchMainView } from "../ui/uiMain.js";
 import { simulateCurrentRound } from "../league/leagueMain.js";
-import { renderLeagueData } from "../league/leagueRenderer.js";
 import { escapeHtml, isGoalkeeper, formatMoney, formatGameDateShort } from "../core/appUtils.js";
 import { processMatchdayFinances } from "../core/financeEngine.js";
 import { createRNG } from "../core/rng.js";
@@ -469,9 +468,8 @@ export const handleMatchPostGame = async ({
     }
 
     closeSimulationView();
-    switchMainView("league");
-    renderLeagueData();
-    showCustomModal(
+    await switchMainView("league");
+    await showCustomModal(
       "Rodada finalizada com sucesso! A tabela da Liga foi atualizada.",
       "alert",
       "btn-primary",

@@ -134,6 +134,7 @@ export function switchMainView(viewName, options = {}) {
     );
   };
 
+  let viewRenderPromise;
   if (resolvedView === "simulation") {
     if (sidebar) sidebar.style.display = "none";
     if (sim) sim.style.display = "block";
@@ -166,7 +167,7 @@ export function switchMainView(viewName, options = {}) {
     if (league) league.style.display = "block";
     if (bench) bench.style.display = "none";
     renderApp();
-    import("../league/leagueRenderer.js")
+    viewRenderPromise = import("../league/leagueRenderer.js")
       .then((m) => m.renderLeagueData())
       .catch(handleDynamicViewError);
   } else if (resolvedView === "international") {
@@ -235,6 +236,7 @@ export function switchMainView(viewName, options = {}) {
     renderApp();
   }
   if (typeof window !== "undefined" && window.lucide) window.lucide.createIcons();
+  return viewRenderPromise;
 }
 
 export function showScreen(screenId) {
