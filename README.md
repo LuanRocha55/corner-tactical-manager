@@ -24,6 +24,8 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 * **Editor de atletas:** edição de atributos, posições, pé preferido, idade, nacionalidade e estilo de jogo.
 * **Análise visual:** gráficos de radar em Canvas API para comparação de atributos entre atletas.
 * **Mercado de transferências:** busca, negociação, compra e venda de atletas, com controle de orçamento: a oferta é limitada pelo saldo em caixa e a tela mostra a verba recomendada pela diretoria.
+* **Contratos:** em uma carreira nova, os vínculos iniciais variam de 12 a 48 meses pela semente da carreira. A renovação só pode ser proposta quando faltam 12 meses ou menos; se aceita, acrescenta 24 meses, aumenta o salário em 10% e cobra luvas de três salários mensais. A recusa não cobra luvas e fica registrada naquele mês: uma nova tentativa no mesmo mês não faz outro sorteio.
+* **Agentes livres:** ao vencer, o contrato libera o jogador para a lista *Sem clube (agentes livres)* do Mercado por seis meses, sem taxa de transferência. Ele pode ser recontratado sem taxa, preservando o salário anterior; a assinatura cobra luvas de três salários mensais e estabelece um novo contrato de 24 meses. Para manter ao menos 11 atletas e um goleiro, a saída é adiada em um mês quando necessário.
 * **Treinamento 2.0:** foco por setor (ataque, meio, defesa, goleiro, físico) ou por posição (`pos:XX`) para ensinar posições vizinhas, potencial de evolução por idade, plano semanal do time e sugestão automática dos melhores slots.
 * **OVR efetivo pelo momento:** o OVR exibido e usado em jogo é o `baseOvr` somado ao bônus da forma (forma +1/+2 → +1/+2; forma −1/−2 → −2,5/−5). Um jogo move a forma em no máximo um degrau, então não sobe o OVR exibido mais de 1 ponto; o `baseOvr` continua valendo para mercado e evolução.
 * **Estatísticas do time:** gols, assistências, notas médias e histórico da temporada.
@@ -48,6 +50,7 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 
 ### Motor de Simulação e Temporada
 * **Simulação dinâmica:** narração e log de eventos com gols, cartões, substituições, pênaltis, VAR e sons de estádio sintetizados com Web Audio. A narração não repete a mesma frase em seguida (sorteio pelo RNG com semente).
+* **Semente da carreira:** cada save guarda uma semente; com a mesma semente e a mesma sequência de ações, os resultados sorteados são reproduzíveis. Ela determina jogos simulados pela IA, copas e sorteios, lesões, propostas e convites, treinos e evolução de temporada. Cada partida simulada também registra sua própria semente no histórico.
 * **Acréscimos e placar:** lances após 45' e 90' aparecem como acréscimo (45+2', 90+1'); artilheiros e cartões ficam numa lista compacta, sem nomes cortados.
 * **Mini-campo vertical:** acompanhamento visual da partida em campo vertical.
 * **Lesões e expulsões:** a partida pausa em lesão para substituição; expulsão do goleiro abre a vaga certa no gol.
@@ -65,8 +68,8 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 | **Interface & Core** | HTML5 Semântico, CSS3 Modular (Custom Properties, Grid, Flexbox) e JavaScript ES6+ Modules |
 | **Desktop & Banco** | Electron (`^31.0.0`) e SQLite (`better-sqlite3`) com migração local |
 | **Armazenamento Web** | IndexedDB (`idbKeyval`) para persistência offline no navegador |
-| **Visualização & Mídia** | Canvas API (radares), [Lucide Icons](https://lucide.dev/), `html2canvas`, áudios OGG e Web Audio |
-| **Dados externos** | EA FC Ratings API, ESPN, TheSportsDB (grátis) e API-Football (opcional, com chave) |
+| **Visualização & Mídia** | Canvas API (radares), Lucide 0.344.0 local, `html2canvas`, áudios OGG e Web Audio |
+| **Dados externos** | EA FC Ratings API, ESPN, TheSportsDB (elencos e escudos), FotMob (posições detalhadas) e API-Football (opcional, com chave) |
 | **Automação & Testes** | GitHub Actions e `node:test` |
 
 ## Estrutura do Projeto
@@ -74,6 +77,8 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 ```bash
 corner/
 ├── assets/
+│   ├── vendor/
+│   │   └── lucide/         # Bundle local dos ícones Lucide 0.344.0
 │   └── sounds/             # Efeitos sonoros de estádio e arbitragem (.ogg)
 ├── .github/workflows/
 │   ├── tests.yml           # CI: roda as três suítes de teste a cada push e PR
@@ -126,7 +131,7 @@ Ou, com Python instalado: `python3 -m http.server` na pasta do projeto e abra `h
 O jogo também roda no **GitHub Pages**, publicado a partir da branch `main`.
 
 ### Publicar uma nova versão
-A versão de cache do jogo fica só em `script/core/appVersion.js` (`APP_VERSION`, hoje `3.2.0`). A cada deploy:
+A versão de cache do jogo fica só em `script/core/appVersion.js` (`APP_VERSION`, hoje `3.5.2`). A cada deploy:
 
 1. Mude `APP_VERSION`.
 2. Rode `npm run version:sync`. Ele atualiza o `?v=` dos CSS e scripts e o rótulo de versão do rodapé no `index.html`, e regenera o import map que versiona cada módulo de `script/`.
@@ -180,6 +185,8 @@ node build_tools/update_squads.js --source=patch --patch=./build_tools/transfers
 ```
 Todos aceitam `--dry-run`. Rode `npm run update:squads` sem argumentos para ver a ajuda.
 
+**Fontes com papéis distintos:** TheSportsDB é usado na sincronização de elencos e na busca de escudos, inclusive por `build_tools/update_squads.js`. FotMob é usado nos scripts de `build_tools` para enriquecer posições detalhadas; não substitui TheSportsDB. No enriquecimento, o setor vem da ESPN, os detalhes de posição vêm do FotMob e o pé preferido pode vir da TheSportsDB.
+
 ### Opções úteis do `update:all`
 | Opção | O que faz |
 | --- | --- |
@@ -210,8 +217,8 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 
 ```bash
 npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
-npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, sync de elencos e regressões (calendário único, data interna, OVR, narrador, artigo/vírgula, versão de cache do `index.html`) — 31 testes
-npm run test:rng     # determinismo do RNG com semente — 4 testes
+npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, Lucide e regressões — 46 testes
+npm run test:rng     # determinismo do RNG de partidas e da carreira — 10 testes
 ```
 O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado. O `test:app` falha se o `index.html` estiver desatualizado em relação a `APP_VERSION` (falta rodar `npm run version:sync`).
 
@@ -223,7 +230,7 @@ O `index.html` inclui um monitor de inicialização que detecta abertura incorre
 
 * **Logs de diagnóstico:** o `appLogger.js` guarda erros de runtime, avisos de sync e eventos de partida/escalação. Pelo alerta de erro dá para ver, copiar ou baixar os logs em `.txt`.
 * **CSP:** o `index.html` tem uma Content-Security-Policy que só libera os domínios usados (EA/ESPN/TheSportsDB/API-Football, flagcdn, cdnjs, Google Fonts). Ao adicionar uma API nova, inclua o domínio no `connect-src` ou `img-src`.
-* **Ícones:** o bundle UMD minificado de [Lucide 0.344.0](https://www.npmjs.com/package/lucide/v/0.344.0) vem do pacote npm e é servido de `assets/vendor/lucide/` sob a [licença ISC](assets/vendor/lucide/LICENSE). O arquivo local omite a referência ao mapa de código-fonte. O parâmetro `?v=` segue a versão do app via `npm run version:sync`.
+* **Ícones:** o bundle UMD minificado de [Lucide 0.344.0](https://www.npmjs.com/package/lucide/v/0.344.0) vem do pacote npm e é servido localmente de `assets/vendor/lucide/`, sem CDN, sob a [licença ISC](assets/vendor/lucide/LICENSE). O arquivo local omite a referência ao mapa de código-fonte. O parâmetro `?v=` segue a versão do app via `npm run version:sync`.
 * **Cache-busting:** CSS, scripts e todos os módulos de `script/` (via import map) são carregados com `?v=X.Y.Z`, a partir de `APP_VERSION`. Veja [Publicar uma nova versão](#publicar-uma-nova-versão).
 
 ## Autor
