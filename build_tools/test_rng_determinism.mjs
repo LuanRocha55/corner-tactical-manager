@@ -410,7 +410,9 @@ test("jogabilidade inteira sem Math.random fora da lista permitida", () => {
     fs.readdirSync(path.join(rootDir, dir), { withFileTypes: true }).flatMap((e) =>
       e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name.endsWith(".js") ? [`${dir}/${e.name}`] : [],
     );
-  const offenders = walk("script").filter((rel) => !allowed.has(rel) && /Math\.random/.test(read(rel)));
+  const gameplayFiles = walk("script").filter((rel) => !allowed.has(rel));
+  assert.ok(gameplayFiles.includes("script/league/aiMatchSim.js"));
+  const offenders = gameplayFiles.filter((rel) => /Math\.random/.test(read(rel)));
   assert.deepEqual(offenders, []);
 });
 

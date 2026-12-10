@@ -1,4 +1,5 @@
 import { careerRNG } from "../core/rng.js";
+import { simulateAiMatch, simulatePenaltyShootout } from "./aiMatchSim.js";
 import { Storage } from "../core/appStorage.js";
 import { applyMatchResults } from "../core/appCore.js";
 import { renderLeagueData, updateLeagueState } from "./leagueRenderer.js";
@@ -1722,16 +1723,6 @@ function buildTeamOvrMap(data) {
   return map;
 }
 
-function rollPenaltyShootout(rng) {
-  let hPen = Math.floor(rng.next() * 4) + 2;
-  let aPen = Math.floor(rng.next() * 4) + 2;
-  if (hPen === aPen) {
-    if (rng.next() < 0.5) hPen++;
-    else aPen++;
-  }
-  return [hPen, aPen];
-}
-
 export function advanceCupPhase(
   data,
   rng = careerRNG("cup-phase", data?.baseYear, data?.cup?.name, data?.cup?.currentPhaseIndex),
@@ -1752,15 +1743,17 @@ export function advanceCupPhase(
     if (!m.played) {
       const hOvr = ovrMap.get(m.home) || 75;
       const aOvr = ovrMap.get(m.away) || 75;
-      let hScore = Math.floor(rng.next() * 3);
-      let aScore = Math.floor(rng.next() * 3);
-      if (hOvr > aOvr + 5) hScore += 1;
-      if (aOvr > hOvr + 5) aScore += 1;
+      const { homeGoals: hScore, awayGoals: aScore } = simulateAiMatch(
+        hOvr,
+        aOvr,
+        rng,
+        { neutral: isFinal },
+      );
 
       let hPen = null;
       let aPen = null;
       if (isFinal && hScore === aScore) {
-        [hPen, aPen] = rollPenaltyShootout(rng);
+        [hPen, aPen] = simulatePenaltyShootout(hOvr, aOvr, rng);
       } else if (isVolta) {
         const idaMatch = data.cup.phases[phaseIdx - 1]?.find(
           (im) => im.home === m.away && im.away === m.home,
@@ -1769,7 +1762,7 @@ export function advanceCupPhase(
           const aggHome = idaMatch.homeScore + aScore;
           const aggAway = idaMatch.awayScore + hScore;
           if (aggHome === aggAway) {
-            [hPen, aPen] = rollPenaltyShootout(rng);
+            [hPen, aPen] = simulatePenaltyShootout(hOvr, aOvr, rng);
           }
         }
       }
@@ -1870,10 +1863,11 @@ export function advanceContinentalPhase(
         if (!m.played) {
           const hOvr = ovrMap.get(m.home) || 75;
           const aOvr = ovrMap.get(m.away) || 75;
-          let hScore = Math.floor(rng.next() * 3);
-          let aScore = Math.floor(rng.next() * 3);
-          if (hOvr > aOvr + 5) hScore += 1;
-          if (aOvr > hOvr + 5) aScore += 1;
+          const { homeGoals: hScore, awayGoals: aScore } = simulateAiMatch(
+            hOvr,
+            aOvr,
+            rng,
+          );
           m.homeScore = hScore;
           m.awayScore = aScore;
           m.played = true;
@@ -1947,15 +1941,17 @@ export function advanceContinentalPhase(
     if (!m.played) {
       const hOvr = ovrMap.get(m.home) || 75;
       const aOvr = ovrMap.get(m.away) || 75;
-      let hScore = Math.floor(rng.next() * 3);
-      let aScore = Math.floor(rng.next() * 3);
-      if (hOvr > aOvr + 5) hScore += 1;
-      if (aOvr > hOvr + 5) aScore += 1;
+      const { homeGoals: hScore, awayGoals: aScore } = simulateAiMatch(
+        hOvr,
+        aOvr,
+        rng,
+        { neutral: isFinal },
+      );
 
       let hPen = null;
       let aPen = null;
       if (isFinal && hScore === aScore) {
-        [hPen, aPen] = rollPenaltyShootout(rng);
+        [hPen, aPen] = simulatePenaltyShootout(hOvr, aOvr, rng);
       } else if (isVolta) {
         const idaMatch = data.continentalCup.phases[knockoutIdx - 1]?.find(
           (im) => im.home === m.away && im.away === m.home,
@@ -1964,7 +1960,7 @@ export function advanceContinentalPhase(
           idaMatch &&
           idaMatch.homeScore + aScore === idaMatch.awayScore + hScore
         ) {
-          [hPen, aPen] = rollPenaltyShootout(rng);
+          [hPen, aPen] = simulatePenaltyShootout(hOvr, aOvr, rng);
         }
       }
       m.homeScore = hScore;
@@ -2144,28 +2140,11 @@ export async function simulateCurrentRound(silent = false) {
             const homeOvr = homeTeam.ovr || (homeTeam.isUser ? 85 : 80);
             const awayOvr = awayTeam.ovr || (awayTeam.isUser ? 85 : 80);
 
-            const homeChance = homeOvr + 3 + roundRng.next() * 20;
-            const awayChance = awayOvr + roundRng.next() * 20;
-
-            let homeGoals = 0;
-            let awayGoals = 0;
-
-            if (homeChance > awayChance + 15) {
-              homeGoals = Math.floor(roundRng.next() * 3) + 2;
-              awayGoals = Math.floor(roundRng.next() * 2);
-            } else if (homeChance > awayChance + 3) {
-              homeGoals = Math.floor(roundRng.next() * 2) + 1;
-              awayGoals = Math.floor(roundRng.next() * 2);
-            } else if (awayChance > homeChance + 15) {
-              homeGoals = Math.floor(roundRng.next() * 2);
-              awayGoals = Math.floor(roundRng.next() * 3) + 2;
-            } else if (awayChance > homeChance + 3) {
-              homeGoals = Math.floor(roundRng.next() * 2);
-              awayGoals = Math.floor(roundRng.next() * 2) + 1;
-            } else {
-              homeGoals = Math.floor(roundRng.next() * 2);
-              awayGoals = Math.floor(roundRng.next() * 2);
-            }
+            const { homeGoals, awayGoals } = simulateAiMatch(
+              homeOvr,
+              awayOvr,
+              roundRng,
+            );
 
             match.homeScore = homeGoals;
             match.awayScore = awayGoals;

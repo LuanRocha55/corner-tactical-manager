@@ -50,6 +50,7 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 
 ### Motor de Simulação e Temporada
 * **Simulação dinâmica:** narração e log de eventos com gols, cartões, substituições, pênaltis, VAR e sons de estádio sintetizados com Web Audio. A narração não repete a mesma frase em seguida (sorteio pelo RNG com semente).
+* **Simulação unificada dos jogos da IA:** liga, copa nacional e fases continentais usam o mesmo modelo de jogos automáticos. A quantidade esperada de gols depende da diferença de OVR dos elencos e do mando de campo (fator de casa, fator visitante ou campo neutro); a distribuição de gols usa Poisson limitada a 7 gols por equipe. Em finais ou decisões empatadas, a disputa de pênaltis tem conversão baseada no OVR de cada lado. Jogos controlados pelo usuário continuam no motor interativo próprio e não são substituídos por esta simulação.
 * **Semente da carreira:** cada save guarda uma semente; com a mesma semente e a mesma sequência de ações, os resultados sorteados são reproduzíveis. Ela determina jogos simulados pela IA, copas e sorteios, lesões, propostas e convites, treinos e evolução de temporada. Cada partida simulada também registra sua própria semente no histórico.
 * **Acréscimos e placar:** lances após 45' e 90' aparecem como acréscimo (45+2', 90+1'); artilheiros e cartões ficam numa lista compacta, sem nomes cortados.
 * **Mini-campo vertical:** acompanhamento visual da partida em campo vertical.
@@ -93,6 +94,7 @@ corner/
 │   ├── sync_version.js     # Repassa APP_VERSION para o index.html (`npm run version:sync`)
 │   ├── test_pipeline.js    # Testes do pipeline de dados
 │   ├── test_rng_determinism.mjs   # Testes de determinismo do RNG
+│   ├── test_ai_match_sim.js       # Testes da simulação unificada dos jogos da IA
 │   └── test_resilience_nav.js     # Testes de storage, navegação, ligas, sync e regressões
 ├── css/                    # Folhas de estilo modularizadas (base, pitch, sidebar, simulation, views)
 ├── data/
@@ -217,7 +219,7 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 
 ```bash
 npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
-npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, Lucide e regressões — 46 testes
+npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, Lucide e regressões — 52 testes
 npm run test:rng     # determinismo do RNG de partidas e da carreira — 10 testes
 ```
 O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado. O `test:app` falha se o `index.html` estiver desatualizado em relação a `APP_VERSION` (falta rodar `npm run version:sync`).
