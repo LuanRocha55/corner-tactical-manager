@@ -222,7 +222,8 @@ O workflow de atualização da base roda `test:tools` antes de gravar qualquer d
 O `index.html` inclui um monitor de inicialização que detecta abertura incorreta via `file://`, captura erros de carregamento de módulos (404) e exibe alertas amigáveis com instruções de diagnóstico em caso de falha assíncrona.
 
 * **Logs de diagnóstico:** o `appLogger.js` guarda erros de runtime, avisos de sync e eventos de partida/escalação. Pelo alerta de erro dá para ver, copiar ou baixar os logs em `.txt`.
-* **CSP:** o `index.html` tem uma Content-Security-Policy que só libera os domínios usados (EA/ESPN/TheSportsDB/API-Football, flagcdn, unpkg, cdnjs, Google Fonts). Ao adicionar uma API nova, inclua o domínio no `connect-src` ou `img-src`.
+* **CSP:** o `index.html` tem uma Content-Security-Policy que só libera os domínios usados (EA/ESPN/TheSportsDB/API-Football, flagcdn, cdnjs, Google Fonts). Ao adicionar uma API nova, inclua o domínio no `connect-src` ou `img-src`.
+* **Ícones:** o bundle UMD minificado de [Lucide 0.344.0](https://www.npmjs.com/package/lucide/v/0.344.0) vem do pacote npm e é servido de `assets/vendor/lucide/` sob a [licença ISC](assets/vendor/lucide/LICENSE). O arquivo local omite a referência ao mapa de código-fonte. O parâmetro `?v=` segue a versão do app via `npm run version:sync`.
 * **Cache-busting:** CSS, scripts e todos os módulos de `script/` (via import map) são carregados com `?v=X.Y.Z`, a partir de `APP_VERSION`. Veja [Publicar uma nova versão](#publicar-uma-nova-versão).
 
 ## Autor

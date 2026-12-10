@@ -50,10 +50,11 @@ function buildImportMap(version, modules) {
 }
 
 function syncIndexHtml(html, version, modules) {
-  let out = html.replace(/((?:css|script)\/[^"'?\s]+\.(?:css|js))\?v=[\w.-]+/g, `$1?v=${version}`);
+  let out = html.replace(/((?:css|script|assets\/vendor)\/[^"'?\s]+\.(?:css|js))\?v=[\w.-]+/g, `$1?v=${version}`);
   // Rótulo do rodapé mostra a mesma versão.
   out = out.replace(/(class="footer-version">[^<]*Versão )\d+\.\d+\.\d+/, `$1${version}`);
-  const block = buildImportMap(version, modules);
+  const newline = html.includes("\r\n") ? "\r\n" : "\n";
+  const block = buildImportMap(version, modules).replace(/\n/g, newline);
   const start = out.indexOf(`    ${MAP_START}`);
   const end = out.indexOf(MAP_END);
   if (start !== -1 && end !== -1) {
@@ -62,7 +63,7 @@ function syncIndexHtml(html, version, modules) {
     // Primeira vez: o mapa precisa vir antes de qualquer <script type="module">.
     const anchor = out.indexOf("    <!-- SUPER ALARME ANTI-CRASH -->");
     if (anchor === -1) throw new Error("Ponto de inserção do import map não encontrado no index.html");
-    out = out.slice(0, anchor) + block + "\n\n" + out.slice(anchor);
+    out = out.slice(0, anchor) + block + newline + newline + out.slice(anchor);
   }
   return out;
 }

@@ -1870,6 +1870,67 @@ test("Cache: todos os módulos internos são importados com a versão de appVers
   assert.ok(html.indexOf('type="importmap"') < html.indexOf('type="module"'));
 });
 
+test("Lucide: o bundle local e versionado renderiza os ícones usados pelo app", () => {
+  const vm = require("node:vm");
+  const { readAppVersion, listModules, syncIndexHtml } = require("./sync_version.js");
+  const read = (file) => fs.readFileSync(path.resolve(__dirname, "..", file), "utf8");
+  const html = read("index.html");
+  const scripts = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)];
+  const lucideSources = scripts.filter(([, src]) => /lucide/i.test(src));
+  const bundlePath = "assets/vendor/lucide/lucide.min.js";
+  assert.deepEqual(lucideSources.map(([, src]) => src), [bundlePath + "?v=" + readAppVersion()]);
+  assert.doesNotMatch(html, /unpkg\.com/i);
+  assert.ok(syncIndexHtml(html, "99.0.0", listModules()).includes(bundlePath + "?v=99.0.0"));
+  const onload = lucideSources[0][0].match(/\bonload="([^"]+)"/);
+  assert.ok(onload, "inicialização do Lucide ausente");
+
+  const names = new Set();
+  for (const file of ["index.html", ...listModules()]) {
+    const fullPath = path.resolve(__dirname, "..", file);
+    if (!fs.existsSync(fullPath)) continue;
+    const source = read(file);
+    for (const pattern of [
+      /data-lucide\s*=\s*["']([\w-]+)["']/g,
+      /\b(?:renderEmptyState\(\s*|setIconLabel\([^,]+,\s*)["']([\w-]+)["']/g,
+      /\bstatCard\([^,\r\n]+,\s*.*?,\s*[^,\r\n]+,\s*["']([\w-]+)["']/g,
+      /\b(?:item|selectedItem)\.icon\s*\|\|\s*["']([\w-]+)["']/g,
+    ]) {
+      for (const [, name] of source.matchAll(pattern)) names.add(name);
+    }
+    // Notícias, escudos de competição e seus nomes escolhidos por condição.
+    for (const [, value] of source.matchAll(/\b(?:icon\s*[:=]|resIcon\s*=)\s*([^,;\r\n]+)/g)) {
+      for (const [, name] of value.matchAll(/["']([\w-]+)["']/g)) names.add(name);
+    }
+  }
+  assert.ok(names.has("layout-template"), "ícone da Prancheta ausente");
+
+  const bundle = read(bundlePath);
+  for (const globals of [{}, { exports: {}, module: {} }]) {
+    const rendered = new Map();
+    const placeholders = [...names].map((name) => ({
+      attributes: [],
+      getAttribute: () => name,
+      outerHTML: '<i data-lucide="' + name + '"></i>',
+      parentNode: { replaceChild: (svg) => rendered.set(name, svg) },
+    }));
+    const context = vm.createContext({
+      ...globals,
+      console: { warn: assert.fail, error: assert.fail },
+      document: {
+        querySelectorAll: (selector) => selector === "[data-lucide]" ? placeholders : [],
+        createElementNS: (_namespace, tag) => createMockElement(tag),
+      },
+    });
+    context.window = context;
+    vm.runInContext(bundle, context, { filename: bundlePath });
+    vm.runInContext(onload[1], context, { filename: "index.html:onload" });
+    for (const name of names) {
+      assert.equal(rendered.get(name)?.tagName, "SVG", "ícone inválido: " + name);
+    }
+  }
+});
+
+
 test("Graves: Voltar com regra única (ícone, rótulo com destino e destino previsível)", async () => {
   const BackNav = await import(pathToFileURL(path.resolve(__dirname, "../script/ui/backNav.js")).href);
   const read = (rel) => fs.readFileSync(path.resolve(__dirname, "..", rel), "utf8");

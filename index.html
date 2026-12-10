@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Política de Segurança para o Electron -->
     <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://*.api-sports.io https://*.api-football.com https://flagcdn.com https://*.thesportsdb.com https://*.espncdn.com; connect-src 'self' https://v3.football.api-sports.io https://www.thesportsdb.com https://site.api.espn.com https://site.web.api.espn.com https://sports.core.api.espn.com; font-src 'self' https://fonts.gstatic.com;">
+        content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://*.api-sports.io https://*.api-football.com https://flagcdn.com https://*.thesportsdb.com https://*.espncdn.com; connect-src 'self' https://v3.football.api-sports.io https://www.thesportsdb.com https://site.api.espn.com https://site.web.api.espn.com https://sports.core.api.espn.com; font-src 'self' https://fonts.gstatic.com;">
     <title>Corner Tactical Manager</title>
     <!-- Fontes externas: ficam num <link> próprio para que, offline, a falha seja
          reconhecida como externa (antes o @import dentro do base.css disparava o
@@ -114,7 +114,7 @@
                 });
 
                 // Ignora erros de scripts de terceiros se necessário
-                if (url && (typeof url === 'string') && (url.includes('unpkg.com') || url.includes('cdnjs.cloudflare.com') || url.includes('fonts.googleapis.com') || url.includes('fonts.gstatic.com'))) {
+                if (url && (typeof url === 'string') && (url.includes('cdnjs.cloudflare.com') || url.includes('fonts.googleapis.com') || url.includes('fonts.gstatic.com'))) {
                     console.warn('Falha ao carregar recurso externo, mas o sistema continuará:', url);
                     return;
                 }
@@ -324,7 +324,7 @@
                     <i data-lucide="layout-dashboard" style="width: 0.85rem; height: 0.85rem;"></i> Painel
                 </button>
                 <button type="button" class="global-nav-btn" data-nav="pitch">
-                    <i data-lucide="layout" style="width: 0.85rem; height: 0.85rem;"></i> Prancheta
+                    <i data-lucide="layout-template" style="width: 0.85rem; height: 0.85rem;"></i> Prancheta
                 </button>
                 <button type="button" class="global-nav-btn" data-nav="table">
                     <i data-lucide="users" style="width: 0.85rem; height: 0.85rem;"></i> Elenco
@@ -1643,8 +1643,12 @@
         </div>
     </div>
 
-    <!-- DEPENDÊNCIAS EXTERNAS -->
-    <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js" onload="lucide.createIcons()"></script>
+    <!-- Lucide local. O UMD usa exports quando a integração Node do Electron está ativa. -->
+    <script src="assets/vendor/lucide/lucide.min.js?v=3.5.1" onload="
+        if (!window.lucide && typeof exports === 'object') window.lucide = exports;
+        if (typeof window.lucide?.createIcons === 'function') window.lucide.createIcons();
+        else console.error('Lucide carregado sem a função createIcons.');
+    "></script>
     <script src="script/core/idbKeyval.js?v=3.5.1"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
