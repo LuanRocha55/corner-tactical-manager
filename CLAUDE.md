@@ -10,6 +10,16 @@ Simulador tático de futebol (Electron + ES modules em `script/`). Testes: `npm 
 - Um item por vez, com commit no meio; não arraste contexto de tarefa encerrada.
 - Reporte resumo, não log gigante; log inteiro só quando o erro estiver escondido nele.
 
+## Economia de agentes
+
+Classifique a tarefa antes de delegar. Pequena: um arquivo ou correção localizada sem regra de negócio nova. Um único agente resolve direto, sem orchestrator e sem revisão, salvo se o prompt pedir. Média: vários arquivos ou comportamento visível. Implementação mais uma revisão, no máximo 1 ciclo de correção das ressalvas. Grande ou sensível: regra de negócio, save, dinheiro, segurança ou sistema novo. Pipeline completo com revisão e até 2 ciclos.
+
+O número de agentes não é o desperdício, a leitura repetida é. O orchestrator monta um pacote de contexto único no início, com causa provável, arquivos e trechos relevantes vindos do graphify-out/, e cada subagente recebe esse pacote em vez de explorar o repositório de novo. Subagente só abre arquivo fora do pacote se registrar por quê. O revisor lê o diff e o entorno imediato, não o módulo inteiro. Relatório de subagente é resumo curto com evidência, nunca transcrição do que foi lido. Rode as suítes afetadas uma vez no fim de cada ciclo, não a cada passo. Se a exploração passar de 10 arquivos sem localizar a causa, pare e reporte o que já foi descartado.
+
+Modelo por etapa quando houver escolha: exploração e documentação no nível mais barato que resolve, implementação e revisão no nível forte.
+
+O prompt do proprietário pode elevar ou reduzir o nível da tarefa. Na dúvida entre dois níveis, escolha o menor e registre a escolha no relatório.
+
 ## Grafo do código (`graphify-out/`)
 
 - Atualize o grafo depois de mudança grande: `/graphify . --update`.
