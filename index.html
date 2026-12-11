@@ -35,6 +35,7 @@
             "./script/core/appUtils.js": "./script/core/appUtils.js?v=3.7.2",
             "./script/core/appVersion.js": "./script/core/appVersion.js?v=3.7.2",
             "./script/core/badgeService.js": "./script/core/badgeService.js?v=3.7.2",
+            "./script/core/careerEvents.js": "./script/core/careerEvents.js?v=3.7.2",
             "./script/core/fifaCalendar.js": "./script/core/fifaCalendar.js?v=3.7.2",
             "./script/core/financeEngine.js": "./script/core/financeEngine.js?v=3.7.2",
             "./script/core/i18nPtBr.js": "./script/core/i18nPtBr.js?v=3.7.2",
@@ -494,6 +495,40 @@
 
                             <!-- Coluna Direita: Calendário e Histórico -->
                             <div style="display: flex; flex-direction: column; gap: 20px;">
+                                <!-- Confiança da Diretoria e da Torcida -->
+                                <div
+                                    style="background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border);">
+                                    <h4
+                                        style="color: #888; margin: 0 0 14px 0; text-transform: uppercase; font-size: 0.85rem; display: flex; align-items: center; gap: 10px; font-weight: 800;">
+                                        <i data-lucide="shield"
+                                            style="width: 1.2rem; height: 1.2rem; color: var(--accent);"></i>
+                                        CONFIANÇA
+                                    </h4>
+                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px;">
+                                        <div>
+                                            <div style="font-size: 0.72rem; color: #888; text-transform: uppercase; letter-spacing: 0.5px;">Diretoria</div>
+                                            <div id="dashBoardConfidence" style="font-size: 1.35rem; font-weight: 900; color: var(--text);">50</div>
+                                            <div id="dashBoardBar" style="height: 6px; background: #222; border-radius: 3px; margin-top: 6px; overflow: hidden;">
+                                                <div id="dashBoardBarFill" style="height: 100%; background: var(--accent); width: 50%;"></div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div style="font-size: 0.72rem; color: #888; text-transform: uppercase; letter-spacing: 0.5px;">Torcida</div>
+                                            <div id="dashCrowdConfidence" style="font-size: 1.35rem; font-weight: 900; color: var(--text);">50</div>
+                                            <div id="dashCrowdBar" style="height: 6px; background: #222; border-radius: 3px; margin-top: 6px; overflow: hidden;">
+                                                <div id="dashCrowdBarFill" style="height: 100%; background: var(--warning); width: 50%;"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div id="dashConfidenceCause"
+                                        style="margin-top: 12px; font-size: 0.8rem; color: #aaa; border-top: 1px solid var(--border); padding-top: 10px;">
+                                        Carreira iniciada: confiança da diretoria e da torcida em 50.
+                                    </div>
+                                    <div id="dashConfidenceUltimato" style="margin-top: 8px; font-size: 0.78rem; color: #ff4444; display: none;">
+                                        ⚠️ Ultimato da diretoria ativo (confiança abaixo de 20). Sem demissão nesta versão.
+                                    </div>
+                                </div>
+
                                 <!-- Calendário -->
                                 <div
                                     style="background: var(--surface); padding: 25px; border-radius: 12px; border: 1px solid var(--border);">

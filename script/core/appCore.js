@@ -1,5 +1,15 @@
 import { Storage } from "./appStorage.js";
 import { careerRNG, careerSeedFor, setCareerSeed } from "./rng.js";
+import {
+  migrateCoachForEvents,
+  initConfidence,
+  initSeasonObjectives,
+  evaluateObjectives,
+  rollSeasonAgenda,
+  getEventRNG,
+  initEventsState,
+  maybeOfferMonthEvent,
+} from "./careerEvents.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import {
   calculateMarketValue,
@@ -558,6 +568,16 @@ export async function applyMatchResults(
       await Storage.saveCoachInfo(coach);
 
       const gameDateLabel = formatGameDateShort(coach.currentDate);
+
+      // Oferta de evento de decisão do mês (se houver agenda da temporada).
+      if (monthsToClose > 0) {
+        try {
+          const leagueData = await Storage.getLeagueData();
+          await maybeOfferMonthEvent(coach, leagueData, coach.currentDate);
+        } catch (e) {
+          console.error("[careerEvents] maybeOfferMonthEvent:", e?.message);
+        }
+      }
       if (monthlyFin) {
         const netSign = monthlyFin.netMonthly >= 0 ? "+" : "-";
         await Storage.appendInboxMessage({
@@ -802,6 +822,10 @@ export async function initSystem(initialSquad) {
         await Storage.saveCoachInfo(coach);
       }
       setCareerSeed(seed);
+      // --- Migração idempotente de save antigo (confiança/eventos/objetivos) ---
+      migrateCoachForEvents(coach);
+      initConfidence(coach);
+      initSeasonObjectives(coach, null);
     } else {
       setCareerSeed(null);
     }
@@ -1157,6 +1181,50 @@ export async function advanceSeason({ showModal = true, league } = {}) {
     }
   }
   for (const message of messages) await Storage.appendInboxMessage(message);
+
+  // --- Determinismo de eventos: agenda da próxima temporada sorteada de uma vez na virada ---
+  try {
+    const leagueData = await Storage.getLeagueData();
+    const nextYear = year + 1;
+    const agenda = rollSeasonAgenda(coach, leagueData, nextYear);
+    if (agenda.length > 0) {
+      const monthNames = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+      const primeira = agenda[0];
+      await Storage.appendInboxMessage({
+        id: `eventos-agenda-${nextYear}`,
+        type: "management",
+        category: "management",
+        icon: "calendar",
+        color: "var(--accent)",
+        title: `Agenda de Eventos da Temporada ${nextYear}`,
+        desc: `${agenda.length} evento(s) previsto(s) para a temporada, um por mês, com prazo para decidir.`,
+        longDesc: `A diretoria traçou ${agenda.length} evento(s) de decisão para a temporada ${nextYear} (máximo 1 por mês, 4 a 6 na temporada). Cada evento tem prazo e, se não houver escolha, a opção padrão é aplicada automaticamente. O primeiro evento está previsto para ${monthNames[primeira.month]}.`,
+        actionLabel: "VER EVENTOS",
+        actionView: "inbox",
+        savedDate: coach?.currentDate ? formatGameDateShort(coach.currentDate) : "",
+      });
+    }
+    // Avaliação de fim de temporada dos objetivos (pela inbox).
+    const fim = evaluateObjectives(coach, leagueData, "end");
+    for (const r of fim) {
+      await Storage.appendInboxMessage({
+        id: `objetivo-fim-${r.type}-${nextYear}`,
+        type: "management",
+        category: "management",
+        icon: r.met ? "check-circle" : "alert-triangle",
+        color: r.met ? "var(--accent)" : "#ff4444",
+        title: `Objetivo de Temporada (fim): ${r.label}`,
+        desc: r.met ? "Cumprido ✅" : "Não cumprido ❌",
+        longDesc: `<strong>${r.label}</strong> — ${r.target}.<br>Situação: ${r.met ? "Cumprido" : "Não cumprido"}.<br>${r.note}`,
+        actionLabel: "VER OBJETIVOS",
+        actionView: "inbox",
+        savedDate: coach?.currentDate ? formatGameDateShort(coach.currentDate) : "",
+      });
+    }
+    await Storage.saveCoachInfo(coach || {});
+  } catch (e) {
+    console.error("[careerEvents] falha ao sortear agenda/avaliar objetivos:", e?.message);
+  }
 
   if (showModal) {
     const reportHtml = `

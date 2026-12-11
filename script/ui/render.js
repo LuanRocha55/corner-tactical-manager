@@ -41,6 +41,18 @@ import {
 import { showCustomModal } from "./uiModal.js";
 import { backButtonHtml } from "./backNav.js";
 import { careerRNG } from "../core/rng.js";
+import {
+  getConfidence,
+  applyConfidenceChange,
+  isUltimatoActive,
+} from "../core/careerEvents.js";
+import {
+  getPendingEvent,
+  findEvent,
+  canChooseEvent,
+  resolveEventChoice,
+  getEventSummary,
+} from "../core/careerEvents.js";
 
 // Tentativas de negociação na sessão: repetir a mesma oferta sorteia de novo.
 const _negotiationAttempts = new Map();
@@ -1096,6 +1108,26 @@ export async function updateDashboardCoach(info) {
   renderProposals(info);
   await renderCalendar(info);
   renderNewsFeed(info);
+
+  // Confiança da diretoria e da torcida no Painel.
+  const confidence = getConfidence(info);
+  if (confidence) {
+    const boardEl = document.getElementById("dashBoardConfidence");
+    const crowdEl = document.getElementById("dashCrowdConfidence");
+    const boardFill = document.getElementById("dashBoardBarFill");
+    const crowdFill = document.getElementById("dashCrowdBarFill");
+    const causeEl = document.getElementById("dashConfidenceCause");
+    const ultEl = document.getElementById("dashConfidenceUltimato");
+    if (boardEl) boardEl.innerText = String(confidence.board);
+    if (crowdEl) crowdEl.innerText = String(confidence.crowd);
+    if (boardFill) boardFill.style.width = `${confidence.board}%`;
+    if (crowdFill) crowdFill.style.width = `${confidence.crowd}%`;
+    if (causeEl) causeEl.innerText = confidence.last?.message || "";
+    if (ultEl) {
+      const active = isUltimatoActive(info);
+      ultEl.style.display = active ? "block" : "none";
+    }
+  }
 }
 
 export async function getNewsList(info, includeArchived = false) {
@@ -1629,6 +1661,7 @@ export async function renderInbox(
     { key: "squad", label: "Elenco/DM" },
     { key: "finance", label: "Finanças" },
     { key: "market", label: "Mercado" },
+    { key: "management", label: "Gestão" },
   ];
 
   toggleContainer.innerHTML = `
@@ -1782,6 +1815,22 @@ export async function renderInbox(
           ${escapeHtml(clubNameSign)}
         </div>
       </div>
+      ${
+        selectedItem._isEventChoice
+          ? `<div class="inbox-event-choices" style="margin-top:18px;border:1px solid var(--border);border-radius:10px;background:#1a1a1a;padding:14px;">
+              <div style="font-size:0.78rem;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">Escolha sua decisão</div>
+              <div id="eventChoiceButtons" style="display:flex;flex-direction:column;gap:6px;">
+                ${(selectedItem._choices || [])
+                  .map(
+                    (c) =>
+                      `<button type="button" class="event-choice-btn" data-idx="${c.idx}" style="display:block;width:100%;margin:0;padding:10px 14px;background:#222;border:1px solid ${c.default ? "var(--accent)" : "#444"};color:#fff;border-radius:8px;cursor:pointer;text-align:left;${c.default ? "border-left:4px solid var(--accent);" : ""}">${c.default ? "PADRÃO  " : ""}${escapeHtml(c.label)}</button>`,
+                  )
+                  .join("")}
+              </div>
+              <div id="eventChoiceResult" style="margin-top:10px;font-size:0.82rem;color:#aaa;min-height:1.4em;"></div>
+            </div>`
+          : ""
+      }
 
       <div class="inbox-reader-footer">
         ${
@@ -1848,6 +1897,40 @@ export async function renderInbox(
       await Storage.saveCoachInfo(coach2);
       renderInbox(null, showArchived, categoryFilter, searchQuery);
     };
+  }
+
+  // Escolha de evento de decisão (idempotente).
+  if (selectedItem._isEventChoice) {
+    const choiceContainer = document.getElementById("eventChoiceButtons");
+    const resultEl = document.getElementById("eventChoiceResult");
+    if (choiceContainer) {
+      choiceContainer.querySelectorAll(".event-choice-btn").forEach((btn) => {
+        btn.onclick = async () => {
+          const idx = Number(btn.dataset.idx);
+          const coach = (await Storage.getCoachInfo()) || {};
+          const can = canChooseEvent(coach, selectedItem._eventId);
+          if (!can.ok) {
+            if (resultEl) resultEl.innerText = "Este evento não pode mais ser escolhido.";
+            return;
+          }
+          const res = resolveEventChoice(coach, selectedItem._eventId, idx, coach.currentDate);
+          if (!res || res.already) {
+            if (resultEl) resultEl.innerText = "Escolha já registrada anteriormente.";
+            return;
+          }
+          await Storage.saveCoachInfo(coach);
+          await Storage.saveSquad(squad);
+          if (resultEl) {
+            resultEl.innerHTML = `<span style="color:var(--accent);font-weight:800;">Decisão aplicada:</span> ${res.choice.label}. ${res.applied.detail.join(", ")}.`;
+          }
+          btn.disabled = true;
+          choiceContainer.querySelectorAll(".event-choice-btn").forEach((b) => (b.disabled = true));
+          try {
+            await renderInbox(selectedItem.id, showArchived, categoryFilter, searchQuery);
+          } catch {}
+        };
+      });
+    }
   }
 
   if (window.lucide) window.lucide.createIcons();

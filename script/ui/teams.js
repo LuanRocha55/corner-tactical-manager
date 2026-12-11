@@ -944,6 +944,20 @@ export async function finalizeCareerSetup(selectedTeam) {
       archivedNews: [],
       proposals: [],
       pendingAutoLineup: true,
+      boardConfidence: 50,
+      crowdConfidence: 50,
+      confidenceLastChange: {
+        source: "inicio",
+        delta: 0,
+        target: "ambas",
+        message: "Carreira iniciada: confiança da diretoria e da torcida em 50.",
+        at: isBr ? "2026-01-01" : "2025-07-01",
+      },
+      seasonObjectives: [],
+      events: { pending: null, history: [], seasonAgenda: [], rngSeed: 0, season: null },
+      careerSchema: 2,
+      ultimatoActive: false,
+      ultimatoTriggeredCount: 0,
     };
 
     // 4. Salvar tudo no Storage
