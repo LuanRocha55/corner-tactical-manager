@@ -212,7 +212,7 @@ export async function registerMatchResult(
         if (margin > 0) {
           // Vitória
           const crowdDelta = margin >= 3 ? 3 : 2;
-          const opponentName = isHome ? oppTeam : userTeam;
+          const opponentName = oppTeam;
           const msg = `vitória ${userScoreNum}x${oppScoreNum} contra ${escapeHtml(opponentName)}`;
           applyConfidenceChange(coachInfo, {
             source: "resultado-partida",
@@ -231,7 +231,7 @@ export async function registerMatchResult(
         } else if (margin < 0) {
           // Derrota
           const crowdDelta = margin <= -3 ? -3 : -2;
-          const opponentName = isHome ? oppTeam : userTeam;
+          const opponentName = oppTeam;
           const msg = `derrota ${userScoreNum}x${oppScoreNum} contra ${escapeHtml(opponentName)}`;
           applyConfidenceChange(coachInfo, {
             source: "resultado-partida",

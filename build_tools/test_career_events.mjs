@@ -354,3 +354,54 @@ test("resultado: idempotencia por matchKey nao duplica variacao", () => {
   applyConfidenceChange(c, { source: "resultado-partida", delta: -2, target: "board", message: "Diretoria: derrota 1x2 contra Flamengo.", at: c.currentDate });
   assert.strictEqual(c.boardConfidence, 48);
 });
+
+test("resultado: causa nomeia o adversário na vitória e na derrota (registerMatchResult)", async () => {
+  const { registerMatchResult } = await import("../script/core/appCore.js");
+  await Storage.setActiveSlot("test-career-result");
+  try {
+    await Storage.clearAll();
+    await Storage.setActiveSlot("test-career-result");
+    const c = makeCoach({ boardConfidence: 50, crowdConfidence: 50 });
+    initConfidence(c);
+    await Storage.saveCoachInfo(c);
+
+    // Vitória fora de casa: a causa deve citar o adversário, não o Vasco.
+    await registerMatchResult("Vasco da Gama", "Athletico-PR", 3, 0, {
+      isHome: false,
+      compType: "league",
+      gameDate: "2026-01-16",
+      userMatch: true,
+    });
+    let saved = await Storage.getCoachInfo();
+    assert.ok(saved.confidenceLastChange.message.includes("vitória 3x0 contra Athletico-PR"), saved.confidenceLastChange.message);
+    assert.ok(!saved.confidenceLastChange.message.includes("contra Vasco da Gama"), saved.confidenceLastChange.message);
+    assert.strictEqual(saved.boardConfidence, 51);
+    assert.strictEqual(saved.crowdConfidence, 53);
+
+    // Derrota fora de casa: idem.
+    await registerMatchResult("Vasco da Gama", "Athletico-PR", 0, 2, {
+      isHome: false,
+      compType: "league",
+      gameDate: "2026-01-23",
+      userMatch: true,
+    });
+    saved = await Storage.getCoachInfo();
+    assert.ok(saved.confidenceLastChange.message.includes("derrota 0x2 contra Athletico-PR"), saved.confidenceLastChange.message);
+    assert.ok(!saved.confidenceLastChange.message.includes("contra Vasco da Gama"), saved.confidenceLastChange.message);
+    assert.strictEqual(saved.boardConfidence, 49);
+    assert.strictEqual(saved.crowdConfidence, 51);
+
+    // Vitória em casa: adversário continua nomeado.
+    await registerMatchResult("Vasco da Gama", "Fortaleza", 1, 0, {
+      isHome: true,
+      compType: "league",
+      gameDate: "2026-01-30",
+      userMatch: true,
+    });
+    saved = await Storage.getCoachInfo();
+    assert.ok(saved.confidenceLastChange.message.includes("vitória 1x0 contra Fortaleza"), saved.confidenceLastChange.message);
+    assert.ok(!saved.confidenceLastChange.message.includes("contra Vasco da Gama"), saved.confidenceLastChange.message);
+  } finally {
+    await Storage.clearAll();
+  }
+});
