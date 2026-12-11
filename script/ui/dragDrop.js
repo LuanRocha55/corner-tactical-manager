@@ -39,7 +39,14 @@ function showUnavailableModal() {
 function swapStarterWithPreferredReserve(starter) {
   const fitReserves = squad
     .slice(11)
-    .filter((r) => r && r.matchStatus !== "red" && r.matchStatus !== "injury");
+    .filter(
+      (r) =>
+        r &&
+        r.status === "reserva" &&
+        r.group !== "B" &&
+        r.matchStatus !== "red" &&
+        r.matchStatus !== "injury",
+    );
   const isStarterGK =
     starter.aptitude?.[0] === "GOL" || starter.aptitude?.[0] === "GL";
   const preferred = isStarterGK

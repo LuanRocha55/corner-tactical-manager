@@ -1,4 +1,18 @@
-import { squad, ALL_POSITIONS, calculateOVR } from "../core/appCore.js";
+import {
+  squad,
+  ALL_POSITIONS,
+  calculateOVR,
+  setPlayerSquadGroup,
+  saveToLocal,
+} from "../core/appCore.js";
+import {
+  countPrincipal,
+  suggestSwapOut,
+  organizeSquadGroups,
+  PRINCIPAL_MAX,
+} from "../core/squadGroups.js";
+import { autoFillTeam } from "../tactics/pitchTactics.js";
+import { showCustomModal } from "./uiModal.js";
 import {
   getRatingColor,
   getMatchNoteColor,
@@ -30,6 +44,39 @@ import {
 export let isTableView = false;
 export let tableSortCol = "rating";
 export let tableSortDesc = true;
+export let tableGroupTab = "principal";
+
+export function setTableGroupTab(val) {
+  tableGroupTab = val === "B" ? "B" : "principal";
+}
+
+async function handleGroupToggle(p) {
+  if (p.group === "B") {
+    if (countPrincipal(squad) >= PRINCIPAL_MAX) {
+      const suggested = suggestSwapOut(squad, p);
+      if (!suggested) {
+        showCustomModal(
+          "Principal cheio e nenhuma troca disponível no momento.",
+          "alert",
+          "btn-warning",
+        );
+        return;
+      }
+      const proceed = await showCustomModal(
+        `O Principal está cheio (${PRINCIPAL_MAX}). Subir <strong>${escapeHtml(p.name)}</strong> significa descer <strong>${escapeHtml(suggested.name)}</strong> (${escapeHtml(suggested.aptitude?.[0] || "")}, OVR ${formatOvr(getEffectiveOvr(suggested))}) para o Time B. Confirmar?`,
+        "confirm",
+        "btn-warning",
+      );
+      if (!proceed) return;
+      setPlayerSquadGroup(p.id, "principal", suggested.id);
+    } else {
+      setPlayerSquadGroup(p.id, "principal");
+    }
+  } else {
+    setPlayerSquadGroup(p.id, "B");
+  }
+  renderTable();
+}
 
 export function setTableView(val) {
   isTableView = val;
@@ -93,6 +140,18 @@ export function renderTable() {
   if (!tbody) return;
   tbody.innerHTML = "";
 
+  const principalTabBtn = document.getElementById("squadGroupPrincipalTab");
+  if (principalTabBtn) {
+    principalTabBtn.textContent = `Principal (${countPrincipal(squad)}/${PRINCIPAL_MAX})`;
+    principalTabBtn.className =
+      tableGroupTab === "principal" ? "btn-primary" : "btn-secondary";
+  }
+  const bTabBtn = document.getElementById("squadGroupBTab");
+  if (bTabBtn) {
+    bTabBtn.textContent = `Time B (${squad.filter((p) => p && p.group === "B").length})`;
+    bTabBtn.className = tableGroupTab === "B" ? "btn-primary" : "btn-secondary";
+  }
+
   renderHighlights();
 
   document.querySelectorAll(".sortable").forEach((th) => {
@@ -116,7 +175,9 @@ export function renderTable() {
     const matchPos = posFilter
       ? p.aptitude && p.aptitude.includes(posFilter)
       : true;
-    return matchName && matchPos;
+    const matchGroup =
+      tableGroupTab === "B" ? p.group === "B" : p.group !== "B";
+    return matchName && matchPos && matchGroup;
   });
 
   const getStyleText = (p) => formatPlayerPlaystylesPt(p, "--");
@@ -195,7 +256,7 @@ export function renderTable() {
   });
 
   if (filteredPlayers.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="14" style="text-align: center; padding: 36px 15px; color: #888; font-size: 0.9rem;">Nenhum jogador encontrado com esses filtros.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="15" style="text-align: center; padding: 36px 15px; color: #888; font-size: 0.9rem;">Nenhum jogador encontrado com esses filtros.</td></tr>`;
     return;
   }
 
@@ -223,6 +284,7 @@ export function renderTable() {
     const fitColumnHtml = `<div style="display: flex; align-items: center; gap: 6px;" title="Energia: ${Math.floor(fitLevel)}%"><div style="flex: 1; height: 8px; background: rgba(0,0,0,0.8); border: 1px solid #000; border-radius: 4px; box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);"><div style="height: 100%; width: ${fitLevel}%; background: ${fitColor}; border-radius: 3px; transition: width 0.3s ease;"></div></div><span style="font-size: 0.7rem; color: ${fitColor}; font-weight: bold; width: 30px;">${Math.floor(fitLevel)}%</span></div>`;
     const styleText = getStyleText(p);
     const statusText = (p.status || "reserva").toUpperCase();
+    const isB = p.group === "B";
 
     tr.innerHTML = `
       <td>${renderPosPill(mainPos)}</td>
@@ -245,6 +307,12 @@ export function renderTable() {
       <td style="text-align: center; color: var(--accent); font-weight: 800; font-size: 0.85rem;">
         ${formatMoney(getPlayerMarketValue(p))}
       </td>
+      <td style="text-align: center; white-space: nowrap;">
+        <span style="font-size: 0.65rem; padding: 4px 8px; border-radius: 4px; font-weight: 800; border: 1px solid ${isB ? "#555" : "var(--accent)"}; color: ${isB ? "#888" : "var(--accent)"};">
+          ${isB ? "TIME B" : "PRINCIPAL"}
+        </span>
+        <button type="button" class="group-toggle-btn btn-secondary" data-player-id="${p.id}" title="${isB ? "Subir para o Principal" : "Descer para o Time B"}" style="margin-left: 6px; padding: 2px 8px; font-size: 0.68rem;">${isB ? "Subir" : "Descer"}</button>
+      </td>
     `;
     tr.onclick = () => openMenu(p.id);
     tr.onkeydown = (e) => {
@@ -253,6 +321,18 @@ export function renderTable() {
         openMenu(p.id);
       }
     };
+    const groupBtn = tr.querySelector?.(".group-toggle-btn");
+    if (groupBtn) {
+      const onGroupToggle = (e) => {
+        e?.stopPropagation?.();
+        handleGroupToggle(p);
+      };
+      if (typeof groupBtn.addEventListener === "function") {
+        groupBtn.addEventListener("click", onGroupToggle);
+      } else {
+        groupBtn.onclick = onGroupToggle;
+      }
+    }
     frag.appendChild(tr);
   });
   tbody.appendChild(frag);
@@ -268,6 +348,22 @@ export function initTableEvents() {
   document
     .getElementById("tablePosFilter")
     ?.addEventListener("change", renderTable);
+  document
+    .getElementById("squadGroupPrincipalTab")
+    ?.addEventListener("click", () => {
+      setTableGroupTab("principal");
+      renderTable();
+    });
+  document.getElementById("squadGroupBTab")?.addEventListener("click", () => {
+    setTableGroupTab("B");
+    renderTable();
+  });
+  document.getElementById("organizeSquadBtn")?.addEventListener("click", () => {
+    organizeSquadGroups(squad);
+    autoFillTeam();
+    saveToLocal();
+    renderTable();
+  });
   const triggerSort = (th) => {
     const col = th.dataset.sort;
     if (tableSortCol === col) {

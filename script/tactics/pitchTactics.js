@@ -101,11 +101,21 @@ export function autoFillTeam() {
     return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
   });
 
-  // Coleta TODOS os jogadores aptos (campo e banco) ordenados por OVR efetivo (incluindo momento)
+  // Coleta os jogadores aptos do Principal ordenados por OVR efetivo;
+  // o Time B só entra se o Principal não tiver 11 (promovendo quem subir).
   const getOvr = (p) => getEffectiveOvr(p);
-  const availablePlayers = [...squad]
+  const eligiblePlayers = [...squad]
     .filter((p) => p && p.matchStatus !== "red" && p.matchStatus !== "injury")
     .sort((a, b) => getOvr(b) - getOvr(a));
+  const principalPool = eligiblePlayers.filter((p) => p.group !== "B");
+  const bPool = eligiblePlayers.filter((p) => p.group === "B");
+  const availablePlayers = [...principalPool];
+  while (availablePlayers.length < 11 && bPool.length > 0) {
+    const promoted = bPool.shift();
+    promoted.group = "principal";
+    availablePlayers.push(promoted);
+  }
+  availablePlayers.sort((a, b) => getOvr(b) - getOvr(a));
 
   const newTitulares = new Array(11).fill(null);
   const assignedIds = new Set();
@@ -189,6 +199,7 @@ export function autoFillTeam() {
   });
 
   const reserves = squad.filter((p) => p && !assignedIds.has(p.id));
+  reserves.sort((a, b) => (a.group === "B" ? 1 : 0) - (b.group === "B" ? 1 : 0));
   reserves.forEach((p) => {
     p.status = "reserva";
     finalSquad.push(p);

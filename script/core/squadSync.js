@@ -7,6 +7,7 @@
 import { API_KEYS_CONFIG } from "./apiConfig.js";
 import { expandAptitudes } from "./appCore.js";
 import { normalizePlayer } from "./appUtils.js";
+import { organizeSquadGroups } from "./squadGroups.js";
 import { isFemaleLeague, isApiNativeLeague } from "./leagueCatalog.js";
 import { Storage } from "./appStorage.js";
 import { logInfo, logWarn } from "./appLogger.js";
@@ -653,7 +654,7 @@ function finalizeSquadOrdering(players) {
   }
 
   let captainAssigned = false;
-  return sorted.map((p, idx) => {
+  const finalized = sorted.map((p, idx) => {
     let num = parseInt(p.number, 10);
     if (!Number.isFinite(num) || num <= 0 || usedNumbers.has(num)) {
       num = idx + 1;
@@ -673,6 +674,8 @@ function finalizeSquadOrdering(players) {
       captain: isCaptain,
     });
   });
+  organizeSquadGroups(finalized);
+  return finalized;
 }
 
 /**

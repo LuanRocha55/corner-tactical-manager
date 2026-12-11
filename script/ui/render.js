@@ -41,6 +41,7 @@ import {
 import { showCustomModal } from "./uiModal.js";
 import { backButtonHtml } from "./backNav.js";
 import { careerRNG } from "../core/rng.js";
+import { groupForNewSigning, eligibleStarters } from "../core/squadGroups.js";
 import {
   getConfidence,
   applyConfidenceChange,
@@ -172,12 +173,15 @@ export async function render() {
     formations["4-3-3"] ||
     Object.values(formations)[0];
 
+  const eligibleTitulares = eligibleStarters(squad);
   const titulares = [];
   for (let i = 0; i < 11; i++) {
-    titulares.push(squad[i] || null);
+    titulares.push(eligibleTitulares[i] || null);
   }
 
-  const reservas = squad.slice(11).filter((p) => p !== null && p !== undefined);
+  const reservas = squad
+    .slice(11)
+    .filter((p) => p !== null && p !== undefined && p.group !== "B");
   const benchSortValue = document.getElementById("benchSortSelect")?.value || "rating";
 
   // 1. Limpa o campo e reconstroi com grid-cells (necessário para highlightZones)
@@ -2841,6 +2845,7 @@ export async function renderNegotiation(
           const newPlayer = {
             ...cleanPlayer,
             id: newId,
+            group: groupForNewSigning(squad),
             status: "reserva",
             matchStatus: "normal",
             captain: false,

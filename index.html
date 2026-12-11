@@ -42,6 +42,7 @@
             "./script/core/idbKeyval.js": "./script/core/idbKeyval.js?v=3.9.0",
             "./script/core/leagueCatalog.js": "./script/core/leagueCatalog.js?v=3.9.0",
             "./script/core/rng.js": "./script/core/rng.js?v=3.9.0",
+            "./script/core/squadGroups.js": "./script/core/squadGroups.js?v=3.9.0",
             "./script/core/squadSync.js": "./script/core/squadSync.js?v=3.9.0",
             "./script/core/teamBadgeMap.js": "./script/core/teamBadgeMap.js?v=3.9.0",
             "./script/core/training.js": "./script/core/training.js?v=3.9.0",
@@ -626,6 +627,13 @@
                         style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 20px;">
                     </div>
 
+                    <!-- Abas Principal (23 relacionados) / Time B -->
+                    <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; align-items: center;">
+                        <button type="button" id="squadGroupPrincipalTab" class="btn-primary">Principal (0/23)</button>
+                        <button type="button" id="squadGroupBTab" class="btn-secondary">Time B (0)</button>
+                        <button type="button" id="organizeSquadBtn" class="btn-secondary" style="margin-left: auto;">Organizar pelos melhores</button>
+                    </div>
+
                     <!-- Barra de Ferramentas da Tabela -->
                     <div style="display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap;">
                         <input type="text" id="tableSearchInput" placeholder="Buscar jogador por nome..."
@@ -676,6 +684,7 @@
                                 <th data-sort="status" class="sortable">Status<span class="sort-icon"></span></th>
                                 <th data-sort="marketValue" class="sortable" style="text-align: center;">Valor<span
                                         class="sort-icon"></span></th>
+                                <th style="text-align: center;">Grupo</th>
                             </tr>
                         </thead>
                         <tbody id="rosterTableBody"></tbody>

@@ -28,6 +28,7 @@ import {
   FREE_AGENT_CONTRACT_MONTHS,
 } from "../core/financeEngine.js";
 import { careerRNG } from "../core/rng.js";
+import { groupForNewSigning } from "../core/squadGroups.js";
 
 export async function openMenu(id) {
   setActivePlayerId(id);
@@ -278,6 +279,7 @@ export async function signFreeAgent(faId) {
   squad.push({
     ...p,
     id: valid.length > 0 ? Math.max(...valid.map((x) => x.id)) + 1 : 1,
+    group: groupForNewSigning(valid),
     status: "reserva",
     matchStatus: "normal",
     captain: false,

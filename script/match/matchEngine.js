@@ -2,6 +2,7 @@ import { matchInfo } from "../core/appCore.js";
 import { isGoalkeeper } from "../core/appUtils.js";
 import { Storage } from "../core/appStorage.js";
 import { createRNG } from "../core/rng.js";
+import { organizeSquadGroups, comparePlayers } from "../core/squadGroups.js";
 
 export const REFEREES = [
   {
@@ -83,6 +84,11 @@ export function synthesizeOpponentSquad(teamName = "Adversário", ovr = 75) {
     { pos: "MC", status: "reserva", num: 18 },
     { pos: "PE", status: "reserva", num: 17 },
     { pos: "CA", status: "reserva", num: 19 },
+    { pos: "LD", status: "reserva", num: 20 },
+    { pos: "ZD", status: "reserva", num: 21 },
+    { pos: "MD", status: "reserva", num: 22 },
+    { pos: "PD", status: "reserva", num: 23 },
+    { pos: "SA", status: "reserva", num: 24 },
   ];
 
   return slots.map((slot, idx) => {
@@ -120,6 +126,7 @@ export function synthesizeOpponentSquad(teamName = "Adversário", ovr = 75) {
       rating: pOvr,
       status: slot.status,
       aptitude: [slot.pos],
+      group: "principal",
       age: 21 + ((seed + idx) % 10),
       foot: idx % 4 === 1 ? "Canhoto" : "Destro",
       stats,
@@ -182,9 +189,14 @@ export async function loadOpponentData(selectedValue, leagueData = null) {
     const customClub = await Storage.getCustomClubSquad(selectedValue);
     if (customClub && Array.isArray(customClub.squad) && customClub.squad.length > 0) {
       const allPlayers = customClub.squad;
-      const oppTitulares = allPlayers.filter((p) => p.status === "titular");
-      const activeList =
-        oppTitulares.length >= 11 ? oppTitulares.slice(0, 11) : allPlayers.slice(0, 11);
+      organizeSquadGroups(allPlayers);
+      const oppTitulares = allPlayers.filter(
+        (p) => p.status === "titular" && p.group !== "B",
+      );
+      const principalReservas = allPlayers
+        .filter((p) => p.group !== "B" && p.status !== "titular")
+        .sort(comparePlayers);
+      const activeList = [...oppTitulares, ...principalReservas].slice(0, 11);
       const len = activeList.length > 0 ? activeList.length : 11;
       let resolvedName = customClub.name;
       if (!resolvedName) {
@@ -214,9 +226,14 @@ export async function loadOpponentData(selectedValue, leagueData = null) {
     if (res.ok) {
       const oppData = await res.json();
       const allPlayers = oppData.squad || [];
-      const oppTitulares = allPlayers.filter((p) => p.status === "titular");
-      const activeList =
-        oppTitulares.length >= 11 ? oppTitulares.slice(0, 11) : allPlayers.slice(0, 11);
+      organizeSquadGroups(allPlayers);
+      const oppTitulares = allPlayers.filter(
+        (p) => p.status === "titular" && p.group !== "B",
+      );
+      const principalReservas = allPlayers
+        .filter((p) => p.group !== "B" && p.status !== "titular")
+        .sort(comparePlayers);
+      const activeList = [...oppTitulares, ...principalReservas].slice(0, 11);
       const len = activeList.length > 0 ? activeList.length : 11;
 
       return {

@@ -2273,11 +2273,12 @@ export async function simulateCurrentRound(silent = false) {
   if (shouldAdvanceCareer) {
     const availablePlayers = squad.filter((player) => player && player.id != null);
     const starters = availablePlayers
-      .filter((player) => player.status === "titular")
+      .filter((player) => player.status === "titular" && player.group !== "B")
       .slice(0, 11);
     const availableReserves = availablePlayers.filter(
       (player) =>
         player.status === "reserva" &&
+        player.group !== "B" &&
         player.matchStatus !== "red" &&
         player.matchStatus !== "injury",
     );

@@ -15,6 +15,7 @@
     "test:app": "node --test build_tools/test_resilience_nav.js build_tools/test_ai_match_sim.js",
     "test:rng": "node --test build_tools/test_rng_determinism.mjs",
     "test:career-events": "node --test build_tools/test_career_events.mjs",
+    "test:squad-groups": "node --test build_tools/test_squad_groups.mjs",
     "version:sync": "node build_tools/sync_version.js"
   },
   "keywords": [],

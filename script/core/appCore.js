@@ -33,6 +33,14 @@ import { getLeagueInfo } from "./leagueCatalog.js";
 import { formatNationalityPt } from "./i18nPtBr.js";
 import { advanceAfterMatch, getSeasonStartDate } from "./fifaCalendar.js";
 import { dbgToast } from "../ui/uiUtils.js";
+import {
+  migrateSquadGroups,
+  ensureTitularesPrincipal,
+  enforcePrincipalCap,
+  promotePlayer,
+  demotePlayer,
+  GROUP_B,
+} from "./squadGroups.js";
 
 export let squad = [];
 let seasonRollover = null;
@@ -295,6 +303,7 @@ function replaceUnavailableStarter(unavailablePlayer) {
       ({ p, i }) =>
         i >= 11 &&
         p &&
+        p.group !== GROUP_B &&
         p.matchStatus !== "red" &&
         p.matchStatus !== "injury",
     );
@@ -844,6 +853,26 @@ export function saveToLocal() {
   return Storage.saveSquad(squad, seasonRollover);
 }
 
+export function setPlayerSquadGroup(playerId, group, swapOutId = null) {
+  const player = squad.find((x) => x && x.id === playerId);
+  if (!player) return { ok: false, reason: "not-found" };
+  let result;
+  if (group === "principal") {
+    const swapOut =
+      swapOutId !== null && swapOutId !== undefined
+        ? squad.find((x) => x && x.id === swapOutId) || null
+        : null;
+    result = promotePlayer(squad, player, swapOut);
+  } else {
+    result = demotePlayer(squad, player);
+  }
+  if (result.ok) {
+    ensureCaptain();
+    saveToLocal();
+  }
+  return result;
+}
+
 export function saveTacticsToLocal() {
   return Storage.saveTactics(formations);
 }
@@ -893,6 +922,11 @@ export async function initSystem(initialSquad) {
       initSeasonObjectives(coach, null);
     } else {
       setCareerSeed(null);
+    }
+    const squadGroupsResult = migrateSquadGroups(squad, coach || null);
+    if (squadGroupsResult.changed) {
+      await saveToLocal();
+      if (coach) await Storage.saveCoachInfo(coach);
     }
     if (coach && coach.teamName) {
       setMatchInfo({ home: coach.teamName });
@@ -1049,6 +1083,10 @@ function promoteAcademyPlayers(roster, retired, year, gender, clubCountry = "") 
       number, age, ovr, stats,
       aptitude: expandAptitudes([position]),
       contractMonths: fromAcademy ? 36 : 12,
+      group:
+        !fromAcademy && vacancy?.player?.group === "principal"
+          ? "principal"
+          : "B",
     });
     if (fromAcademy) {
       const potential = Math.min(95, ovr + 15 + quality + rng.int(-2, 2));
@@ -1066,6 +1104,8 @@ function promoteAcademyPlayers(roster, retired, year, gender, clubCountry = "") 
   const nextSquad = roster.map((p) => retiredSet.has(p) ? replacements.get(p) : p).filter(Boolean);
   nextSquad.push(...extraPlayers);
   nextSquad.forEach((p, i) => { p.status = i < 11 ? "titular" : "reserva"; });
+  ensureTitularesPrincipal(nextSquad);
+  enforcePrincipalCap(nextSquad);
   return { nextSquad, promoted, emergency };
 }
 

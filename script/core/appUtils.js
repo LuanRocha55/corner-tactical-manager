@@ -155,6 +155,7 @@ export const normalizePlayer = (p) => {
   p.contractMonths = p.contractMonths ?? 24;
   p.matchStatus = p.matchStatus || "normal";
   p.transferStatus = p.transferStatus || "none";
+  p.group = p.group === "principal" || p.group === "B" ? p.group : "B";
   if (!Array.isArray(p.playstyles)) {
     p.playstyles = p.playstyle ? [p.playstyle] : [];
   }

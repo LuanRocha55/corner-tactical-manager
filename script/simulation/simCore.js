@@ -9,6 +9,7 @@ import {
   saveToLocal,
 } from "../core/appCore.js";
 import { createRNG, careerRNG } from "../core/rng.js";
+import { eligibleBench } from "../core/squadGroups.js";
 import { logInfo, logWarn, logError } from "../core/appLogger.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import { switchMainView } from "../ui/uiMain.js";
@@ -117,7 +118,9 @@ export async function openMatchSimulation(options = {}) {
     return;
   }
 
-  const titulares = squad.filter((p) => p && p.status === "titular").slice(0, 11);
+  const titulares = squad
+    .filter((p) => p && p.status === "titular" && p.group !== "B")
+    .slice(0, 11);
   if (titulares.length < 11) {
     showCustomModal(
       `ESCALAÇÃO INVÁLIDA: O seu time possui atualmente ${titulares.length} jogadores titulares. É obrigatório ter exatos 11 jogadores escalados na Prancheta Tática para poder entrar em campo!`,
@@ -485,15 +488,7 @@ export async function openMatchSimulation(options = {}) {
     ),
   });
 
-  const homeBench = squad
-    .filter(
-      (p) =>
-        p &&
-        p.status === "reserva" &&
-        p.matchStatus !== "red" &&
-        p.matchStatus !== "injury",
-    )
-    .map((p) => {
+  const homeBench = eligibleBench(squad).map((p) => {
       const fit = p.fitness !== undefined ? p.fitness : 100;
       homeFitnessTracker[p.id] = fit;
       const effOvr = Number(p.rating ?? p.ovr) || 75;
@@ -515,15 +510,7 @@ export async function openMatchSimulation(options = {}) {
     currentStamina: 100,
     matchRating: 6.0,
   }));
-  const awayBench = (currentOpponent.fullSquad || [])
-    .filter(
-      (p) =>
-        p &&
-        p.status === "reserva" &&
-        p.matchStatus !== "red" &&
-        p.matchStatus !== "injury",
-    )
-    .map((p) => ({
+  const awayBench = eligibleBench(currentOpponent.fullSquad || []).map((p) => ({
       ...p,
       ovr: Number(p.ovr ?? p.rating) || 75,
       currentStamina: 100,
