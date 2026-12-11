@@ -1,5 +1,18 @@
 # Changelog - Corner Tactical Manager
 
+## 3.9.0
+
+### Agência tática na partida
+- Postura, pressão, ritmo e marcação ajustáveis durante o jogo, com efeito real no cálculo de chances dos dois lados e na narração da causa.
+- Padrão neutro sem efeito no resultado; sugestão de decisão no intervalo pode ser ignorada.
+
+### Sincronização com a liga API
+- Posições detalhadas (LD/LE/PD/PE) vêm da base local na criação via API; idade, OVR e atributos continuam vindo da API.
+- Opção `league_api` preselecionada e em evidência na criação de carreira.
+
+### Confiança por resultado
+- Causa da variação nomeia o adversário também nas partidas fora de casa, em vitória e em derrota.
+
 ## 3.8.1
 
 ### Confiança por resultado de partida (carreira)
