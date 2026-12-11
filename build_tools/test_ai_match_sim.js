@@ -155,3 +155,85 @@ test("pênaltis da IA: visitante já vencido após cobrança do mandante não co
   assert.deepEqual(result, [3, 4]);
   assert.equal(draws, 9, "visitante não cobra a quinta após já ter vencido");
 });
+
+test("agência tática: normalização neutra e compatível com saves antigos", async () => {
+  const { normalizeMatchTactics, getTacticsModifiers, MATCH_TACTIC_DEFAULTS } =
+    await import("../script/match/matchTactics.js");
+  assert.deepEqual(normalizeMatchTactics(null), MATCH_TACTIC_DEFAULTS);
+  assert.deepEqual(normalizeMatchTactics({}), MATCH_TACTIC_DEFAULTS);
+  assert.deepEqual(normalizeMatchTactics({ posture: "ofensiva", pressure: "ALTA", rhythm: "x", marking: 42 }), {
+    posture: "offensive", pressure: "high", rhythm: "normal", marking: "zona",
+  });
+  const neutral = getTacticsModifiers(MATCH_TACTIC_DEFAULTS);
+  assert.equal(neutral.ownChance, 1);
+  assert.equal(neutral.oppChance, 1);
+  assert.equal(neutral.staminaDrain, 1);
+  assert.equal(neutral.oppStaminaDrain, 1);
+  assert.equal(neutral.forcedErrorRate, 0);
+});
+
+test("agência tática: postura ofensiva aumenta as chances dos dois lados (e defensiva diminui)", async () => {
+  const { chanceProbabilities } = await import("../script/match/matchTactics.js");
+  const powers = { atk: 80, def: 80, chanceMod: 1.08, awayChanceMod: 0.85 };
+  const neutral = chanceProbabilities(powers, powers, 1.05, null);
+  const offensive = chanceProbabilities(powers, powers, 1.05, { posture: "offensive" });
+  const defensive = chanceProbabilities(powers, powers, 1.05, { posture: "defensive" });
+  assert.ok(offensive.home > neutral.home, `casa ${offensive.home} > ${neutral.home}`);
+  assert.ok(offensive.away > neutral.away, `fora ${offensive.away} > ${neutral.away}`);
+  assert.ok(defensive.home < neutral.home);
+  assert.ok(defensive.away < neutral.away);
+});
+
+test("agência tática: pressão alta aumenta erro forçado e cansaço; narração explica a causa", async () => {
+  const { getTacticsModifiers, causalSuffix } = await import("../script/match/matchTactics.js");
+  const medium = getTacticsModifiers({ pressure: "medium" });
+  const high = getTacticsModifiers({ pressure: "high" });
+  const low = getTacticsModifiers({ pressure: "low" });
+  assert.ok(high.forcedErrorRate > medium.forcedErrorRate);
+  assert.ok(high.staminaDrain > medium.staminaDrain);
+  assert.ok(high.oppChance < medium.oppChance);
+  assert.ok(low.oppChance > medium.oppChance);
+  assert.ok(low.staminaDrain < medium.staminaDrain);
+  assert.match(causalSuffix({ side: "for", tactics: { pressure: "high" } }), /erro forçado pela pressão alta/);
+  assert.match(causalSuffix({ side: "against", tactics: { posture: "offensive" } }), /postura ofensiva/);
+  assert.equal(causalSuffix({ side: "for", tactics: null }), "");
+});
+
+test("agência tática: substituição mostra efeito esperado e muda o cálculo", async () => {
+  const { describeSubstitutionEffect } = await import("../script/match/matchTactics.js");
+  const stats = (ovr) => ({ vel: ovr, fin: ovr, pas: ovr, dri: ovr, def: ovr, fis: ovr, sta: 80 });
+  const tiredStarter = {
+    id: 8, name: "Vasco - Titular Cansado", aptitude: ["MC"], currentStamina: 55,
+    stats: stats(75),
+  };
+  const freshReserve = {
+    id: 18, name: "Vasco - Reserva_descansado", aptitude: ["MC"], currentStamina: 100,
+    stats: stats(88),
+  };
+  const effect = describeSubstitutionEffect(tiredStarter, freshReserve, "MC");
+  assert.ok(effect.attackDelta > 2, `ataque ${effect.attackDelta}`);
+  assert.ok(effect.staminaDelta >= 8);
+  assert.match(effect.lines.join(" "), /descansado/);
+  assert.match(effect.summary, /fortalecer/);
+
+  const reverse = describeSubstitutionEffect(freshReserve, tiredStarter, "MC");
+  assert.ok(reverse.attackDelta < 0);
+  assert.match(reverse.summary, /enfraquecer/);
+
+  const outOfPosition = describeSubstitutionEffect(
+    tiredStarter,
+    { ...freshReserve, aptitude: ["GOL"] },
+    "MC",
+  );
+  assert.match(outOfPosition.lines.join(" "), /improvisado/);
+});
+
+test("agência tática: prompt do intervalo sugere decisão e permite ignorar", async () => {
+  const { halftimeDecisionPrompt } = await import("../script/match/matchTactics.js");
+  const losing = halftimeDecisionPrompt(0, 2);
+  assert.match(losing, /INTERVALO/);
+  assert.match(losing, /postura ofensiva/);
+  assert.match(losing, /ignore/i);
+  assert.match(halftimeDecisionPrompt(2, 0), /postura defensiva/);
+  assert.match(halftimeDecisionPrompt(1, 1), /ignore/i);
+});

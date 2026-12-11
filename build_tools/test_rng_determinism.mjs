@@ -186,6 +186,8 @@ const appCore = await import("../script/core/appCore.js");
 const { Storage } = await import("../script/core/appStorage.js");
 const { handleMatchPostGame } = await import("../script/match/matchPostGame.js");
 const { openMatchSimulation } = await import("../script/simulation/simCore.js");
+const { degradeStamina } = await import("../script/match/matchEngine.js");
+const { getTacticsModifiers } = await import("../script/match/matchTactics.js");
 
 const makeP = (id, name, pos, ovr, cap = false) => ({
   id,
@@ -205,7 +207,7 @@ const makeP = (id, name, pos, ovr, cap = false) => ({
       : { vel: ovr, fin: ovr, pas: ovr, dri: ovr, def: ovr, fis: ovr, sta: 80 },
 });
 
-function resetTestState() {
+function resetTestState(teamName = "Real Betis") {
   memStorage.clear();
   appCore.squad.length = 0;
   appCore.squad.push(
@@ -224,17 +226,17 @@ function resetTestState() {
     makeP(13, "MC Reserva", "MC", 77, false),
     makeP(14, "CA Reserva", "CA", 79, false),
   );
-  appCore.matchInfo.home = "Real Betis";
+  appCore.matchInfo.home = teamName;
   appCore.matchInfo.away = "";
   appCore.matchInfo.tournament = "Amistoso Teste";
   delete appCore.matchInfo.seed;
 }
 
-async function runFullSeededMatch(seed, { finalize = false } = {}) {
-  resetTestState();
+async function runFullSeededMatch(seed, { finalize = false, tactics, teamName = "Real Betis" } = {}) {
+  resetTestState(teamName);
   await Storage.saveCoachInfo({
     name: "Teste RNG",
-    teamName: "Real Betis",
+    teamName,
     playstyle: "possession",
     specialty: "4-3-3",
     currentDate: "2024-09-10",
@@ -243,7 +245,11 @@ async function runFullSeededMatch(seed, { finalize = false } = {}) {
   await Storage.setCurrentFormation("4-3-3");
   await Storage.setCurrentTeamFile("realbetis.json");
 
-  const sim = await openMatchSimulation({ seed, fastDelays: true });
+  const sim = await openMatchSimulation({
+    seed,
+    fastDelays: true,
+    ...(tactics ? { tactics } : {}),
+  });
   let guard = 0;
   while (sim.getSnapshot().minute < 90 && guard++ < 80) {
     await sim.stepMinute();
@@ -380,6 +386,37 @@ test("mesma semente reproduz placar, eventos, estatísticas e grava seed no hist
 
   assert.equal(leagueMatchMock.seed, 555123);
   assert.equal(registeredArgs[4].seed, 555123);
+});
+
+test("agência tática: mesma semente e mesmas decisões (Vasco) repetem o mesmo jogo", async () => {
+  const tactics = { posture: "offensive", pressure: "high", rhythm: "high", marking: "individual" };
+  const snapA = await runFullSeededMatch(424242, { tactics, teamName: "Vasco da Gama" });
+  const snapB = await runFullSeededMatch(424242, { tactics, teamName: "Vasco da Gama" });
+  assert.deepEqual(snapA, snapB);
+  assert.ok(
+    snapA.logs.some((entry) => /INTERVALO/.test(entry.text)),
+    "prompt de decisão no intervalo presente",
+  );
+  assert.ok(
+    snapA.logs.some((entry) => /ERRO FORÇADO/.test(entry.text)),
+    "pressão alta gerou erro forçado narrado na semente",
+  );
+
+  // Cansaço: o dreno da pressão/ritmo altos derruba mais a estamina que o neutro.
+  const mods = getTacticsModifiers(tactics);
+  const makeRunner = () => [
+    { id: 1, name: "Vasco - Jogador", aptitude: ["MC"], currentStamina: 100, stats: { sta: 75 } },
+  ];
+  const high = makeRunner();
+  const neutral = makeRunner();
+  for (let i = 0; i < 20; i++) {
+    degradeStamina(high, false, null, mods.staminaDrain);
+    degradeStamina(neutral, false, null, 1);
+  }
+  assert.ok(
+    high[0].currentStamina < neutral[0].currentStamina,
+    `pressão alta cansa mais: ${high[0].currentStamina} < ${neutral[0].currentStamina}`,
+  );
 });
 
 test("sementes diferentes geram resultados diferentes na simulação de partida", async () => {

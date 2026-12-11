@@ -31,6 +31,15 @@ import {
   getRandomReferee,
   degradeStamina,
 } from "../match/matchEngine.js";
+import {
+  normalizeMatchTactics,
+  getTacticsModifiers,
+  chanceProbabilities,
+  tacticsChangeFragments,
+  causalSuffix,
+  halftimeDecisionPrompt,
+  describeSubstitutionEffect,
+} from "../match/matchTactics.js";
 import { getRatingColor, getTeamLogoHTML } from "../ui/uiGraphics.js";
 import {
   renderPosPill,
@@ -170,6 +179,10 @@ export async function openMatchSimulation(options = {}) {
 
   let currentPlaystyle = (coachInfo && coachInfo.playstyle) || "possession";
 
+  // Agência tática ao vivo (postura/pressão/ritmo/marcação): neutro por padrão,
+  // sem campo novo obrigatório no save; opções de teste têm prioridade.
+  let userTactics = normalizeMatchTactics(simOptions.tactics || coachInfo?.matchTactics);
+
   const updateTacticButtons = () => {
     document.querySelectorAll(".tactic-btn").forEach((btn) => {
       if (btn.dataset.style === currentPlaystyle) {
@@ -183,7 +196,26 @@ export async function openMatchSimulation(options = {}) {
   document.querySelectorAll(".tactic-btn").forEach((btn) => {
     btn.onclick = () => {
       currentPlaystyle = btn.dataset.style;
-      updateTacticButtons();
+  updateTacticButtons();
+
+  const tacticSelects = {
+    posture: document.getElementById("simPostureSelect"),
+    pressure: document.getElementById("simPressureSelect"),
+    rhythm: document.getElementById("simRhythmSelect"),
+    marking: document.getElementById("simMarkingSelect"),
+  };
+  for (const [key, selectEl] of Object.entries(tacticSelects)) {
+    if (!selectEl) continue;
+    selectEl.value = userTactics[key];
+    selectEl.onchange = (e) => {
+      userTactics = normalizeMatchTactics({ ...userTactics, [key]: e.target.value });
+      const fragments = tacticsChangeFragments(userTactics);
+      addLog(
+        `📋 DECISÃO TÁTICA: ${fragments.length ? fragments.join("; ") + "." : "time volta ao padrão equilibrado."}`,
+        "log-neutral",
+      );
+    };
+  }
       addLog(
         `📋 TÁTICA ALTERADA: O time agora joga no estilo <strong>${btn.innerText.trim()}</strong>.`,
         "log-neutral",
@@ -810,7 +842,9 @@ export async function openMatchSimulation(options = {}) {
       preview.classList.add("ready");
       const outSta = Math.floor(outP.currentStamina ?? 100);
       const inOvr = Math.round(inP.ovr ?? inP.rating ?? 75);
-      preview.innerHTML = `Pronto: sai <strong>${escapeHtml(outP.name)}</strong> (${outSta}%) &rarr; entra <strong>${escapeHtml(inP.name)}</strong> (${escapeHtml(inP.aptitude?.[0] || "?")} · ${inOvr})`;
+      const slotPos = getTacticalPositions(currentFormation, formations)[selectedOutIdx]?.pos;
+      const effect = describeSubstitutionEffect(outP, inP, slotPos);
+      preview.innerHTML = `Pronto: sai <strong>${escapeHtml(outP.name)}</strong> (${outSta}%) &rarr; entra <strong>${escapeHtml(inP.name)}</strong> (${escapeHtml(inP.aptitude?.[0] || "?")} · ${inOvr})<br><strong>Efeito esperado:</strong> ${effect.lines.map((line) => escapeHtml(line)).join("<br>")}`;
     } else if (outP) {
       preview.classList.remove("ready");
       preview.innerHTML = `Titular escolhido: <strong>${escapeHtml(outP.name)}</strong> (${Math.floor(outP.currentStamina ?? 100)}%). Escolha um reserva no Banco ou outro titular para trocar de posição.`;
@@ -1217,6 +1251,11 @@ export async function openMatchSimulation(options = {}) {
           return;
         }
 
+        const subEffect = describeSubstitutionEffect(
+          outPlayer,
+          inPlayer,
+          getTacticalPositions(currentFormation, formations)[outIdx]?.pos,
+        );
         homeBench.splice(inIdx, 1);
         const wasCaptain = Boolean(outPlayer.captain);
         outPlayer.captain = false;
@@ -1255,6 +1294,11 @@ export async function openMatchSimulation(options = {}) {
             "log-neutral",
           );
         }
+
+        addLog(
+          `📋 Efeito esperado da troca: ${subEffect.lines.map((line) => escapeHtml(line)).join(" · ")}`,
+          "log-neutral",
+        );
 
         homeFitnessTracker[outPlayer.id] = outPlayer.currentStamina;
         homeFitnessTracker[inPlayer.id] = inPlayer.currentStamina;
@@ -1451,13 +1495,16 @@ export async function openMatchSimulation(options = {}) {
     else if (currentPlaystyle === "ataque total") staminaDrainFactor = 1.45;
     else if (currentPlaystyle === "retranca") staminaDrainFactor = 0.65;
 
+    const tacticsMods = getTacticsModifiers(userTactics);
+    staminaDrainFactor *= tacticsMods.staminaDrain;
+
     degradeStamina(
       homeActivePlayers,
       true,
       homeFitnessTracker,
       staminaDrainFactor,
     );
-    degradeStamina(awayActivePlayers, false, homeFitnessTracker);
+    degradeStamina(awayActivePlayers, false, homeFitnessTracker, tacticsMods.oppStaminaDrain);
 
     homeActivePlayers.forEach((p) => {
       if (!p || p.isExpelled) return;
@@ -1469,6 +1516,25 @@ export async function openMatchSimulation(options = {}) {
 
     updateSubListsStamina();
     handleAISubstitutions();
+
+    // Erro forçado da pressão alta: só rola (e consome RNG) fora da pressão
+    // média, para a partida neutra seguir idêntica à de antes.
+    if (userTactics.pressure !== "medium" && tacticsMods.forcedErrorRate > 0) {
+      if (matchRng.next() < tacticsMods.forcedErrorRate) {
+        const outfield = homeActivePlayers.filter(
+          (p) => p && !p.isExpelled && !isGoalkeeper(p),
+        );
+        const presser = outfield.length > 0 ? matchRng.pick(outfield) : null;
+        if (presser) {
+          homeInterceptions++;
+          homeTacklesIds.push(presser.id);
+          addLog(
+            `🔥 ERRO FORÇADO! A pressão alta trava a saída de bola e ${escapeHtml(presser.name)} rouba para o nosso time!`,
+            "log-chance",
+          );
+        }
+      }
+    }
 
     if (minute >= 45 && !isHalfTime) {
       minute = 45;
@@ -1482,6 +1548,7 @@ export async function openMatchSimulation(options = {}) {
         "Apita o árbitro! Fim do primeiro tempo. Os técnicos preparam suas broncas no vestiário!",
         "log-neutral",
       );
+      addLog(halftimeDecisionPrompt(homeScore, awayScore), "log-neutral");
       startBtn.innerText = "Rolar a Bola (2º Tempo)";
       startBtn.disabled = false;
       startBtn.style.opacity = "1";
@@ -1710,33 +1777,22 @@ export async function openMatchSimulation(options = {}) {
       return;
     }
 
-    const currentHomeAtk = homePowers.atk;
-    const currentHomeDef = homePowers.def;
-    const currentAwayAtk = awayPowers.atk;
-    const currentAwayDef = awayPowers.def;
-
     updateStatsUI();
 
     timeEl.innerText = formatMatchMinute(minute);
     syncProgressUI();
     const rand = matchRng.next() * 100;
 
-    const homeChanceMod = homePowers.chanceMod * venueFactor;
-    const awayChanceMod = homePowers.awayChanceMod / venueFactor;
     const CHANCE_BASE = 44;
-    const homeRatio = Math.pow(
-      Math.max(1, currentHomeAtk) / Math.max(1, currentAwayDef),
-      1.35,
-    );
-    const awayRatio = Math.pow(
-      Math.max(1, currentAwayAtk) / Math.max(1, currentHomeDef),
-      1.35,
+    const chanceProbs = chanceProbabilities(
+      homePowers,
+      awayPowers,
+      venueFactor,
+      userTactics,
+      CHANCE_BASE,
     );
 
-    if (
-      rand <
-      (homeRatio / (homeRatio + 1)) * CHANCE_BASE * homeChanceMod
-    ) {
+    if (rand < chanceProbs.home) {
       if (homeActivePlayers.length === 0) return;
 
       let jogador;
@@ -1782,7 +1838,8 @@ export async function openMatchSimulation(options = {}) {
         updateStatsUI();
         playSound(soundGoal);
         addLog(
-          getHomeGoalPhrase(jogador.name, homeRedCards, awayRedCards, matchRng),
+          getHomeGoalPhrase(jogador.name, homeRedCards, awayRedCards, matchRng) +
+            causalSuffix({ side: "for", tactics: userTactics }),
           "log-goal",
         );
         if (matchRng.next() < currentReferee.varChance) {
@@ -1891,11 +1948,7 @@ export async function openMatchSimulation(options = {}) {
         }
       }
       updateStatsUI();
-    } else if (
-      rand >
-      100 -
-        (awayRatio / (awayRatio + 1)) * CHANCE_BASE * awayChanceMod
-    ) {
+    } else if (rand > 100 - chanceProbs.away) {
       const onPitchHome = homeActivePlayers.filter((p) => !p.isExpelled);
       const onPitchAway = awayActivePlayers.filter((p) => !p.isExpelled);
 
@@ -1960,7 +2013,7 @@ export async function openMatchSimulation(options = {}) {
             awayRedCards,
             homeRedCards,
             matchRng,
-          ),
+          ) + causalSuffix({ side: "against", tactics: userTactics }),
           "log-foul",
         );
         if (matchRng.next() < currentReferee.varChance) {

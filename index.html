@@ -58,6 +58,7 @@
             "./script/league/leagueRenderer.js": "./script/league/leagueRenderer.js?v=3.8.1",
             "./script/match/matchEngine.js": "./script/match/matchEngine.js?v=3.8.1",
             "./script/match/matchPostGame.js": "./script/match/matchPostGame.js?v=3.8.1",
+            "./script/match/matchTactics.js": "./script/match/matchTactics.js?v=3.8.1",
             "./script/match/narrator.js": "./script/match/narrator.js?v=3.8.1",
             "./script/match/penalties.js": "./script/match/penalties.js?v=3.8.1",
             "./script/player/playerEditor.js": "./script/player/playerEditor.js?v=3.8.1",
@@ -788,6 +789,42 @@
                                             Total</button>
                                         <button class="tactic-btn" data-style="retranca" title="Retranca"
                                             style="flex: 1; padding: 6px 2px; background: #222; border: 1px solid var(--border); color: #aaa; border-radius: 4px; font-size: 0.68rem; cursor: pointer; transition: all 0.2s;">Retranca</button>
+                                    </div>
+                                </div>
+
+                                <!-- Agência tática ao vivo: postura, pressão, ritmo e marcação -->
+                                <div style="margin-bottom: 8px; flex-shrink: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                                    <div>
+                                        <label style="font-size: 0.72rem; color: #888; display: block; margin-bottom: 4px; text-transform: uppercase; font-weight: bold;">Postura</label>
+                                        <select id="simPostureSelect" style="width: 100%; padding: 6px 4px; background: var(--surface-2); border: 1px solid var(--border); color: #fff; border-radius: 4px; font-size: 0.8rem; outline: none;">
+                                            <option value="offensive">Ofensiva</option>
+                                            <option value="balanced" selected>Equilibrada</option>
+                                            <option value="defensive">Defensiva</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 0.72rem; color: #888; display: block; margin-bottom: 4px; text-transform: uppercase; font-weight: bold;">Pressão</label>
+                                        <select id="simPressureSelect" style="width: 100%; padding: 6px 4px; background: var(--surface-2); border: 1px solid var(--border); color: #fff; border-radius: 4px; font-size: 0.8rem; outline: none;">
+                                            <option value="low">Baixa</option>
+                                            <option value="medium" selected>Média</option>
+                                            <option value="high">Alta</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 0.72rem; color: #888; display: block; margin-bottom: 4px; text-transform: uppercase; font-weight: bold;">Ritmo</label>
+                                        <select id="simRhythmSelect" style="width: 100%; padding: 6px 4px; background: var(--surface-2); border: 1px solid var(--border); color: #fff; border-radius: 4px; font-size: 0.8rem; outline: none;">
+                                            <option value="low">Baixo</option>
+                                            <option value="normal" selected>Normal</option>
+                                            <option value="high">Alto</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 0.72rem; color: #888; display: block; margin-bottom: 4px; text-transform: uppercase; font-weight: bold;">Marcação</label>
+                                        <select id="simMarkingSelect" style="width: 100%; padding: 6px 4px; background: var(--surface-2); border: 1px solid var(--border); color: #fff; border-radius: 4px; font-size: 0.8rem; outline: none;">
+                                            <option value="frouxa">Frouxa</option>
+                                            <option value="zona" selected>Zona</option>
+                                            <option value="individual">Individual</option>
+                                        </select>
                                     </div>
                                 </div>
 
