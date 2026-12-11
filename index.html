@@ -215,36 +215,51 @@
 
                 <div class="setup-group">
                     <label class="setup-label">ATUALIZAÇÃO DE ELENCOS (TODOS OS TIMES)</label>
-                    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
-                        <label class="playstyle-option"><input type="radio" name="setupSquadSyncMode" value="default"
-                                checked class="hidden">
-                            <div class="playstyle-box" style="text-align: left; padding: 10px 12px;">
-                                <div style="font-weight: 800; font-size: 0.85rem;">Base Padrão</div>
-                                <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">Instantâneo • Elencos nativos</div>
+                    <label class="playstyle-option sync-mode-recommended">
+                        <input type="radio" name="setupSquadSyncMode" value="league_api" checked
+                            class="sync-mode-radio">
+                        <div class="playstyle-box sync-mode-box-recommended">
+                            <div class="sync-mode-title-row">
+                                <div style="font-weight: 800; font-size: 0.95rem;">Liga Online (API ao vivo) +
+                                    Base Global</div>
+                                <span class="sync-mode-badge">Recomendado</span>
                             </div>
-                        </label>
-                        <label class="playstyle-option"><input type="radio" name="setupSquadSyncMode" value="global_csv"
-                                class="hidden">
-                            <div class="playstyle-box" style="text-align: left; padding: 10px 12px;">
-                                <div style="font-weight: 800; font-size: 0.85rem;">Todos os Clubes (Global)</div>
-                                <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">Rápido • Atualiza pela Base EA FC</div>
-                            </div>
-                        </label>
-                        <label class="playstyle-option"><input type="radio" name="setupSquadSyncMode" value="league_api"
-                                class="hidden">
-                            <div class="playstyle-box" style="text-align: left; padding: 10px 12px;">
-                                <div style="font-weight: 800; font-size: 0.85rem;">Liga Online (API ao vivo)</div>
-                                <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">API na sua liga + Base Global</div>
-                            </div>
-                        </label>
-                        <label class="playstyle-option"><input type="radio" name="setupSquadSyncMode" value="custom_patch"
-                                class="hidden">
-                            <div class="playstyle-box" style="text-align: left; padding: 10px 12px;">
-                                <div style="font-weight: 800; font-size: 0.85rem;">Importar Patch Global</div>
-                                <div id="setupGlobalPatchLabel" style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">Arquivo .CSV ou .JSON multi-clube</div>
-                            </div>
-                        </label>
-                    </div>
+                            <div class="sync-mode-desc">Elenco da sua liga atualizado ao vivo pela API; o
+                                restante vem da Base Global. Se a API falhar, usamos a base local.</div>
+                        </div>
+                    </label>
+                    <details class="sync-mode-details">
+                        <summary>Outras opções de dados</summary>
+                        <div class="sync-mode-grid">
+                            <label class="playstyle-option"><input type="radio" name="setupSquadSyncMode"
+                                    value="default" class="sync-mode-radio">
+                                <div class="playstyle-box" style="text-align: left;">
+                                    <div style="font-weight: 800; font-size: 0.85rem;">Base Padrão</div>
+                                    <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">
+                                        Instantâneo • Elencos nativos</div>
+                                </div>
+                            </label>
+                            <label class="playstyle-option"><input type="radio" name="setupSquadSyncMode"
+                                    value="global_csv" class="sync-mode-radio">
+                                <div class="playstyle-box" style="text-align: left;">
+                                    <div style="font-weight: 800; font-size: 0.85rem;">Todos os Clubes (Global)
+                                    </div>
+                                    <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">
+                                        Rápido • Atualiza pela Base EA FC</div>
+                                </div>
+                            </label>
+                            <label class="playstyle-option"><input type="radio" name="setupSquadSyncMode"
+                                    value="custom_patch" class="sync-mode-radio">
+                                <div class="playstyle-box" style="text-align: left;">
+                                    <div style="font-weight: 800; font-size: 0.85rem;">Importar Patch Global
+                                    </div>
+                                    <div id="setupGlobalPatchLabel"
+                                        style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">
+                                        Arquivo .CSV ou .JSON multi-clube</div>
+                                </div>
+                            </label>
+                        </div>
+                    </details>
                     <input type="file" id="setupGlobalPatchInput" accept=".csv,.json,text/csv,application/json" style="display: none;">
                 </div>
 

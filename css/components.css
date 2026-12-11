@@ -233,6 +233,83 @@
   box-shadow: 0 8px 20px rgba(16, 229, 140, 0.28);
 }
 
+/* Radios de modo de dados: focáveis por teclado (não display:none) */
+.sync-mode-radio {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.playstyle-option input:focus-visible + .playstyle-box {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sync-mode-recommended {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.sync-mode-box-recommended {
+  text-align: left;
+  padding: 14px 16px;
+  border: 2px solid var(--accent) !important;
+}
+
+.sync-mode-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sync-mode-badge {
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  color: #03150e;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sync-mode-desc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+  line-height: 1.35;
+}
+
+.sync-mode-details {
+  margin-top: 4px;
+  opacity: 0.85;
+}
+
+.sync-mode-details summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  padding: 4px 2px;
+}
+
+.sync-mode-details summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sync-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.sync-mode-grid .playstyle-box {
+  padding: 8px 10px;
+}
+
 select,
 option {
   background-color: var(--surface-2) !important;

@@ -551,6 +551,88 @@ function buildPlayerStats(csvP, aptitudes, baseOvr) {
   };
 }
 
+// Garante cobertura de lados (LD/LE/PD/PE) em qualquer elenco sincronizado:
+// a função que faltar entra como aptidão secundária do jogador mais plausível
+// do setor vizinho, preferindo o pé do lado certo. A posição principal nunca
+// muda. Mesma ideia de ensureWideCoverage em build_tools/position_enrichment.js,
+// em versão de runtime com os códigos internos (LD/LE/PD/PE).
+const WIDE_COVERAGE_ROLES = ["LE", "LD", "PE", "PD"];
+const WIDE_COVER_TIERS = {
+  LE: [
+    { from: ["LD"], foot: "Left" },
+    { from: ["ZE", "ZD"], foot: "Left" },
+    { from: ["PE", "ME"], foot: null },
+    { from: ["LD"], foot: null },
+    { from: ["ZE", "ZD", "VOL"], foot: null },
+  ],
+  LD: [
+    { from: ["LE"], foot: "Right" },
+    { from: ["ZE", "ZD"], foot: "Right" },
+    { from: ["PD", "MD"], foot: null },
+    { from: ["LE"], foot: null },
+    { from: ["ZE", "ZD", "VOL"], foot: null },
+  ],
+  PE: [
+    { from: ["PD"], foot: null },
+    { from: ["CA", "SA", "MEI"], foot: "Left" },
+    { from: ["CA", "SA", "MEI"], foot: null },
+    { from: ["MC", "LE"], foot: null },
+  ],
+  PD: [
+    { from: ["PE"], foot: null },
+    { from: ["CA", "SA", "MEI"], foot: "Right" },
+    { from: ["CA", "SA", "MEI"], foot: null },
+    { from: ["MC", "LD"], foot: null },
+  ],
+};
+
+function footSideOf(player) {
+  const foot = String(player?.foot || "").toLowerCase();
+  if (foot.includes("ambidest") || foot === "both") return "Both";
+  if (foot.includes("left") || foot.includes("canhot")) return "Left";
+  if (foot.includes("right") || foot.includes("destro")) return "Right";
+  const main = player?.aptitude?.[0];
+  return main === "LE" || main === "PE" || main === "ME" ? "Left" : "Right";
+}
+
+export function ensureWideCoveragePlayers(players) {
+  const list = Array.isArray(players) ? players : [];
+  const covers = (role) =>
+    list.some((p) => p && Array.isArray(p.aptitude) && p.aptitude.includes(role));
+  const used = new Set();
+  const added = [];
+  for (const role of WIDE_COVERAGE_ROLES) {
+    if (covers(role)) continue;
+    let pick = null;
+    for (const tier of WIDE_COVER_TIERS[role]) {
+      const pool = list
+        .filter(
+          (p) =>
+            p &&
+            !used.has(p) &&
+            Array.isArray(p.aptitude) &&
+            p.aptitude.length > 0 &&
+            tier.from.includes(p.aptitude[0]),
+        )
+        .filter((p) => !tier.foot || footSideOf(p) === tier.foot || footSideOf(p) === "Both")
+        .sort(
+          (a, b) =>
+            (b.ovr ?? b.rating ?? 0) - (a.ovr ?? a.rating ?? 0) ||
+            String(a.name || "").localeCompare(String(b.name || "")),
+        );
+      if (pool.length > 0) {
+        pick = pool[0];
+        break;
+      }
+    }
+    if (!pick) continue;
+    pick.aptitude = [...pick.aptitude.filter((a) => a !== role), role];
+    used.add(pick);
+    added.push({ role, name: pick.name, from: pick.aptitude[0] });
+  }
+  return added;
+}
+
 function finalizeSquadOrdering(players) {
   const sorted = [...players].sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
   const usedNumbers = new Set();
@@ -1212,6 +1294,7 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
     const mappedLocal = localMatched
       .map((row, idx) => mapCsvRowToPlayer(row, idx, baseTeamOvr, true))
       .filter(Boolean);
+    ensureWideCoveragePlayers(mappedLocal);
     if (mappedLocal.length >= 11 && mappedLocal.some((p) => p.aptitude?.[0] === "GOL")) {
       const localRes = finalizeSquadOrdering(mappedLocal);
       localRes.source = "Base Global EA FC (Local)";
@@ -1275,6 +1358,7 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
   let csvPlayers = [];
 
   try {
+    let positionCsvPlayers = [];
     if (!skipEaBase) {
       const isElectron =
         typeof process !== "undefined" && process.versions && process.versions.electron;
@@ -1293,10 +1377,17 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
       if (!db) {
         csvPlayers = await loadLocalCsvCandidates();
       }
+      positionCsvPlayers = csvPlayers;
+    } else {
+      // API nativa: a base local entra SOMENTE como fonte da posição
+      // detalhada (matcher por nome+clube). OVR, atributos, idade e o
+      // elenco continuam vindo da API — nada de stats/OVR do CSV aqui.
+      positionCsvPlayers = await loadLocalCsvCandidates();
     }
 
     const safeTeamOvr = Math.max(60, Math.min(90, Number(baseTeamOvr) || 75));
     let matchedCount = 0;
+    let positionMatchedCount = 0;
     const unmatchedLogs = [];
 
     const isFem = isFemaleLeague(resolvedLeague);
@@ -1313,6 +1404,12 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
         : db
           ? lookupInSqlite(db, p.name, matchMeta)
           : matchPlayerRecord(p.name, csvPlayers, teamName, p.position, matchMeta);
+      // No modo API nativa, a linha da base local vale só para a posição
+      // detalhada (aptitude); csvP continua null para OVR/atributos/idade.
+      const csvPositionRow = skipEaBase
+        ? matchPlayerRecord(p.name, positionCsvPlayers, teamName, p.position, matchMeta)
+        : csvP;
+      if (skipEaBase && csvPositionRow) positionMatchedCount++;
 
       const realRating = Number(p.rating);
       const csvOvr = csvP
@@ -1353,15 +1450,16 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
       baseOvr = Math.max(45, Math.min(99, baseOvr));
 
       let aptitudes;
-      if (csvP) {
-        const rawPos = getRowField(csvP, "Position", "player_positions", "position") || "";
+      const positionRow = csvP || csvPositionRow;
+      if (positionRow) {
+        const rawPos = getRowField(positionRow, "Position", "player_positions", "position") || "";
         const primary = parsePosList(rawPos);
         if (primary.length === 0) primary.push("MC");
         if (primary[0] === "GOL") {
           aptitudes = ["GOL"];
         } else {
           const altPosStr =
-            getRowField(csvP, "Alternative positions", "alternative_positions", "alt_positions") || "";
+            getRowField(positionRow, "Alternative positions", "alternative_positions", "alt_positions") || "";
           const altPos = parsePosList(altPosStr);
           aptitudes = expandAptitudes([...new Set([...primary, ...altPos])]);
         }
@@ -1449,6 +1547,7 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
       };
     });
 
+    const wideAdded = ensureWideCoveragePlayers(enriched);
     const result = finalizeSquadOrdering(enriched);
     result.source = skipEaBase
       ? usedSource.includes("ESPN")
@@ -1459,9 +1558,15 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
     logInfo(
       "SYNC",
       skipEaBase
-        ? `Sincronizado "${teamName}" em modo API Nativa via ${result.source}: ${rawPlayers.length} atletas (sem cruzamento EA FC)`
+        ? `Sincronizado "${teamName}" em modo API Nativa via ${result.source}: ${rawPlayers.length} atletas (posição detalhada da base local em ${positionMatchedCount} casamentos; OVR/atributos da API)`
         : `Sincronizado "${teamName}" via ${usedSource}: ${rawPlayers.length} atletas (${matchedCount} casados no CSV [${csvPlayers.length} linhas], ${unmatchedLogs.length} em fallback)`,
     );
+    if (wideAdded.length > 0) {
+      logWarn(
+        "SYNC",
+        `Cobertura de lados (${teamName}): ${wideAdded.map((c) => `${c.role} para ${c.name}`).join(", ")} (secundária, principal mantida)`,
+      );
+    }
     if (unmatchedLogs.length > 0) {
       logWarn(
         "SYNC",
@@ -1680,6 +1785,7 @@ export async function buildGlobalSquadsFromDataset(
       const arr = Array.isArray(payload) ? payload : payload?.squad;
       if (!Array.isArray(arr) || arr.length === 0) return;
       const normalized = parseImportedSquadFile(JSON.stringify(arr), `${team.file}`, team.ovr || 75);
+      ensureWideCoveragePlayers(normalized);
       const finalized = finalizeSquadOrdering(normalized);
       customSquads[team.file] = {
         squad: finalized,
@@ -1752,6 +1858,7 @@ export async function buildGlobalSquadsFromDataset(
         .filter(Boolean);
       const hasGk = mapped.some((p) => p.aptitude?.[0] === "GOL");
       if (mapped.length >= 14 && hasGk) {
+        ensureWideCoveragePlayers(mapped);
         const ordered = finalizeSquadOrdering(mapped);
         customSquads[team.file] = {
           squad: ordered,
@@ -1776,7 +1883,7 @@ export async function buildGlobalSquadsFromDataset(
   return { customSquads, updatedCount, totalTeams: list.length };
 }
 
-const API_CLUB_CACHE_KEY = "fut_club_api_sync_v2";
+const API_CLUB_CACHE_KEY = "fut_club_api_sync_v3";
 const API_CLUB_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function readClubApiCache() {

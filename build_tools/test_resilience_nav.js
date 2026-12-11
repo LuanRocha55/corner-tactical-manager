@@ -824,37 +824,57 @@ test("League: getStandingsZones gera faixas no padrão EA FC sem sobreposição"
   ]);
 });
 
-test("SquadSync Zero-CSV: syncSquadWithAPI para liga fora do EA FC usa 100% API e nunca lê all_players.csv", async () => {
+test("SquadSync API nativa: posição detalhada vem da base local; OVR/atributos/idade ficam na API (Vasco)", async () => {
+  // Instância fresca do módulo: o cache de CSV dela não vaza para os demais testes.
+  const FreshSquadSync = await import(squadSyncUrl + "?vasco-position-test=1");
   const prevFetch = globalThis.fetch;
   let csvFetchCalls = 0;
 
+  const espnAthlete = (id, fullName, age, jersey, nationality, displayName) => ({
+    id: String(id),
+    fullName,
+    age,
+    jersey: String(jersey),
+    citizenship: nationality,
+    position: { displayName, abbreviation: displayName[0] },
+    statistics: { splits: { categories: [{ name: "general", stats: [{ name: "appearances", value: 20 }] }] } },
+  });
+  // ESPN entrega só o setor ("Defender"); a posição detalhada é da base local.
+  // OVR 99 e idades diferentes no CSV provam que só a posição é aproveitada.
   const sampleAthletes = [
-    {
-      id: "1",
-      fullName: "Léo Jardim",
-      age: 31,
-      jersey: "1",
-      citizenship: "Brazil",
-      position: { displayName: "Goalkeeper", abbreviation: "G" },
-      statistics: { splits: { categories: [{ name: "general", stats: [{ name: "appearances", value: 25 }] }] } },
-    },
-    ...Array.from({ length: 13 }, (_, idx) => ({
-      id: String(idx + 2),
-      fullName: `Atleta Vasco ${idx + 1}`,
-      age: 22 + (idx % 6),
-      jersey: String(idx + 2),
-      citizenship: "Brazil",
-      position: { displayName: idx < 4 ? "Center Back" : idx < 9 ? "Central Midfielder" : "Striker", abbreviation: idx < 4 ? "D" : idx < 9 ? "M" : "F" },
-      statistics: { splits: { categories: [{ name: "general", stats: [{ name: "appearances", value: 18 }] }] } },
-    })),
+    espnAthlete(1, "Léo Jardim", 31, 1, "Brazil", "Goalkeeper"),
+    espnAthlete(2, "Puma Rodríguez", 29, 2, "Uruguay", "Defender"),
+    espnAthlete(3, "Paulo Henrique", 30, 13, "Brazil", "Defender"),
+    espnAthlete(4, "Cuiabano", 22, 6, "Brazil", "Defender"),
+    espnAthlete(5, "Lucas Piton", 25, 23, "Brazil", "Defender"),
+    espnAthlete(6, "Carlos Cuesta", 26, 4, "Colombia", "Defender"),
+    ...Array.from({ length: 9 }, (_, idx) =>
+      espnAthlete(
+        idx + 7,
+        `Atleta Vasco ${idx + 1}`,
+        22 + (idx % 6),
+        idx + 10,
+        "Brazil",
+        idx < 3 ? "Defender" : idx < 6 ? "Central Midfielder" : "Striker",
+      ),
+    ),
   ];
+  const localCsvText = [
+    "Name,Position,Alternative positions,OVR,Age,Nation,Team,League",
+    "Léo Jardim,GK,,99,30,Brazil,Vasco da Gama,Brasileirão Série A",
+    "Puma Rodríguez,RB,,99,28,Uruguay,Vasco da Gama,Brasileirão Série A",
+    "Paulo Henrique,RB,,99,29,Brazil,Vasco da Gama,Brasileirão Série A",
+    "Cuiabano,LB,,99,22,Brazil,Vasco da Gama,Brasileirão Série A",
+    "Lucas Piton,LB,,99,24,Brazil,Vasco da Gama,Brasileirão Série A",
+    "Carlos Cuesta,CB,,99,26,Colombia,Vasco da Gama,Brasileirão Série A",
+  ].join("\n");
 
   let failApis = false;
   globalThis.fetch = async (url) => {
     const u = String(url);
     if (u.includes("all_players.csv")) {
       csvFetchCalls++;
-      throw new Error("FORBIDDEN_EA_CSV_READ");
+      return { ok: true, status: 200, text: async () => localCsvText, json: async () => ({}) };
     }
     if (u.includes("teamsList.json")) {
       return { ok: true, status: 200, json: async () => realTeamsList };
@@ -878,33 +898,96 @@ test("SquadSync Zero-CSV: syncSquadWithAPI para liga fora do EA FC usa 100% API 
   };
 
   try {
-    const resWithLeague = await SquadSyncMod.syncSquadWithAPI("Vasco da Gama", 75, {
+    const resWithLeague = await FreshSquadSync.syncSquadWithAPI("Vasco da Gama", 75, {
       forceFree: true,
       league: "Brasileirão Série A",
     });
     assert.equal(resWithLeague.source, "ESPN (API Nativa)");
-    assert.equal(resWithLeague.length, 14);
-    assert.equal(csvFetchCalls, 0);
+    assert.equal(resWithLeague.length, 15);
+    assert.ok(csvFetchCalls >= 1, "base local é lida só para a posição detalhada");
+    const byName = (name) => resWithLeague.find((p) => p.name === name);
+    assert.equal(byName("Puma Rodríguez")?.aptitude[0], "LD");
+    assert.equal(byName("Paulo Henrique")?.aptitude[0], "LD");
+    assert.equal(byName("Cuiabano")?.aptitude[0], "LE");
+    assert.equal(byName("Lucas Piton")?.aptitude[0], "LE");
+    const cuesta = byName("Carlos Cuesta");
+    assert.ok(["ZE", "ZD"].includes(cuesta?.aptitude[0]), `Cuesta zagueiro: ${cuesta?.aptitude}`);
+    assert.ok(!cuesta.aptitude.includes("LD") && !cuesta.aptitude.includes("LE"));
+    // OVR e idade continuam da API (não os 99/idades do CSV)
+    assert.ok(byName("Puma Rodríguez").ovr < 90, `OVR da API: ${byName("Puma Rodríguez").ovr}`);
+    assert.equal(byName("Puma Rodríguez").age, 29);
 
     // Sem passar league explicitamente -> resolve automaticamente pelo teamsList
-    const resAutoLeague = await SquadSyncMod.syncSquadWithAPI("Vasco da Gama", 75, {
+    const resAutoLeague = await FreshSquadSync.syncSquadWithAPI("Vasco da Gama", 75, {
       forceFree: true,
     });
     assert.equal(resAutoLeague.source, "ESPN (API Nativa)");
-    assert.equal(csvFetchCalls, 0);
+    assert.equal(
+      resAutoLeague.find((p) => p.name === "Lucas Piton")?.aptitude[0],
+      "LE",
+    );
 
-    // Falha nas APIs NÃO faz fallback para base global EA FC em ligas API-Native
+    // Falha nas APIs NÃO faz fallback para a base global em ligas API-Native
+    const csvCallsBeforeFailure = csvFetchCalls;
     failApis = true;
     await assert.rejects(() =>
-      SquadSyncMod.syncSquadWithAPI("Vasco da Gama", 75, {
+      FreshSquadSync.syncSquadWithAPI("Vasco da Gama", 75, {
         forceFree: true,
         league: "Brasileirão Série A",
       }),
     );
-    assert.equal(csvFetchCalls, 0);
+    assert.equal(csvFetchCalls, csvCallsBeforeFailure);
   } finally {
     globalThis.fetch = prevFetch;
   }
+});
+
+test("SquadSync: garantia de cobertura dá LD/LE/PD/PE como secundária sem trocar a principal", async () => {
+  const squad = [
+    { name: "Vasco - Goleiro", aptitude: ["GOL"], foot: "Destro", ovr: 82 },
+    { name: "Vasco - Zagueiro Canhoto", aptitude: ["ZE"], foot: "Canhoto", ovr: 80 },
+    { name: "Vasco - Zagueiro Destro", aptitude: ["ZD"], foot: "Destro", ovr: 79 },
+    { name: "Vasco - Volante", aptitude: ["VOL"], foot: "Destro", ovr: 76 },
+    { name: "Vasco - Centroavante Canhoto", aptitude: ["CA"], foot: "Canhoto", ovr: 85 },
+    { name: "Vasco - Meia Destro", aptitude: ["MC"], foot: "Destro", ovr: 78 },
+  ];
+  const primariesBefore = squad.map((p) => p.aptitude[0]);
+  const added = SquadSyncMod.ensureWideCoveragePlayers(squad);
+  assert.deepEqual(squad.map((p) => p.aptitude[0]), primariesBefore, "posição principal não muda");
+  for (const role of ["LE", "LD", "PE", "PD"]) {
+    assert.ok(squad.some((p) => p.aptitude.includes(role)), `falta cobertura de ${role}`);
+    assert.ok(added.some((c) => c.role === role), `sem registro de cobertura de ${role}`);
+  }
+  const byNameCov = (name) => squad.find((p) => p.name === name);
+  assert.ok(byNameCov("Vasco - Zagueiro Canhoto").aptitude.includes("LE"));
+  assert.ok(byNameCov("Vasco - Zagueiro Destro").aptitude.includes("LD"));
+  assert.ok(byNameCov("Vasco - Centroavante Canhoto").aptitude.includes("PE"));
+  assert.ok(byNameCov("Vasco - Meia Destro").aptitude.includes("PD"));
+  assert.deepEqual(SquadSyncMod.ensureWideCoveragePlayers(squad), [], "idempotente com cobertura completa");
+});
+
+test("SquadSync: cache de clubes sincronizados usa a chave v3 (posições erradas não voltam)", () => {
+  const src = fs.readFileSync(path.resolve(__dirname, "../script/core/squadSync.js"), "utf8");
+  assert.match(src, /API_CLUB_CACHE_KEY\s*=\s*"fut_club_api_sync_v3"/);
+});
+
+test("Criação de save: league_api vem marcado e em evidência; outras opções agrupadas e funcionais", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
+  const radioTag = (value) => html.match(new RegExp(`<input[^>]*value="${value}"[^>]*>`))?.[0] || "";
+  assert.match(radioTag("league_api"), /\bchecked\b/, "league_api pré-selecionada");
+  assert.doesNotMatch(radioTag("default"), /\bchecked\b/, "Base Padrão não vem marcada");
+  assert.match(html, /Recomendado/);
+  assert.match(html, /Outras opções de dados/);
+  assert.match(html, /id="setupGlobalPatchInput"/, "input do patch continua acessível");
+  assert.match(html, /id="setupGlobalPatchLabel"/);
+  for (const value of ["default", "global_csv", "custom_patch"]) {
+    assert.match(radioTag(value), /name="setupSquadSyncMode"/, `${value} continua no grupo`);
+  }
+  const css = fs.readFileSync(path.resolve(__dirname, "../css/components.css"), "utf8");
+  assert.match(css, /\.sync-mode-radio/, "radios focáveis por teclado");
+  assert.match(css, /:focus-visible/, "foco visível no grupo de radios");
+  const teamsSrc = fs.readFileSync(path.resolve(__dirname, "../script/ui/teams.js"), "utf8");
+  assert.match(teamsSrc, /patchInput\.click\(\)/, "selecionar patch abre o seletor de arquivo");
 });
 
 test("SquadSync Zero-CSV: buildGlobalSquadsFromDataset ignora ligas não-FIFA e preenche apenas clubes da base EA FC", async () => {
