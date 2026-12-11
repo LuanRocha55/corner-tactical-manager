@@ -292,6 +292,7 @@ export const handleMatchPostGame = async ({
       mvp: bestPlayer.name,
       scorers: homeScorers,
       seed: matchSeed ?? rng?.seed ?? null,
+      userMatch: true,
     },
   );
 

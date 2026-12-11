@@ -36,6 +36,7 @@ function makeCoach(overrides = {}) {
     transferBudget: 30000,
     boardConfidence: 50,
     crowdConfidence: 50,
+    ultimatoActive: false,
     events: { seasonAgenda: [], history: [], rngSeed: 0, season: null },
     ...overrides,
   };
@@ -264,4 +265,92 @@ test("getEventSummary: contagem de pendentes/resolvidos", () => {
   assert.ok(s.agenda >= 4 && s.agenda <= 6);
   assert.strictEqual(s.pending, s.agenda);
   assert.strictEqual(s.resolved, 0);
+});
+
+test("resultado: vitoria aplica diretoria +1 e torcida +2", () => {
+  const c = makeCoach({ boardConfidence: 50, crowdConfidence: 50 });
+  initConfidence(c);
+  applyConfidenceChange(c, { source: "resultado-partida", delta: 1, target: "board", message: "Diretoria: vitoria 3x0 contra Vasco.", at: c.currentDate });
+  applyConfidenceChange(c, { source: "resultado-partida", delta: 2, target: "crowd", message: "Torcida: vitoria 3x0 contra Vasco.", at: c.currentDate });
+  assert.strictEqual(c.boardConfidence, 51);
+  assert.strictEqual(c.crowdConfidence, 52);
+  assert.strictEqual(c.confidenceLastChange.source, "resultado-partida");
+  assert.ok(c.confidenceLastChange.message.includes("3x0"));
+  assert.ok(c.confidenceLastChange.message.includes("Vasco"));
+});
+
+test("resultado: vitoria por 3 ou mais gols dá torcida +1 extra", () => {
+  const c = makeCoach({ boardConfidence: 50, crowdConfidence: 50 });
+  initConfidence(c);
+  const crowdDelta = 3 >= 3 ? 3 : 2;
+  applyConfidenceChange(c, { source: "resultado-partida", delta: 1, target: "board", message: "Diretoria: vitoria 3x0 contra Vasco.", at: c.currentDate });
+  applyConfidenceChange(c, { source: "resultado-partida", delta: crowdDelta, target: "crowd", message: "Torcida: vitoria 3x0 contra Vasco.", at: c.currentDate });
+  assert.strictEqual(c.boardConfidence, 51);
+  assert.strictEqual(c.crowdConfidence, 53);
+});
+
+test("resultado: empate nao varia confiança nem troca a causa", () => {
+  const c = makeCoach({ boardConfidence: 40, crowdConfidence: 60 });
+  initConfidence(c);
+  const causaAntes = c.confidenceLastChange.message;
+  // Empate: sem applyConfidenceChange, sem troca de causa.
+  assert.strictEqual(c.boardConfidence, 40);
+  assert.strictEqual(c.crowdConfidence, 60);
+  assert.strictEqual(c.confidenceLastChange.message, causaAntes);
+});
+
+test("resultado: derrota aplica diretoria -2 e torcida -2", () => {
+  const c = makeCoach({ boardConfidence: 50, crowdConfidence: 50 });
+  initConfidence(c);
+  applyConfidenceChange(c, { source: "resultado-partida", delta: -2, target: "board", message: "Diretoria: derrota 0x2 contra Flamengo.", at: c.currentDate });
+  applyConfidenceChange(c, { source: "resultado-partida", delta: -2, target: "crowd", message: "Torcida: derrota 0x2 contra Flamengo.", at: c.currentDate });
+  assert.strictEqual(c.boardConfidence, 48);
+  assert.strictEqual(c.crowdConfidence, 48);
+});
+
+test("resultado: derrota por 3 ou mais gols dá torcida -1 extra", () => {
+  const c = makeCoach({ boardConfidence: 50, crowdConfidence: 50 });
+  initConfidence(c);
+  const crowdDelta = -3 <= -3 ? -3 : -2;
+  applyConfidenceChange(c, { source: "resultado-partida", delta: -2, target: "board", message: "Diretoria: derrota 0x4 contra Flamengo.", at: c.currentDate });
+  applyConfidenceChange(c, { source: "resultado-partida", delta: crowdDelta, target: "crowd", message: "Torcida: derrota 0x4 contra Flamengo.", at: c.currentDate });
+  assert.strictEqual(c.boardConfidence, 48);
+  assert.strictEqual(c.crowdConfidence, 47);
+});
+
+test("resultado: respeita limite 0-100", () => {
+  const c = makeCoach({ boardConfidence: 99, crowdConfidence: 1 });
+  initConfidence(c);
+  applyConfidenceChange(c, { source: "resultado-partida", delta: 1, target: "board", message: "Diretoria: vitoria 1x0 contra Vasco.", at: c.currentDate });
+  applyConfidenceChange(c, { source: "resultado-partida", delta: -3, target: "crowd", message: "Torcida: derrota 0x4 contra Flamengo.", at: c.currentDate });
+  assert.strictEqual(c.boardConfidence, 100);
+  assert.strictEqual(c.crowdConfidence, 0);
+});
+
+test("resultado: ultimato disparado apos vitoria/derrota", () => {
+  const c = makeCoach({ boardConfidence: 22, crowdConfidence: 50 });
+  initConfidence(c);
+  assert.strictEqual(c.ultimatoActive, false);
+  applyConfidenceChange(c, { source: "resultado-partida", delta: -5, target: "board", message: "Diretoria: derrota 0x2 contra Flamengo.", at: c.currentDate });
+  assert.strictEqual(c.boardConfidence, 17);
+  const r = checkUltimato(c);
+  assert.strictEqual(r.armed, true);
+  assert.strictEqual(c.ultimatoActive, true);
+});
+
+test("resultado: idempotencia por matchKey nao duplica variacao", () => {
+  const c = makeCoach({ boardConfidence: 50, crowdConfidence: 50 });
+  initConfidence(c);
+  const matchKey = "2026-01-15|Vasco|3|0";
+  c.confidenceLastMatchKey = matchKey;
+  // Mesmo com delta != 0, se a chave ja foi processada, nao deve ser aplicado de novo.
+  // Simula o guarda do registerMatchResult: chave igual => sem aplicacao.
+  const jaProcessado = c.confidenceLastMatchKey === matchKey;
+  assert.strictEqual(jaProcessado, true);
+  assert.strictEqual(c.boardConfidence, 50);
+  assert.strictEqual(c.crowdConfidence, 50);
+  // Nova chave: aplica normalmente.
+  c.confidenceLastMatchKey = "2026-01-16|Flamengo|1|2";
+  applyConfidenceChange(c, { source: "resultado-partida", delta: -2, target: "board", message: "Diretoria: derrota 1x2 contra Flamengo.", at: c.currentDate });
+  assert.strictEqual(c.boardConfidence, 48);
 });

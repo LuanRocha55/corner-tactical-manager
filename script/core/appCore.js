@@ -3,6 +3,8 @@ import { careerRNG, careerSeedFor, setCareerSeed } from "./rng.js";
 import {
   migrateCoachForEvents,
   initConfidence,
+  applyConfidenceChange,
+  checkUltimato,
   initSeasonObjectives,
   evaluateObjectives,
   rollSeasonAgenda,
@@ -165,6 +167,7 @@ export async function registerMatchResult(
     mvp = null,
     scorers = null,
     seed = null,
+    userMatch = false,
   } = {},
 ) {
   const stored = (await Storage.getMatchHistory()) || matchHistory || [];
@@ -194,6 +197,68 @@ export async function registerMatchResult(
   });
   if (matchHistory.length > 100) matchHistory = matchHistory.slice(-100);
   await Storage.saveMatchHistory(matchHistory);
+
+  // Impacto na confiança da diretoria e da torcida só para a partida do
+  // usuário, aplicado uma única vez por resultado (idempotência via save).
+  if (userMatch) {
+    const coachInfo = await Storage.getCoachInfo();
+    if (coachInfo) {
+      initConfidence(coachInfo);
+      const userScoreNum = Number(userScore) || 0;
+      const oppScoreNum = Number(oppScore) || 0;
+      const margin = userScoreNum - oppScoreNum;
+      const matchKey = `${gameDate ?? ""}|${oppTeam}|${userScoreNum}|${oppScoreNum}`;
+      if (coachInfo.confidenceLastMatchKey !== matchKey) {
+        if (margin > 0) {
+          // Vitória
+          const crowdDelta = margin >= 3 ? 3 : 2;
+          const opponentName = isHome ? oppTeam : userTeam;
+          const msg = `vitória ${userScoreNum}x${oppScoreNum} contra ${escapeHtml(opponentName)}`;
+          applyConfidenceChange(coachInfo, {
+            source: "resultado-partida",
+            delta: 1,
+            target: "board",
+            message: `Diretoria: ${msg}.`,
+            at: coachInfo.currentDate,
+          });
+          applyConfidenceChange(coachInfo, {
+            source: "resultado-partida",
+            delta: crowdDelta,
+            target: "crowd",
+            message: `Torcida: ${msg}.`,
+            at: coachInfo.currentDate,
+          });
+        } else if (margin < 0) {
+          // Derrota
+          const crowdDelta = margin <= -3 ? -3 : -2;
+          const opponentName = isHome ? oppTeam : userTeam;
+          const msg = `derrota ${userScoreNum}x${oppScoreNum} contra ${escapeHtml(opponentName)}`;
+          applyConfidenceChange(coachInfo, {
+            source: "resultado-partida",
+            delta: -2,
+            target: "board",
+            message: `Diretoria: ${msg}.`,
+            at: coachInfo.currentDate,
+          });
+          applyConfidenceChange(coachInfo, {
+            source: "resultado-partida",
+            delta: crowdDelta,
+            target: "crowd",
+            message: `Torcida: ${msg}.`,
+            at: coachInfo.currentDate,
+          });
+        } else {
+          // Empate: sem variação, não troca a causa exibida.
+          coachInfo.confidenceLastMatchKey = matchKey;
+          await Storage.saveCoachInfo(coachInfo);
+          return;
+        }
+        checkUltimato(coachInfo);
+        coachInfo.confidenceLastMatchKey = matchKey;
+        await Storage.saveCoachInfo(coachInfo);
+      }
+    }
+  }
 }
 
 export function syncPlayerOvrFromForm(p) {
