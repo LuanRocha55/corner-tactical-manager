@@ -62,6 +62,14 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 * **Copas e continentais:** copa nacional por país (ex.: Copa do Brasil com 32 clubes brasileiros) e fases continentais.
 * **Ligas sul-americanas:** clubes separados por país (Argentina, Chile, Colômbia etc.), com Brasileirão Série A sincronizado pela ESPN.
 
+### Confiança, Objetivos e Eventos de Carreira
+* **Confiança da diretoria e da torcida:** escala 0 a 100, inteira, começando em 50 em cada carreira nova. Exibida no Painel com medidores, a causa da última variação em uma frase e limite aplicado (clamp 0–100) depois de cada variação.
+* **Objetivos de temporada:** três objetivos por temporada (Liga, Copa — só de competição disputada — e Gestão), com avaliação no meio e no fim pela caixa de entrada.
+* **Ultimato:** dispara abaixo de 20 de confiança da diretoria, uma vez por queda, e reativa a partir de 30. Sem demissão nesta versão.
+* **Eventos com decisão:** no máximo 1 evento por mês, 4 a 6 por temporada, sem repetir. Cada evento tem escolhas com consequências exatas (caixa, orçamento de transferências e confiança) e probabilidade quando há chance, prazo com escolha padrão aplicada automaticamente se não houver decisão, cancelamento se o alvo mudou e bloqueio se quebrar caixa ou elenco. O evento pendente sobrevive a salvar e recarregar, e a escolha é idempotente.
+* **Determinismo isolado:** sub-semente própria derivada de hash(semente da carreira, temporada, "eventos"); a agenda da temporada é sorteada de uma vez na virada e o estado do gerador fica gravado no save. Nada de `Date.now` ou `Math.random` nos eventos.
+* **Migração de save antigo:** idempotente, com backup, sem consumir o gerador aleatório. Temporada em andamento recebe confiança 50/50 e nenhum evento até a próxima virada.
+
 ## Tecnologias Utilizadas
 
 | Camada | Tecnologias |
@@ -133,7 +141,7 @@ Ou, com Python instalado: `python3 -m http.server` na pasta do projeto e abra `h
 O jogo também roda no **GitHub Pages**, publicado a partir da branch `main`.
 
 ### Publicar uma nova versão
-A versão de cache do jogo fica só em `script/core/appVersion.js` (`APP_VERSION`, hoje `3.5.2`). A cada deploy:
+A versão de cache do jogo fica só em `script/core/appVersion.js` (`APP_VERSION`, hoje `3.8.0`). A cada deploy:
 
 1. Mude `APP_VERSION`.
 2. Rode `npm run version:sync`. Ele atualiza o `?v=` dos CSS e scripts e o rótulo de versão do rodapé no `index.html`, e regenera o import map que versiona cada módulo de `script/`.
@@ -219,8 +227,9 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 
 ```bash
 npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
-npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, Lucide e regressões — 52 testes
-npm run test:rng     # determinismo do RNG de partidas e da carreira — 10 testes
+npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, Lucide e regressões — 60 testes
+npm run test:rng     # determinismo do RNG de partidas e da carreira — 11 testes
+npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 17 testes
 ```
 O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado. O `test:app` falha se o `index.html` estiver desatualizado em relação a `APP_VERSION` (falta rodar `npm run version:sync`).
 
@@ -234,6 +243,19 @@ O `index.html` inclui um monitor de inicialização que detecta abertura incorre
 * **CSP:** o `index.html` tem uma Content-Security-Policy que só libera os domínios usados (EA/ESPN/TheSportsDB/API-Football, flagcdn, cdnjs, Google Fonts). Ao adicionar uma API nova, inclua o domínio no `connect-src` ou `img-src`.
 * **Ícones:** o bundle UMD minificado de [Lucide 0.344.0](https://www.npmjs.com/package/lucide/v/0.344.0) vem do pacote npm e é servido localmente de `assets/vendor/lucide/`, sem CDN, sob a [licença ISC](assets/vendor/lucide/LICENSE). O arquivo local omite a referência ao mapa de código-fonte. O parâmetro `?v=` segue a versão do app via `npm run version:sync`.
 * **Cache-busting:** CSS, scripts e todos os módulos de `script/` (via import map) são carregados com `?v=X.Y.Z`, a partir de `APP_VERSION`. Veja [Publicar uma nova versão](#publicar-uma-nova-versão).
+
+## Changelog 3.8.0
+
+**Carreira / Confiança / Eventos**
+* Confiança da diretoria e da torcida (0–100, início 50) com causa da última variação e clamp após cada variação, visível no Painel.
+* Três objetivos de temporada (Liga, Copa só de competição disputada e Gestão), com avaliação no meio e no fim pela inbox.
+* Ultimato abaixo de 20, uma vez por queda, reativando a partir de 30 (sem demissão nesta versão).
+* Eventos com decisão na inbox: máximo 1 por mês, 4 a 6 por temporada, sem repetir, escolhas com consequências exatas (caixa, orçamento e confiança) e probabilidade quando há chance, prazo com escolha padrão, cancelamento se o alvo mudou, bloqueio se quebrar caixa ou elenco.
+* Determinismo isolado com sub-semente própria derivada da semente da carreira; agenda sorteada de uma vez na virada; estado do gerador no save.
+* Migração de save antigo idempotente, com backup, sem consumir o gerador aleatório.
+
+**Testes**
+* Nova suíte `test:career-events` com 17 testes de regressão das regras acima.
 
 ## Autor
 

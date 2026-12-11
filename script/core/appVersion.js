@@ -2,4 +2,4 @@
 // A cada deploy, mude só esta linha e rode `npm run version:sync`, que repassa a
 // versão para o index.html (CSS, scripts e o import map que versiona cada módulo
 // interno), para que o navegador não misture arquivos de deploys diferentes.
-export const APP_VERSION = "3.7.2";
+export const APP_VERSION = "3.8.0";
