@@ -28,6 +28,53 @@ const HIGHLIGHT_LABELS = {
   [EVENT_KINDS.VAR]: "VAR",
 };
 
+export function blockHintsFromTactics(t = {}) {
+  let shift = 0;
+  let width = 1;
+  let compact = 1;
+  let speed = 1;
+  if (t.posture === "offensive") {
+    shift += 14;
+    width *= 1.12;
+    compact *= 1.06;
+  } else if (t.posture === "defensive") {
+    shift -= 14;
+    width *= 0.85;
+    compact *= 0.88;
+  }
+  if (t.pressure === "high") {
+    shift += 5;
+    compact *= 0.95;
+  } else if (t.pressure === "low") {
+    shift -= 5;
+    width *= 1.08;
+  }
+  if (t.marking === "individual") {
+    width *= 0.9;
+    compact *= 0.94;
+  } else if (t.marking === "frouxa") {
+    width *= 1.12;
+    compact *= 1.05;
+  }
+  if (t.rhythm === "high") speed = 1.35;
+  else if (t.rhythm === "low") speed = 0.7;
+  return { shift, width, compact, speed };
+}
+
+export function applyBlockToSlots(slots, block) {
+  const list = Array.isArray(slots) ? slots : [];
+  if (list.length === 0) return [];
+  const cx = list.reduce((sum, s) => sum + (Number(s.x) || 50), 0) / list.length;
+  const cy = 50;
+  const shift = Number(block?.shift) || 0;
+  const width = Number(block?.width) || 1;
+  const compact = Number(block?.compact) || 1;
+  return list.map((s) => ({
+    x: Math.max(2, Math.min(98, cx + ((Number(s.x) || 50) - cx) * compact + shift)),
+    y: Math.max(2, Math.min(98, cy + ((Number(s.y) || 50) - cy) * width)),
+  }));
+}
+
 export function mountMatchStage(deps) {
   const {
     canvas,
@@ -51,6 +98,7 @@ export function mountMatchStage(deps) {
   let ambientMinute = -1;
   let ambientWaypoints = [];
   let ambientCycleMs = 4200;
+  let smoothBlock = null;
 
   if (legendEl) {
     const st0 = getState();
@@ -198,25 +246,36 @@ export function mountMatchStage(deps) {
     }
     drawPitch();
     const sway = reducedMotion ? 0 : Math.sin(now / 900) * 3;
-    const userShiftPx = ((state.block?.shift || 0) / 100) * PLAY_W;
-    const widthScale = state.block?.width || 1;
-
-    const userPts = (state.userSlots || []).map((s, i) => {
+    const targetBlock = state.block || { shift: 0, width: 1, compact: 1, speed: 1 };
+    if (!smoothBlock || reducedMotion) {
+      smoothBlock = {
+        shift: targetBlock.shift || 0,
+        width: targetBlock.width || 1,
+        compact: targetBlock.compact || 1,
+        speed: targetBlock.speed || 1,
+      };
+    } else {
+      const k = 0.06;
+      smoothBlock.shift += ((targetBlock.shift || 0) - smoothBlock.shift) * k;
+      smoothBlock.width += ((targetBlock.width || 1) - smoothBlock.width) * k;
+      smoothBlock.compact += ((targetBlock.compact || 1) - smoothBlock.compact) * k;
+      smoothBlock.speed = targetBlock.speed || 1;
+    }
+    const shiftedUserSlots = applyBlockToSlots(state.userSlots || [], smoothBlock);
+    const userPts = shiftedUserSlots.map((s, i) => {
       const p = slotToXY(s);
-      const cy = H / 2;
       return {
-        x: p.x + userShiftPx,
-        y: cy + (p.y - cy) * widthScale + (i % 2 === 0 ? sway : -sway),
+        x: p.x,
+        y: p.y + (i % 2 === 0 ? sway : -sway),
         name: state.userNames?.[i] || "",
       };
     });
     const momentumShift = ((state.possession - 50) / 50) * 0.05 * PLAY_W;
     const oppPts = (state.oppSlots || []).map((s, i) => {
       const p = oppSlotToXY(s);
-      const cy = H / 2;
       return {
         x: p.x - momentumShift,
-        y: cy + (p.y - cy) * (2 - widthScale) + (i % 2 === 0 ? -sway : sway),
+        y: p.y + (i % 2 === 0 ? -sway : sway),
         name: state.oppNames?.[i] || "",
       };
     });

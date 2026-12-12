@@ -27,6 +27,11 @@ import {
   FALLBACK_KIT_COLOR,
 } from "../script/match/visual/teamColors.js";
 import { getTeamKitColors } from "../script/ui/uiGraphics.js";
+import {
+  blockHintsFromTactics,
+  applyBlockToSlots,
+} from "../script/match/visual/stageRenderer.js";
+import { getTacticalPositions } from "../script/simulation/simTactics.js";
 
 function makeFakeScheduler() {
   let now = 0;
@@ -173,6 +178,31 @@ test("presenter: fastDelays aplica na hora sem segurar", async () => {
   assert.equal(r.held, false);
   assert.equal(applied, 1);
   assert.equal(pres.getStats().heldMs, 0);
+});
+
+test("bloco por postura: Ofensiva avança sobre Defensiva por margem mínima de 20 unidades", () => {
+  const slots = getTacticalPositions("4-3-3");
+  const base = { pressure: "medium", rhythm: "normal", marking: "zona" };
+  const offBlock = blockHintsFromTactics({ ...base, posture: "offensive" });
+  const defBlock = blockHintsFromTactics({ ...base, posture: "defensive" });
+  const off = applyBlockToSlots(slots, offBlock);
+  const def = applyBlockToSlots(slots, defBlock);
+  const meanX = (arr) => arr.reduce((s, p) => s + p.x, 0) / arr.length;
+  const spreadY = (arr) => arr.reduce((s, p) => s + Math.abs(p.y - 50), 0) / arr.length;
+  const diff = meanX(off) - meanX(def);
+  assert.ok(diff >= 20, `média x ofensiva-defensiva=${diff.toFixed(1)} (< 20)`);
+  assert.ok(spreadY(off) > spreadY(def), "ofensiva abre mais a largura que a defensiva");
+  const compactSpan = (arr) => {
+    const xs = arr.map((p) => p.x);
+    return Math.max(...xs) - Math.min(...xs);
+  };
+  assert.ok(compactSpan(def) < compactSpan(off), "defensiva compacta mais em x");
+  const pressHigh = blockHintsFromTactics({ ...base, posture: "balanced", pressure: "high" });
+  const pressLow = blockHintsFromTactics({ ...base, posture: "balanced", pressure: "low" });
+  assert.ok(
+    meanX(applyBlockToSlots(slots, pressHigh)) > meanX(applyBlockToSlots(slots, pressLow)) + 8,
+    "pressão alta adianta o bloco vs baixa",
+  );
 });
 
 test("teamColors: parse, distancia e reserva do adversario", () => {

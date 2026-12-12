@@ -42,7 +42,10 @@ import {
   describeSubstitutionEffect,
 } from "../match/matchTactics.js";
 import { createStagePresenter } from "../match/visual/presenter.js";
-import { mountMatchStage } from "../match/visual/stageRenderer.js";
+import {
+  mountMatchStage,
+  blockHintsFromTactics,
+} from "../match/visual/stageRenderer.js";
 import { resolveKitColors } from "../match/visual/teamColors.js";
 import {
   EVENT_KINDS,
@@ -1425,18 +1428,6 @@ export async function openMatchSimulation(options = {}) {
         typeof window.matchMedia === "function" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       getState: () => {
-        const t = userTactics || {};
-        let shift = 0;
-        let width = 1;
-        let speed = 1;
-        if (t.posture === "offensive") shift += 6;
-        else if (t.posture === "defensive") shift -= 6;
-        if (t.pressure === "high") shift += 2;
-        else if (t.pressure === "low") shift -= 2;
-        if (t.marking === "individual") width = 0.92;
-        else if (t.marking === "frouxa") width = 1.08;
-        if (t.rhythm === "high") speed = 1.35;
-        else if (t.rhythm === "low") speed = 0.7;
         return {
           minute,
           seed: simOptions.seed ?? 0,
@@ -1450,7 +1441,7 @@ export async function openMatchSimulation(options = {}) {
           oppNames: awayActivePlayers.map((p) => p?.name || ""),
           possession: homePossession,
           scoreDiff: homeScore - awayScore,
-          block: { shift, width, speed },
+          block: blockHintsFromTactics(userTactics),
         };
       },
     });
