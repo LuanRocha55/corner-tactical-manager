@@ -380,8 +380,8 @@ export function normalizeTeamName(name) {
   return genericToReal[name] || name;
 }
 
-export function getTeamLogoHTML(teamName, leagueName = "", size = 24) {
-  if (!teamName) return "";
+export function getTeamKitColors(teamName) {
+  if (!teamName) return { primary: "#64748b", reserve: "#94a3b8" };
   const realName = normalizeTeamName(teamName);
   const normalized = realName
     .toLowerCase()
@@ -441,19 +441,27 @@ export function getTeamLogoHTML(teamName, leagueName = "", size = 24) {
     fiorentina: { c: "#482e92", b: "#6a45cf" },
   };
 
-  let color, borderCol;
   if (teamColors[normalized]) {
-    color = teamColors[normalized].c;
-    borderCol = teamColors[normalized].b;
-  } else {
-    let hash = 0;
-    for (let i = 0; i < realName.length; i++) {
-      hash = realName.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    const hue = Math.abs(hash) % 360;
-    color = `hsl(${hue}, 60%, 40%)`;
-    borderCol = `hsl(${hue}, 70%, 60%)`;
+    return {
+      primary: teamColors[normalized].c,
+      reserve: teamColors[normalized].b,
+    };
   }
+  let hash = 0;
+  for (let i = 0; i < realName.length; i++) {
+    hash = realName.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const hue = Math.abs(hash) % 360;
+  return {
+    primary: `hsl(${hue}, 60%, 40%)`,
+    reserve: `hsl(${hue}, 70%, 60%)`,
+  };
+}
+
+export function getTeamLogoHTML(teamName, leagueName = "", size = 24) {
+  if (!teamName) return "";
+  const realName = normalizeTeamName(teamName);
+  const { color, borderCol } = getTeamKitColors(realName);
 
   const words = realName.trim().split(/\s+/);
   const initials = (

@@ -1,0 +1,193 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  fnv1a32,
+  mulberry32,
+  deriveVisualSeed,
+  createVisualRandom,
+} from "../script/match/visual/visualSeed.js";
+import {
+  EVENT_KINDS,
+  LEVEL_SPECIAL,
+  ENABLED_SPECIAL_KINDS,
+  DISABLED_SPECIAL_KINDS,
+  isEnabledSpecialKind,
+  isHighlightKind,
+  specialDurationMs,
+} from "../script/match/visual/matchEventKinds.js";
+import {
+  createStagePresenter,
+  holdCapMs,
+  HOLD_BUDGET_MS,
+} from "../script/match/visual/presenter.js";
+import {
+  parseColorToRgb,
+  colorDistance,
+  resolveKitColors,
+  FALLBACK_KIT_COLOR,
+} from "../script/match/visual/teamColors.js";
+import { getTeamKitColors } from "../script/ui/uiGraphics.js";
+
+function makeFakeScheduler() {
+  let now = 0;
+  let seq = 0;
+  const timers = new Map();
+  return {
+    now: () => now,
+    setTimeout(fn, ms) {
+      const id = ++seq;
+      timers.set(id, { fn, at: now + ms });
+      return id;
+    },
+    clearTimeout(id) {
+      timers.delete(id);
+    },
+    advance(ms) {
+      const end = now + ms;
+      for (;;) {
+        let bestId = null;
+        let bestAt = Infinity;
+        for (const [id, t] of timers) {
+          if (t.at <= end && t.at < bestAt) {
+            bestAt = t.at;
+            bestId = id;
+          }
+        }
+        if (bestId === null) break;
+        const t = timers.get(bestId);
+        timers.delete(bestId);
+        now = t.at;
+        t.fn();
+      }
+      now = end;
+    },
+    pending: () => timers.size,
+  };
+}
+
+test("visualSeed: deterministico e sensivel a minuto/kind", () => {
+  assert.equal(deriveVisualSeed(424242, 10, "gol"), deriveVisualSeed(424242, 10, "gol"));
+  assert.notEqual(deriveVisualSeed(424242, 10, "gol"), deriveVisualSeed(424242, 11, "gol"));
+  assert.notEqual(deriveVisualSeed(424242, 10, "gol"), deriveVisualSeed(424242, 10, "expulso"));
+  assert.notEqual(deriveVisualSeed(424242, 10, "gol"), deriveVisualSeed(1, 10, "gol"));
+  const a = createVisualRandom(424242, 10, "gol");
+  const b = createVisualRandom(424242, 10, "gol");
+  for (let i = 0; i < 5; i++) assert.equal(a.next(), b.next());
+  assert.equal(fnv1a32("x"), fnv1a32("x"));
+  assert.ok(mulberry32(1)() >= 0 && mulberry32(1)() < 1);
+});
+
+test("kinds: contrato inclui futuros desligados e MVP so gol/expulso", () => {
+  for (const k of ["penalti", "falta-perigosa", "briga", "drible", "grande-defesa", "escanteio", "lesao", "var"]) {
+    assert.ok(Object.values(EVENT_KINDS).includes(k), k);
+    assert.ok(DISABLED_SPECIAL_KINDS.includes(k), k);
+    assert.equal(isEnabledSpecialKind(k), false, k);
+  }
+  assert.deepEqual([...ENABLED_SPECIAL_KINDS].sort(), ["expulso", "gol"]);
+  assert.equal(isHighlightKind("amarelo"), true);
+  assert.equal(isHighlightKind("trave"), true);
+  assert.equal(specialDurationMs("gol", false), 3400);
+  assert.equal(specialDurationMs("gol", true), 2000);
+  assert.equal(specialDurationMs("expulso", false), 2600);
+  assert.equal(specialDurationMs("expulso", true), 1500);
+});
+
+test("presenter: impacto antes do fim, hold contado, skip resolve aplicando", async () => {
+  const sched = makeFakeScheduler();
+  const pres = createStagePresenter({ scheduler: sched, getSpeed: () => 1 });
+  let applied = 0;
+  const p = pres.present({ kind: "gol", level: LEVEL_SPECIAL, minute: 10 }, () => applied++);
+  assert.equal(pres.isHolding(), true);
+  sched.advance(2379);
+  assert.equal(applied, 0);
+  sched.advance(1);
+  assert.equal(applied, 1);
+  sched.advance(1020);
+  const res = await p;
+  assert.equal(res.held, true);
+  assert.equal(Math.round(res.durationMs), 3400);
+  assert.equal(pres.getStats().heldMs, 3400);
+  assert.equal(pres.isHolding(), false);
+
+  let applied2 = 0;
+  const p2 = pres.present({ kind: "expulso", level: LEVEL_SPECIAL, minute: 20 }, () => applied2++);
+  assert.equal(pres.skipCurrent(), true);
+  assert.equal(applied2, 1);
+  const res2 = await p2;
+  assert.equal(res2.skipped, true);
+  assert.equal(pres.getStats().skipped, 1);
+});
+
+test("presenter: orcamento 25s respeitado com versao curta e downgrade", async () => {
+  const sched = makeFakeScheduler();
+  const pres = createStagePresenter({ scheduler: sched, getSpeed: () => 1 });
+  let applied = 0;
+  const apply = () => applied++;
+  for (let i = 0; i < 6; i++) {
+    const p = pres.present({ kind: "gol", level: LEVEL_SPECIAL, minute: i + 1 }, apply);
+    sched.advance(5000);
+    const r = await p;
+    assert.equal(r.held, true, `gol ${i}`);
+  }
+  const pExp = pres.present({ kind: "expulso", level: LEVEL_SPECIAL, minute: 8 }, apply);
+  sched.advance(5000);
+  const rExp = await pExp;
+  assert.equal(rExp.held, true);
+  assert.equal(pres.getStats().heldMs, 6 * 3400 + 2600);
+  const pShort = pres.present({ kind: "gol", level: LEVEL_SPECIAL, minute: 9 }, apply);
+  sched.advance(5000);
+  const rShort = await pShort;
+  assert.equal(rShort.held, true);
+  assert.equal(rShort.downgraded, true);
+  assert.equal(Math.round(rShort.durationMs), 2000);
+  assert.equal(pres.getStats().heldMs, HOLD_BUDGET_MS);
+  const before = applied;
+  const rDown = await pres.present({ kind: "gol", level: LEVEL_SPECIAL, minute: 10 }, apply);
+  assert.equal(rDown.held, false);
+  assert.equal(applied, before + 1);
+});
+
+test("presenter: teto escala com velocidade e kind desligado nao segura", async () => {
+  assert.equal(holdCapMs(1), 25000);
+  assert.equal(holdCapMs(2), 15000);
+  assert.equal(holdCapMs(4), 8750);
+  const sched = makeFakeScheduler();
+  let speed = 4;
+  const pres = createStagePresenter({ scheduler: sched, getSpeed: () => speed });
+  let applied = 0;
+  const r = await pres.present({ kind: "penalti", level: LEVEL_SPECIAL, minute: 5 }, () => applied++);
+  assert.equal(r.held, false);
+  assert.equal(applied, 1);
+  assert.equal(sched.pending(), 0);
+  const p = pres.present({ kind: "gol", level: LEVEL_SPECIAL, minute: 6 }, () => applied++);
+  sched.advance(2000);
+  const r2 = await p;
+  assert.equal(r2.held, true);
+  assert.ok(Math.abs(r2.durationMs - 850) < 0.001);
+});
+
+test("presenter: fastDelays aplica na hora sem segurar", async () => {
+  const pres = createStagePresenter({ fastDelays: true });
+  let applied = 0;
+  const r = await pres.present({ kind: "gol", level: LEVEL_SPECIAL, minute: 3 }, () => applied++);
+  assert.equal(r.held, false);
+  assert.equal(applied, 1);
+  assert.equal(pres.getStats().heldMs, 0);
+});
+
+test("teamColors: parse, distancia e reserva do adversario", () => {
+  assert.deepEqual(parseColorToRgb("#ff0000"), { r: 255, g: 0, b: 0 });
+  assert.ok(parseColorToRgb("hsl(0, 100%, 50%)"));
+  assert.equal(colorDistance("#111111", "#111111"), 0);
+  assert.ok(colorDistance("#111111", "#444444") < 90);
+  const vasco = getTeamKitColors("Vasco da Gama");
+  assert.equal(vasco.primary, "#111111");
+  assert.equal(vasco.reserve, "#444444");
+  const fixed = resolveKitColors(vasco, getTeamKitColors("Botafogo"));
+  assert.equal(fixed.userColor, "#111111");
+  assert.equal(fixed.oppColor, FALLBACK_KIT_COLOR);
+  const distinct = resolveKitColors(vasco, getTeamKitColors("Palmeiras"));
+  assert.equal(distinct.oppColor, "#006437");
+  const hslKit = resolveKitColors({ primary: "#ff0000" }, { primary: "hsl(120, 60%, 40%)", reserve: "#00ff00" });
+  assert.equal(hslKit.oppColor, "hsl(120, 60%, 40%)");
+});
