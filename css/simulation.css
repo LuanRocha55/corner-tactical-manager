@@ -266,6 +266,8 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .sim-mini-pitch {
@@ -380,16 +382,20 @@
 .sim-log-feed {
   background: #080d18;
   border: 1px solid var(--border);
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 auto;
+  min-height: 144px;
   border-radius: 12px;
   overflow-y: auto;
   scrollbar-gutter: stable;
-  padding: 14px 16px;
+  padding: 10px 14px;
   font-size: 0.95rem;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.sim-log-feed .log-entry {
+  overflow-wrap: anywhere;
 }
 
 .log-entry.sim-log-hidden,
@@ -474,6 +480,8 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
   gap: 10px;
 }
 
@@ -587,8 +595,9 @@
 
 .sim-stage-wrap {
   position: relative;
-  width: 100%;
-  aspect-ratio: 105 / 68;
+  height: clamp(160px, 23vh, 240px);
+  width: min(100%, calc(clamp(160px, 23vh, 240px) * 105 / 68));
+  margin-inline: auto;
   flex-shrink: 0;
   border-radius: 12px;
   overflow: hidden;

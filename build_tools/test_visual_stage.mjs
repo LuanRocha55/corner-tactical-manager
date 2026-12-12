@@ -217,6 +217,26 @@ test("ator do especial: gol termina na área de ataque de quem marcou; expulsão
   assert.deepEqual(specialActorPoint(0.5, 0.5, "user", "gol"), { x: 0.8, y: 0.5 });
 });
 
+test("layout da partida: palco com altura fixa e transmissão com mínimo de ~6 linhas em 720p", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../css/simulation.css", import.meta.url), "utf8");
+  const stageBlock = css.match(/\.sim-stage-wrap\s*\{([^}]*)\}/)?.[1] || "";
+  const vhMatch = stageBlock.match(/clamp\(\s*160px\s*,\s*(\d+(?:\.\d+)?)vh\s*,\s*240px\s*\)/);
+  assert.ok(vhMatch, "palco usa clamp fixo em vh");
+  const stageAt720 = Math.min(240, Math.max(160, (parseFloat(vhMatch[1]) / 100) * 720));
+  const feedBlock = css.match(/\.sim-log-feed\s*\{([^}]*)\}/)?.[1] || "";
+  const feedMin = parseFloat(feedBlock.match(/min-height:\s*(\d+)px/)?.[1] || "0");
+  assert.ok(feedMin >= 140, `transmissão mínimo ${feedMin}px < 140px (~6 linhas)`);
+  const chromeFixo = 226;
+  assert.ok(
+    stageAt720 + feedMin + chromeFixo <= 560,
+    `orçamento 720p estourou: palco ${stageAt720.toFixed(0)} + feed ${feedMin} + chrome ${chromeFixo}`,
+  );
+  const tacticsBlock = css.match(/\.sim-tactics-panel\s*\{([^}]*)\}/)?.[1] || "";
+  assert.match(tacticsBlock, /overflow-y:\s*auto/, "prancheta/seletores com rolagem interna");
+  assert.match(css, /\.sim-log-feed \.log-entry\s*\{[^}]*overflow-wrap:\s*anywhere/, "linhas longas quebram sem truncar");
+});
+
 test("teamColors: parse, distancia e reserva do adversario", () => {
   assert.deepEqual(parseColorToRgb("#ff0000"), { r: 255, g: 0, b: 0 });
   assert.ok(parseColorToRgb("hsl(0, 100%, 50%)"));
