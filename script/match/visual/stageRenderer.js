@@ -75,6 +75,24 @@ export function applyBlockToSlots(slots, block) {
   }));
 }
 
+export function specialActorPoint(nx, ny, side, kind) {
+  const clamp01 = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : 0.5));
+  const isUser = side === "user";
+  if (kind === EVENT_KINDS.GOL) {
+    return {
+      x: isUser ? clamp01(nx, 0.8, 0.97) : clamp01(nx, 0.03, 0.2),
+      y: clamp01(ny, 0.32, 0.68),
+    };
+  }
+  if (kind === EVENT_KINDS.EXPULSAO) {
+    return {
+      x: isUser ? clamp01(nx, 0.34, 0.97) : clamp01(nx, 0.03, 0.66),
+      y: clamp01(ny, 0.15, 0.85),
+    };
+  }
+  return { x: clamp01(nx, 0, 1), y: clamp01(ny, 0, 1) };
+}
+
 export function mountMatchStage(deps) {
   const {
     canvas,
@@ -281,6 +299,7 @@ export function mountMatchStage(deps) {
     });
 
     let scorerPt = null;
+    let actorPt = null;
     let expelledPt = null;
     let expelledIsUser = true;
     let ballPos = null;
@@ -295,12 +314,21 @@ export function mountMatchStage(deps) {
       const pts = isUserSide ? userPts : oppPts;
       const targetName = evt.kind === EVENT_KINDS.GOL ? evt.scorer : evt.player;
       scorerPt = pts.find((p) => p.name && p.name === targetName) || null;
+      {
+        const baseNx = scorerPt ? (scorerPt.x - MARGIN_X) / PLAY_W : 0.5;
+        const baseNy = scorerPt ? (scorerPt.y - MARGIN_Y) / PLAY_H : 0.5;
+        const ap = specialActorPoint(baseNx, baseNy, evt.side, evt.kind);
+        actorPt = {
+          x: MARGIN_X + ap.x * PLAY_W,
+          y: MARGIN_Y + ap.y * PLAY_H,
+        };
+      }
       if (evt.kind === EVENT_KINDS.EXPULSAO) {
         expelledPt = scorerPt;
         expelledIsUser = isUserSide;
       }
       if (evt.kind === EVENT_KINDS.GOL) {
-        const from = scorerPt || { x: W / 2, y: H / 2 };
+        const from = actorPt || { x: W / 2, y: H / 2 };
         const goalX = isUserSide ? W - MARGIN_X - 6 : MARGIN_X + 6;
         const goalY = H / 2 + (impacted ? 0 : Math.sin(now / 200) * 12);
         const bp = Math.min(1, specialProgress / IMPACT_FRACTION);
@@ -327,20 +355,37 @@ export function mountMatchStage(deps) {
     const isExpulsionWalk = activeEntry?.evt?.kind === EVENT_KINDS.EXPULSAO && expelledPt;
     userPts.forEach((p) => {
       if (isExpulsionWalk && p === expelledPt) return;
-      const isActor = scorerPt && p === scorerPt;
+      const isActor =
+        scorerPt && p === scorerPt && activeEntry?.evt?.kind !== EVENT_KINDS.GOL;
       drawPlayerShape(p.x, p.y, true, state.userColor, { highlight: isActor });
     });
     oppPts.forEach((p) => {
       if (isExpulsionWalk && p === expelledPt) return;
-      const isActor = scorerPt && p === scorerPt && activeEntry?.evt?.side === "opp";
+      const isActor =
+        scorerPt &&
+        p === scorerPt &&
+        activeEntry?.evt?.side === "opp" &&
+        activeEntry?.evt?.kind !== EVENT_KINDS.GOL;
       drawPlayerShape(p.x, p.y, false, state.oppColor, { highlight: isActor });
     });
 
-    if (expelledPt && activeEntry?.evt?.kind === EVENT_KINDS.EXPULSAO) {
+    if (actorPt && activeEntry?.evt?.kind === EVENT_KINDS.GOL) {
+      const golIsUser = activeEntry.evt.side === "user";
+      drawPlayerShape(
+        actorPt.x,
+        actorPt.y,
+        golIsUser,
+        golIsUser ? state.userColor : state.oppColor,
+        { highlight: true },
+      );
+    }
+
+    if ((expelledPt || actorPt) && activeEntry?.evt?.kind === EVENT_KINDS.EXPULSAO) {
       const walk = Math.min(1, specialProgress / IMPACT_FRACTION);
       const benchY = H - MARGIN_Y - 24;
-      const hx = expelledPt.x;
-      const hy = expelledPt.y + (benchY - expelledPt.y) * (reducedMotion ? (impacted ? 1 : 0) : walk);
+      const startPt = actorPt || expelledPt;
+      const hx = startPt.x;
+      const hy = startPt.y + (benchY - startPt.y) * (reducedMotion ? (impacted ? 1 : 0) : walk);
       drawPlayerShape(hx, hy, expelledIsUser, expelledIsUser ? state.userColor : state.oppColor, {
         highlight: true,
       });

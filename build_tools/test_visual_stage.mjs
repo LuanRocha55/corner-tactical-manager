@@ -30,6 +30,7 @@ import { getTeamKitColors } from "../script/ui/uiGraphics.js";
 import {
   blockHintsFromTactics,
   applyBlockToSlots,
+  specialActorPoint,
 } from "../script/match/visual/stageRenderer.js";
 import { getTacticalPositions } from "../script/simulation/simTactics.js";
 
@@ -203,6 +204,17 @@ test("bloco por postura: Ofensiva avança sobre Defensiva por margem mínima de 
     meanX(applyBlockToSlots(slots, pressHigh)) > meanX(applyBlockToSlots(slots, pressLow)) + 8,
     "pressão alta adianta o bloco vs baixa",
   );
+});
+
+test("ator do especial: gol termina na área de ataque de quem marcou; expulsão fora da própria defesa", () => {
+  assert.ok(specialActorPoint(0.15, 0.5, "user", "gol").x >= 0.8);
+  assert.ok(specialActorPoint(0.85, 0.5, "opp", "gol").x <= 0.2);
+  const golUser = specialActorPoint(0.2, 0.05, "user", "gol");
+  assert.ok(golUser.y >= 0.32 && golUser.y <= 0.68);
+  assert.ok(specialActorPoint(0.9, 0.4, "user", "gol").x >= 0.8);
+  assert.ok(specialActorPoint(0.1, 0.5, "user", "expulso").x >= 0.34);
+  assert.ok(specialActorPoint(0.9, 0.5, "opp", "expulso").x <= 0.66);
+  assert.deepEqual(specialActorPoint(0.5, 0.5, "user", "gol"), { x: 0.8, y: 0.5 });
 });
 
 test("teamColors: parse, distancia e reserva do adversario", () => {
