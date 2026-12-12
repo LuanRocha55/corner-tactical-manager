@@ -41,6 +41,11 @@ import {
   halftimeDecisionPrompt,
   describeSubstitutionEffect,
 } from "../match/matchTactics.js";
+import { createStagePresenter } from "../match/visual/presenter.js";
+import {
+  EVENT_KINDS,
+  LEVEL_SPECIAL,
+} from "../match/visual/matchEventKinds.js";
 import { getRatingColor, getTeamLogoHTML } from "../ui/uiGraphics.js";
 import {
   renderPosPill,
@@ -1345,6 +1350,39 @@ export async function openMatchSimulation(options = {}) {
     loadBadgesLazy();
   };
 
+  const stageCanvasEl = document.getElementById("simStageCanvas");
+  const stageHooks = { onStart: null, onEnd: null };
+  const stagePresenter = createStagePresenter({
+    fastDelays: !!simOptions.fastDelays,
+    getSpeed: () => simSpeed,
+    reducedMotion:
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    onEventStart: (evt, entry) => stageHooks.onStart?.(evt, entry),
+    onEventEnd: (evt, info) => stageHooks.onEnd?.(evt, info),
+  });
+  const presentSpecial = async (evt, applyFn, opts = {}) => {
+    if (!stageCanvasEl) {
+      applyFn();
+      return { held: false, skipped: false, durationMs: 0, downgraded: false };
+    }
+    if (opts.alreadyPaused) return stagePresenter.present(evt, applyFn);
+    clearInterval(simInterval);
+    try {
+      return await stagePresenter.present(evt, applyFn);
+    } finally {
+      if (
+        isSimulationActive &&
+        !isPaused &&
+        minute < 90 &&
+        startBtn?.style?.display === "none"
+      ) {
+        scheduleSimInterval();
+      }
+    }
+  };
+
   const closeSimulationView = () => {
     isSimulationActive = false;
     if (typeof cancelPenalties === "function") {
@@ -1824,13 +1862,20 @@ export async function openMatchSimulation(options = {}) {
       if (matchRng.next() * 100 < homeGoalChance) {
         homeShotsOnTarget++;
         updateStatsUI();
-        playSound(soundGoal);
-        addLog(
+        const goalPhrase =
           getHomeGoalPhrase(jogador.name, homeRedCards, awayRedCards, matchRng) +
-            causalSuffix({ side: "for", tactics: userTactics }),
-          "log-goal",
-        );
+          causalSuffix({ side: "for", tactics: userTactics });
+        const goalEvt = {
+          kind: EVENT_KINDS.GOL,
+          level: LEVEL_SPECIAL,
+          minute,
+          side: "user",
+          scorer: jogador.name,
+          scorerId: jogador.id,
+        };
         if (matchRng.next() < currentReferee.varChance) {
+          playSound(soundGoal);
+          addLog(goalPhrase, "log-goal");
           clearInterval(simInterval);
           setSimControlsDisabled(true);
           try {
@@ -1853,11 +1898,17 @@ export async function openMatchSimulation(options = {}) {
                 "log-foul",
               );
             } else {
-              playSound(soundGoal);
-              registerHomeGoal(jogador);
-              addLog(
-                "✅ GOL CONFIRMADO! Tudo legal na jogada, pode comemorar!",
-                "log-goal",
+              await presentSpecial(
+                goalEvt,
+                () => {
+                  playSound(soundGoal);
+                  registerHomeGoal(jogador);
+                  addLog(
+                    "✅ GOL CONFIRMADO! Tudo legal na jogada, pode comemorar!",
+                    "log-goal",
+                  );
+                },
+                { alreadyPaused: true },
               );
             }
           } finally {
@@ -1869,7 +1920,11 @@ export async function openMatchSimulation(options = {}) {
             }
           }
         } else {
-          registerHomeGoal(jogador);
+          await presentSpecial(goalEvt, () => {
+            playSound(soundGoal);
+            addLog(goalPhrase, "log-goal");
+            registerHomeGoal(jogador);
+          });
         }
       } else {
         if (matchRng.next() < 0.5) {
@@ -1905,12 +1960,26 @@ export async function openMatchSimulation(options = {}) {
                   fieldPlayers.length > 0
                     ? matchRng.pick(fieldPlayers)
                     : onPitch[0];
-                playSound(soundGoal);
-                addLog(
-                  `⚽ GOOOOOOOOOOOOOOOOOOOL! Na cobrança de escanteio, ${headerPlayer.name} sobe no terceiro andar e testa pro fundo das redes!`,
-                  "log-goal",
+                await presentSpecial(
+                  {
+                    kind: EVENT_KINDS.GOL,
+                    level: LEVEL_SPECIAL,
+                    minute,
+                    side: "user",
+                    scorer: headerPlayer.name,
+                    scorerId: headerPlayer.id,
+                    fromCorner: true,
+                  },
+                  () => {
+                    playSound(soundGoal);
+                    addLog(
+                      `⚽ GOOOOOOOOOOOOOOOOOOOL! Na cobrança de escanteio, ${headerPlayer.name} sobe no terceiro andar e testa pro fundo das redes!`,
+                      "log-goal",
+                    );
+                    registerHomeGoal(headerPlayer);
+                  },
+                  { alreadyPaused: true },
                 );
-                registerHomeGoal(headerPlayer);
               } else {
                 const cornerOutcomes = [
                   "Cobrança na área... A zaga adversária sobe mais alto e afasta o perigo!",
@@ -1992,19 +2061,25 @@ export async function openMatchSimulation(options = {}) {
       if (matchRng.next() * 100 < goalChance) {
         awayShotsOnTarget++;
         updateStatsUI();
-        playSound(soundMiss);
         goleiro.matchRating = Math.max(3.0, (goleiro.matchRating || 6.0) - 0.3);
-        addLog(
+        const goalPhrase =
           getAwayGoalPhrase(
             currentOpponent.name,
             oppAttackerName,
             awayRedCards,
             homeRedCards,
             matchRng,
-          ) + causalSuffix({ side: "against", tactics: userTactics }),
-          "log-foul",
-        );
+          ) + causalSuffix({ side: "against", tactics: userTactics });
+        const goalEvt = {
+          kind: EVENT_KINDS.GOL,
+          level: LEVEL_SPECIAL,
+          minute,
+          side: "opp",
+          scorer: oppAttackerName,
+        };
         if (matchRng.next() < currentReferee.varChance) {
+          playSound(soundMiss);
+          addLog(goalPhrase, "log-foul");
           clearInterval(simInterval);
           setSimControlsDisabled(true);
           try {
@@ -2028,11 +2103,17 @@ export async function openMatchSimulation(options = {}) {
                 "log-goal",
               );
             } else {
-              playSound(soundMiss);
-              registerAwayGoal(oppAttackerName);
-              addLog(
-                `✅ GOL CONFIRMADO PELO VAR para o ${currentOpponent.name}. Que banho de água fria.`,
-                "log-foul",
+              await presentSpecial(
+                goalEvt,
+                () => {
+                  playSound(soundMiss);
+                  registerAwayGoal(oppAttackerName);
+                  addLog(
+                    `✅ GOL CONFIRMADO PELO VAR para o ${currentOpponent.name}. Que banho de água fria.`,
+                    "log-foul",
+                  );
+                },
+                { alreadyPaused: true },
               );
             }
           } finally {
@@ -2044,7 +2125,11 @@ export async function openMatchSimulation(options = {}) {
             }
           }
         } else {
-          registerAwayGoal(oppAttackerName);
+          await presentSpecial(goalEvt, () => {
+            playSound(soundMiss);
+            addLog(goalPhrase, "log-foul");
+            registerAwayGoal(oppAttackerName);
+          });
         }
       } else if (matchRng.next() < 0.5) {
         updateStatsUI();
@@ -2083,12 +2168,26 @@ export async function openMatchSimulation(options = {}) {
                 fieldPlayers.length > 0
                   ? matchRng.pick(fieldPlayers)
                   : activeAwayCorner[0];
-              playSound(soundMiss);
-              addLog(
-                `⚽ GOOOOOOOL! O ${currentOpponent.name} cobra o escanteio na medida e ${headerPlayer.name} sobe livre para marcar!`,
-                "log-foul",
+              await presentSpecial(
+                {
+                  kind: EVENT_KINDS.GOL,
+                  level: LEVEL_SPECIAL,
+                  minute,
+                  side: "opp",
+                  scorer: headerPlayer.name,
+                  scorerId: headerPlayer.id,
+                  fromCorner: true,
+                },
+                () => {
+                  playSound(soundMiss);
+                  addLog(
+                    `⚽ GOOOOOOOL! O ${currentOpponent.name} cobra o escanteio na medida e ${headerPlayer.name} sobe livre para marcar!`,
+                    "log-foul",
+                  );
+                  registerAwayGoal(headerPlayer.name);
+                },
+                { alreadyPaused: true },
               );
-              registerAwayGoal(headerPlayer.name);
             } else {
               const cornerOutcomes = [
                 "Cobrança perigosa... Nossa zaga afasta de cabeça!",
@@ -2126,31 +2225,43 @@ export async function openMatchSimulation(options = {}) {
           let cardRand = matchRng.next();
           const hasYellow = homeCards.some((c) => c.id === p.id && c.type === "yellow");
           if (cardRand >= 0.025 && cardRand < 0.30 && hasYellow) {
-            addLog(
-              `🟨🟥 SEGUNDO AMARELO! ${p.name} já tinha cartão e acaba expulso!`,
-              "log-card-red",
-            );
-            p.matchRating = Math.max(2.0, (p.matchRating || 6.0) - 1.0);
-            const wasCaptain = Boolean(p.captain);
-            p.captain = false;
-            p.isExpelled = true;
-            homeRedCards++;
-            homeCards.push({ id: p.id, name: p.name, type: "red" });
-            if (wasCaptain) {
-              const newCap = ensureCaptain(homeActivePlayers);
-              if (newCap)
+            await presentSpecial(
+              {
+                kind: EVENT_KINDS.EXPULSAO,
+                level: LEVEL_SPECIAL,
+                minute,
+                side: "user",
+                player: p.name,
+                playerId: p.id,
+              },
+              () => {
                 addLog(
-                  `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`,
-                  "log-neutral",
+                  `🟨🟥 SEGUNDO AMARELO! ${p.name} já tinha cartão e acaba expulso!`,
+                  "log-card-red",
                 );
-            }
-            renderSubLists();
-            triggerMatchAlertPause(
-              isGoalkeeper(p)
-                ? `🚨 <strong>GOLEIRO EXPULSO (${escapeHtml(p.name)})!</strong> Jogo pausado: escolha 1 jogador de linha no campo e seu goleiro reserva no Banco (ele entrará direto no GOL).`
-                : `🟥 <strong>EXPULSÃO (${escapeHtml(p.name)})!</strong> Jogo pausado para reorganizar o time no campinho ou fazer substituições.`,
+                p.matchRating = Math.max(2.0, (p.matchRating || 6.0) - 1.0);
+                const wasCaptain = Boolean(p.captain);
+                p.captain = false;
+                p.isExpelled = true;
+                homeRedCards++;
+                homeCards.push({ id: p.id, name: p.name, type: "red" });
+                if (wasCaptain) {
+                  const newCap = ensureCaptain(homeActivePlayers);
+                  if (newCap)
+                    addLog(
+                      `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`,
+                      "log-neutral",
+                    );
+                }
+                renderSubLists();
+                triggerMatchAlertPause(
+                  isGoalkeeper(p)
+                    ? `🚨 <strong>GOLEIRO EXPULSO (${escapeHtml(p.name)})!</strong> Jogo pausado: escolha 1 jogador de linha no campo e seu goleiro reserva no Banco (ele entrará direto no GOL).`
+                    : `🟥 <strong>EXPULSÃO (${escapeHtml(p.name)})!</strong> Jogo pausado para reorganizar o time no campinho ou fazer substituições.`,
+                );
+              },
             );
-            cardRand = 1; // evento já tratado
+            cardRand = 1;
           }
           if (cardRand < 0.025) {
             playSound(soundMiss);
@@ -2175,23 +2286,36 @@ export async function openMatchSimulation(options = {}) {
                 if (matchRng.next() < currentReferee.cardCancelRate) {
                   homeCards.push({ id: p.id, name: p.name, type: "yellow" });
                   if (hasYellow) {
-                    p.matchRating = Math.max(2.0, (p.matchRating || 6.0) - 1.0);
-                    const wasCaptain = Boolean(p.captain);
-                    p.captain = false;
-                    p.isExpelled = true;
-                    expelledByVar = true;
-                    homeRedCards++;
-                    homeCards.push({ id: p.id, name: p.name, type: "red" });
-                    addLog(
-                      `🟨🟥 VAR retira o vermelho direto, mas como ${p.name} já tinha amarelo, leva o 2º amarelo e é expulso!`,
-                      "log-card-red",
+                    await presentSpecial(
+                      {
+                        kind: EVENT_KINDS.EXPULSAO,
+                        level: LEVEL_SPECIAL,
+                        minute,
+                        side: "user",
+                        player: p.name,
+                        playerId: p.id,
+                      },
+                      () => {
+                        p.matchRating = Math.max(2.0, (p.matchRating || 6.0) - 1.0);
+                        const wasCaptain = Boolean(p.captain);
+                        p.captain = false;
+                        p.isExpelled = true;
+                        expelledByVar = true;
+                        homeRedCards++;
+                        homeCards.push({ id: p.id, name: p.name, type: "red" });
+                        addLog(
+                          `🟨🟥 VAR retira o vermelho direto, mas como ${p.name} já tinha amarelo, leva o 2º amarelo e é expulso!`,
+                          "log-card-red",
+                        );
+                        if (wasCaptain) {
+                          const newCap = ensureCaptain(homeActivePlayers);
+                          if (newCap)
+                            addLog(`<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`, "log-neutral");
+                        }
+                        renderSubLists();
+                      },
+                      { alreadyPaused: true },
                     );
-                    if (wasCaptain) {
-                      const newCap = ensureCaptain(homeActivePlayers);
-                      if (newCap)
-                        addLog(`<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`, "log-neutral");
-                    }
-                    renderSubLists();
                   } else {
                     addLog(
                       `🟨 EXPULSÃO ANULADA! O árbitro retira o vermelho e aplica apenas o amarelo para ${p.name}! Ele segue em campo!`,
@@ -2200,26 +2324,39 @@ export async function openMatchSimulation(options = {}) {
                     p.matchRating = Math.max(3.0, (p.matchRating || 6.0) - 0.5);
                   }
                 } else {
-                  addLog(
-                    `🟥 EXPULSÃO CONFIRMADA PELO VAR! O time fica com um a menos!`,
-                    "log-card-red",
-                  );
-                  p.matchRating = Math.max(2.0, (p.matchRating || 6.0) - 1.5);
-                  const wasCaptain = Boolean(p.captain);
-                  p.captain = false;
-                  p.isExpelled = true;
-                  expelledByVar = true;
-                  homeRedCards++;
-                  homeCards.push({ id: p.id, name: p.name, type: "red" });
-                  if (wasCaptain) {
-                    const newCap = ensureCaptain(homeActivePlayers);
-                    if (newCap)
+                  await presentSpecial(
+                    {
+                      kind: EVENT_KINDS.EXPULSAO,
+                      level: LEVEL_SPECIAL,
+                      minute,
+                      side: "user",
+                      player: p.name,
+                      playerId: p.id,
+                    },
+                    () => {
                       addLog(
-                        `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`,
-                        "log-neutral",
+                        `🟥 EXPULSÃO CONFIRMADA PELO VAR! O time fica com um a menos!`,
+                        "log-card-red",
                       );
-                  }
-                  renderSubLists();
+                      p.matchRating = Math.max(2.0, (p.matchRating || 6.0) - 1.5);
+                      const wasCaptain = Boolean(p.captain);
+                      p.captain = false;
+                      p.isExpelled = true;
+                      expelledByVar = true;
+                      homeRedCards++;
+                      homeCards.push({ id: p.id, name: p.name, type: "red" });
+                      if (wasCaptain) {
+                        const newCap = ensureCaptain(homeActivePlayers);
+                        if (newCap)
+                          addLog(
+                            `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`,
+                            "log-neutral",
+                          );
+                      }
+                      renderSubLists();
+                    },
+                    { alreadyPaused: true },
+                  );
                 }
               } finally {
                 if (isSimulationActive) {
@@ -2236,26 +2373,38 @@ export async function openMatchSimulation(options = {}) {
                 }
               }
             } else {
-              addLog(`O time fica com um a menos!`, "log-card-red");
-              p.matchRating = Math.max(2.0, (p.matchRating || 6.0) - 1.5);
-              const wasCaptain = Boolean(p.captain);
-              p.captain = false;
-              p.isExpelled = true;
-              homeRedCards++;
-              homeCards.push({ id: p.id, name: p.name, type: "red" });
-              if (wasCaptain) {
-                const newCap = ensureCaptain(homeActivePlayers);
-                if (newCap)
-                  addLog(
-                    `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira é repassada para ${newCap.name}.`,
-                    "log-neutral",
+              await presentSpecial(
+                {
+                  kind: EVENT_KINDS.EXPULSAO,
+                  level: LEVEL_SPECIAL,
+                  minute,
+                  side: "user",
+                  player: p.name,
+                  playerId: p.id,
+                },
+                () => {
+                  addLog(`O time fica com um a menos!`, "log-card-red");
+                  p.matchRating = Math.max(2.0, (p.matchRating || 6.0) - 1.5);
+                  const wasCaptain = Boolean(p.captain);
+                  p.captain = false;
+                  p.isExpelled = true;
+                  homeRedCards++;
+                  homeCards.push({ id: p.id, name: p.name, type: "red" });
+                  if (wasCaptain) {
+                    const newCap = ensureCaptain(homeActivePlayers);
+                    if (newCap)
+                      addLog(
+                        `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira é repassada para ${newCap.name}.`,
+                        "log-neutral",
+                      );
+                  }
+                  renderSubLists();
+                  triggerMatchAlertPause(
+                    isGoalkeeper(p)
+                      ? `🚨 <strong>GOLEIRO EXPULSO (${escapeHtml(p.name)})!</strong> Jogo pausado: escolha 1 jogador de linha no campo e seu goleiro reserva no Banco (ele entrará direto no GOL).`
+                      : `🟥 <strong>EXPULSÃO (${escapeHtml(p.name)})!</strong> Jogo pausado para reorganizar o time no campinho ou fazer substituições.`,
                   );
-              }
-              renderSubLists();
-              triggerMatchAlertPause(
-                isGoalkeeper(p)
-                  ? `🚨 <strong>GOLEIRO EXPULSO (${escapeHtml(p.name)})!</strong> Jogo pausado: escolha 1 jogador de linha no campo e seu goleiro reserva no Banco (ele entrará direto no GOL).`
-                  : `🟥 <strong>EXPULSÃO (${escapeHtml(p.name)})!</strong> Jogo pausado para reorganizar o time no campinho ou fazer substituições.`,
+                },
               );
             }
           } else if (cardRand < 0.30) {
@@ -2279,13 +2428,25 @@ export async function openMatchSimulation(options = {}) {
           let cardRand = matchRng.next();
           const hasYellow = awayCards.some((c) => c.id === p.id && c.type === "yellow");
           if (cardRand >= 0.025 && cardRand < 0.30 && hasYellow) {
-            addLog(
-              `🟨🟥 SEGUNDO AMARELO para ${p.name} do ${currentOpponent.name}! Estão com um a menos!`,
-              "log-card-red",
+            await presentSpecial(
+              {
+                kind: EVENT_KINDS.EXPULSAO,
+                level: LEVEL_SPECIAL,
+                minute,
+                side: "opp",
+                player: p.name,
+                playerId: p.id,
+              },
+              () => {
+                addLog(
+                  `🟨🟥 SEGUNDO AMARELO para ${p.name} do ${currentOpponent.name}! Estão com um a menos!`,
+                  "log-card-red",
+                );
+                p.isExpelled = true;
+                awayRedCards++;
+                awayCards.push({ id: p.id, name: p.name, type: "red" });
+              },
             );
-            p.isExpelled = true;
-            awayRedCards++;
-            awayCards.push({ id: p.id, name: p.name, type: "red" });
             cardRand = 1;
           }
           if (cardRand < 0.025) {
@@ -2310,12 +2471,25 @@ export async function openMatchSimulation(options = {}) {
                 if (matchRng.next() < currentReferee.cardCancelRate) {
                   awayCards.push({ id: p.id, name: p.name, type: "yellow" });
                   if (hasYellow) {
-                    p.isExpelled = true;
-                    awayRedCards++;
-                    awayCards.push({ id: p.id, name: p.name, type: "red" });
-                    addLog(
-                      `🟨🟥 VAR retira o vermelho direto, mas ${p.name} já tinha amarelo e é expulso!`,
-                      "log-card-red",
+                    await presentSpecial(
+                      {
+                        kind: EVENT_KINDS.EXPULSAO,
+                        level: LEVEL_SPECIAL,
+                        minute,
+                        side: "opp",
+                        player: p.name,
+                        playerId: p.id,
+                      },
+                      () => {
+                        p.isExpelled = true;
+                        awayRedCards++;
+                        awayCards.push({ id: p.id, name: p.name, type: "red" });
+                        addLog(
+                          `🟨🟥 VAR retira o vermelho direto, mas ${p.name} já tinha amarelo e é expulso!`,
+                          "log-card-red",
+                        );
+                      },
+                      { alreadyPaused: true },
                     );
                   } else {
                     addLog(
@@ -2324,13 +2498,26 @@ export async function openMatchSimulation(options = {}) {
                     );
                   }
                 } else {
-                  addLog(
-                    `🟥 DECISÃO MANTIDA PELO VAR! ${p.name} vai para o chuveiro mais cedo! Estão com um a menos!`,
-                    "log-card-red",
+                  await presentSpecial(
+                    {
+                      kind: EVENT_KINDS.EXPULSAO,
+                      level: LEVEL_SPECIAL,
+                      minute,
+                      side: "opp",
+                      player: p.name,
+                      playerId: p.id,
+                    },
+                    () => {
+                      addLog(
+                        `🟥 DECISÃO MANTIDA PELO VAR! ${p.name} vai para o chuveiro mais cedo! Estão com um a menos!`,
+                        "log-card-red",
+                      );
+                      p.isExpelled = true;
+                      awayRedCards++;
+                      awayCards.push({ id: p.id, name: p.name, type: "red" });
+                    },
+                    { alreadyPaused: true },
                   );
-                  p.isExpelled = true;
-                  awayRedCards++;
-                  awayCards.push({ id: p.id, name: p.name, type: "red" });
                 }
               } finally {
                 if (isSimulationActive) {
@@ -2341,10 +2528,22 @@ export async function openMatchSimulation(options = {}) {
                 }
               }
             } else {
-              addLog(`Estão com um a menos!`, "log-card-red");
-              p.isExpelled = true;
-              awayRedCards++;
-              awayCards.push({ id: p.id, name: p.name, type: "red" });
+              await presentSpecial(
+                {
+                  kind: EVENT_KINDS.EXPULSAO,
+                  level: LEVEL_SPECIAL,
+                  minute,
+                  side: "opp",
+                  player: p.name,
+                  playerId: p.id,
+                },
+                () => {
+                  addLog(`Estão com um a menos!`, "log-card-red");
+                  p.isExpelled = true;
+                  awayRedCards++;
+                  awayCards.push({ id: p.id, name: p.name, type: "red" });
+                },
+              );
             }
           } else if (cardRand < 0.30) {
             awayCards.push({ id: p.id, name: p.name, type: "yellow" });
