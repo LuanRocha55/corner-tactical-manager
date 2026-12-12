@@ -1,0 +1,389 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { createStagePresenter, HOLD_BUDGET_MS } from "../script/match/visual/presenter.js";
+import { LEVEL_SPECIAL } from "../script/match/visual/matchEventKinds.js";
+
+const rootDir = process.cwd();
+const read = (relPath) => fs.readFileSync(path.join(rootDir, relPath), "utf8");
+
+const memStorage = new Map();
+const elements = {};
+
+function makeEl(id = "", tagName = "div", dataset = {}, classNames = [], innerText = "") {
+  const classes = new Set(classNames);
+  const attrs = {};
+  const node = {
+    id,
+    tagName: tagName.toUpperCase(),
+    className: classNames.join(" "),
+    dataset: { ...dataset },
+    _children: [],
+    _innerHTML: "",
+    innerText,
+    textContent: innerText,
+    value: "",
+    disabled: false,
+    style: { display: "", opacity: "1", cursor: "pointer", width: "0%" },
+    classList: {
+      add: (...c) => c.forEach((x) => classes.add(x)),
+      remove: (...c) => c.forEach((x) => classes.delete(x)),
+      toggle: (c, f) =>
+        f === undefined
+          ? classes.has(c)
+            ? classes.delete(c)
+            : classes.add(c)
+          : f
+            ? classes.add(c)
+            : classes.delete(c),
+      contains: (c) =>
+        classes.has(c) || String(node.className || "").split(/\s+/).includes(c),
+    },
+    setAttribute(k, v) {
+      attrs[k] = String(v);
+    },
+    getAttribute(k) {
+      return attrs[k] ?? null;
+    },
+    appendChild(ch) {
+      if (ch && ch.tagName === "#DOCUMENT-FRAGMENT") {
+        this._children.push(...ch._children);
+        ch._children.length = 0;
+        return ch;
+      }
+      this._children.push(ch);
+      return ch;
+    },
+    scrollTo() {},
+    addEventListener(ev, fn) {
+      this[`on${ev}`] = fn;
+    },
+    removeEventListener() {},
+    querySelectorAll(sel) {
+      if (sel === ".sub-list-item") return [];
+      if (sel === ".log-entry") return this._children;
+      return [];
+    },
+    querySelector() {
+      return null;
+    },
+    onclick: null,
+    onchange: null,
+  };
+  Object.defineProperty(node, "innerHTML", {
+    get() {
+      if (this._children.length > 0 && !this._innerHTML) {
+        return this._children.map((c) => c.innerHTML || "").join("\n");
+      }
+      return this._innerHTML;
+    },
+    set(val) {
+      this._innerHTML = String(val ?? "");
+      if (val === "") this._children = [];
+    },
+  });
+  Object.defineProperty(node, "children", {
+    get() {
+      return this._children;
+    },
+  });
+  return node;
+}
+
+const neededIds = [
+  "simulationView", "simMatchTitle", "simRefereeName", "closeSimBtn",
+  "simHomeTeamContainer", "simHomeTeam", "simHomeLogo", "simScore",
+  "simAwayTeamContainer", "simAwayTeam", "simAwayLogo", "simScorers",
+  "simHomeScorers", "simAwayScorers", "simProgressFill", "simMatchStats",
+  "simStatsList", "statPossession", "statShots", "statShotsOnTarget",
+  "statXG", "statPasses", "statTackles", "statSaves", "statFouls",
+  "statCorners", "statOffsides", "statCards", "simQuickStatsBar",
+  "simQuickPoss", "simQuickShots", "simQuickXG", "simLogFilterBar",
+  "simLog", "simTime", "simSpeedControls", "pauseSimBtn", "startSimBtn",
+  "penaltiesBtn", "simSubPanel", "simSubsLeft", "simFormationSelect",
+  "simMiniPitch", "miniPitchPlayers", "simSubPreview", "simTabBenchBtn",
+  "simTabStatsBtn", "simBenchPanel", "simBenchPosFilters",
+  "simBenchSortFilters", "subInList", "confirmSubBtn",
+  "simOpponentSelect", "simFormationSelectContainer",
+  "pitch", "tableView", "dashboardView", "leagueView", "teamStatsView",
+  "transferView", "inboxView", "playerDetailView", "negotiationView",
+  "trainingView", "financeView", "sidebar",
+  "simStageLegend", "simStageSeal", "simStageSkip", "simStageCaption",
+  "simStageTerritory", "simStageMomentum", "simTacticsTab",
+];
+neededIds.forEach((id) => {
+  elements[id] = makeEl(id, "div");
+});
+elements.simOpponentSelect.value = "liverpool.json";
+elements.simFormationSelect.value = "4-3-3";
+
+function installStageCanvas() {
+  const canvas = makeEl("simStageCanvas", "canvas");
+  const grad = { addColorStop() {} };
+  canvas.width = 1050;
+  canvas.height = 680;
+  canvas.getContext = () => ({
+    fillRect() {},
+    strokeRect() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    stroke() {},
+    arc() {},
+    fill() {},
+    save() {},
+    restore() {},
+    translate() {},
+    fillText() {},
+    closePath() {},
+    clearRect() {},
+    measureText: () => ({ width: 10 }),
+    createLinearGradient: () => grad,
+  });
+  elements.simStageCanvas = canvas;
+}
+function removeStageCanvas() {
+  delete elements.simStageCanvas;
+}
+
+const speedBtns = ["1", "2", "4"].map((speed, i) =>
+  makeEl("", "button", { speed }, ["sim-speed-btn", ...(i === 0 ? ["active"] : [])], `${speed}x`),
+);
+
+globalThis.window = {
+  addEventListener: () => {},
+  removeEventListener: () => {},
+  dispatchEvent: () => {},
+  location: { href: "https://luanrocha55.github.io/corner-tactical-manager/" },
+  idbKeyval: {
+    get: async (k) => memStorage.get(k),
+    set: async (k, v) => memStorage.set(k, v),
+    del: async (k) => memStorage.delete(k),
+    clear: async () => memStorage.clear(),
+  },
+};
+globalThis.localStorage = {
+  getItem: (k) => memStorage.get(k) ?? null,
+  setItem: (k, v) => memStorage.set(k, String(v)),
+  removeItem: (k) => memStorage.delete(k),
+  clear: () => memStorage.clear(),
+};
+globalThis.CustomEvent = class CustomEvent {
+  constructor(type, opts) {
+    this.type = type;
+    this.detail = opts?.detail;
+  }
+};
+globalThis.document = {
+  body: makeEl("body", "body"),
+  getElementById: (id) => elements[id] || null,
+  createElement: (tag) => makeEl("", tag),
+  createDocumentFragment: () => makeEl("", "#document-fragment"),
+  querySelectorAll: (sel) => {
+    if (sel === "#simSpeedControls .sim-speed-btn") return speedBtns;
+    return [];
+  },
+  querySelector: () => null,
+  addEventListener: () => {},
+  removeEventListener: () => {},
+};
+globalThis.requestAnimationFrame = () => 0;
+globalThis.cancelAnimationFrame = () => {};
+
+const liverpoolData = JSON.parse(read("data/teams/liverpool.json"));
+globalThis.fetch = async (url) => {
+  if (String(url).includes("liverpool.json")) {
+    return { ok: true, status: 200, json: async () => liverpoolData };
+  }
+  if (String(url).includes("teamsList.json")) {
+    return { ok: true, status: 200, json: async () => [] };
+  }
+  return { ok: false, status: 404, json: async () => ({}) };
+};
+
+const appCore = await import("../script/core/appCore.js");
+const { Storage } = await import("../script/core/appStorage.js");
+const { openMatchSimulation } = await import("../script/simulation/simCore.js");
+
+const makeP = (id, name, pos, ovr, cap = false) => ({
+  id,
+  name,
+  aptitude: [pos],
+  ovr,
+  rating: ovr,
+  baseOvr: ovr,
+  age: 25,
+  foot: pos === "ZE" ? "Canhoto" : "Destro",
+  fitness: 100,
+  captain: cap,
+  status: id <= 11 ? "titular" : "reserva",
+  stats:
+    pos === "GOL"
+      ? { alc: ovr, seg: ovr, esp: ovr, ref: ovr, pos: ovr, vel: 50, sta: 75 }
+      : { vel: ovr, fin: ovr, pas: ovr, dri: ovr, def: ovr, fis: ovr, sta: 80 },
+});
+
+function resetTestState(teamName = "Vasco da Gama") {
+  memStorage.clear();
+  appCore.squad.length = 0;
+  appCore.squad.push(
+    makeP(1, "GK Titular", "GOL", 81),
+    makeP(2, "LE Titular", "LE", 78),
+    makeP(3, "ZE Titular", "ZE", 80),
+    makeP(4, "ZD Titular", "ZD", 78),
+    makeP(5, "LD Titular", "LD", 78),
+    makeP(6, "VOL Titular", "VOL", 82),
+    makeP(7, "MC Titular", "MC", 80),
+    makeP(8, "MEI Cap", "MEI", 83, true),
+    makeP(9, "PE Titular", "PE", 79),
+    makeP(10, "PD Titular", "PD", 80),
+    makeP(11, "CA Titular", "CA", 82),
+    makeP(12, "GK Reserva", "GOL", 76),
+    makeP(13, "MC Reserva", "MC", 77),
+    makeP(14, "CA Reserva", "CA", 79),
+  );
+  appCore.matchInfo.home = teamName;
+  appCore.matchInfo.away = "";
+  appCore.matchInfo.tournament = "Amistoso Teste";
+  delete appCore.matchInfo.seed;
+}
+
+async function runMatch(seed, { canvas = false } = {}) {
+  if (canvas) installStageCanvas();
+  else removeStageCanvas();
+  resetTestState("Vasco da Gama");
+  await Storage.saveCoachInfo({
+    name: "Teste Visual",
+    teamName: "Vasco da Gama",
+    playstyle: "possession",
+    specialty: "4-3-3",
+    currentDate: "2024-09-10",
+    calendarType: "eu",
+  });
+  await Storage.setCurrentFormation("4-3-3");
+  await Storage.setCurrentTeamFile("vasco.json");
+  const sim = await openMatchSimulation({ seed, fastDelays: true });
+  let guard = 0;
+  while (sim.getSnapshot().minute < 90 && guard++ < 80) {
+    await sim.stepMinute();
+  }
+  const snap = sim.getSnapshot();
+  assert.equal(snap.minute, 90);
+  sim.stop();
+  return snap;
+}
+
+function countSpecials(snap) {
+  const goals = snap.homeScore + snap.awayScore;
+  const expulsions = snap.logs.filter(
+    (e) =>
+      e.type === "log-card-red" &&
+      /expuls|vermelho|RUA|segundo amarelo|2º amarelo/i.test(e.text) &&
+      !/anulad|cancelad/i.test(e.text),
+  ).length;
+  return { goals, expulsions, total: goals + expulsions };
+}
+
+function fakeScheduler() {
+  let now = 0;
+  let seq = 0;
+  const timers = new Map();
+  return {
+    now: () => now,
+    setTimeout(fn, ms) {
+      const id = ++seq;
+      timers.set(id, { fn, at: now + ms });
+      return id;
+    },
+    clearTimeout(id) {
+      timers.delete(id);
+    },
+    advance(ms) {
+      const end = now + ms;
+      for (;;) {
+        let bestId = null;
+        let bestAt = Infinity;
+        for (const [id, t] of timers) {
+          if (t.at <= end && t.at < bestAt) {
+            bestAt = t.at;
+            bestId = id;
+          }
+        }
+        if (bestId === null) break;
+        const t = timers.get(bestId);
+        timers.delete(bestId);
+        now = t.at;
+        t.fn();
+      }
+      now = end;
+    },
+  };
+}
+
+async function heldForMatch(counts) {
+  const sched = fakeScheduler();
+  const pres = createStagePresenter({ scheduler: sched, getSpeed: () => 1 });
+  for (let i = 0; i < counts.goals; i++) {
+    const p = pres.present({ kind: "gol", level: LEVEL_SPECIAL, minute: i + 1 }, () => {});
+    sched.advance(6000);
+    await p;
+  }
+  for (let i = 0; i < counts.expulsions; i++) {
+    const p = pres.present({ kind: "expulso", level: LEVEL_SPECIAL, minute: 50 + i }, () => {});
+    sched.advance(6000);
+    await p;
+  }
+  return pres.getStats();
+}
+
+test("visual: módulos isolados sem matchRng/Math.random e visualSeed sem importar simCore", () => {
+  for (const rel of [
+    "script/match/visual/visualSeed.js",
+    "script/match/visual/matchEventKinds.js",
+    "script/match/visual/presenter.js",
+    "script/match/visual/teamColors.js",
+    "script/match/visual/stageRenderer.js",
+  ]) {
+    const src = read(rel);
+    assert.equal(/Math\.random/.test(src), false, rel);
+    assert.equal(/matchRng/.test(src), false, rel);
+  }
+  assert.equal(/simCore/.test(read("script/match/visual/visualSeed.js")), false);
+  assert.equal(/from\s+["'][^"']*simCore/.test(read("script/match/visual/stageRenderer.js")), false);
+});
+
+test("determinismo 424242 (Vasco): com e sem palco/presenter o resultado é idêntico", async () => {
+  const semPalcoA = await runMatch(424242, { canvas: false });
+  const semPalcoB = await runMatch(424242, { canvas: false });
+  assert.deepEqual(semPalcoA, semPalcoB);
+  const comPalco = await runMatch(424242, { canvas: true });
+  assert.deepEqual(comPalco, semPalcoA);
+  removeStageCanvas();
+});
+
+test("calibração: 20 sementes com Vasco — especiais/partida e tempo segurado", async (t) => {
+  const seeds = Array.from({ length: 20 }, (_, i) => 420001 + i);
+  let totalSpecials = 0;
+  let totalHeld = 0;
+  let maxHeld = 0;
+  let overBudget = 0;
+  const rows = [];
+  for (const seed of seeds) {
+    const snap = await runMatch(seed, { canvas: false });
+    const counts = countSpecials(snap);
+    const stats = await heldForMatch(counts);
+    totalSpecials += counts.total;
+    totalHeld += stats.heldMs;
+    maxHeld = Math.max(maxHeld, stats.heldMs);
+    if (stats.heldMs > HOLD_BUDGET_MS) overBudget += 1;
+    rows.push(`${seed}: ${snap.homeScore}x${snap.awayScore} gol=${counts.goals} exp=${counts.expulsions} seg=${(stats.heldMs / 1000).toFixed(1)}s downgrade=${stats.downgraded}`);
+  }
+  const avgSpecials = totalSpecials / seeds.length;
+  const avgHeld = totalHeld / seeds.length;
+  t.diagnostic(`média especiais/partida=${avgSpecials.toFixed(2)} média segurado=${(avgHeld / 1000).toFixed(1)}s máx=${(maxHeld / 1000).toFixed(1)}s estouros=${overBudget}`);
+  for (const row of rows) t.diagnostic(row);
+  assert.ok(avgSpecials >= 2 && avgSpecials <= 9, `média de especiais fora da faixa observada: ${avgSpecials}`);
+  assert.ok(maxHeld <= HOLD_BUDGET_MS + 2000, `máx segurado ${maxHeld}ms acima do teto+curta`);
+  assert.equal(overBudget, 0);
+});

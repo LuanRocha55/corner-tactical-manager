@@ -16,7 +16,7 @@
     "test:rng": "node --test build_tools/test_rng_determinism.mjs",
     "test:career-events": "node --test build_tools/test_career_events.mjs",
     "test:squad-groups": "node --test build_tools/test_squad_groups.mjs",
-    "test:visual": "node --test build_tools/test_visual_stage.mjs",
+    "test:visual": "node --test build_tools/test_visual_stage.mjs build_tools/test_visual_determinism.mjs",
     "version:sync": "node build_tools/sync_version.js"
   },
   "keywords": [],
