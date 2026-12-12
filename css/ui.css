@@ -532,6 +532,7 @@
 .main-app-container {
   flex: 1;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   flex-direction: column;
 }
@@ -834,6 +835,7 @@
   gap: 14px;
   padding: 10px 24px;
   flex-wrap: wrap;
+  min-height: 66px;
 }
 
 .app-header-left {
@@ -896,6 +898,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  width: 32px;
+  height: 32px;
 }
 
 .app-club-name {

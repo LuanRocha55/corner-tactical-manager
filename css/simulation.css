@@ -190,6 +190,7 @@
   font-size: 1.35rem;
   font-weight: 900;
   margin-bottom: 8px;
+  min-height: 72px;
   background:
     radial-gradient(ellipse 60% 120% at 50% 50%, rgba(16, 229, 140, 0.08), transparent 70%),
     #070b14;
@@ -296,6 +297,7 @@
   padding: 8px 10px;
   line-height: 1.35;
   flex-shrink: 0;
+  min-height: 68px;
 }
 
 .sim-sub-preview.ready {
@@ -366,7 +368,7 @@
   background: var(--surface-2);
   color: var(--text-muted);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .sim-log-filter-btn.active {
@@ -382,6 +384,7 @@
   min-height: 0;
   border-radius: 12px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding: 14px 16px;
   font-size: 0.95rem;
   display: flex;
@@ -406,6 +409,7 @@
   box-shadow: var(--specular);
   flex-shrink: 0;
   flex-wrap: wrap;
+  min-height: 62px;
 }
 
 .sim-clock {
@@ -414,8 +418,21 @@
   font-weight: 700;
   font-size: 1.4rem;
   color: var(--text);
-  min-width: 58px;
-  font-variant-numeric: tabular-nums;
+  min-width: 88px;
+  flex-shrink: 0;
+}
+
+#simHomeTeamContainer,
+#simAwayTeamContainer {
+  min-width: 0;
+}
+
+#simHomeTeam,
+#simAwayTeam {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .sim-speed-controls {
@@ -436,7 +453,7 @@
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .sim-speed-btn:hover {
@@ -482,7 +499,7 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .sim-side-tab.active {
@@ -504,6 +521,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   background: var(--surface-2);
   padding: 12px;
   border-radius: 10px;

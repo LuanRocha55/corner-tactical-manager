@@ -138,6 +138,8 @@ export function renderHighlights() {
 export function renderTable() {
   const tbody = document.getElementById("rosterTableBody");
   if (!tbody) return;
+  const tableViewEl = document.getElementById("tableView");
+  const prevTableScroll = tableViewEl?.scrollTop || 0;
   tbody.innerHTML = "";
 
   const principalTabBtn = document.getElementById("squadGroupPrincipalTab");
@@ -336,6 +338,9 @@ export function renderTable() {
     frag.appendChild(tr);
   });
   tbody.appendChild(frag);
+  if (tableViewEl && prevTableScroll > 0) {
+    tableViewEl.scrollTop = prevTableScroll;
+  }
 }
 
 let _tableEventsInitialized = false;

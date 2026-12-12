@@ -751,7 +751,8 @@ export async function openMatchSimulation(options = {}) {
       node.style.flexDirection = "column";
       node.style.alignItems = "center";
       node.style.gap = "2px";
-      node.style.transition = "all 0.2s ease";
+      node.style.transition =
+        "transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease";
 
       const matchNote = p.matchRating || 6.0;
       const ovrLabel = matchNote.toFixed(1).replace(".", ",");
@@ -2887,7 +2888,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
           display: flex;
           flex-direction: column;
           gap: 6px;
-          transition: all 0.25s ease;
+          transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.25s ease;
         `;
         const confTag =
           m.confed && CONFEDERATIONS[m.confed]

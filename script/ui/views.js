@@ -217,7 +217,10 @@ export function switchMainView(viewName, options = {}) {
       .catch(handleDynamicViewError);
   } else if (resolvedView === "playerDetail") {
     if (sidebar) sidebar.style.display = "none";
-    if (playerDetail) playerDetail.style.display = "block";
+    if (playerDetail) {
+      playerDetail.style.display = "block";
+      playerDetail.innerHTML = "";
+    }
     if (bench) bench.style.display = "none";
     if (globalHeader) globalHeader.style.display = "none";
     if (mainContent) {

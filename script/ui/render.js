@@ -533,7 +533,7 @@ export async function renderTeamStats(compFilter = "all") {
     filtersEl.innerHTML = compLabels
       .map(
         (c) =>
-          `<button type="button" data-comp="${c.key}" style="padding: 6px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; cursor: pointer; border: 1px solid ${compFilter === c.key ? "var(--accent)" : "#333"}; background: ${compFilter === c.key ? "rgba(0,255,136,0.14)" : "#151515"}; color: ${compFilter === c.key ? "var(--accent)" : "#aaa"}; transition: all 0.15s;">${c.label}</button>`,
+          `<button type="button" data-comp="${c.key}" style="padding: 6px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; cursor: pointer; border: 1px solid ${compFilter === c.key ? "var(--accent)" : "#333"}; background: ${compFilter === c.key ? "rgba(0,255,136,0.14)" : "#151515"}; color: ${compFilter === c.key ? "var(--accent)" : "#aaa"}; transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;">${c.label}</button>`,
       )
       .join("");
     filtersEl.querySelectorAll("button").forEach((btn) => {
@@ -1563,6 +1563,7 @@ async function renderNewsFeed(info) {
 }
 
 let _inboxRenderToken = 0;
+let _inboxLastSelectedId = null;
 export async function renderInbox(
   selectedId = null,
   showArchived = false,
@@ -1573,6 +1574,13 @@ export async function renderInbox(
   const content = document.getElementById("inboxEmailContent");
   if (!sidebar || !content) return;
   const inboxToken = ++_inboxRenderToken;
+  const prevInboxListScroll = sidebar.scrollTop || 0;
+  const prevInboxReaderBodyEl =
+    content.querySelector?.(".inbox-reader-body");
+  const prevInboxReaderScroll =
+    selectedId && selectedId === _inboxLastSelectedId
+      ? prevInboxReaderBodyEl?.scrollTop || 0
+      : 0;
 
   const wasSearchFocused = document.activeElement?.id === "inboxSearchInput";
   const prevSelectionStart = wasSearchFocused
@@ -1744,6 +1752,8 @@ export async function renderInbox(
         <span>Selecione uma mensagem para ler os detalhes</span>
       </div>
     `;
+    if (prevInboxListScroll > 0) sidebar.scrollTop = prevInboxListScroll;
+    _inboxLastSelectedId = null;
     if (window.lucide) window.lucide.createIcons();
     return;
   }
@@ -1818,7 +1828,6 @@ export async function renderInbox(
           <strong style="color: var(--text);">${escapeHtml(selectedCatMeta.sender)}</strong><br>
           ${escapeHtml(clubNameSign)}
         </div>
-      </div>
       ${
         selectedItem._isEventChoice
           ? `<div class="inbox-event-choices" style="margin-top:18px;border:1px solid var(--border);border-radius:10px;background:#1a1a1a;padding:14px;">
@@ -1835,6 +1844,7 @@ export async function renderInbox(
             </div>`
           : ""
       }
+      </div>
 
       <div class="inbox-reader-footer">
         ${
@@ -1851,6 +1861,13 @@ export async function renderInbox(
       </div>
     </div>
   `;
+
+  if (prevInboxListScroll > 0) sidebar.scrollTop = prevInboxListScroll;
+  if (prevInboxReaderScroll > 0) {
+    const readerBodyEl = content.querySelector?.(".inbox-reader-body");
+    if (readerBodyEl) readerBodyEl.scrollTop = prevInboxReaderScroll;
+  }
+  _inboxLastSelectedId = selectedItem.id;
 
   const actionBtn = document.getElementById("inboxActionBtn");
   if (actionBtn && selectedItem.actionView) {
@@ -2121,7 +2138,7 @@ async function renderCalendar(info) {
       background: ${bgColor};
       border: ${border};
       color: ${color};
-      transition: all 0.2s;
+      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
       transform: ${transform};
       box-shadow: ${boxShadow};
       position: relative;
@@ -2291,12 +2308,21 @@ export async function renderProposals(
   if (window.lucide) window.lucide.createIcons();
 }
 
+let _lastPlayerDetailId = null;
+
 export async function renderPlayerDetail(playerId) {
   const container = document.getElementById("playerDetailView");
   if (!container) return;
 
   const p = squad.find((x) => x && x.id === playerId);
   if (!p) return;
+
+  const samePlayerDetail = _lastPlayerDetailId === p.id;
+  const prevDetailGrid = samePlayerDetail
+    ? container.querySelector?.(".player-detail-grid")
+    : null;
+  const prevDetailGridScroll = prevDetailGrid?.scrollTop || 0;
+  _lastPlayerDetailId = p.id;
 
   const isGK = isGoalkeeper(p);
   const pRating = getEffectiveOvr(p);
@@ -2437,7 +2463,7 @@ export async function renderPlayerDetail(playerId) {
                   ? `<button id="detailRenewBtn" class="btn-secondary" style="padding: 12px; border-radius: 10px; font-weight: 800; font-size: 0.75rem;">PROPOR RENOVAÇÃO (luvas ${formatMoney(getContractRenewalCost(p))})</button>`
                   : `<button id="detailRenewBtn" class="btn-secondary" disabled title="A renovação abre com ${CONTRACT_RENEWAL_WINDOW_MONTHS} meses ou menos de contrato." style="padding: 12px; border-radius: 10px; font-weight: 700; font-size: 0.72rem;">RENOVAÇÃO A PARTIR DE ${CONTRACT_RENEWAL_WINDOW_MONTHS} MESES</button>`
               }
-              <button id="detailReleaseBtn" style="background: transparent; border: 1px solid var(--danger); color: var(--danger); padding: 12px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 0.75rem; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,0,0,0.05)'" onmouseout="this.style.background='transparent'">RESCINDIR CONTRATO</button>
+              <button id="detailReleaseBtn" style="background: transparent; border: 1px solid var(--danger); color: var(--danger); padding: 12px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 0.75rem; transition: background-color 0.2s ease;" onmouseover="this.style.background='rgba(255,0,0,0.05)'" onmouseout="this.style.background='transparent'">RESCINDIR CONTRATO</button>
             </div>
           </div>
         </div>
@@ -2495,6 +2521,11 @@ export async function renderPlayerDetail(playerId) {
       </div>
     `;
   });
+
+  if (prevDetailGridScroll > 0) {
+    const newDetailGrid = container.querySelector?.(".player-detail-grid");
+    if (newDetailGrid) newDetailGrid.scrollTop = prevDetailGridScroll;
+  }
 
   // Eventos de Gestão
   const { sellPlayer, releasePlayer, renewPlayerContract } =
@@ -3637,7 +3668,7 @@ export async function renderFinances(categoryFilter = "all") {
           <h3 style="margin:0; font-size:0.78rem; color:#777; text-transform:uppercase; letter-spacing:1.5px; font-weight:800;">Extrato de Transações (${filteredTransactions.length})</h3>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">${catFiltersHtml}</div>
         </div>
-        <div style="display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto; padding-right:6px;">
+        <div style="display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto; scrollbar-gutter:stable; padding-right:6px;">
           ${txList}
         </div>
       </div>

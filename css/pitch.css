@@ -175,7 +175,7 @@
   position: absolute;
   transform: translate(-50%, -50%);
   cursor: grab;
-  transition: all 0.35s var(--ease);
+  transition: transform 0.35s var(--ease), opacity 0.35s ease;
   z-index: 5;
   touch-action: none;
 }
