@@ -1402,8 +1402,10 @@ export async function openMatchSimulation(options = {}) {
         ? "CARTÃO AMARELO"
         : kind === "exaustao"
           ? "EXAUSTÃO"
-          : kind === "trave"
-            ? "NA TRAVE!"
+        : kind === "trave"
+          ? "NA TRAVE!"
+          : kind === "erro-forcado"
+            ? "ERRO FORÇADO"
             : String(kind || "").toUpperCase();
     stageHandle.flashHighlight(kind, player ? `${base} — ${player}` : base);
   };
@@ -1624,6 +1626,7 @@ export async function openMatchSimulation(options = {}) {
             `🔥 ERRO FORÇADO! A pressão alta trava a saída de bola e ${escapeHtml(presser.name)} rouba para o nosso time!`,
             "log-chance",
           );
+          flashStageHighlight("erro-forcado", presser.name);
         }
       }
     }

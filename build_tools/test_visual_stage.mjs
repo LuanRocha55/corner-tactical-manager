@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import {
   fnv1a32,
   mulberry32,
@@ -258,6 +259,14 @@ test("separação mínima: pontos coincidentes se afastam de forma determinísti
   }
   const far = separatePoints([{ x: 100, y: 100 }, { x: 900, y: 600 }]);
   assert.deepEqual(far, [{ x: 100, y: 100 }, { x: 900, y: 600 }]);
+});
+
+test("destaque erro-forçado emitido no site existente do log de pressão alta", () => {
+  const src = fs.readFileSync(new URL("../script/simulation/simCore.js", import.meta.url), "utf8");
+  const idx = src.indexOf("ERRO FORÇADO! A pressão alta");
+  assert.ok(idx >= 0, "site do erro forçado existe");
+  const window = src.slice(idx, idx + 320);
+  assert.match(window, /flashStageHighlight\("erro-forcado",\s*presser\.name\)/);
 });
 
 test("teamColors: parse, distancia e reserva do adversario", () => {
