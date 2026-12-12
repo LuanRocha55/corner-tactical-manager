@@ -31,6 +31,8 @@ import {
   blockHintsFromTactics,
   applyBlockToSlots,
   specialActorPoint,
+  separatePoints,
+  MIN_POINT_SEPARATION_PX,
 } from "../script/match/visual/stageRenderer.js";
 import { getTacticalPositions } from "../script/simulation/simTactics.js";
 
@@ -235,6 +237,27 @@ test("layout da partida: palco com altura fixa e transmissão com mínimo de ~6 
   const tacticsBlock = css.match(/\.sim-tactics-panel\s*\{([^}]*)\}/)?.[1] || "";
   assert.match(tacticsBlock, /overflow-y:\s*auto/, "prancheta/seletores com rolagem interna");
   assert.match(css, /\.sim-log-feed \.log-entry\s*\{[^}]*overflow-wrap:\s*anywhere/, "linhas longas quebram sem truncar");
+});
+
+test("separação mínima: pontos coincidentes se afastam de forma determinística", () => {
+  const pts = [
+    { x: 500, y: 340, name: "a" },
+    { x: 500, y: 340, name: "b" },
+    { x: 510, y: 345, name: "c" },
+    { x: 505, y: 338, name: "d" },
+  ];
+  const once = separatePoints(pts);
+  const twice = separatePoints(pts);
+  assert.deepEqual(once, twice);
+  assert.deepEqual(once.map((p) => p.name), ["a", "b", "c", "d"]);
+  for (let i = 0; i < once.length; i++) {
+    for (let j = i + 1; j < once.length; j++) {
+      const d = Math.hypot(once[j].x - once[i].x, once[j].y - once[i].y);
+      assert.ok(d >= MIN_POINT_SEPARATION_PX * 0.8, `par ${i}-${j} dist=${d.toFixed(1)}`);
+    }
+  }
+  const far = separatePoints([{ x: 100, y: 100 }, { x: 900, y: 600 }]);
+  assert.deepEqual(far, [{ x: 100, y: 100 }, { x: 900, y: 600 }]);
 });
 
 test("teamColors: parse, distancia e reserva do adversario", () => {

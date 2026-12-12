@@ -93,6 +93,46 @@ export function specialActorPoint(nx, ny, side, kind) {
   return { x: clamp01(nx, 0, 1), y: clamp01(ny, 0, 1) };
 }
 
+export const MIN_POINT_SEPARATION_PX = 34;
+
+export function separatePoints(points, minDist = MIN_POINT_SEPARATION_PX, passes = 3) {
+  const pts = (Array.isArray(points) ? points : []).map((p) => ({ ...p }));
+  const clampPt = (p) => {
+    p.x = Math.max(MARGIN_X, Math.min(W - MARGIN_X, p.x));
+    p.y = Math.max(MARGIN_Y, Math.min(H - MARGIN_Y, p.y));
+  };
+  for (let pass = 0; pass < passes; pass++) {
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        const a = pts[i];
+        const b = pts[j];
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
+        let d = Math.hypot(dx, dy);
+        if (d >= minDist) continue;
+        if (d < 0.001) {
+          const ang = (((i + 1) * (j + 3) * 37) % 360) * (Math.PI / 180);
+          dx = Math.cos(ang);
+          dy = Math.sin(ang);
+          d = 1;
+        } else {
+          dx /= d;
+          dy /= d;
+        }
+        const push = (minDist - (Math.hypot(b.x - a.x, b.y - a.y) || 0)) / 2;
+        const move = d < 0.001 ? minDist / 2 : push;
+        a.x -= dx * move;
+        a.y -= dy * move;
+        b.x += dx * move;
+        b.y += dy * move;
+        clampPt(a);
+        clampPt(b);
+      }
+    }
+  }
+  return pts;
+}
+
 export function mountMatchStage(deps) {
   const {
     canvas,
@@ -217,6 +257,11 @@ export function mountMatchStage(deps) {
       ctx.closePath();
     }
     ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.55)";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.95)";
+    ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.restore();
   }
@@ -280,7 +325,7 @@ export function mountMatchStage(deps) {
       smoothBlock.speed = targetBlock.speed || 1;
     }
     const shiftedUserSlots = applyBlockToSlots(state.userSlots || [], smoothBlock);
-    const userPts = shiftedUserSlots.map((s, i) => {
+    let userPts = shiftedUserSlots.map((s, i) => {
       const p = slotToXY(s);
       return {
         x: p.x,
@@ -289,7 +334,7 @@ export function mountMatchStage(deps) {
       };
     });
     const momentumShift = ((state.possession - 50) / 50) * 0.05 * PLAY_W;
-    const oppPts = (state.oppSlots || []).map((s, i) => {
+    let oppPts = (state.oppSlots || []).map((s, i) => {
       const p = oppSlotToXY(s);
       return {
         x: p.x - momentumShift,
@@ -297,6 +342,12 @@ export function mountMatchStage(deps) {
         name: state.oppNames?.[i] || "",
       };
     });
+
+    {
+      const separated = separatePoints([...userPts, ...oppPts]);
+      userPts = separated.slice(0, userPts.length);
+      oppPts = separated.slice(userPts.length);
+    }
 
     let scorerPt = null;
     let actorPt = null;
