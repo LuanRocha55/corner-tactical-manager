@@ -204,7 +204,7 @@ globalThis.fetch = async (url) => {
 
 const appCore = await import("../script/core/appCore.js");
 const { Storage } = await import("../script/core/appStorage.js");
-const { openMatchSimulation } = await import("../script/simulation/simCore.js");
+const { openMatchSimulation, SIM_TICK_MS } = await import("../script/simulation/simCore.js");
 
 const makeP = (id, name, pos, ovr, cap = false) => ({
   id,
@@ -247,6 +247,31 @@ function resetTestState(teamName = "Vasco da Gama") {
   appCore.matchInfo.away = "";
   appCore.matchInfo.tournament = "Amistoso Teste";
   delete appCore.matchInfo.seed;
+}
+
+async function runMatchCounted(seed) {
+  removeStageCanvas();
+  resetTestState("Vasco da Gama");
+  await Storage.saveCoachInfo({
+    name: "Teste Visual",
+    teamName: "Vasco da Gama",
+    playstyle: "possession",
+    specialty: "4-3-3",
+    currentDate: "2024-09-10",
+    calendarType: "eu",
+  });
+  await Storage.setCurrentFormation("4-3-3");
+  await Storage.setCurrentTeamFile("vasco.json");
+  const sim = await openMatchSimulation({ seed, fastDelays: true });
+  let ticks = 0;
+  let guard = 0;
+  while (sim.getSnapshot().minute < 90 && guard++ < 80) {
+    await sim.stepMinute();
+    ticks++;
+  }
+  const snap = sim.getSnapshot();
+  sim.stop();
+  return { snap, ticks };
 }
 
 async function runMatch(seed, { canvas = false } = {}) {
@@ -360,6 +385,17 @@ test("determinismo 424242 (Vasco): com e sem palco/presenter o resultado é idê
   const comPalco = await runMatch(424242, { canvas: true });
   assert.deepEqual(comPalco, semPalcoA);
   removeStageCanvas();
+});
+
+test("velocidade 1x assistível: partida completa (ticks + especiais) entre 3 e 5 minutos", async (t) => {
+  assert.ok(SIM_TICK_MS[1] >= 6000 && SIM_TICK_MS[1] <= 9000, `tick 1x=${SIM_TICK_MS[1]}ms`);
+  assert.ok(Math.abs(SIM_TICK_MS[1] / SIM_TICK_MS[2] - 2) < 0.01);
+  assert.ok(Math.abs(SIM_TICK_MS[1] / SIM_TICK_MS[4] - 4) < 0.01);
+  const { snap, ticks } = await runMatchCounted(424242);
+  const stats = await heldForMatch(countSpecials(snap));
+  const totalMs = ticks * SIM_TICK_MS[1] + stats.heldMs;
+  t.diagnostic(`ticks=${ticks} tick1x=${SIM_TICK_MS[1]}ms segurado=${stats.heldMs}ms total≈${(totalMs / 1000).toFixed(0)}s`);
+  assert.ok(totalMs >= 180000 && totalMs <= 300000, `total 1x fora de 3-5min: ${totalMs}ms`);
 });
 
 test("calibração: 20 sementes com Vasco — especiais/partida e tempo segurado", async (t) => {

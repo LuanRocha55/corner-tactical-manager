@@ -111,6 +111,8 @@ function shotGoalChance(finishing, keeperReflex, stamina = 100) {
 
 let _openingMatch = false;
 
+export const SIM_TICK_MS = Object.freeze({ 1: 7200, 2: 3600, 4: 1800 });
+
 export async function openMatchSimulation(options = {}) {
   if (_openingMatch) return;
   _openingMatch = true;
@@ -542,7 +544,7 @@ export async function openMatchSimulation(options = {}) {
   let selectedInIdx = -1;
   let simInterval;
 
-  const getTickMs = () => (simSpeed === 4 ? 260 : simSpeed === 2 ? 550 : 1200);
+  const getTickMs = () => SIM_TICK_MS[simSpeed] || SIM_TICK_MS[1];
   const getEventDelayMs = (baseMs) =>
     simOptions.fastDelays ? 0 : Math.max(250, Math.round(baseMs / simSpeed));
   const scheduleSimInterval = () => {
