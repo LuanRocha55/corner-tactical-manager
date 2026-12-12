@@ -42,11 +42,17 @@ import {
   describeSubstitutionEffect,
 } from "../match/matchTactics.js";
 import { createStagePresenter } from "../match/visual/presenter.js";
+import { mountMatchStage } from "../match/visual/stageRenderer.js";
+import { resolveKitColors } from "../match/visual/teamColors.js";
 import {
   EVENT_KINDS,
   LEVEL_SPECIAL,
 } from "../match/visual/matchEventKinds.js";
-import { getRatingColor, getTeamLogoHTML } from "../ui/uiGraphics.js";
+import {
+  getRatingColor,
+  getTeamLogoHTML,
+  getTeamKitColors,
+} from "../ui/uiGraphics.js";
 import {
   renderPosPill,
   renderOvrBadge,
@@ -1383,6 +1389,73 @@ export async function openMatchSimulation(options = {}) {
     }
   };
 
+  let stageHandle = null;
+  const flashStageHighlight = (kind, player) => {
+    if (!stageHandle) return;
+    const base =
+      kind === "amarelo"
+        ? "CARTÃO AMARELO"
+        : kind === "exaustao"
+          ? "EXAUSTÃO"
+          : kind === "trave"
+            ? "NA TRAVE!"
+            : String(kind || "").toUpperCase();
+    stageHandle.flashHighlight(kind, player ? `${base} — ${player}` : base);
+  };
+  if (stageCanvasEl) {
+    const kitColors = resolveKitColors(
+      getTeamKitColors(matchInfo?.home),
+      getTeamKitColors(currentOpponent?.name),
+    );
+    stageHandle = mountMatchStage({
+      canvas: stageCanvasEl,
+      legendEl: document.getElementById("simStageLegend"),
+      sealEl: document.getElementById("simStageSeal"),
+      skipBtn: document.getElementById("simStageSkip"),
+      captionEl: document.getElementById("simStageCaption"),
+      territoryEl: document.getElementById("simStageTerritory"),
+      momentumEl: document.getElementById("simStageMomentum"),
+      tacticsTabBtn: document.getElementById("simTacticsTab"),
+      tacticsPanelEl: document.getElementById("simSubPanel"),
+      presenter: stagePresenter,
+      reducedMotion:
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      getState: () => {
+        const t = userTactics || {};
+        let shift = 0;
+        let width = 1;
+        let speed = 1;
+        if (t.posture === "offensive") shift += 6;
+        else if (t.posture === "defensive") shift -= 6;
+        if (t.pressure === "high") shift += 2;
+        else if (t.pressure === "low") shift -= 2;
+        if (t.marking === "individual") width = 0.92;
+        else if (t.marking === "frouxa") width = 1.08;
+        if (t.rhythm === "high") speed = 1.35;
+        else if (t.rhythm === "low") speed = 0.7;
+        return {
+          minute,
+          seed: simOptions.seed ?? 0,
+          userName: matchInfo?.home || "Você",
+          oppName: currentOpponent?.name || "Adversário",
+          userColor: kitColors.userColor,
+          oppColor: kitColors.oppColor,
+          userSlots: getTacticalPositions(currentFormation, formations),
+          oppSlots: getTacticalPositions("4-4-2"),
+          userNames: homeActivePlayers.map((p) => p?.name || ""),
+          oppNames: awayActivePlayers.map((p) => p?.name || ""),
+          possession: homePossession,
+          scoreDiff: homeScore - awayScore,
+          block: { shift, width, speed },
+        };
+      },
+    });
+    stageHooks.onStart = stageHandle.onStart;
+    stageHooks.onEnd = stageHandle.onEnd;
+  }
+
   const closeSimulationView = () => {
     isSimulationActive = false;
     if (typeof cancelPenalties === "function") {
@@ -1899,7 +1972,7 @@ export async function openMatchSimulation(options = {}) {
               );
             } else {
               await presentSpecial(
-                goalEvt,
+                { ...goalEvt, varReview: true },
                 () => {
                   playSound(soundGoal);
                   registerHomeGoal(jogador);
@@ -1987,7 +2060,9 @@ export async function openMatchSimulation(options = {}) {
                   "A bola viaja na área, passa por todo mundo e sai em tiro de meta.",
                   "Desvio de cabeça na primeira trave, mas a bola vai por cima do gol! Tiro de meta.",
                 ];
-                addLog(pickNoRepeat(matchRng, cornerOutcomes, "corner"), "log-neutral");
+                const cornerOutcome = pickNoRepeat(matchRng, cornerOutcomes, "corner");
+                addLog(cornerOutcome, "log-neutral");
+                if (cornerOutcome.includes("trave")) flashStageHighlight("trave", null);
               }
             } finally {
               if (isSimulationActive) {
@@ -2104,7 +2179,7 @@ export async function openMatchSimulation(options = {}) {
               );
             } else {
               await presentSpecial(
-                goalEvt,
+                { ...goalEvt, varReview: true },
                 () => {
                   playSound(soundMiss);
                   registerAwayGoal(oppAttackerName);
@@ -2294,6 +2369,7 @@ export async function openMatchSimulation(options = {}) {
                         side: "user",
                         player: p.name,
                         playerId: p.id,
+                        varReview: true,
                       },
                       () => {
                         p.matchRating = Math.max(2.0, (p.matchRating || 6.0) - 1.0);
@@ -2332,6 +2408,7 @@ export async function openMatchSimulation(options = {}) {
                       side: "user",
                       player: p.name,
                       playerId: p.id,
+                      varReview: true,
                     },
                     () => {
                       addLog(
@@ -2414,6 +2491,7 @@ export async function openMatchSimulation(options = {}) {
               `🟨 CARTÃO AMARELO! ${p.name} chega atrasado na marcação e é advertido pelo juiz.`,
               "log-card-yellow",
             );
+            flashStageHighlight("amarelo", p.name);
           } else if (cardRand < 1) {
             addLog(
               `Apita o árbitro! Falta de ${p.name}. Infração parando o jogo, mas sem necessidade de cartão.`,
@@ -2479,6 +2557,7 @@ export async function openMatchSimulation(options = {}) {
                         side: "opp",
                         player: p.name,
                         playerId: p.id,
+                        varReview: true,
                       },
                       () => {
                         p.isExpelled = true;
@@ -2506,6 +2585,7 @@ export async function openMatchSimulation(options = {}) {
                       side: "opp",
                       player: p.name,
                       playerId: p.id,
+                      varReview: true,
                     },
                     () => {
                       addLog(
@@ -2551,6 +2631,7 @@ export async function openMatchSimulation(options = {}) {
               `🟨 Falta tática de ${p.name} do ${currentOpponent.name}, que recebe o cartão amarelo.`,
               "log-card-yellow",
             );
+            flashStageHighlight("amarelo", p.name);
           } else if (cardRand < 1) {
             addLog(
               `Falta marcada para o nosso time! ${p.name} do ${currentOpponent.name} comete a infração, apenas advertência verbal.`,
@@ -2609,6 +2690,7 @@ export async function openMatchSimulation(options = {}) {
               `😰 ${p.name} parece exausto em campo, respirando ofegante após uma sequência intensa.`,
               "log-chance",
             );
+            flashStageHighlight("exaustao", p.name);
           }
         }
       }

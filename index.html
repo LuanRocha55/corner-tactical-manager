@@ -64,6 +64,7 @@
             "./script/match/penalties.js": "./script/match/penalties.js?v=3.10.0",
             "./script/match/visual/matchEventKinds.js": "./script/match/visual/matchEventKinds.js?v=3.10.0",
             "./script/match/visual/presenter.js": "./script/match/visual/presenter.js?v=3.10.0",
+            "./script/match/visual/stageRenderer.js": "./script/match/visual/stageRenderer.js?v=3.10.0",
             "./script/match/visual/teamColors.js": "./script/match/visual/teamColors.js?v=3.10.0",
             "./script/match/visual/visualSeed.js": "./script/match/visual/visualSeed.js?v=3.10.0",
             "./script/player/playerEditor.js": "./script/player/playerEditor.js?v=3.10.0",
@@ -792,6 +793,7 @@
                         </div>
 
                         <div class="sim-layout-grid">
+                            <button id="simTacticsTab" type="button" class="sim-tactics-tab" aria-label="Prancheta tática">Prancheta</button>
                             <!-- Esquerda: Gestão de Campo & Prancheta Ao Vivo -->
                             <div id="simSubPanel" class="sim-tactics-panel">
                                 <div
@@ -911,6 +913,23 @@
 
                             <!-- Centro: Feed Ao Vivo, Mini-Resumo e Controles -->
                             <div class="sim-log-panel">
+                                <div class="sim-stage-wrap" id="simStageWrap">
+                                    <canvas id="simStageCanvas" width="1050" height="680"></canvas>
+                                    <div id="simStageLegend" class="sim-stage-legend"></div>
+                                    <div id="simStageSeal" class="sim-stage-seal" style="display: none;">VAR</div>
+                                    <button id="simStageSkip" type="button" class="sim-stage-skip" style="display: none;">Pular</button>
+                                    <div id="simStageCaption" class="sim-stage-caption"></div>
+                                </div>
+                                <div class="sim-stage-bars">
+                                    <div class="sim-stage-bar-row">
+                                        <span>Território</span>
+                                        <div class="sim-stage-bar"><div id="simStageTerritory"></div></div>
+                                    </div>
+                                    <div class="sim-stage-bar-row">
+                                        <span>Momentum</span>
+                                        <div class="sim-stage-bar"><div id="simStageMomentum"></div></div>
+                                    </div>
+                                </div>
                                 <div id="simQuickStatsBar" class="sim-quick-stats-bar">
                                     <div class="sim-quick-stat">
                                         <span class="sim-quick-label">Posse</span>
