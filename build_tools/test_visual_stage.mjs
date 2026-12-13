@@ -37,6 +37,8 @@ import {
   mountMatchStage,
 } from "../script/match/visual/stageRenderer.js";
 import { getTacticalPositions } from "../script/simulation/simTactics.js";
+import { territoryForRegister } from "../script/match/visual/territory.js";
+import { flowForRegisters } from "../script/match/visual/flow.js";
 
 function makeFakeScheduler() {
   let now = 0;
@@ -349,6 +351,188 @@ test("posições RENDERIZADAS: bloco médio em x anda com a postura (Canvas px)"
     marginPx >= 80,
     `bloco renderizado: ofensiva-defensiva=${marginPx.toFixed(1)}px (< 80px)`,
   );
+});
+
+const lanceReg = (from, to, extra = {}) => ({
+  from,
+  to,
+  possession: 50,
+  chance: { user: 0, opp: 0 },
+  tactics: { style: "possession", posture: "balanced", pressure: "medium", rhythm: "normal", marking: "zona" },
+  score: { user: 0, opp: 0 },
+  reds: { user: 0, opp: 0 },
+  events: [],
+  ...extra,
+});
+
+test("F2 território: posse 62 em 4min dá 2min ao Vasco, último na área e anterior em Ataque perigoso", () => {
+  const out = territoryForRegister(
+    lanceReg(10, 14, {
+      possession: 62,
+      chance: { user: 30, opp: 12 },
+      events: [
+        { type: "chance", side: "user", player: "CA Titular" },
+        { type: "chute-para-fora", side: "user", player: "CA Titular" },
+      ],
+    }),
+  );
+  assert.deepEqual(out.map((m) => m.minute), [11, 12, 13, 14]);
+  assert.equal(out.filter((m) => m.side === "user").length, 2);
+  const last = out.at(-1);
+  assert.equal(last.side, "user");
+  assert.equal(last.zone, "area");
+  assert.equal(last.label, "Chute para fora");
+  const prep = out.at(-2);
+  assert.equal(prep.label, "Ataque perigoso");
+  assert.equal(prep.zone, "area");
+});
+
+test("F2 território: lance sem evento com posse 50 não tem Ataque perigoso", () => {
+  const out = territoryForRegister(lanceReg(0, 4, { possession: 50 }));
+  assert.ok(out.every((m) => m.label !== "Ataque perigoso"));
+  assert.equal(out[0].label, "Saida de bola");
+  assert.equal(out[2].label, "Saida de bola");
+});
+
+test("F2 território: postura ofensiva/defensiva sobem/descem uma faixa só para o usuário", () => {
+  const mk = (posture) =>
+    territoryForRegister(
+      lanceReg(0, 6, {
+        chance: { user: 20, opp: 20 },
+        tactics: { style: "possession", posture, pressure: "medium", rhythm: "normal", marking: "zona" },
+        events: [{ type: "chance", side: "user", player: "CA" }],
+      }),
+    );
+  const off = mk("offensive");
+  const def = mk("defensive");
+  const zoneIdx = (z) => ["defesa", "meio", "ataque", "area"].indexOf(z);
+  const offUserShot = off.find((m) => m.minute === 5);
+  const defUserShot = def.find((m) => m.minute === 5);
+  assert.equal(zoneIdx(offUserShot.zone) - zoneIdx(defUserShot.zone), 2);
+  const offOpp = off.find((m) => m.minute === 2);
+  const defOpp = def.find((m) => m.minute === 2);
+  assert.equal(offOpp.zone, defOpp.zone);
+});
+
+test("F2 território: cortes no 45 e no 90 viram Intervalo e Fim de jogo, sem sombra", () => {
+  const ht = territoryForRegister(lanceReg(43, 45));
+  assert.equal(ht.at(-1).label, "Intervalo");
+  const ft = territoryForRegister(lanceReg(88, 90));
+  assert.equal(ft.at(-1).label, "Fim de jogo");
+  assert.ok([...ht, ...ft].every((m) => m.label !== "Ataque perigoso"));
+});
+
+test("F2 território: pura — mesma entrada, mesma saída, entrada intacta", () => {
+  const input = lanceReg(10, 14, {
+    possession: 62,
+    chance: { user: 30, opp: 12 },
+    events: [{ type: "defesa", side: "opp", player: "GK" }],
+  });
+  const snapshot = structuredClone(input);
+  const a = territoryForRegister(input);
+  const b = territoryForRegister(input);
+  assert.deepEqual(a, b);
+  assert.deepEqual(input, snapshot);
+  assert.equal(a.at(-1).label, "Defesa do goleiro");
+});
+
+test("F2 fluxo: impulsos no minuto certo, construção no anterior e decaimento 0,55", () => {
+  const flow = flowForRegisters([
+    lanceReg(7, 10, { events: [{ type: "gol", side: "user", player: "CA" }] }),
+    lanceReg(10, 13),
+  ]);
+  const at = (m) => flow.minutes.find((e) => e.minute === m)?.value;
+  assert.ok(Math.abs(at(10) - 2.5) < 1e-9, `min10=${at(10)}`);
+  assert.ok(Math.abs(at(9) - 1.0) < 1e-9, `min9=${at(9)}`);
+  assert.ok(Math.abs(at(11) - 2.5 * 0.55) < 1e-9, `min11=${at(11)}`);
+  assert.ok(Math.abs(at(12) - 2.5 * 0.55 ** 2) < 1e-9, `min12=${at(12)}`);
+});
+
+test("F2 fluxo: limite de ±4 e escanteio somando ao evento que gerou", () => {
+  const flow = flowForRegisters([
+    lanceReg(0, 3, {
+      events: [
+        { type: "gol", side: "user", player: "CA" },
+        { type: "defesa", side: "user", player: "CA" },
+        { type: "trave", side: "user", player: "CA" },
+      ],
+    }),
+  ]);
+  assert.equal(flow.minutes.find((e) => e.minute === 3).value, 4);
+  const corner = flowForRegisters([
+    lanceReg(0, 3, {
+      events: [
+        { type: "defesa", side: "opp", player: "PE" },
+        { type: "escanteio", side: "opp", player: null },
+      ],
+    }),
+  ]);
+  assert.ok(Math.abs(corner.minutes.find((e) => e.minute === 3).value - -2.0) < 1e-9);
+});
+
+test("F2 fluxo: gol anulado com ícone e impulso 1,5; cartão com impulso 0 e ícone", () => {
+  const anulado = flowForRegisters([
+    lanceReg(0, 3, {
+      events: [
+        { type: "gol", side: "user", player: "CA" },
+        { type: "var", side: "user", player: "CA" },
+      ],
+    }),
+  ]);
+  assert.ok(Math.abs(anulado.minutes.find((e) => e.minute === 3).value - 1.5) < 1e-9);
+  assert.ok(anulado.icons.some((i) => i.type === "gol-anulado" && i.side === "user" && i.minute === 3));
+  assert.ok(!anulado.icons.some((i) => i.type === "gol"));
+  const terr = territoryForRegister(
+    lanceReg(0, 3, {
+      events: [
+        { type: "gol", side: "user", player: "CA" },
+        { type: "var", side: "user", player: "CA" },
+      ],
+    }),
+  );
+  assert.equal(terr.at(-1).label, "Revisao do VAR");
+
+  const card = flowForRegisters([
+    lanceReg(0, 3, { events: [{ type: "amarelo", side: "opp", player: "ZE" }] }),
+  ]);
+  assert.equal(card.minutes.find((e) => e.minute === 3).value, 0);
+  assert.ok(card.icons.some((i) => i.type === "amarelo" && i.side === "opp"));
+});
+
+test("F2 fluxo: blocos de 15 nos limites +2 e -2", () => {
+  const block = (diff) =>
+    flowForRegisters([lanceReg(0, 15, { chance: { user: diff > 0 ? diff : 0, opp: diff < 0 ? -diff : 0 } })])
+      .blocks15[0];
+  const mkDiff = (sum) => (sum * 44) / 15;
+  assert.equal(block(mkDiff(1.99)).label, "Equilibrado");
+  assert.equal(block(mkDiff(2.01)).label, "usuario melhor");
+  assert.equal(block(mkDiff(-1.99)).label, "Equilibrado");
+  assert.equal(block(mkDiff(-2.01)).label, "adversario melhor");
+});
+
+test("F2 fluxo: prefixo da metade igual ao começo do cálculo completo; picos por tempo", () => {
+  const regs = [];
+  for (let i = 0; i < 30; i++) {
+    regs.push(
+      lanceReg(i * 3, i * 3 + 3, {
+        events: i === 15 ? [{ type: "gol", side: "user", player: "CA" }] : [],
+      }),
+    );
+  }
+  const full = flowForRegisters(regs);
+  const half = flowForRegisters(regs.filter((r) => r.to <= 45));
+  const halfMinutes = half.minutes.filter((e) => e.minute <= 45);
+  assert.deepEqual(full.minutes.filter((e) => e.minute <= 45), halfMinutes);
+  assert.ok(full.peaks.secondHalf.user >= 2.5, `pico 2o tempo=${full.peaks.secondHalf.user}`);
+  assert.equal(full.blocks15.length, 6);
+});
+
+test("F2: territory.js e flow.js não importam nada que sorteie", () => {
+  for (const rel of ["territory", "flow"]) {
+    const src = fs.readFileSync(new URL(`../script/match/visual/${rel}.js`, import.meta.url), "utf8");
+    assert.equal(/^\s*import\s/m.test(src), false, `${rel}.js não deve ter imports`);
+    assert.equal(/Math\.random|createRNG|matchRng|simCore/.test(src), false, rel);
+  }
 });
 
 test("teamColors: parse, distancia e reserva do adversario", () => {
