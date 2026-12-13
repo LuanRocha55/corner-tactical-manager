@@ -215,7 +215,13 @@ export async function openMatchSimulation(options = {}) {
   document.querySelectorAll(".tactic-btn").forEach((btn) => {
     btn.onclick = () => {
       currentPlaystyle = btn.dataset.style;
-  updateTacticButtons();
+      updateTacticButtons();
+      addLog(
+        `📋 TÁTICA ALTERADA: O time agora joga no estilo <strong>${btn.innerText.trim()}</strong>.`,
+        "log-neutral",
+      );
+    };
+  });
 
   const tacticSelects = {
     posture: document.getElementById("simPostureSelect"),
@@ -235,12 +241,6 @@ export async function openMatchSimulation(options = {}) {
       );
     };
   }
-      addLog(
-        `📋 TÁTICA ALTERADA: O time agora joga no estilo <strong>${btn.innerText.trim()}</strong>.`,
-        "log-neutral",
-      );
-    };
-  });
   updateTacticButtons();
 
   // Reset silencioso da UI antes de exibir a tela de simulação

@@ -383,7 +383,7 @@
   background: #080d18;
   border: 1px solid var(--border);
   flex: 1 1 auto;
-  min-height: 144px;
+  min-height: 160px;
   border-radius: 12px;
   overflow-y: auto;
   scrollbar-gutter: stable;
@@ -595,8 +595,8 @@
 
 .sim-stage-wrap {
   position: relative;
-  height: clamp(160px, 23vh, 240px);
-  width: min(100%, calc(clamp(160px, 23vh, 240px) * 105 / 68));
+  height: clamp(150px, 21vh, 240px);
+  width: min(100%, calc(clamp(150px, 21vh, 240px) * 105 / 68));
   margin-inline: auto;
   flex-shrink: 0;
   border-radius: 12px;

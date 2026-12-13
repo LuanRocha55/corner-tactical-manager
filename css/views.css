@@ -216,7 +216,7 @@
 /* Estilos da Simulação de Partida                           */
 /* ========================================================= */
 .log-entry {
-  padding: 9px 13px;
+  padding: 7px 13px;
   border-radius: 8px;
   background: var(--surface-2);
   border-left: 3px solid var(--border-strong);

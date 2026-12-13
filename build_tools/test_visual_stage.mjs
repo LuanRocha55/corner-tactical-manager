@@ -34,6 +34,7 @@ import {
   specialActorPoint,
   separatePoints,
   MIN_POINT_SEPARATION_PX,
+  mountMatchStage,
 } from "../script/match/visual/stageRenderer.js";
 import { getTacticalPositions } from "../script/simulation/simTactics.js";
 
@@ -224,12 +225,12 @@ test("layout da partida: palco com altura fixa e transmissão com mínimo de ~6 
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../css/simulation.css", import.meta.url), "utf8");
   const stageBlock = css.match(/\.sim-stage-wrap\s*\{([^}]*)\}/)?.[1] || "";
-  const vhMatch = stageBlock.match(/clamp\(\s*160px\s*,\s*(\d+(?:\.\d+)?)vh\s*,\s*240px\s*\)/);
+  const vhMatch = stageBlock.match(/clamp\(\s*150px\s*,\s*(\d+(?:\.\d+)?)vh\s*,\s*240px\s*\)/);
   assert.ok(vhMatch, "palco usa clamp fixo em vh");
-  const stageAt720 = Math.min(240, Math.max(160, (parseFloat(vhMatch[1]) / 100) * 720));
+  const stageAt720 = Math.min(240, Math.max(150, (parseFloat(vhMatch[1]) / 100) * 720));
   const feedBlock = css.match(/\.sim-log-feed\s*\{([^}]*)\}/)?.[1] || "";
   const feedMin = parseFloat(feedBlock.match(/min-height:\s*(\d+)px/)?.[1] || "0");
-  assert.ok(feedMin >= 140, `transmissão mínimo ${feedMin}px < 140px (~6 linhas)`);
+  assert.ok(feedMin >= 155, `transmissão mínimo ${feedMin}px < 155px (~6 linhas)`);
   const chromeFixo = 226;
   assert.ok(
     stageAt720 + feedMin + chromeFixo <= 560,
@@ -267,6 +268,87 @@ test("destaque erro-forçado emitido no site existente do log de pressão alta",
   assert.ok(idx >= 0, "site do erro forçado existe");
   const window = src.slice(idx, idx + 320);
   assert.match(window, /flashStageHighlight\("erro-forcado",\s*presser\.name\)/);
+});
+
+test("posições RENDERIZADAS: bloco médio em x anda com a postura (Canvas px)", (t) => {
+  const arcs = [];
+  let tx = 0;
+  let ty = 0;
+  const stack = [];
+  const grad = { addColorStop() {} };
+  const ctxStub = {
+    save() { stack.push([tx, ty]); },
+    restore() { const s = stack.pop(); if (s) [tx, ty] = s; },
+    translate(x, y) { tx += x; ty += y; },
+    arc(x, y, r) { arcs.push({ x: tx + x, y: ty + y, r }); },
+    beginPath() {}, moveTo() {}, lineTo() {}, closePath() {},
+    fill() {}, stroke() {}, fillRect() {}, strokeRect() {}, fillText() {},
+    measureText: () => ({ width: 10 }),
+    createLinearGradient: () => grad,
+  };
+  let rafCb = null;
+  const prevRaf = globalThis.requestAnimationFrame;
+  const prevCancel = globalThis.cancelAnimationFrame;
+  const prevDoc = globalThis.document;
+  globalThis.requestAnimationFrame = (cb) => { rafCb = cb; return 1; };
+  globalThis.cancelAnimationFrame = () => {};
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+
+  const slots = getTacticalPositions("4-3-3");
+  const state = {
+    minute: 47,
+    seed: 424242,
+    userName: "Vasco da Gama",
+    oppName: "Coritiba",
+    userColor: "#111111",
+    oppColor: "#005f31",
+    userSlots: slots,
+    oppSlots: getTacticalPositions("4-4-2"),
+    userNames: slots.map((_, i) => `U${i}`),
+    oppNames: slots.map((_, i) => `O${i}`),
+    possession: 50,
+    scoreDiff: 0,
+    block: blockHintsFromTactics({ posture: "defensive", pressure: "medium", rhythm: "normal", marking: "zona" }),
+  };
+  const canvas = { width: 1050, height: 680, getContext: () => ctxStub };
+  const handle = mountMatchStage({
+    canvas,
+    legendEl: null, sealEl: null, skipBtn: null, captionEl: null,
+    territoryEl: null, momentumEl: null, tacticsTabBtn: null, tacticsPanelEl: null,
+    presenter: { isHolding: () => false, skipCurrent() {} },
+    getState: () => state,
+    reducedMotion: false,
+  });
+
+  function runFrames(n, t0) {
+    let lastMean = null;
+    for (let f = 0; f < n; f++) {
+      arcs.length = 0;
+      const cb = rafCb;
+      rafCb = null;
+      cb(t0 + f * 16);
+      const circles = arcs.filter((a) => a.r === 15);
+      assert.equal(circles.length, 11, `frame ${f}: esperados 11 círculos do usuário, obtidos ${circles.length}`);
+      lastMean = circles.reduce((s, c) => s + c.x, 0) / circles.length;
+    }
+    return lastMean;
+  }
+
+  const meanDefensive = runFrames(90, 0);
+  state.block = blockHintsFromTactics({ posture: "offensive", pressure: "medium", rhythm: "normal", marking: "zona" });
+  const meanOffensive = runFrames(90, 2000);
+  handle.destroy();
+  globalThis.requestAnimationFrame = prevRaf;
+  globalThis.cancelAnimationFrame = prevCancel;
+  if (prevDoc === undefined) delete globalThis.document;
+  else globalThis.document = prevDoc;
+
+  const marginPx = meanOffensive - meanDefensive;
+  t.diagnostic(`bloco renderizado: defensiva=${meanDefensive.toFixed(1)}px ofensiva=${meanOffensive.toFixed(1)}px margem=${marginPx.toFixed(1)}px`);
+  assert.ok(
+    marginPx >= 80,
+    `bloco renderizado: ofensiva-defensiva=${marginPx.toFixed(1)}px (< 80px)`,
+  );
 });
 
 test("teamColors: parse, distancia e reserva do adversario", () => {

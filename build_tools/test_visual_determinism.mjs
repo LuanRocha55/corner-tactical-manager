@@ -111,6 +111,7 @@ const neededIds = [
   "trainingView", "financeView", "sidebar",
   "simStageLegend", "simStageSeal", "simStageSkip", "simStageCaption",
   "simStageTerritory", "simStageMomentum", "simTacticsTab",
+  "simPostureSelect", "simPressureSelect", "simRhythmSelect", "simMarkingSelect",
 ];
 neededIds.forEach((id) => {
   elements[id] = makeEl(id, "div");
@@ -385,6 +386,35 @@ test("determinismo 424242 (Vasco): com e sem palco/presenter o resultado é idê
   const comPalco = await runMatch(424242, { canvas: true });
   assert.deepEqual(comPalco, semPalcoA);
   removeStageCanvas();
+});
+
+test("fiação da postura: trocar o select atualiza userTactics sem clicar em estilo antes", async () => {
+  installStageCanvas();
+  resetTestState("Vasco da Gama");
+  await Storage.saveCoachInfo({
+    name: "Teste Visual",
+    teamName: "Vasco da Gama",
+    playstyle: "possession",
+    specialty: "4-3-3",
+    currentDate: "2024-09-10",
+    calendarType: "eu",
+  });
+  await Storage.setCurrentFormation("4-3-3");
+  await Storage.setCurrentTeamFile("vasco.json");
+  const sim = await openMatchSimulation({ seed: 424242, fastDelays: true });
+  assert.equal(typeof elements.simPostureSelect.onchange, "function", "onchange da postura ligado na abertura");
+  elements.simPostureSelect.onchange({ target: { value: "offensive" } });
+  let guard = 0;
+  while (sim.getSnapshot().minute < 12 && guard++ < 10) {
+    await sim.stepMinute();
+  }
+  const snap = sim.getSnapshot();
+  sim.stop();
+  removeStageCanvas();
+  assert.ok(
+    snap.logs.some((e) => /DECISÃO TÁTICA/.test(e.text) && /postura ofensiva/.test(e.text)),
+    "troca de postura pelo select entrou no log (userTactics atualizado)",
+  );
 });
 
 test("velocidade 1x assistível: partida completa (ticks + especiais) entre 3 e 5 minutos", async (t) => {
