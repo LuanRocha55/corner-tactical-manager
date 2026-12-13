@@ -1,5 +1,17 @@
 # Changelog - Corner Tactical Manager
 
+## 3.11.0
+
+### Camada 2 visual da partida
+- Palco 2D (Canvas 105/68) no topo da coluna central, em dois ritmos: ambiente, com lances curtos de 2–5 toques por minuto sincronizados com a narração, e especiais de gol e expulsão que seguram o relógio de apresentação — placar e log só mudam no quadro de impacto.
+- Destaques curtos sem pausar (cartão amarelo, erro forçado da pressão alta, exaustão e trave) e quadro parado de VAR com selo, durante as pausas já existentes.
+- Botão Pular (e tecla Esc) nos especiais, com orçamento de tempo segurado por partida (25s em 1x, 60% em 2x, 35% em 4x) e versão curta quando perto do teto; movimento reduzido respeitado.
+- Cores de kit com reserva quando as cores se confundem (usuário sempre na principal, mesmo visitante), formas distintas por time (círculo × losango) para daltonismo, separação mínima entre pontos e saída do autor na área/setor do lance.
+- 1x assistível: partida completa em cerca de 4 minutos reais (2x e 4x proporcionais), com especiais incluídos.
+- Postura, pressão, ritmo e marcação movem visivelmente o bloco no palco (altura, largura, compactação e velocidade), com transição suave após a troca — inclusive os selects ligando na abertura da partida.
+- Prancheta vira overlay com aba abaixo de 1180px; tela da partida cabe em 1366×768 e 1280×720 sem rolagem da página, com transmissão com altura mínima legível e rolagem interna.
+- Determinismo preservado: nenhum sorteio novo no motor; a apresentação usa semente visual própria e a mesma semente com as mesmas decisões produz o mesmo jogo e a mesma apresentação (com ou sem palco).
+
 ## 3.10.0
 
 ### Elenco principal de 23 relacionados + Time B
