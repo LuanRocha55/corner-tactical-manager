@@ -1342,7 +1342,57 @@ export async function openMatchSimulation(options = {}) {
     return `${m}'`;
   };
   const logEntries = [];
+  const lanceRegisters = [];
+  const lanceRegisterEnabled = simOptions.lanceRegister !== false;
+  let lanceCapture = null;
+  let lanceChanceProbs = null;
+  const stripLogTags = (t) => String(t || "").replace(/<[^>]*>/g, "");
+  const findPlayerInText = (plain) => {
+    for (const p of homeActivePlayers) {
+      if (p?.name && plain.includes(p.name)) return { side: "user", player: p.name };
+    }
+    for (const p of awayActivePlayers) {
+      if (p?.name && plain.includes(p.name)) return { side: "opp", player: p.name };
+    }
+    return { side: null, player: null };
+  };
+  const classifyLanceEvent = (text, type) => {
+    const plain = stripLogTags(text);
+    const lower = plain.toLowerCase();
+    const found = findPlayerInText(plain);
+    let kind = "narrador";
+    if (/var/.test(lower) && /anul/.test(lower)) kind = "var";
+    else if (type === "log-card-red") kind = "vermelho";
+    else if (type === "log-card-yellow") kind = "amarelo";
+    else if (type === "log-injury") kind = "lesao";
+    else if (/erro forçado/.test(lower)) kind = "erro-forcado";
+    else if (/exausto/.test(lower)) kind = "exaustao";
+    else if (
+      type === "log-goal" ||
+      (type === "log-foul" &&
+        /gooo|marca um belo gol|bota pra dentro|tomamos gol|para balançar a nossa rede|chuta cruzado pra marcar/.test(lower))
+    )
+      kind = "gol";
+    else if (/var/.test(lower)) kind = "var";
+    else if (/trave|traaaaave/.test(lower)) kind = "trave";
+    else if (
+      /espalm|milagre|gigante|defesaça|defendeu|grande defesa|bloqueou|defesa que vale|se estica/.test(lower)
+    )
+      kind = "defesa";
+    else if (/escanteio/.test(lower)) kind = "escanteio";
+    else if (
+      type === "log-chance" &&
+      /pra fora|para fora|arquibancada|passa assustando|por cima do gol|tiro de meta/.test(lower)
+    )
+      kind = "chute-para-fora";
+    else if (type === "log-chance") kind = "chance";
+    let side = found.side;
+    if (!side && kind === "gol") side = type === "log-goal" ? "user" : "opp";
+    return Object.freeze({ type: kind, side, player: found.player });
+  };
+
   const addLog = (text, type = "log-neutral") => {
+    if (lanceCapture) lanceCapture.push(classifyLanceEvent(text, type));
     logEntries.push({ minute, minuteLabel: formatMatchMinute(minute), type, text });
     const el = document.createElement("div");
     const isKey = type !== "log-neutral" || /⚽|📺|🔄|ALTERAÇÃO TÁTICA/.test(text);
@@ -1519,7 +1569,7 @@ export async function openMatchSimulation(options = {}) {
     updateStatsUI();
   };
 
-  const runMinute = async () => {
+  const runMinuteImpl = async () => {
     minute += matchRng.int(2, 4);
 
     const homePowers = calculateMatchPowers(
@@ -1886,6 +1936,7 @@ export async function openMatchSimulation(options = {}) {
       userTactics,
       CHANCE_BASE,
     );
+    lanceChanceProbs = chanceProbs;
 
     if (rand < chanceProbs.home) {
       if (homeActivePlayers.length === 0) return;
@@ -2708,6 +2759,42 @@ export async function openMatchSimulation(options = {}) {
     renderMiniPitch();
   };
 
+  const runMinute = async () => {
+    const fromMinute = minute;
+    lanceChanceProbs = null;
+    lanceCapture = lanceRegisterEnabled ? [] : null;
+    try {
+      await runMinuteImpl();
+    } finally {
+      if (lanceRegisterEnabled) {
+        const cut = minute === 45 || minute === 90;
+        lanceRegisters.push(
+          Object.freeze({
+            from: fromMinute,
+            to: minute,
+            possession: homePossession,
+            chance: Object.freeze({
+              user: lanceChanceProbs ? lanceChanceProbs.home : null,
+              opp: lanceChanceProbs ? lanceChanceProbs.away : null,
+            }),
+            tactics: Object.freeze({
+              style: currentPlaystyle,
+              posture: userTactics.posture,
+              pressure: userTactics.pressure,
+              rhythm: userTactics.rhythm,
+              marking: userTactics.marking,
+            }),
+            score: Object.freeze({ user: homeScore, opp: awayScore }),
+            reds: Object.freeze({ user: homeRedCards, opp: awayRedCards }),
+            events: Object.freeze(cut ? [] : [...(lanceCapture || [])]),
+          }),
+        );
+      }
+      lanceCapture = null;
+      lanceChanceProbs = null;
+    }
+  };
+
   startBtn.onclick = () => {
     logInfo("MATCH", `Apito inicial acionado (halfTime=${isHalfTime}, minute=${minute})`);
     if (opponentSelect) opponentSelect.disabled = true;
@@ -2764,6 +2851,7 @@ export async function openMatchSimulation(options = {}) {
   return {
     seed: matchSeed,
     stepMinute: runMinute,
+    getLanceRegisters: () => [...lanceRegisters],
     getSnapshot: () => ({
       seed: matchSeed,
       minute,

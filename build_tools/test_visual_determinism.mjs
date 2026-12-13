@@ -193,9 +193,13 @@ globalThis.requestAnimationFrame = () => 0;
 globalThis.cancelAnimationFrame = () => {};
 
 const liverpoolData = JSON.parse(read("data/teams/liverpool.json"));
+const botafogoData = JSON.parse(read("data/teams/botafogo.json"));
 globalThis.fetch = async (url) => {
   if (String(url).includes("liverpool.json")) {
     return { ok: true, status: 200, json: async () => liverpoolData };
+  }
+  if (String(url).includes("botafogo.json")) {
+    return { ok: true, status: 200, json: async () => botafogoData };
   }
   if (String(url).includes("teamsList.json")) {
     return { ok: true, status: 200, json: async () => [] };
@@ -204,6 +208,7 @@ globalThis.fetch = async (url) => {
 };
 
 const appCore = await import("../script/core/appCore.js");
+const { createRNG } = await import("../script/core/rng.js");
 const { Storage } = await import("../script/core/appStorage.js");
 const { openMatchSimulation, SIM_TICK_MS } = await import("../script/simulation/simCore.js");
 
@@ -426,6 +431,102 @@ test("velocidade 1x assistível: partida completa (ticks + especiais) entre 3 e 
   const totalMs = ticks * SIM_TICK_MS[1] + stats.heldMs;
   t.diagnostic(`ticks=${ticks} tick1x=${SIM_TICK_MS[1]}ms segurado=${stats.heldMs}ms total≈${(totalMs / 1000).toFixed(0)}s`);
   assert.ok(totalMs >= 180000 && totalMs <= 300000, `total 1x fora de 3-5min: ${totalMs}ms`);
+});
+
+async function runBotafogo(seed, opts = {}) {
+  removeStageCanvas();
+  elements.simOpponentSelect.value = "botafogo.json";
+  resetTestState("Vasco da Gama");
+  await Storage.saveCoachInfo({
+    name: "Teste F1",
+    teamName: "Vasco da Gama",
+    playstyle: "possession",
+    specialty: "4-3-3",
+    currentDate: "2024-09-10",
+    calendarType: "eu",
+  });
+  await Storage.setCurrentFormation("4-3-3");
+  await Storage.setCurrentTeamFile("vasco.json");
+  const sim = await openMatchSimulation({ seed, fastDelays: true, ...opts });
+  let guard = 0;
+  while (sim.getSnapshot().minute < 90 && guard++ < 80) {
+    await sim.stepMinute();
+  }
+  const snap = sim.getSnapshot();
+  const registers = sim.getLanceRegisters();
+  sim.stop();
+  elements.simOpponentSelect.value = "liverpool.json";
+  return { snap, registers };
+}
+
+function countingRng(seed) {
+  const base = createRNG(seed);
+  const counter = { draws: 0 };
+  const wrap = (fn) => (...args) => {
+    counter.draws++;
+    return fn(...args);
+  };
+  const rng = {
+    seed: base.seed,
+    next: wrap(base.next),
+    float: wrap(base.float),
+    int: wrap(base.int),
+    pick: wrap(base.pick),
+    chance: wrap(base.chance),
+  };
+  return { rng, counter };
+}
+
+test("F1: snapshot idêntico com e sem o registro de lance ligado (Vasco x Botafogo 424242)", async () => {
+  const on = await runBotafogo(424242);
+  const off = await runBotafogo(424242, { lanceRegister: false });
+  assert.deepEqual(on.snap, off.snap);
+  assert.ok(on.registers.length > 0, "registro ligado gera lista");
+  assert.equal(off.registers.length, 0, "registro desligado não gera lista");
+  assert.ok(Object.isFrozen(on.registers[0]), "registro somente leitura (congelado)");
+  assert.ok(Object.isFrozen(on.registers[0].events), "eventos somente leitura (congelados)");
+});
+
+test("F1: contagem de sorteios do matchRng igual com e sem o registro", async () => {
+  const a = countingRng(424242);
+  const runA = await runBotafogo(424242, { rng: a.rng });
+  const b = countingRng(424242);
+  const runB = await runBotafogo(424242, { rng: b.rng, lanceRegister: false });
+  assert.deepEqual(runA.snap, runB.snap);
+  assert.equal(a.counter.draws, b.counter.draws);
+  assert.ok(a.counter.draws > 0);
+});
+
+test("F1: lista coerente — cobertura 1..90 sem buraco, cortes vazios, eventos nos minutos certos", async () => {
+  const { snap, registers } = await runBotafogo(424242);
+  assert.ok(registers.length >= 20, `registros=${registers.length}`);
+  assert.equal(registers[0].from, 0);
+  assert.equal(registers.at(-1).to, 90);
+  const allowedTypes = new Set([
+    "chance", "gol", "defesa", "chute-para-fora", "trave", "escanteio", "var",
+    "erro-forcado", "amarelo", "vermelho", "lesao", "exaustao", "narrador",
+  ]);
+  let golEvents = 0;
+  let withChance = 0;
+  for (let i = 0; i < registers.length; i++) {
+    const r = registers[i];
+    if (i > 0) assert.equal(r.from, registers[i - 1].to, `buraco/sobreposição no registro ${i}`);
+    const span = r.to - r.from;
+    const cut = r.to === 45 || r.to === 90;
+    assert.ok(span >= 1 && span <= 4, `trecho ${r.from}-${r.to} fora de 2-4 (corte=${cut})`);
+    if (!cut) assert.ok(span >= 2, `trecho não cortado ${r.from}-${r.to} menor que 2`);
+    if (cut) assert.deepEqual(r.events, [], `lance cortado ${r.from}-${r.to} deve ter eventos vazios`);
+    assert.equal(typeof r.possession, "number");
+    assert.ok(r.tactics && typeof r.tactics.posture === "string" && typeof r.tactics.style === "string");
+    if (r.chance.user !== null) withChance++;
+    for (const ev of r.events) {
+      assert.ok(allowedTypes.has(ev.type), `tipo de evento desconhecido: ${ev.type}`);
+      if (ev.type === "gol") golEvents++;
+    }
+  }
+  assert.ok(withChance > 0, "algum lance registrou as chances");
+  assert.equal(golEvents, snap.homeScore + snap.awayScore, "eventos de gol = placar final");
+  assert.deepEqual(registers.at(-1).score, { user: snap.homeScore, opp: snap.awayScore });
 });
 
 test("calibração: 20 sementes com Vasco — especiais/partida e tempo segurado", async (t) => {
