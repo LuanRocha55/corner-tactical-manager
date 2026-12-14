@@ -282,6 +282,13 @@ export async function openMatchSimulation(options = {}) {
   }
   if (penaltiesBtn) penaltiesBtn.style.display = "none";
   if (opponentSelect) opponentSelect.disabled = false;
+  // Nada da partida anterior fica no Banco nem na faixa ao vivo.
+  for (const id of ["simTacticsNote", "simLiveLast"]) {
+    const el = document.getElementById(id);
+    if (el) el.innerText = "";
+  }
+  const staleNote = document.getElementById("simTacticsNote");
+  if (staleNote?.style) staleNote.style.display = "none";
 
   const homeScorersDiv = document.getElementById("simHomeScorers");
   const awayScorersDiv = document.getElementById("simAwayScorers");
@@ -402,6 +409,9 @@ export async function openMatchSimulation(options = {}) {
     const legendAway = document.getElementById("simStatsAwayName");
     if (legendHome) legendHome.innerText = `${leftName} (mandante)`;
     if (legendAway) legendAway.innerText = `${rightName} (visitante)`;
+    const [leftColor, rightColor] = byVenue("var(--accent)", "var(--info)");
+    legendHome?.style?.setProperty?.("--legend-color", leftColor);
+    legendAway?.style?.setProperty?.("--legend-color", rightColor);
     loadBadgesLazy();
 
     const matchTitleEl = document.getElementById("simMatchTitle");
@@ -620,8 +630,11 @@ export async function openMatchSimulation(options = {}) {
     if (!timeEl) return;
     const htBreak = isHalfTime && minute === 45 && m === 45 && startBtn?.style?.display !== "none";
     const ended = m >= 90 && minute >= 90;
-    const period = ended ? "Encerrado" : htBreak ? "Intervalo" : isHalfTime ? "2º tempo" : "1º tempo";
-    const paused = isPaused && kickedOff && !htBreak && !ended;
+    // O motor marca o intervalo antes do relógio chegar a 45: período e pausa
+    // seguem o que o relógio mostra, não o estado adiantado do motor.
+    const period = ended ? "Encerrado" : htBreak ? "Intervalo" : secondHalfStarted ? "2º tempo" : "1º tempo";
+    const enginePauseAhead = isHalfTime && !secondHalfStarted;
+    const paused = kickedOff && !htBreak && !ended && (userPaused || (isPaused && !enginePauseAhead));
     timeEl.innerText = `${period} · ${formatMatchMinute(m)}${paused ? " · pausado" : ""}`;
     timeEl.classList?.toggle("paused", paused);
     updateLiveStrip();
@@ -814,6 +827,8 @@ export async function openMatchSimulation(options = {}) {
   const setMatchView = (view) => {
     if (tabGameBtn) tabGameBtn.classList.toggle("active", view === "game");
     if (tabBenchBtn) tabBenchBtn.classList.toggle("active", view === "bench");
+    tabGameBtn?.setAttribute?.("aria-selected", String(view === "game"));
+    tabBenchBtn?.setAttribute?.("aria-selected", String(view === "bench"));
     if (gameViewEl) gameViewEl.style.display = view === "game" ? "flex" : "none";
     if (benchViewEl) benchViewEl.style.display = view === "bench" ? "flex" : "none";
   };
@@ -855,6 +870,7 @@ export async function openMatchSimulation(options = {}) {
   // Antes do apito, mexer na escalação é ajuste livre: não conta troca,
   // não marca substituído e quem sai pode voltar.
   let kickedOff = false;
+  let secondHalfStarted = false;
   let swapTargetIdx = -1;
   const tacticsWarningEl = document.getElementById("simTacticsWarning");
   let formationNote = "";
@@ -906,7 +922,7 @@ export async function openMatchSimulation(options = {}) {
   const subPreviewEl = document.getElementById("simSubPreview");
   if (subPreviewEl) {
     subPreviewEl.onclick = (e) => {
-      if (!e.target?.dataset?.makeCaptain) return;
+      if (!e.target?.dataset?.makeCaptain || controlsLocked || minute >= 90) return;
       const chosen = homeActivePlayers[selectedOutIdx];
       if (!chosen || chosen.isExpelled) return;
       homeActivePlayers.forEach((p) => {
@@ -994,7 +1010,7 @@ export async function openMatchSimulation(options = {}) {
       const enabled = !controlsLocked && minute < 90 && (canSub || canSwap);
       confirmSubBtn.disabled = !enabled;
       confirmSubBtn.style.opacity = enabled ? "1" : "0.5";
-      confirmSubBtn.innerText = canSwap ? "Confirmar troca de posição" : "Confirmar Troca";
+      confirmSubBtn.innerText = canSwap ? "Confirmar troca de posição" : "Confirmar troca";
     }
     if (cancelSelBtn) {
       cancelSelBtn.disabled = selectedOutIdx === -1 && selectedInIdx === -1 && swapTargetIdx === -1;
@@ -1070,6 +1086,16 @@ export async function openMatchSimulation(options = {}) {
     };
   }
 
+  // Teclado: Enter/Espaço no cartão focado age como clique (reatribuído a cada partida).
+  for (const list of [subOutList, subInList]) {
+    if (!list) continue;
+    list.onkeydown = (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault?.();
+      list.onclick?.(e);
+    };
+  }
+
   const renderSubLists = (force = false) => {
     if (isBuffering() && !force) return;
     if (!subInList && !subOutList) return;
@@ -1117,7 +1143,7 @@ export async function openMatchSimulation(options = {}) {
       const fit = Math.floor(p.currentStamina ?? 100);
       const realOvr = Number(p.ovr ?? p.rating) || 75;
       const safeName = escapeHtml(p.name);
-      return `<div class="sub-list-item ${selected ? "selected" : ""} ${classes}" data-idx="${idx}"${style ? ` style="${style}"` : ""} title="${title || safeName}">
+      return `<div class="sub-list-item ${selected ? "selected" : ""} ${classes}" data-idx="${idx}" tabindex="0" role="button" aria-pressed="${selected ? "true" : "false"}"${style ? ` style="${style}"` : ""} title="${title || safeName}">
           <div class="sim-sub-row">
               ${renderPosPill(pos || "?")}
               <span class="sub-name">${safeName}${tag ? ` <span class="sim-sub-tag">${tag}</span>` : ""}</span>
@@ -1188,7 +1214,7 @@ export async function openMatchSimulation(options = {}) {
       document.getElementById("simSubsLeft").innerText = 5 - homeSubs;
     }
     const benchTabHint = document.getElementById("simTabBenchSubs");
-    if (benchTabHint) benchTabHint.innerText = `${5 - homeSubs}/5 trocas`;
+    if (benchTabHint) benchTabHint.innerText = `${5 - homeSubs}/5 substituições`;
 
     checkSubButton();
   };
@@ -1236,6 +1262,7 @@ export async function openMatchSimulation(options = {}) {
       const [leftColor, rightColor] = neutral
         ? ["var(--text-dim)", "var(--text-dim)"]
         : byVenue("var(--accent)", "var(--info)");
+      // Neutra: mesmo cinza e mesma opacidade nos dois lados.
       container.innerHTML = `
           <div style="margin-bottom: 12px;">
             <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-muted); font-weight: bold; text-transform: uppercase; margin-bottom: 4px;">
@@ -1245,7 +1272,7 @@ export async function openMatchSimulation(options = {}) {
             </div>
             <div style="height: 6px; background: #222; border-radius: 3px; display: flex; overflow: hidden; border: 1px solid #333;">
               <div style="width: ${leftPct}%; background: ${leftColor}; transition: width 0.5s ease-out; border-right: 1px solid #000;"></div>
-              <div style="width: ${100 - leftPct}%; background: ${rightColor}; opacity: ${neutral ? 0.6 : 1}; transition: width 0.5s ease-out;"></div>
+              <div style="width: ${100 - leftPct}%; background: ${rightColor}; transition: width 0.5s ease-out;"></div>
             </div>
           </div>
         `;
@@ -3171,6 +3198,7 @@ export async function openMatchSimulation(options = {}) {
     isPaused = false;
     userPaused = false;
     kickedOff = true;
+    if (isHalfTime) secondHalfStarted = true;
     clearSelection();
     startBtn.style.display = "none";
     pauseSimBtn.style.display = "block";

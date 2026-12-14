@@ -282,7 +282,7 @@
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
-  color: var(--text-dim);
+  color: var(--text-muted);
   margin-left: 4px;
 }
 
@@ -584,14 +584,7 @@
   border-radius: 2px;
   margin: 0 6px;
   vertical-align: -1px;
-}
-
-.sim-stats-legend span:first-child::before {
-  background: var(--accent);
-}
-
-.sim-stats-legend span:last-child::after {
-  background: var(--info);
+  background: var(--legend-color, var(--text-dim));
 }
 
 /* Tela do treinador (Banco) */
@@ -760,8 +753,8 @@
 }
 
 .sim-sub-ovr-label {
-  font-size: 0.58rem;
-  color: var(--text-dim);
+  font-size: 0.64rem;
+  color: var(--text-muted);
   font-weight: 800;
   letter-spacing: 0.3px;
 }
@@ -899,6 +892,17 @@
     font-size: 1.75rem;
     margin: 0 14px;
     padding: 4px 14px;
+  }
+}
+
+/* Janelas baixas (720p): o log cede altura para os controles nunca saírem da tela */
+@media (max-height: 760px) {
+  .sim-log-feed,
+  .sim-stats-panel {
+    min-height: 100px;
+  }
+  .sim-game-view {
+    overflow-y: auto;
   }
 }
 

@@ -763,8 +763,8 @@
                                 <span class="sim-referee-label">Árbitro: <span id="simRefereeName"></span></span>
                             </div>
                             <div class="sim-view-tabs" role="tablist" aria-label="Telas da partida">
-                                <button type="button" id="simTabGameBtn" class="sim-view-tab active" data-view="game" role="tab">Jogo</button>
-                                <button type="button" id="simTabBenchBtn" class="sim-view-tab" data-view="bench" role="tab">Banco <span id="simTabBenchSubs" class="sim-view-tab-hint">5/5 trocas</span></button>
+                                <button type="button" id="simTabGameBtn" class="sim-view-tab active" data-view="game" role="tab" aria-selected="true">Jogo</button>
+                                <button type="button" id="simTabBenchBtn" class="sim-view-tab" data-view="bench" role="tab" aria-selected="false">Banco <span id="simTabBenchSubs" class="sim-view-tab-hint">5/5 substituições</span></button>
                             </div>
                             <button id="closeSimBtn" class="btn-danger"
                                 style="width: auto; padding: 8px 15px; margin-top: 0;">Sair da Partida</button>
@@ -801,7 +801,7 @@
 
                             <div id="simMatchCard" class="sim-match-card" style="display: none;" role="status"></div>
 
-                            <div id="simLogFilterBar" class="sim-log-filter-bar" role="tablist">
+                            <div id="simLogFilterBar" class="sim-log-filter-bar">
                                 <button type="button" class="sim-log-filter-btn active" data-filter="all">Lances</button>
                                 <button type="button" class="sim-log-filter-btn" data-filter="key">Lances chave</button>
                                 <button type="button" id="simTabStatsBtn" class="sim-log-filter-btn" data-tab="stats">Estatísticas</button>
@@ -880,7 +880,7 @@
                                     <div
                                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-shrink: 0;">
                                         <h4 style="margin: 0; color: #fff; font-size: 1rem;">Gestão de Campo</h4>
-                                        <div style="font-size: 0.85rem; color: var(--accent); font-weight: bold;">Trocas:
+                                        <div style="font-size: 0.85rem; color: var(--accent); font-weight: bold;">Substituições:
                                             <span id="simSubsLeft">5</span>/5
                                         </div>
                                     </div>
@@ -996,7 +996,7 @@
                                                 style="flex: 1; padding: 7px 4px; font-size: 0.76rem; background: #222; border: 1px solid var(--border); color: #fff; border-radius: 4px; cursor: pointer;">OVR
                                                 ↓</button>
                                             <button class="sort-btn" data-sort="fitness"
-                                                style="flex: 1; padding: 7px 4px; font-size: 0.76rem; background: #222; border: 1px solid var(--border); color: #aaa; border-radius: 4px; cursor: pointer;">STA
+                                                style="flex: 1; padding: 7px 4px; font-size: 0.76rem; background: #222; border: 1px solid var(--border); color: #aaa; border-radius: 4px; cursor: pointer;" title="Energia">ENE
                                                 ↓</button>
                                             <button class="sort-btn" data-sort="pos"
                                                 style="flex: 1; padding: 7px 4px; font-size: 0.76rem; background: #222; border: 1px solid var(--border); color: #aaa; border-radius: 4px; cursor: pointer;">POS</button>
@@ -1008,7 +1008,7 @@
                                     </div>
                                     <div class="sim-sub-actions">
                                         <button type="button" id="cancelSubSelBtn" class="sim-sub-cancel" disabled>Cancelar seleção</button>
-                                        <button id="confirmSubBtn" class="sim-sub-confirm" disabled>Confirmar Troca</button>
+                                        <button id="confirmSubBtn" class="sim-sub-confirm" disabled>Confirmar troca</button>
                                     </div>
                                 </div>
                             </div>
