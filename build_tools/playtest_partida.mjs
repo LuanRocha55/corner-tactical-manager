@@ -159,6 +159,9 @@ const speedBtns = ["1", "2", "4"].map((speed, i) =>
 const posFilterBtns = ["", "GL", "DEF", "MEI", "ATA"].map((pos, i) =>
   makeEl("", "button", { pos }, ["filter-btn", ...(i === 0 ? ["active"] : [])], pos || "TUDO"),
 );
+const logFilterBtns = ["all", "key"].map((filter, i) =>
+  makeEl("", "button", { filter }, ["sim-log-filter-btn", ...(i === 0 ? ["active"] : [])], filter),
+);
 const sortFilterBtns = ["rating", "fitness", "pos"].map((sort, i) =>
   makeEl("", "button", { sort }, ["sort-btn", ...(i === 0 ? ["active"] : [])], sort.toUpperCase()),
 );
@@ -196,6 +199,7 @@ globalThis.document = {
     if (sel === "#simSpeedControls .sim-speed-btn") return speedBtns;
     if (sel === "#simBenchPosFilters .filter-btn") return posFilterBtns;
     if (sel === "#simBenchSortFilters .sort-btn") return sortFilterBtns;
+    if (sel === "#simLogFilterBar .sim-log-filter-btn") return logFilterBtns;
     return [];
   },
   querySelector: (sel) => {
@@ -543,6 +547,103 @@ async function playtestMiniCampo() {
   sim.stop();
 }
 
+async function playtestAjustes() {
+  const html = read("index.html");
+  const css = read("css/simulation.css");
+  const game = html.slice(html.indexOf('id="simGameView"'), html.indexOf('id="simBenchView"'));
+  const header = html.slice(html.indexOf('class="sim-top-header"'), html.indexOf('id="simGameView"'));
+  const rule = (sel) => css.match(new RegExp(`\\n${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`))?.[1] || "";
+  const sim = await openVasco();
+  elements.startSimBtn.onclick();
+  for (let i = 0; i < 6; i++) await sim.stepMinute();
+
+  // Tela do jogo: narração e estatísticas juntas.
+  const keyBtn = globalThis.document.querySelectorAll("#simLogFilterBar .sim-log-filter-btn").find((b) => b.dataset.filter === "key");
+  keyBtn.onclick();
+  see("narração + estatísticas lado a lado", /class="sim-feed-split"/.test(game) && shown("simLog") && shown("simMatchStats") && !/simTabStatsBtn/.test(game),
+    `grade ${rule(".sim-feed-split").match(/grid-template-columns:\s*([^;]+)/)?.[1]}; Lances chave ligado e as estatísticas seguem na tela`);
+  globalThis.document.querySelectorAll("#simLogFilterBar .sim-log-filter-btn").find((b) => b.dataset.filter === "all").onclick();
+
+  // Abas Jogo/Banco: maiores e no cabeçalho comum às duas telas.
+  const tab = rule(".sim-view-tab");
+  see("abas Jogo/Banco maiores e fixas", /id="simTabGameBtn"/.test(header) && /id="simTabBenchBtn"/.test(header) && /font-size:\s*1rem/.test(tab) && /padding:\s*11px 28px/.test(tab),
+    "no cabeçalho fora das duas telas (mesmo ponto no Jogo e no Banco), fonte 1rem e padding 11px 28px (antes 0,82rem e 8px 16px)");
+  elements.simTabBenchBtn.onclick();
+
+  // Banco: cards compactos e Gestão de Campo mais larga.
+  const out = elements.subOutList.innerHTML;
+  const oneRow = (out.match(/class="sim-sub-row"/g) || []).length === 11 && !/<\/div>\s*<div class="sim-sub-energy"/.test(out.replace(/<div class="sim-sub-row-meta">[\s\S]*?<\/div>/g, ""));
+  see("cards compactos", oneRow && /padding:\s*4px 8px/.test(rule(".sim-sub-out-list .sub-list-item,\n.sim-sub-in-list .sub-list-item")),
+    "posição, nome, 2 atributos, OVR e energia numa linha só; padding 4px (antes 2 linhas e 6px)");
+  see("Gestão de Campo mais larga, mini-campo maior", /minmax\(380px, 1\.35fr\)/.test(rule(".sim-bench-grid")) && /height:\s*400px/.test(rule(".sim-mini-pitch")),
+    "coluna 380px–1,35fr (antes 260–320px fixos); campo 400px (antes 300px), nós 76px");
+
+  // Card com os 2 melhores atributos do próprio jogador.
+  const { topAttributes } = await import("../script/ui/cardComponents.js");
+  const fmtTop = (p) => topAttributes(p).map((a) => `${a.label} ${a.val}`).join(", ");
+  const cardAttrs = [...out.matchAll(/title="([^"]+)">\s*<div class="sim-sub-row">[\s\S]*?<span class="sim-sub-attrs">([\s\S]*?)<\/span>\s*<div class="sim-sub-row-meta"/g)]
+    .map((m) => [m[1], [...m[2].matchAll(/>(\S+) <b>(\d+)<\/b>/g)].map((x) => `${x[1]} ${x[2]}`).join(", ")]);
+  const cardsOk = cardAttrs.length === 11 && cardAttrs.every(([name, txt]) => txt === fmtTop(appCore.squad.find((p) => p.name === name)) && txt.split(", ").length === 2);
+  const benchHave = (elements.subInList.innerHTML.match(/<span class="sim-sub-attrs"><span class="sim-sub-attr"/g) || []).length;
+  const real = JSON.parse(read("data/teams/vascodagama.json")).squad;
+  const realSample = real.filter((p) => ["GOL", "ZE", "MC", "CA", "PE"].includes(p.aptitude?.[0])).slice(0, 5).map((p) => `${p.name} (${p.aptitude[0]}) ${fmtTop(p)}`);
+  const realOk = real.every((p) => topAttributes(p).map((a) => a.val).join() === Object.values(p.stats).map(Number).sort((a, b) => b - a).slice(0, 2).join());
+  see("2 melhores atributos no card", cardsOk && benchHave > 0 && realOk && real.every((p) => topAttributes(p).length === 2),
+    `11 titulares e ${benchHave} reservas, cada card = os 2 maiores da ficha (ex.: ${cardAttrs[0]?.[0]}: ${cardAttrs[0]?.[1]}); elenco real do Vasco (${real.length}): ${realSample.join("; ")}`);
+
+  // Mini-campo: arrastar para formação torta, clique segue funcionando, formação arruma.
+  const spotOf = (idx) => elements.simMiniPitch.innerHTML.match(new RegExp(`data-idx="${idx}"[^>]*style="left: ([\\d.]+)%; top: ([\\d.]+)%;"`))?.slice(1).map(Number);
+  const nameOf = (idx) => elements.simMiniPitch.innerHTML.match(new RegExp(`data-idx="${idx}"[^>]*title="([^"]+)"`))?.[1];
+  const target = (idx) => ({ closest: () => ({ dataset: { idx: String(idx) }, classList: { contains: () => false } }) });
+  const drag = (idx, from, to) => {
+    elements.simMiniPitch.onpointerdown({ target: target(idx), clientX: from[0], clientY: from[1], pointerId: 1 });
+    elements.simMiniPitch.onpointermove({ clientX: (from[0] + to[0]) / 2, clientY: (from[1] + to[1]) / 2 });
+    elements.simMiniPitch.onpointermove({ clientX: to[0], clientY: to[1] });
+    elements.simMiniPitch.onpointerup({ clientX: to[0], clientY: to[1] });
+    elements.simMiniPitch.onclick({ target: target(idx) }); // clique que o navegador dispara ao soltar
+  };
+  const before = Array.from({ length: 11 }, (_, i) => spotOf(i));
+  const lbName = nameOf(1);
+  drag(1, before[1], [50, 30]);
+  drag(10, before[10], [20, 45]);
+  const after = Array.from({ length: 11 }, (_, i) => spotOf(i));
+  const othersSame = after.every((s, i) => [1, 10].includes(i) || s.join() === before[i].join());
+  see("arrastar para formação torta", after[1].join() === "50,30" && after[10].join() === "20,45" && othersSame && /data-reset-spots/.test(elements.simMiniPitch.innerHTML),
+    `${lbName} de ${before[1].join("%/")}% para 50%/30% (lateral no meio-campo) e ${nameOf(10)} de ${before[10].join("%/")}% para 20%/45%; os outros 9 parados; aparece "Arrumar no 4-3-3"`);
+  see("soltar não seleciona", !/class="sub-list-item selected/.test(elements.simMiniPitch.innerHTML) && elements.cancelSubSelBtn.disabled,
+    "o clique que vem junto ao soltar é ignorado: ninguém fica selecionado por engano");
+  clickRow(elements.simMiniPitch, 10);
+  const sel = /class="sub-list-item selected[^"]*"[^>]*data-idx="10"/.test(elements.simMiniPitch.innerHTML) && /class="sub-list-item selected[^"]*" data-idx="10"/.test(elements.subOutList.innerHTML);
+  see("clique ainda seleciona para troca", sel, `tocar sem arrastar no ${nameOf(10)} destaca o nó e o card`);
+  clickRow(elements.simMiniPitch, 9);
+  elements.confirmSubBtn.onclick();
+  see("troca de posição por clique mantém o lugar arrastado", spotOf(10).join() === "20,45" && nameOf(10) !== undefined && !/CA Titular · CA/.test(elements.simMiniPitch.innerHTML.match(/data-idx="10"[^>]*title="([^"]+)"/)?.[1] || ""),
+    `após trocar 10↔9, ${nameOf(10)} ocupa a vaga arrastada (20%/45%) e ${nameOf(9)} a do 9`);
+  elements.simFormationSelect.onchange({ target: { value: "4-4-2" } });
+  elements.simFormationSelect.onchange({ target: { value: "4-3-3" } });
+  const reset = Array.from({ length: 11 }, (_, i) => spotOf(i));
+  see("formação no seletor arruma todos", reset.every((s, i) => s.join() === before[i].join()) && !/data-reset-spots/.test(elements.simMiniPitch.innerHTML),
+    "4-4-2 e de volta ao 4-3-3: os 11 voltam às posições da formação e o botão some");
+  drag(4, spotOf(4), [70, 60]);
+  elements.simMiniPitch.onclick({ target: { dataset: { resetSpots: "1" }, closest: () => null } });
+  see("botão Arrumar (mesma formação)", spotOf(4).join() === before[4].join(), "sem trocar de formação, \"Arrumar no 4-3-3\" devolve o arrastado");
+  sim.stop();
+
+  // Arrastar no meio do jogo não sorteia nada: núcleo igual ao da partida sem arrastar.
+  const plain = await fullRun();
+  const c = countingRng(424242);
+  const sim2 = await openVasco(424242, { rng: c.rng });
+  let guard = 0;
+  while (sim2.getSnapshot().minute < 90 && guard++ < 80) {
+    await sim2.stepMinute();
+    if (guard === 5) for (const i of [2, 5, 8]) drag(i, spotOf(i), [15 + i * 5, 20 + i * 4]);
+  }
+  const dragged = coreOf(sim2.getSnapshot(), c.counter.draws);
+  sim2.stop();
+  see("sem sorteio novo", JSON.stringify(dragged) === JSON.stringify(coreOf(plain.snap, plain.draws)),
+    `partida com 3 jogadores arrastados aos 5': sorteios ${c.counter.draws} e placar ${dragged.score}, iguais à partida sem arrastar`);
+}
+
 export { elements, openVasco, fullRun, coreOf, countingRng, read };
 
 const args = process.argv.slice(2);
@@ -565,7 +666,7 @@ if (process.argv[1] && process.argv[1].endsWith("playtest_partida.mjs")) {
     }
   } else if (args.includes("--fatia")) {
     const n = args[args.indexOf("--fatia") + 1];
-    await { 1: playtestFatia1, 2: playtestFatia2, 3: playtestFatia3, campo: playtestMiniCampo }[n]();
+    await { 1: playtestFatia1, 2: playtestFatia2, 3: playtestFatia3, campo: playtestMiniCampo, ajustes: playtestAjustes }[n]();
     console.log(`Playtest Fatia ${n} (Vasco x Botafogo, 424242):\n${report.join("\n")}`);
     if (report.some((l) => l.startsWith("FALHA"))) process.exitCode = 1;
   } else {

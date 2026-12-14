@@ -23,6 +23,21 @@ export function renderPosPill(pos, muted = false) {
   return `<span class="pc-pos${muted ? " pc-pos-muted" : ""}">${escapeHtml(pos || "?")}</span>`;
 }
 
+// Rótulos curtos (3 letras) dos atributos, na ordem de desempate.
+const ATTR_SHORT = { vel: "Vel", fin: "Fin", pas: "Pas", dri: "Dri", def: "Def", fis: "Fís", sta: "Fôl", alc: "Alc", seg: "Seg", esp: "Esp", ref: "Ref", pos: "Pos" };
+
+/**
+ * Os n atributos mais fortes do jogador, ex.: [{ key: "fin", label: "Fin", val: 85 }].
+ */
+export function topAttributes(p, n = 2) {
+  const stats = p?.stats || {};
+  return Object.keys(ATTR_SHORT)
+    .filter((key) => stats[key] !== null && stats[key] !== "" && Number.isFinite(Number(stats[key])))
+    .map((key) => ({ key, label: ATTR_SHORT[key], val: Math.round(Number(stats[key])) }))
+    .sort((a, b) => b.val - a.val)
+    .slice(0, n);
+}
+
 /**
  * Estado vazio padrão (ícone + título + dica), usado no Mercado.
  */

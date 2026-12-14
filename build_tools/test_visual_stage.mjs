@@ -860,3 +860,12 @@ test("F4: sombra não usa visualSeed, Math.random nem matchRng", () => {
   const drawEnd = src.indexOf("function drawPlayerShape");
   assert.equal(/createVisualRandom|Math\.random|matchRng/.test(src.slice(drawStart, drawEnd)), false);
 });
+
+test("topAttributes: 2 maiores com rótulo curto, desempate pela ordem da ficha, goleiro e ficha vazia", async () => {
+  const { topAttributes } = await import("../script/ui/cardComponents.js");
+  const fmt = (p) => topAttributes(p).map((a) => `${a.label} ${a.val}`).join(", ");
+  assert.equal(fmt({ stats: { vel: 80, fin: 85, pas: 70, dri: 85, def: 40, fis: 60, sta: 77 } }), "Fin 85, Dri 85");
+  assert.equal(fmt({ stats: { alc: 82, seg: 80, esp: 79, ref: 84, pos: 81, vel: 50, sta: 70 } }), "Ref 84, Alc 82");
+  assert.equal(fmt({ stats: { sta: 90, fis: 88 } }), "Fôl 90, Fís 88");
+  assert.equal(fmt({}), "");
+});

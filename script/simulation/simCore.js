@@ -65,6 +65,7 @@ import {
   renderOvrBadge,
   renderMatchNoteBadge,
   renderStaminaBar,
+  topAttributes,
 } from "../ui/cardComponents.js";
 import { playSound as playSoundRaw, soundGoal, soundMiss, soundWhistle } from "./audio.js";
 import {
@@ -870,6 +871,11 @@ export async function openMatchSimulation(options = {}) {
 
   // Memória por formação: trocar e voltar devolve cada jogador à posição de antes.
   const formationMemo = {};
+  // Lugar escolhido ao arrastar no mini-campo, por vaga da formação ({ left, top } em %).
+  // Só desenho/tática do usuário: o motor não lê, então não há sorteio novo.
+  let miniPitchSpots = {};
+  let miniPitchDrag = null;
+  let miniPitchSuppressClick = false;
   const lineupKey = () => homeActivePlayers.map((p) => p?.id).slice().sort().join(",");
   const simFormationSelect = document.getElementById("simFormationSelect");
   if (simFormationSelect) {
@@ -880,6 +886,7 @@ export async function openMatchSimulation(options = {}) {
       const prevPosById = new Map(homeActivePlayers.map((p, i) => [p?.id, prevSlots[i]?.pos]));
       formationMemo[prevFormation] = { key: lineupKey(), ids: homeActivePlayers.map((p) => p?.id) };
       currentFormation = e.target.value;
+      miniPitchSpots = {};
       const memo = formationMemo[currentFormation];
       if (memo && memo.key === lineupKey()) {
         const byId = new Map(homeActivePlayers.map((p) => [p?.id, p]));
@@ -1123,19 +1130,23 @@ export async function openMatchSimulation(options = {}) {
 
     if (selectedInIdx !== -1 && homeBench[selectedInIdx]?.substitutedOut) selectedInIdx = -1;
 
-    // Mesmo cartão para titular e reserva: nome inteiro (quebra linha, sem
-    // corte por ícone), marcadores fora do nome, posição, OVR e estamina.
+    // Mesmo cartão compacto (uma linha) para titular e reserva: posição, nome
+    // inteiro (quebra linha, marcadores fora do nome), 2 melhores atributos, OVR e energia.
     const playerRowHtml = ({ idx, p, pos, selected, classes = "", style = "", tag = "", markers = "", title = "", energyLabel = "ENERGIA" }) => {
       const fit = Math.floor(p.currentStamina ?? 100);
       const realOvr = Number(p.ovr ?? p.rating) || 75;
       const safeName = escapeHtml(p.name);
+      const attrs = topAttributes(p)
+        .map((a) => `<span class="sim-sub-attr" title="${escapeHtml(a.label)} ${a.val}">${escapeHtml(a.label)} <b>${a.val}</b></span>`)
+        .join("");
       return `<div class="sub-list-item ${selected ? "selected" : ""} ${classes}" data-idx="${idx}" tabindex="0" role="button" aria-pressed="${selected ? "true" : "false"}"${style ? ` style="${style}"` : ""} title="${title || safeName}">
           <div class="sim-sub-row">
               ${renderPosPill(pos || "?")}
               <span class="sub-name">${safeName}${tag ? ` <span class="sim-sub-tag">${tag}</span>` : ""}</span>
+              <span class="sim-sub-attrs">${attrs}</span>
               <div class="sim-sub-row-meta">${markers}<span class="sim-sub-ovr-label">OVR</span>${renderOvrBadge(realOvr, 0)}</div>
+              <div class="sim-sub-energy" title="${energyLabel} ${fit}%" aria-label="${energyLabel} ${fit}%">${renderStaminaBar(fit, true)}</div>
           </div>
-          <div class="sim-sub-energy"><span class="sim-sub-ovr-label">${energyLabel}</span>${renderStaminaBar(fit, true)}</div>
       </div>`;
     };
     const benchRowHtml = (p, outsideFilter = false) => {
@@ -1205,16 +1216,69 @@ export async function openMatchSimulation(options = {}) {
           if (!p) return "";
           const slot = tacticalPos[slotIdx] || { x: 50, y: 50, pos: "MC" };
           // x = profundidade (gol embaixo), y = largura; margens para o cartão não sair do campo.
-          const left = 11 + ((Math.max(12, Math.min(88, Number(slot.y) || 50)) - 12) / 76) * 78;
-          const top = 93 - ((Math.max(5, Math.min(92, Number(slot.x) || 50)) - 5) / 87) * 85;
+          // Vaga arrastada pelo usuário vale no lugar do desenho da formação.
+          const spot = miniPitchSpots[slotIdx];
+          const left = spot?.left ?? 11 + ((Math.max(12, Math.min(88, Number(slot.y) || 50)) - 12) / 76) * 78;
+          const top = spot?.top ?? 93 - ((Math.max(5, Math.min(92, Number(slot.x) || 50)) - 5) / 87) * 85;
           const state = p.isExpelled
             ? "expelled-player"
             : `${slotIdx === selectedOutIdx ? "selected" : ""} ${slotIdx === swapTargetIdx ? "swap-target" : ""}`;
           const shortName = p.isExpelled ? "VAGA" : String(p.name).split(" ").slice(-1)[0];
           return `<div class="sub-list-item ${state}" data-idx="${slotIdx}" tabindex="0" role="button" aria-pressed="${slotIdx === selectedOutIdx}" title="${escapeHtml(p.isExpelled ? `Posição vaga (${slot.pos})` : `${p.name} · ${slot.pos}`)}" style="left: ${left.toFixed(1)}%; top: ${top.toFixed(1)}%;">${renderPosPill(slot.pos, p.isExpelled)}<span class="sim-mini-name">${escapeHtml(shortName)}</span></div>`;
         })
-        .join("");
-      miniPitch.onclick = (e) => subOutList?.onclick?.(e);
+        .join("") +
+        (Object.keys(miniPitchSpots).length
+          ? `<button type="button" class="sim-mini-reset" data-reset-spots="1" title="Volta todos às posições da formação ${escapeHtml(currentFormation)}">Arrumar no ${escapeHtml(currentFormation)}</button>`
+          : "");
+      // Arrastar move o jogador para qualquer lugar; toque sem arrastar segue
+      // sendo o clique dos cards (seleção para troca e troca de posição).
+      const spotFrom = (e) => {
+        const r = miniPitch.getBoundingClientRect?.() || { left: 0, top: 0, width: 100, height: 100 };
+        const pct = (v, start, size, lo, hi) => Math.round(Math.max(lo, Math.min(hi, ((v - start) / (size || 1)) * 100)) * 10) / 10;
+        return { left: pct(e.clientX, r.left, r.width, 6, 94), top: pct(e.clientY, r.top, r.height, 5, 95) };
+      };
+      miniPitch.onpointerdown = (e) => {
+        miniPitchSuppressClick = false;
+        const node = e.target?.closest?.(".sub-list-item");
+        if (!node || node.classList?.contains("expelled-player")) return;
+        miniPitchDrag = { idx: Number(node.dataset.idx), x: e.clientX, y: e.clientY, moved: false };
+        miniPitch.setPointerCapture?.(e.pointerId);
+      };
+      miniPitch.onpointermove = (e) => {
+        if (!miniPitchDrag) return;
+        if (!miniPitchDrag.moved && Math.hypot(e.clientX - miniPitchDrag.x, e.clientY - miniPitchDrag.y) < 6) return;
+        miniPitchDrag.moved = true;
+        const spot = spotFrom(e);
+        const node = miniPitch.querySelector?.(`.sub-list-item[data-idx="${miniPitchDrag.idx}"]`);
+        if (node?.style) {
+          node.style.left = `${spot.left}%`;
+          node.style.top = `${spot.top}%`;
+        }
+      };
+      miniPitch.onpointerup = (e) => {
+        const drag = miniPitchDrag;
+        miniPitchDrag = null;
+        if (!drag?.moved) return;
+        miniPitchSpots[drag.idx] = spotFrom(e);
+        miniPitchSuppressClick = true;
+        renderSubLists(true);
+      };
+      miniPitch.onpointercancel = () => {
+        miniPitchDrag = null;
+        renderSubLists(true);
+      };
+      miniPitch.onclick = (e) => {
+        if (miniPitchSuppressClick) {
+          miniPitchSuppressClick = false;
+          return;
+        }
+        if (e.target?.dataset?.resetSpots) {
+          miniPitchSpots = {};
+          renderSubLists(true);
+          return;
+        }
+        subOutList?.onclick?.(e);
+      };
       miniPitch.onkeydown = (e) => subOutList?.onkeydown?.(e);
     }
 

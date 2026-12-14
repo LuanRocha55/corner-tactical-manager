@@ -1058,3 +1058,28 @@ test("mini-campo do Banco: 11 titulares pela formação, clique seleciona com o 
   sim.stop();
   elements.simOpponentSelect.value = "liverpool.json";
 });
+
+test("mini-campo: arrastar deixa a formação torta sem quebrar clique; formação no seletor arruma", async () => {
+  const sim = await openVascoSubs();
+  const spot = (idx) => elements.simMiniPitch.innerHTML.match(new RegExp(`data-idx="${idx}"[^>]*style="left: ([\\d.]+)%; top: ([\\d.]+)%;"`)).slice(1).map(Number).join(",");
+  const target = (idx) => ({ closest: () => ({ dataset: { idx: String(idx) }, classList: { contains: () => false } }) });
+  const drag = (idx, x, y) => {
+    elements.simMiniPitch.onpointerdown({ target: target(idx), clientX: 0, clientY: 0, pointerId: 1 });
+    elements.simMiniPitch.onpointermove({ clientX: x, clientY: y });
+    elements.simMiniPitch.onpointerup({ clientX: x, clientY: y });
+    elements.simMiniPitch.onclick({ target: target(idx) });
+  };
+  const original = spot(1);
+  drag(1, 50, 30);
+  assert.equal(spot(1), "50,30", "lateral arrastado para o meio-campo");
+  assert.doesNotMatch(elements.simMiniPitch.innerHTML, /class="sub-list-item selected/, "soltar não seleciona");
+  assert.match(elements.simMiniPitch.innerHTML, /data-reset-spots/, "botão para arrumar aparece");
+  tap(elements.simMiniPitch, 1);
+  assert.match(elements.subOutList.innerHTML, /class="sub-list-item selected[^"]*" data-idx="1"/, "toque sem arrastar seleciona");
+  elements.simFormationSelect.onchange({ target: { value: "4-4-2" } });
+  elements.simFormationSelect.onchange({ target: { value: "4-3-3" } });
+  assert.equal(spot(1), original, "selecionar formação devolve à posição da formação");
+  assert.doesNotMatch(elements.simMiniPitch.innerHTML, /data-reset-spots/);
+  sim.stop();
+  elements.simOpponentSelect.value = "liverpool.json";
+});
