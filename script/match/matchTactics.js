@@ -233,6 +233,16 @@ export function describeSubstitutionEffect(outPlayer, inPlayer, slotPos) {
     if (delta >= 2) result.lines.push(`${label} sobe com ${inName} (+${Math.round(delta)})`);
     else if (delta <= -2) result.lines.push(`${label} cai com ${inName} (${Math.round(delta)})`);
   }
+  const roleOut = getRole(outPlayer?.aptitude?.[0] || into.slot);
+  const roleIn = getRole(inPlayer?.aptitude?.[0] || into.slot);
+  if (roleOut !== roleIn) {
+    result.lines.unshift(
+      `Setor trocado: sai ${ROLE_LABEL[roleOut]}, entra ${ROLE_LABEL[roleIn]} na vaga de ${into.slot}`,
+    );
+  }
+  if (isSideSwap(inPlayer?.aptitude?.[0], into.slot) && !(inPlayer?.aptitude || []).map(normalizePos).includes(into.slot)) {
+    result.lines.unshift(`Lado trocado: ${inName} é ${inPlayer.aptitude[0]} e vai jogar como ${into.slot}`);
+  }
   if (into.efficiency < 1) {
     result.lines.push(`${inName} está improvisado como ${into.slot}: rende menos que o normal nessa posição`);
   }
@@ -245,4 +255,54 @@ export function describeSubstitutionEffect(outPlayer, inPlayer, slotPos) {
         : "Troca equilibrada: muda pouco o equilíbrio da partida.";
   result.lines.push(result.summary);
   return result;
+}
+
+const ROLE_LABEL = Object.freeze({ gk: "goleiro", def: "defensor", mid: "meio-campista", atk: "atacante" });
+
+function sideOf(pos) {
+  const n = normalizePos(pos || "");
+  if (["LE", "ZE", "ME", "PE"].includes(n)) return "E";
+  if (["LD", "ZD", "MD", "PD"].includes(n)) return "D";
+  return "";
+}
+
+// Mesmo papel, lado oposto (LE jogando de LD, PE de PD...).
+export function isSideSwap(fromPos, toPos) {
+  const a = sideOf(fromPos);
+  const b = sideOf(toPos);
+  return Boolean(a && b && a !== b && getRole(fromPos) === getRole(toPos));
+}
+
+// Prévia de um titular indo para outra posição: rendimento estimado em OVR.
+export function describePositionMove(player, toPos) {
+  const { slot, efficiency } = slotEfficiency(player, toPos);
+  const ovr = Math.round(Number(player?.ovr ?? player?.rating) || 75);
+  const estOvr = Math.round(ovr * efficiency);
+  const natural = player?.aptitude?.[0] || "?";
+  const sideSwap = isSideSwap(natural, slot) && efficiency < 1;
+  const outOfPosition = efficiency < 1;
+  const name = player?.name || "Jogador";
+  const text = outOfPosition
+    ? `${name} vai de ${natural} para ${slot}: fora de posição${sideSwap ? " (lado trocado)" : ""}, OVR ${ovr} → ~${estOvr}`
+    : `${name} vai para ${slot}: posição dele, OVR ${ovr} mantido`;
+  return { slot, efficiency, ovr, estOvr, outOfPosition, sideSwap, text };
+}
+
+// Combinações que se contradizem: só alerta, nunca bloqueia.
+export function tacticsConflicts(style, rawTactics) {
+  const t = normalizeMatchTactics(rawTactics);
+  const out = [];
+  if (style === "retranca" && t.posture === "offensive")
+    out.push("Retranca com postura ofensiva: o estilo recua o time e a postura empurra para frente.");
+  if (style === "ataque total" && t.posture === "defensive")
+    out.push("Ataque Total com postura defensiva: o estilo manda atacar e a postura segura o bloco atrás.");
+  if (style === "retranca" && t.pressure === "high")
+    out.push("Retranca com pressão alta: a pressão adianta a marcação que a retranca quer recuada.");
+  if (style === "ataque total" && t.rhythm === "low")
+    out.push("Ataque Total com ritmo baixo: o estilo pede volume e o ritmo freia as transições.");
+  if (style === "contra ataque" && t.rhythm === "low")
+    out.push("Contra-ataque com ritmo baixo: o contra-golpe precisa de transição rápida.");
+  if (style === "possession" && t.rhythm === "high")
+    out.push("Posse com ritmo alto: a posse pede cadência e o ritmo alto acelera e expõe a bola.");
+  return out;
 }

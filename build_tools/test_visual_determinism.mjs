@@ -118,6 +118,7 @@ const neededIds = [
   "simStageLegend", "simStageSeal", "simStageSkip", "simStageCaption",
   "simStageTerritory", "simStageMomentum", "simTacticsTab",
   "simPostureSelect", "simPressureSelect", "simRhythmSelect", "simMarkingSelect",
+  "cancelSubSelBtn", "simTacticsWarning", "simMatchCard",
 ];
 neededIds.forEach((id) => {
   elements[id] = makeEl(id, "div");
@@ -881,8 +882,112 @@ test("substituição: destaque sobrevive a pausa e filtro; filtro sem reservas m
 
   clickItem(elements.subInList, 2);
   clickItem(elements.subOutList, 9);
-  assert.doesNotMatch(elements.subOutList.innerHTML, /sub-list-item selected/, "troca de titular pela lista limpa a seleção");
+  assert.match(elements.subOutList.innerHTML, /class="sub-list-item\s+swap-target" data-idx="9"/, "segundo titular fica destacado, sem trocar ainda");
+  assert.match(elements.subOutList.innerHTML, outSelected, "primeiro titular segue selecionado até confirmar");
+  assert.match(elements.simSubPreview.innerHTML, /Troca de posição/, "prévia da troca de posição antes de aplicar");
+  assert.equal(elements.confirmSubBtn.innerText, "Confirmar troca de posição");
+  elements.confirmSubBtn.onclick();
+  assert.doesNotMatch(elements.subOutList.innerHTML, /sub-list-item selected|swap-target/, "confirmar a troca de posição limpa a seleção");
 
+  sim.stop();
+  elements.simOpponentSelect.value = "liverpool.json";
+});
+
+async function openVascoSubs() {
+  removeStageCanvas();
+  elements.simOpponentSelect.value = "botafogo.json";
+  resetTestState("Vasco da Gama");
+  await Storage.saveCoachInfo({
+    name: "Teste F2", teamName: "Vasco da Gama", playstyle: "possession", specialty: "4-3-3",
+    currentDate: "2024-09-10", calendarType: "eu",
+  });
+  await Storage.setCurrentFormation("4-3-3");
+  await Storage.setCurrentTeamFile("vasco.json");
+  return openMatchSimulation({ seed: 424242, fastDelays: true });
+}
+const tap = (list, idx, classes = []) =>
+  list.onclick?.({
+    target: { closest: () => ({ dataset: { idx: String(idx) }, classList: { contains: (c) => classes.includes(c) } }) },
+  });
+const benchIdxOf = (name) => {
+  const m = elements.subInList.innerHTML.match(new RegExp(`data-idx="(\\d+)"[^>]*title="${name}[^"]*"`));
+  return m ? Number(m[1]) : -1;
+};
+
+test("F2: troca antes do apito é livre — não consome, não queima e permite volta; capitão não passa sozinho", async () => {
+  const sim = await openVascoSubs();
+  assert.match(elements.subOutList.innerHTML, /data-idx="7"[\s\S]*?MEI Cap[\s\S]*?title="Capitão"/, "MEI Cap começa capitão");
+  const mcIdx = benchIdxOf("MC Reserva");
+  tap(elements.subInList, mcIdx);
+  tap(elements.subOutList, 7);
+  assert.match(elements.simSubPreview.innerHTML, /Ajuste antes do apito/);
+  assert.match(elements.simSubPreview.innerHTML, /é o capitão/);
+  elements.confirmSubBtn.onclick();
+  assert.equal(elements.simSubsLeft.innerText, 5, "antes do apito não consome substituição");
+  assert.doesNotMatch(elements.subInList.innerHTML, /disabled-sub|substituído/, "quem saiu não fica marcado como substituído");
+  assert.doesNotMatch(elements.subOutList.innerHTML, /title="Capitão"/, "braçadeira não passa sozinha");
+  assert.match(elements.simSubPreview.innerHTML, /Sem capitão em campo/);
+  const logs = sim.getSnapshot().logs.map((e) => e.text).join("\n");
+  assert.match(logs, /Escalação: MC Reserva no lugar de MEI Cap \(antes do apito, não conta troca\)\. MEI Cap era o capitão/);
+
+  // Quem saiu antes do apito pode voltar.
+  tap(elements.subInList, benchIdxOf("MEI Cap"));
+  tap(elements.subOutList, 7);
+  elements.confirmSubBtn.onclick();
+  assert.match(elements.subOutList.innerHTML, /MEI Cap/, "MEI Cap volta ao time");
+  assert.equal(elements.simSubsLeft.innerText, 5);
+
+  // Capitão por escolha: titular + Passar a braçadeira.
+  tap(elements.subOutList, 10);
+  assert.match(elements.simSubPreview.innerHTML, /data-make-captain/);
+  elements.simSubPreview.onclick({ target: { dataset: { makeCaptain: "1" } } });
+  assert.match(elements.subOutList.innerHTML, /data-idx="10"[\s\S]*?title="Capitão"/, "capitão escolhido pelo treinador");
+  sim.stop();
+  elements.simOpponentSelect.value = "liverpool.json";
+});
+
+test("F2: depois do apito a troca consome, queima quem sai e explica ao clicar nele", async () => {
+  const sim = await openVascoSubs();
+  elements.startSimBtn.onclick();
+  await sim.stepMinute();
+  const caIdx = benchIdxOf("CA Reserva");
+  tap(elements.subInList, caIdx);
+  tap(elements.subOutList, 10);
+  elements.confirmSubBtn.onclick();
+  assert.equal(elements.simSubsLeft.innerText, 4, "troca ao vivo consome");
+  const outIdx = benchIdxOf("CA Titular");
+  assert.ok(outIdx >= 0);
+  tap(elements.subInList, outIdx, ["disabled-sub"]);
+  assert.match(elements.simSubPreview.innerHTML, /já foi substituído nesta partida: pela regra, quem sai não volta/);
+  assert.equal(elements.confirmSubBtn.disabled, true);
+  // Cancelar seleção visível e funcional.
+  tap(elements.subOutList, 3);
+  assert.equal(elements.cancelSubSelBtn.disabled, false);
+  elements.cancelSubSelBtn.onclick();
+  assert.doesNotMatch(elements.subOutList.innerHTML, /sub-list-item selected/);
+  assert.equal(elements.cancelSubSelBtn.disabled, true);
+  sim.stop();
+  elements.simOpponentSelect.value = "liverpool.json";
+});
+
+test("F2: trocar formação e voltar devolve as posições; ida avisa o remanejamento; tática contraditória alerta", async () => {
+  const sim = await openVascoSubs();
+  const order = () => [...elements.subOutList.innerHTML.matchAll(/title="([^"]+)"/g)].map((m) => m[1]).filter((t) => !/Capitão|Amarelado|Lesionado/.test(t));
+  const before = order();
+  elements.simFormationSelect.onchange({ target: { value: "3-5-2" } });
+  assert.match(elements.simTacticsWarning.innerHTML, /Remanejamento no 3-5-2/);
+  assert.match(elements.simTacticsWarning.innerHTML, /Voltar ao 4-3-3 devolve as posições/);
+  elements.simFormationSelect.onchange({ target: { value: "4-3-3" } });
+  assert.deepEqual(order(), before, "voltar ao 4-3-3 devolve cada jogador à posição original");
+  assert.equal(elements.simTacticsWarning.style.display, "none");
+
+  elements.simPostureSelect.onchange({ target: { value: "offensive" } });
+  assert.equal(elements.simTacticsWarning.style.display, "none", "posse + ofensiva não contradiz");
+  elements.simRhythmSelect.onchange({ target: { value: "high" } });
+  assert.match(elements.simTacticsWarning.innerHTML, /Posse com ritmo alto/, "contradição alerta");
+  elements.startSimBtn.onclick();
+  await sim.stepMinute();
+  assert.ok(sim.getSnapshot().minute > 0, "alerta não bloqueia o jogo");
   sim.stop();
   elements.simOpponentSelect.value = "liverpool.json";
 });

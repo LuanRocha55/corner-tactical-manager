@@ -40,6 +40,8 @@ import {
   causalSuffix,
   halftimeDecisionPrompt,
   describeSubstitutionEffect,
+  describePositionMove,
+  tacticsConflicts,
 } from "../match/matchTactics.js";
 import { createStagePresenter } from "../match/visual/presenter.js";
 import {
@@ -216,13 +218,11 @@ export async function openMatchSimulation(options = {}) {
 
   document.querySelectorAll(".tactic-btn").forEach((btn) => {
     btn.onclick = () => {
+      if (currentPlaystyle === btn.dataset.style) return;
       currentPlaystyle = btn.dataset.style;
       updateTacticButtons();
-      addLog(
-        `📋 TÁTICA ALTERADA: O time agora joga no estilo <strong>${btn.innerText.trim()}</strong>.`,
-        "log-neutral",
-        { immediate: true },
-      );
+      addLog(`📋 Estilo: <strong>${btn.innerText.trim()}</strong>.`, "log-neutral", { immediate: true });
+      refreshTacticsWarning();
     };
   });
 
@@ -243,6 +243,7 @@ export async function openMatchSimulation(options = {}) {
         "log-neutral",
         { immediate: true },
       );
+      refreshTacticsWarning();
     };
   }
   updateTacticButtons();
@@ -815,72 +816,160 @@ export async function openMatchSimulation(options = {}) {
   };
   hideMatchCard();
 
+  // Antes do apito, mexer na escalação é ajuste livre: não conta troca,
+  // não marca substituído e quem sai pode voltar.
+  let kickedOff = false;
+  let swapTargetIdx = -1;
+  const tacticsWarningEl = document.getElementById("simTacticsWarning");
+  let formationNote = "";
+  const refreshTacticsWarning = () => {
+    if (!tacticsWarningEl) return;
+    const notes = [...tacticsConflicts(currentPlaystyle, userTactics), formationNote].filter(Boolean);
+    tacticsWarningEl.style.display = notes.length ? "block" : "none";
+    tacticsWarningEl.innerHTML = notes.map((n) => `⚠ ${escapeHtml(n)}`).join("<br>");
+  };
+  refreshTacticsWarning();
+
+  // Memória por formação: trocar e voltar devolve cada jogador à posição de antes.
+  const formationMemo = {};
+  const lineupKey = () => homeActivePlayers.map((p) => p?.id).slice().sort().join(",");
   const simFormationSelect = document.getElementById("simFormationSelect");
   if (simFormationSelect) {
     simFormationSelect.value = currentFormation;
     simFormationSelect.onchange = (e) => {
+      const prevFormation = currentFormation;
+      const prevSlots = getTacticalPositions(prevFormation, formations);
+      const prevPosById = new Map(homeActivePlayers.map((p, i) => [p?.id, prevSlots[i]?.pos]));
+      formationMemo[prevFormation] = { key: lineupKey(), ids: homeActivePlayers.map((p) => p?.id) };
       currentFormation = e.target.value;
-      // Re-organiza os jogadores atuais nos novos slots da formação
-      homeActivePlayers = smartAssignToSlots(
-        homeActivePlayers,
-        currentFormation,
-        formations,
-      );
+      const memo = formationMemo[currentFormation];
+      if (memo && memo.key === lineupKey()) {
+        const byId = new Map(homeActivePlayers.map((p) => [p?.id, p]));
+        homeActivePlayers = memo.ids.map((id) => byId.get(id));
+        formationNote = "";
+      } else {
+        homeActivePlayers = smartAssignToSlots(homeActivePlayers, currentFormation, formations);
+        const newSlots = getTacticalPositions(currentFormation, formations);
+        const moved = homeActivePlayers
+          .map((p, i) => (p && !p.isExpelled && prevPosById.get(p.id) !== newSlots[i]?.pos
+            ? `${p.name} ${prevPosById.get(p.id) || "?"}→${newSlots[i]?.pos || "?"}`
+            : ""))
+          .filter(Boolean);
+        formationNote = moved.length
+          ? `Remanejamento no ${currentFormation}: ${moved.join(", ")}. Voltar ao ${prevFormation} devolve as posições.`
+          : "";
+      }
+      selectedOutIdx = -1;
+      swapTargetIdx = -1;
       addLog(
-        `📋 ALTERAÇÃO TÁTICA: Time mudou para a formação <strong>${currentFormation}</strong>.`,
+        `📋 Formação: <strong>${currentFormation}</strong>.`,
         "log-neutral",
         { immediate: true },
       );
+      refreshTacticsWarning();
+      renderSubLists(true);
+    };
+  }
+
+  const subPreviewEl = document.getElementById("simSubPreview");
+  if (subPreviewEl) {
+    subPreviewEl.onclick = (e) => {
+      if (!e.target?.dataset?.makeCaptain) return;
+      const chosen = homeActivePlayers[selectedOutIdx];
+      if (!chosen || chosen.isExpelled) return;
+      homeActivePlayers.forEach((p) => {
+        if (p) p.captain = false;
+      });
+      chosen.captain = true;
+      addLog(
+        `<span class="pc-captain" title="Capitão">C</span> Braçadeira com ${escapeHtml(chosen.name)}.`,
+        "log-neutral",
+        { immediate: true },
+      );
+      selectedOutIdx = -1;
       renderSubLists(true);
     };
   }
 
   const updateSubPreview = () => {
-    const preview = document.getElementById("simSubPreview");
+    const preview = subPreviewEl;
     if (!preview) return;
-    if (homeSubs >= 5) {
-      preview.classList.remove("ready");
-      preview.innerHTML = "Limite máximo de <strong>5 substituições</strong> atingido nesta partida.";
-      return;
-    }
     const outP = selectedOutIdx !== -1 ? homeActivePlayers[selectedOutIdx] : null;
     const inP = selectedInIdx !== -1 ? homeBench[selectedInIdx] : null;
+    const swapP = swapTargetIdx !== -1 ? homeActivePlayers[swapTargetIdx] : null;
+    const slots = getTacticalPositions(currentFormation, formations);
+    const noCaptain = !homeActivePlayers.some((p) => p && !p.isExpelled && p.captain);
+    const captainHint = noCaptain
+      ? `<br><span class="sim-warn">Sem capitão em campo: toque num titular e em “Passar a braçadeira”.</span>`
+      : "";
+    if (outP && swapP) {
+      preview.classList.add("ready");
+      const a = describePositionMove(outP, slots[swapTargetIdx]?.pos);
+      const b = describePositionMove(swapP, slots[selectedOutIdx]?.pos);
+      const line = (m) => (m.outOfPosition ? `<span class="sim-warn">⚠ ${escapeHtml(m.text)}</span>` : escapeHtml(m.text));
+      preview.innerHTML = `<strong>Troca de posição</strong> (não conta substituição):<br>${line(a)}<br>${line(b)}`;
+      return;
+    }
+    if (!kickedOff && outP && inP) {
+      preview.classList.add("ready");
+      const slotPos = slots[selectedOutIdx]?.pos;
+      const move = describePositionMove(inP, slotPos);
+      preview.innerHTML = `<strong>Ajuste antes do apito</strong> (não conta substituição): sai <strong>${escapeHtml(outP.name)}</strong>, entra <strong>${escapeHtml(inP.name)}</strong> no ${escapeHtml(slotPos || "?")}.<br>${move.outOfPosition ? `<span class="sim-warn">⚠ ${escapeHtml(move.text)}</span>` : escapeHtml(move.text)}${outP.captain ? `<br><span class="sim-warn">${escapeHtml(outP.name)} é o capitão: escolha o novo depois da troca.</span>` : ""}`;
+      return;
+    }
+    if (homeSubs >= 5 && kickedOff) {
+      preview.classList.remove("ready");
+      preview.innerHTML = `Limite máximo de <strong>5 substituições</strong> atingido nesta partida.${captainHint}`;
+      return;
+    }
     if (outP && inP) {
       preview.classList.add("ready");
       const outSta = Math.floor(outP.currentStamina ?? 100);
       const inOvr = Math.round(inP.ovr ?? inP.rating ?? 75);
-      const slotPos = getTacticalPositions(currentFormation, formations)[selectedOutIdx]?.pos;
+      const slotPos = slots[selectedOutIdx]?.pos;
       const effect = describeSubstitutionEffect(outP, inP, slotPos);
-      preview.innerHTML = `Pronto: sai <strong>${escapeHtml(outP.name)}</strong> (${outSta}%) &rarr; entra <strong>${escapeHtml(inP.name)}</strong> (${escapeHtml(inP.aptitude?.[0] || "?")} · ${inOvr})<br><strong>Efeito esperado:</strong> ${effect.lines.map((line) => escapeHtml(line)).join("<br>")}`;
+      const isWarn = (line) => /^(Setor trocado|Lado trocado)|improvisado/.test(line);
+      preview.innerHTML = `Pronto: sai <strong>${escapeHtml(outP.name)}</strong> (${escapeHtml(slotPos || "?")}, ${outSta}%) &rarr; entra <strong>${escapeHtml(inP.name)}</strong> no ${escapeHtml(slotPos || "?")} (posição dele: ${escapeHtml(inP.aptitude?.[0] || "?")} · OVR ${inOvr})<br><strong>Efeito esperado:</strong> ${effect.lines.map((line) => (isWarn(line) ? `<span class="sim-warn">⚠ ${escapeHtml(line)}</span>` : escapeHtml(line))).join("<br>")}${outP.captain ? `<br><span class="sim-warn">${escapeHtml(outP.name)} é o capitão: a braçadeira não passa sozinha, escolha o novo depois da troca.</span>` : ""}`;
     } else if (outP) {
       preview.classList.remove("ready");
-      preview.innerHTML = `Titular escolhido: <strong>${escapeHtml(outP.name)}</strong> (${Math.floor(outP.currentStamina ?? 100)}%). Escolha um reserva no Banco ou outro titular para trocar de posição.`;
+      const capBtn = outP.captain
+        ? ""
+        : ` <button type="button" class="sim-sub-cancel" data-make-captain="1">Passar a braçadeira</button>`;
+      preview.innerHTML = `Titular escolhido: <strong>${escapeHtml(outP.name)}</strong> (${Math.floor(outP.currentStamina ?? 100)}%). Escolha um reserva ou outro titular para trocar de posição.${capBtn}`;
     } else if (inP) {
       preview.classList.remove("ready");
-      preview.innerHTML = `Reserva escolhido: <strong>${escapeHtml(inP.name)}</strong> (${escapeHtml(inP.aptitude?.[0] || "?")}). Toque no titular que vai sair na lista de Titulares.`;
+      preview.innerHTML = `Reserva escolhido: <strong>${escapeHtml(inP.name)}</strong> (${escapeHtml(inP.aptitude?.[0] || "?")}). Toque no titular que vai sair.`;
     } else {
       preview.classList.remove("ready");
-      preview.innerHTML = "Toque em 1 titular e 1 reserva no banco para trocar (mesmo ao vivo).";
+      preview.innerHTML = `${kickedOff ? "Toque em 1 titular e 1 reserva para trocar (mesmo ao vivo)." : "Antes do apito, trocas e ajustes de escalação são livres."}${captainHint}`;
     }
   };
+
+  const cancelSelBtn = document.getElementById("cancelSubSelBtn");
+  const clearSelection = () => {
+    selectedOutIdx = -1;
+    selectedInIdx = -1;
+    swapTargetIdx = -1;
+  };
+  if (cancelSelBtn) {
+    cancelSelBtn.onclick = () => {
+      clearSelection();
+      renderSubLists(true);
+    };
+  }
 
   const checkSubButton = () => {
     if (confirmSubBtn) {
       const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
-      if (
-        !controlsLocked &&
-        minute < 90 &&
-        selectedOutIdx !== -1 &&
-        selectedInIdx !== -1 &&
-        homeSubs < 5 &&
-        hasAvailableSubs
-      ) {
-        confirmSubBtn.disabled = false;
-        confirmSubBtn.style.opacity = "1";
-      } else {
-        confirmSubBtn.disabled = true;
-        confirmSubBtn.style.opacity = "0.5";
-      }
+      const canSub = selectedOutIdx !== -1 && selectedInIdx !== -1 && hasAvailableSubs && (!kickedOff || homeSubs < 5);
+      const canSwap = selectedOutIdx !== -1 && swapTargetIdx !== -1;
+      const enabled = !controlsLocked && minute < 90 && (canSub || canSwap);
+      confirmSubBtn.disabled = !enabled;
+      confirmSubBtn.style.opacity = enabled ? "1" : "0.5";
+      confirmSubBtn.innerText = canSwap ? "Confirmar troca de posição" : "Confirmar Troca";
+    }
+    if (cancelSelBtn) {
+      cancelSelBtn.disabled = selectedOutIdx === -1 && selectedInIdx === -1 && swapTargetIdx === -1;
     }
     updateSubPreview();
   };
@@ -891,7 +980,7 @@ export async function openMatchSimulation(options = {}) {
       if (!item) return;
       const slotIdx = parseInt(item.dataset.idx, 10);
       if (Number.isNaN(slotIdx)) return;
-      const preview = document.getElementById("simSubPreview");
+      const preview = subPreviewEl;
       if (item.classList.contains("expelled-player")) {
         const slotPos = getTacticalPositions(currentFormation, formations)[slotIdx]?.pos || "?";
         if (
@@ -903,9 +992,9 @@ export async function openMatchSimulation(options = {}) {
           const movedPlayer = homeActivePlayers[selectedOutIdx];
           homeActivePlayers[selectedOutIdx] = homeActivePlayers[slotIdx];
           homeActivePlayers[slotIdx] = movedPlayer;
-          selectedOutIdx = -1;
+          clearSelection();
           addLog(
-            `📋 REORGANIZAÇÃO TÁTICA: <strong>${escapeHtml(movedPlayer.name)}</strong> foi deslocado para cobrir a posição de <strong>${escapeHtml(slotPos)}</strong>!`,
+            `📋 ${escapeHtml(movedPlayer.name)} cobre a vaga de ${escapeHtml(slotPos)}.`,
             "log-neutral",
             { immediate: true },
           );
@@ -916,22 +1005,19 @@ export async function openMatchSimulation(options = {}) {
           preview.innerHTML =
             selectedInIdx !== -1
               ? `🟥 Posição vaga (<strong>${escapeHtml(slotPos)}</strong>): toque primeiro em 1 jogador ativo que vai sair; o reserva assumirá a vaga aberta se for compatível.`
-              : `🟥 Vaga aberta em <strong>${escapeHtml(slotPos)}</strong>. Toque em 1 jogador ativo e depois aqui para cobrir a posição, ou selecione 1 titular + 1 reserva no Banco.`;
+              : `🟥 Vaga aberta em <strong>${escapeHtml(slotPos)}</strong>. Toque em 1 jogador ativo e depois aqui para cobrir a posição, ou selecione 1 titular + 1 reserva.`;
         }
         return;
       }
       if (selectedOutIdx === -1) {
         selectedOutIdx = slotIdx;
       } else if (selectedOutIdx === slotIdx) {
-        selectedOutIdx = -1;
+        clearSelection();
       } else if (selectedInIdx !== -1) {
         selectedOutIdx = slotIdx;
       } else {
-        const player1 = homeActivePlayers[selectedOutIdx];
-        const player2 = homeActivePlayers[slotIdx];
-        homeActivePlayers[selectedOutIdx] = player2;
-        homeActivePlayers[slotIdx] = player1;
-        selectedOutIdx = -1;
+        // Segundo titular: só destaca e mostra o aviso; aplica no Confirmar.
+        swapTargetIdx = swapTargetIdx === slotIdx ? -1 : slotIdx;
       }
       renderSubLists(true);
       checkSubButton();
@@ -940,14 +1026,22 @@ export async function openMatchSimulation(options = {}) {
 
   if (subInList) {
     subInList.onclick = (e) => {
-      const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
-      if (!controlsLocked && minute < 90 && homeSubs < 5 && hasAvailableSubs) {
-        const item = e.target.closest(".sub-list-item");
-        if (item && !item.classList.contains("disabled-sub")) {
-          const clickedIdx = parseInt(item.dataset.idx, 10);
-          selectedInIdx = selectedInIdx === clickedIdx ? -1 : clickedIdx;
-          renderSubLists(true);
+      const item = e.target.closest(".sub-list-item");
+      if (!item) return;
+      const clickedIdx = parseInt(item.dataset.idx, 10);
+      if (item.classList.contains("disabled-sub")) {
+        const gone = homeBench[clickedIdx];
+        if (subPreviewEl && gone) {
+          subPreviewEl.classList.remove("ready");
+          subPreviewEl.innerHTML = `<strong>${escapeHtml(gone.name)}</strong> já foi substituído nesta partida: pela regra, quem sai não volta a jogar.`;
         }
+        return;
+      }
+      const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
+      if (!controlsLocked && minute < 90 && (!kickedOff || homeSubs < 5) && hasAvailableSubs) {
+        selectedInIdx = selectedInIdx === clickedIdx ? -1 : clickedIdx;
+        swapTargetIdx = -1;
+        renderSubLists(true);
       }
     };
   }
@@ -1058,6 +1152,7 @@ export async function openMatchSimulation(options = {}) {
             p,
             pos: slot.pos,
             selected: slotIdx === selectedOutIdx,
+            classes: slotIdx === swapTargetIdx ? "swap-target" : "",
             markers,
           });
         })
@@ -1310,7 +1405,24 @@ export async function openMatchSimulation(options = {}) {
 
   if (confirmSubBtn) {
     confirmSubBtn.onclick = () => {
-      if (controlsLocked || minute >= 90 || homeSubs >= 5) return;
+      if (controlsLocked || minute >= 90) return;
+      if (selectedOutIdx !== -1 && swapTargetIdx !== -1) {
+        const a = homeActivePlayers[selectedOutIdx];
+        const b = homeActivePlayers[swapTargetIdx];
+        if (!a || !b || a.isExpelled || b.isExpelled) return;
+        const slots = getTacticalPositions(currentFormation, formations);
+        homeActivePlayers[selectedOutIdx] = b;
+        homeActivePlayers[swapTargetIdx] = a;
+        addLog(
+          `📋 ${escapeHtml(a.name)} vai para ${escapeHtml(slots[swapTargetIdx]?.pos || "?")} e ${escapeHtml(b.name)} para ${escapeHtml(slots[selectedOutIdx]?.pos || "?")}.`,
+          "log-neutral",
+          { immediate: true },
+        );
+        clearSelection();
+        renderSubLists(true);
+        return;
+      }
+      if (kickedOff && homeSubs >= 5) return;
       const outIdx = selectedOutIdx;
       const inIdx = selectedInIdx;
       if (outIdx !== -1 && inIdx !== -1) {
@@ -1356,13 +1468,27 @@ export async function openMatchSimulation(options = {}) {
           return;
         }
 
-        const subEffect = describeSubstitutionEffect(
-          outPlayer,
-          inPlayer,
-          getTacticalPositions(currentFormation, formations)[outIdx]?.pos,
-        );
-        homeBench.splice(inIdx, 1);
         const wasCaptain = Boolean(outPlayer.captain);
+        const captainNote = wasCaptain ? ` ${escapeHtml(outPlayer.name)} era o capitão: escolha o novo no Banco.` : "";
+        if (!kickedOff) {
+          // Ajuste de escalação antes do apito: não consome troca nem queima quem sai.
+          homeBench.splice(inIdx, 1);
+          outPlayer.captain = false;
+          inPlayer.captain = false;
+          homeBench.push(outPlayer);
+          homeActivePlayers.splice(outIdx, 1, inPlayer);
+          homePlayedIds.delete(outPlayer.id);
+          homePlayedIds.add(inPlayer.id);
+          addLog(
+            `📋 Escalação: ${escapeHtml(inPlayer.name)} no lugar de ${escapeHtml(outPlayer.name)} (antes do apito, não conta troca).${captainNote}`,
+            "log-neutral",
+            { immediate: true },
+          );
+          clearSelection();
+          populateSubSelects(true);
+          return;
+        }
+        homeBench.splice(inIdx, 1);
         outPlayer.captain = false;
         outPlayer.substitutedOut = true;
         inPlayer.captain = false;
@@ -1389,43 +1515,25 @@ export async function openMatchSimulation(options = {}) {
           homeActivePlayers[targetExpIdx] = inPlayer;
           homeActivePlayers[outIdx] = vacatedToken;
           addLog(
-            `🔄 ALTERAÇÃO TÁTICA: Sai ${escapeHtml(outPlayer.name)}, entra ${escapeHtml(inPlayer.name)} assumindo a posição vaga de ${escapeHtml(tacticalPos[targetExpIdx]?.pos || "GOL")}!`,
+            `🔄 Sai ${escapeHtml(outPlayer.name)}, entra ${escapeHtml(inPlayer.name)} na vaga de ${escapeHtml(tacticalPos[targetExpIdx]?.pos || "GOL")}.${captainNote}`,
             "log-neutral",
             { immediate: true },
           );
         } else {
           homeActivePlayers.splice(outIdx, 1, inPlayer);
           addLog(
-            `🔄 ALTERAÇÃO NA EQUIPE: Sai ${escapeHtml(outPlayer.name)}, entra ${escapeHtml(inPlayer.name)} com gás total!`,
+            `🔄 Sai ${escapeHtml(outPlayer.name)}, entra ${escapeHtml(inPlayer.name)}.${captainNote}`,
             "log-neutral",
             { immediate: true },
           );
         }
-
-        addLog(
-          `📋 Efeito esperado da troca: ${subEffect.lines.map((line) => escapeHtml(line)).join(" · ")}`,
-          "log-neutral",
-          { immediate: true },
-        );
 
         homeFitnessTracker[outPlayer.id] = outPlayer.currentStamina;
         homeFitnessTracker[inPlayer.id] = inPlayer.currentStamina;
         homePlayedIds.add(inPlayer.id);
         homeSubs++;
-        let newCap = null;
-        if (wasCaptain) {
-          newCap = ensureCaptain(homeActivePlayers);
-        }
-        selectedOutIdx = -1;
-        selectedInIdx = -1;
+        clearSelection();
         populateSubSelects(true);
-        if (newCap) {
-          addLog(
-            `<span class="pc-captain" title="Capitão">C</span> A braçadeira de capitão é repassada para ${escapeHtml(newCap.name)}.`,
-            "log-neutral",
-            { immediate: true },
-          );
-        }
         const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
         if (homeSubs >= 5 || !hasAvailableSubs) {
           confirmSubBtn.disabled = true;
@@ -1708,8 +1816,7 @@ export async function openMatchSimulation(options = {}) {
       pauseSimBtn.style.cursor = "pointer";
     }
     if (disabled) {
-      selectedOutIdx = -1;
-      selectedInIdx = -1;
+      clearSelection();
       renderSubLists(true);
       checkSubButton();
     } else {
@@ -2549,14 +2656,12 @@ export async function openMatchSimulation(options = {}) {
                 p.isExpelled = true;
                 homeRedCards++;
                 homeCards.push({ id: p.id, name: p.name, type: "red" });
-                if (wasCaptain) {
-                  const newCap = ensureCaptain(homeActivePlayers);
-                  if (newCap)
-                    addLog(
-                      `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`,
-                      "log-neutral",
-                    );
-                }
+                // Capitão só muda por escolha do treinador: avisa, não repassa sozinho.
+                if (wasCaptain)
+                  addLog(
+                    `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão: escolha o novo no Banco.`,
+                    "log-neutral",
+                  );
                 renderSubLists();
                 triggerMatchAlertPause(
                   isGoalkeeper(p)
@@ -2612,11 +2717,12 @@ export async function openMatchSimulation(options = {}) {
                           `🟨🟥 VAR retira o vermelho direto, mas como ${p.name} já tinha amarelo, leva o 2º amarelo e é expulso!`,
                           "log-card-red",
                         );
-                        if (wasCaptain) {
-                          const newCap = ensureCaptain(homeActivePlayers);
-                          if (newCap)
-                            addLog(`<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`, "log-neutral");
-                        }
+                        // Capitão só muda por escolha do treinador: avisa, não repassa sozinho.
+                        if (wasCaptain)
+                          addLog(
+                            `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão: escolha o novo no Banco.`,
+                            "log-neutral",
+                          );
                         renderSubLists();
                       },
                       { alreadyPaused: true },
@@ -2651,14 +2757,12 @@ export async function openMatchSimulation(options = {}) {
                       expelledByVar = true;
                       homeRedCards++;
                       homeCards.push({ id: p.id, name: p.name, type: "red" });
-                      if (wasCaptain) {
-                        const newCap = ensureCaptain(homeActivePlayers);
-                        if (newCap)
-                          addLog(
-                            `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira agora fica com ${newCap.name}.`,
-                            "log-neutral",
-                          );
-                      }
+                      // Capitão só muda por escolha do treinador: avisa, não repassa sozinho.
+                      if (wasCaptain)
+                        addLog(
+                          `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão: escolha o novo no Banco.`,
+                          "log-neutral",
+                        );
                       renderSubLists();
                     },
                     { alreadyPaused: true },
@@ -2696,14 +2800,12 @@ export async function openMatchSimulation(options = {}) {
                   p.isExpelled = true;
                   homeRedCards++;
                   homeCards.push({ id: p.id, name: p.name, type: "red" });
-                  if (wasCaptain) {
-                    const newCap = ensureCaptain(homeActivePlayers);
-                    if (newCap)
-                      addLog(
-                        `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão. A braçadeira é repassada para ${newCap.name}.`,
-                        "log-neutral",
-                      );
-                  }
+                  // Capitão só muda por escolha do treinador: avisa, não repassa sozinho.
+                  if (wasCaptain)
+                    addLog(
+                      `<span class="pc-captain" title="Capitão">C</span> ${p.name} era o capitão: escolha o novo no Banco.`,
+                      "log-neutral",
+                    );
                   renderSubLists();
                   triggerMatchAlertPause(
                     isGoalkeeper(p)
@@ -2996,8 +3098,8 @@ export async function openMatchSimulation(options = {}) {
     logInfo("MATCH", `Apito inicial acionado (halfTime=${isHalfTime}, minute=${minute})`);
     if (opponentSelect) opponentSelect.disabled = true;
     isPaused = false;
-    selectedOutIdx = -1;
-    selectedInIdx = -1;
+    kickedOff = true;
+    clearSelection();
     startBtn.style.display = "none";
     pauseSimBtn.style.display = "block";
     setIconLabel(pauseSimBtn, "pause", "Pausar");

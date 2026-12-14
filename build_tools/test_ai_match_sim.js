@@ -228,6 +228,34 @@ test("agência tática: substituição mostra efeito esperado e muda o cálculo"
   assert.match(outOfPosition.lines.join(" "), /improvisado/);
 });
 
+test("F2: prévia aponta setor e lado trocados; troca de posição estima a queda de OVR", async () => {
+  const { describeSubstitutionEffect, describePositionMove, isSideSwap } = await import("../script/match/matchTactics.js");
+  const zag = { name: "Zagueiro", aptitude: ["ZD"], stats: {} };
+  const ata = { name: "Atacante", aptitude: ["CA"], stats: {} };
+  const le = { name: "Lateral E", aptitude: ["LE"], stats: {}, ovr: 80 };
+  assert.match(describeSubstitutionEffect(zag, ata, "ZD").lines[0], /Setor trocado: sai defensor, entra atacante na vaga de ZD/);
+  assert.match(describeSubstitutionEffect({ ...le, name: "LD" , aptitude: ["LD"] }, le, "LD").lines.join(" "), /Lado trocado: Lateral E é LE e vai jogar como LD/);
+  assert.doesNotMatch(describeSubstitutionEffect(zag, { ...zag, name: "Outro" }, "ZD").lines.join(" "), /Setor trocado|Lado trocado/);
+  assert.equal(isSideSwap("PE", "PD"), true);
+  assert.equal(isSideSwap("PE", "CA"), false);
+  const move = describePositionMove(le, "LD");
+  assert.equal(move.outOfPosition, true);
+  assert.equal(move.sideSwap, true);
+  assert.equal(move.estOvr, 68);
+  assert.match(move.text, /fora de posição \(lado trocado\), OVR 80 → ~68/);
+  assert.equal(describePositionMove(le, "LE").outOfPosition, false);
+});
+
+test("F2: combinação contraditória de estilo/postura/pressão/ritmo alerta sem bloquear", async () => {
+  const { tacticsConflicts } = await import("../script/match/matchTactics.js");
+  assert.equal(tacticsConflicts("retranca", { posture: "offensive" }).length, 1);
+  assert.equal(tacticsConflicts("retranca", { posture: "offensive", pressure: "high" }).length, 2);
+  assert.match(tacticsConflicts("ataque total", { posture: "defensive" })[0], /Ataque Total com postura defensiva/);
+  assert.match(tacticsConflicts("possession", { rhythm: "high" })[0], /Posse com ritmo alto/);
+  assert.deepEqual(tacticsConflicts("possession", {}), []);
+  assert.deepEqual(tacticsConflicts("contra ataque", { posture: "defensive", pressure: "low" }), []);
+});
+
 test("agência tática: prompt do intervalo sugere decisão e permite ignorar", async () => {
   const { halftimeDecisionPrompt } = await import("../script/match/matchTactics.js");
   const losing = halftimeDecisionPrompt(0, 2);

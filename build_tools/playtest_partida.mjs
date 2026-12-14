@@ -396,6 +396,68 @@ async function playtestFatia1() {
   sim.stop();
 }
 
+const benchIdx = (name) => Number(elements.subInList.innerHTML.match(new RegExp(`data-idx="(\\d+)"[^>]*title="${name}[^"]*"`))?.[1] ?? -1);
+const txt = (h) => String(h).replace(/<[^>]*>/g, " ").replace(/&rarr;/g, "→").replace(/\s+/g, " ").trim();
+
+async function playtestFatia2() {
+  const sim = await openVasco();
+  clickRow(elements.subInList, benchIdx("MC Reserva"));
+  clickRow(elements.subOutList, 7);
+  const prev = txt(elements.simSubPreview.innerHTML);
+  elements.confirmSubBtn.onclick();
+  see("troca antes do apito é livre", elements.simSubsLeft.innerText === 5 && !/substituído/.test(elements.subInList.innerHTML),
+    `prévia "${prev.slice(0, 80)}…"; trocas restantes ${elements.simSubsLeft.innerText}/5; MEI Cap sem marca de substituído`);
+  see("capitão não muda sozinho", !/title="Capitão"/.test(elements.subOutList.innerHTML) && /Sem capitão em campo/.test(elements.simSubPreview.innerHTML),
+    "o capitão saiu e ninguém recebeu a braçadeira; o Banco avisa \"Sem capitão em campo\"");
+  clickRow(elements.subInList, benchIdx("MEI Cap"));
+  clickRow(elements.subOutList, 7);
+  elements.confirmSubBtn.onclick();
+  see("quem saiu antes do apito volta", /MEI Cap/.test(elements.subOutList.innerHTML) && elements.simSubsLeft.innerText === 5, "MEI Cap voltou ao time sem gastar troca");
+  clickRow(elements.subOutList, 7);
+  elements.simSubPreview.onclick({ target: { dataset: { makeCaptain: "1" } } });
+  see("capitão por escolha", /data-idx="7"[\s\S]*?title="Capitão"/.test(elements.subOutList.innerHTML), "\"Passar a braçadeira\" devolveu o capitão a MEI Cap");
+
+  clickRow(elements.subOutList, 1);
+  clickRow(elements.subOutList, 4);
+  const swapPrev = txt(elements.simSubPreview.innerHTML);
+  const highlighted = /class="sub-list-item\s+swap-target" data-idx="4"/.test(elements.subOutList.innerHTML) && /class="sub-list-item selected[^"]*" data-idx="1"/.test(elements.subOutList.innerHTML);
+  see("troca de posição com destaque e aviso", highlighted && /fora de posição \(lado trocado\)/.test(swapPrev) && /OVR 78 → ~66/.test(swapPrev),
+    `os dois destacados antes de aplicar; prévia "${swapPrev.slice(0, 140)}…"`);
+  see("botão cancelar seleção", elements.cancelSubSelBtn.disabled === false, "\"Cancelar seleção\" habilitado com seleção ativa");
+  elements.cancelSubSelBtn.onclick();
+  see("cancelar limpa", !/selected|swap-target/.test(elements.subOutList.innerHTML) && elements.cancelSubSelBtn.disabled, "seleção limpa e botão volta a desabilitar");
+
+  elements.startSimBtn.onclick();
+  await sim.stepMinute();
+  clickRow(elements.subInList, benchIdx("CA Reserva"));
+  clickRow(elements.subOutList, 3);
+  const subPrev = txt(elements.simSubPreview.innerHTML);
+  see("prévia coerente com o setor", /entra CA Reserva no ZD/.test(subPrev) && /Setor trocado: sai defensor, entra atacante na vaga de ZD/.test(subPrev),
+    `"${subPrev.slice(0, 160)}…"`);
+  elements.cancelSubSelBtn.onclick();
+  clickRow(elements.subInList, benchIdx("CA Reserva"));
+  clickRow(elements.subOutList, 10);
+  elements.confirmSubBtn.onclick();
+  clickRow(elements.subInList, benchIdx("CA Titular"), ["disabled-sub"]);
+  see("clicar em substituído explica", /já foi substituído nesta partida: pela regra, quem sai não volta/.test(elements.simSubPreview.innerHTML) && elements.simSubsLeft.innerText === 4,
+    `"${txt(elements.simSubPreview.innerHTML)}" (trocas 4/5 após a troca ao vivo)`);
+
+  const order = () => [...elements.subOutList.innerHTML.matchAll(/data-idx="(\d+)"[^>]*title="([^"]+)"/g)].map((m) => m[2]).join("|");
+  const before = order();
+  elements.simFormationSelect.onchange({ target: { value: "5-3-2" } });
+  const warn = txt(elements.simTacticsWarning.innerHTML);
+  elements.simFormationSelect.onchange({ target: { value: "4-3-3" } });
+  see("formação ida e volta", order() === before && /Remanejamento no 5-3-2/.test(warn), `ida avisou "${warn.slice(0, 120)}…"; volta ao 4-3-3 devolveu as 11 posições`);
+  elements.simPostureSelect.onchange({ target: { value: "defensive" } });
+  globalThis.document.querySelectorAll(".tactic-btn");
+  elements.simRhythmSelect.onchange({ target: { value: "high" } });
+  const m0 = sim.getSnapshot().minute;
+  await sim.stepMinute();
+  see("tática contraditória alerta sem bloquear", /Posse com ritmo alto/.test(elements.simTacticsWarning.innerHTML) && sim.getSnapshot().minute > m0,
+    `alerta "${txt(elements.simTacticsWarning.innerHTML)}"; jogo seguiu de ${m0}' para ${sim.getSnapshot().minute}'`);
+  sim.stop();
+}
+
 export { elements, openVasco, fullRun, coreOf, countingRng, read };
 
 const args = process.argv.slice(2);
@@ -418,7 +480,7 @@ if (process.argv[1] && process.argv[1].endsWith("playtest_partida.mjs")) {
     }
   } else if (args.includes("--fatia")) {
     const n = args[args.indexOf("--fatia") + 1];
-    await { 1: playtestFatia1 }[n]();
+    await { 1: playtestFatia1, 2: playtestFatia2 }[n]();
     console.log(`Playtest Fatia ${n} (Vasco x Botafogo, 424242):\n${report.join("\n")}`);
     if (report.some((l) => l.startsWith("FALHA"))) process.exitCode = 1;
   } else {
