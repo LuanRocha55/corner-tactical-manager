@@ -530,6 +530,35 @@ export async function setupEventListeners() {
     });
   });
 
+  // Menu ⋯ do cabeçalho: Treinador, Config, Logs e Sair.
+  const headerMenuBtn = document.getElementById("headerMenuBtn");
+  const headerMenu = document.getElementById("headerMenu");
+  const setHeaderMenu = (open) => {
+    if (!headerMenuBtn || !headerMenu) return;
+    headerMenu.hidden = !open;
+    headerMenuBtn.setAttribute("aria-expanded", String(open));
+  };
+  headerMenuBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setHeaderMenu(headerMenu.hidden);
+  });
+  headerMenu?.addEventListener("click", (e) => {
+    if (e.target.closest(".header-menu-item")) setHeaderMenu(false);
+  });
+  document.addEventListener("click", (e) => {
+    if (headerMenu && !headerMenu.hidden && !e.target.closest(".header-menu-wrap")) setHeaderMenu(false);
+  });
+  // Tab para fora do bloco do menu também fecha.
+  document.querySelector(".header-menu-wrap")?.addEventListener("focusout", (e) => {
+    if (headerMenu && !headerMenu.hidden && !e.currentTarget.contains(e.relatedTarget)) setHeaderMenu(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && headerMenu && !headerMenu.hidden) {
+      setHeaderMenu(false);
+      headerMenuBtn?.focus();
+    }
+  });
+
   document
     .getElementById("headerSettingsBtn")
     ?.addEventListener("click", () => openSettingsModal());
@@ -599,10 +628,6 @@ export async function setupEventListeners() {
 
   document
     .getElementById("simulateMatchBtn")
-    ?.addEventListener("click", openMatchSimulation);
-
-  document
-    .getElementById("sidebarSimulateMatchBtn")
     ?.addEventListener("click", openMatchSimulation);
 
   const syncBtn = document.getElementById("syncSquadBtn");

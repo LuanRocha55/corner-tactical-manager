@@ -2370,13 +2370,20 @@ test("Contratos: zerado sai de graça respeitando 11 atletas e goleiro; renovaç
   assert.match(render, /id="detailRenewBtn"/);
 });
 
-test("Cabeçalho: caixa atualiza em qualquer tela, não só no Painel", () => {
+test("Cabeçalho: atualiza em qualquer tela e o caixa mora em Finanças", () => {
   const render = fs.readFileSync(path.resolve(__dirname, "../script/ui/render.js"), "utf8");
   const html = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
-  // O caixa vive no cabeçalho fixo, fora do Painel.
-  assert.ok(html.indexOf('id="dashBudget"') < html.indexOf('id="dashboardView"'));
+  const header = html.slice(html.indexOf('<header class="app-header">'), html.indexOf("</header>"));
+  // Decisão de 14/12: Caixa, Treinador e DNA saem do cabeçalho; Jogar fica nele.
+  assert.doesNotMatch(header, /id="dashBudget"/);
+  assert.doesNotMatch(header, /id="dashCoachStyle"/);
+  assert.match(header, /id="simulateMatchBtn"/);
+  assert.match(header, /id="headerPlayOpponent"/);
+  assert.match(header, /id="headerMenu"[^>]*>[\s\S]*id="dashCoachName"/);
+  assert.ok(html.indexOf('id="dashCoachStyle"') > html.indexOf('id="sidebar"'), "DNA vai para a Prancheta");
+  assert.equal((html.match(/id="simulateMatchBtn"/g) || []).length, 1, "um Jogar só, no cabeçalho");
   const step = render.slice(render.indexOf("// 8. Atualiza o cabeçalho fixo"), render.indexOf("function handleClickSwap"));
-  assert.match(step, /getElementById\("dashBudget"\)/);
+  assert.match(step, /getElementById\("dashGameDate"\)/);
   assert.doesNotMatch(step, /dashboardView/, "refresh do cabeçalho não pode depender do Painel visível");
 });
 

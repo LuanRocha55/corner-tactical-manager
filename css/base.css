@@ -1,48 +1,76 @@
 :root {
-  /* Broadcast Stadium Dark v3.0 Palette */
+  /* Paleta por papel (estrutura das 11 telas, fatia 0). Só aqui há valores de cor:
+     o resto de base.css e components.css usa estes tokens. */
+
+  /* Azul bem escuro: fundo em três níveis, bordas e três tons de texto. */
   --bg: #060911;
   --bg-elevated: #0c1220;
-  --sidebar: rgba(12, 18, 32, 0.92);
   --surface: #101828;
   --surface-2: #162033;
   --surface-3: #1e293b;
-
-  --accent: #10e58c;
-  --accent-strong: #00c471;
-  --accent-soft: rgba(16, 229, 140, 0.12);
-  --accent-glow: rgba(16, 229, 140, 0.28);
-  --info: #38bdf8;
-  --warning: #f59e0b;
-  --danger: #f43f5e;
-
   --text: #f1f5f9;
   --text-muted: #94a3b8;
   --text-dim: #64748b;
+  --shadow-color: #020617;
+  --sidebar: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
 
-  /* Glass & Elevation */
-  --glass: rgba(16, 24, 40, 0.78);
-  --glass-border: rgba(148, 163, 184, 0.16);
+  /* Verde claro: estado ativo, seleção, valor bom e o seu time. */
+  --accent: #10e58c;
+  --accent-strong: #00c471;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-glow: color-mix(in srgb, var(--accent) 28%, transparent);
+  --on-accent: #03150e;
+
+  /* Amarelo: uma ação principal por tela e atenção. */
+  --action: #fbbf24;
+  --on-action: #0f172a;
+  --warning: var(--action);
+
+  /* Vermelho: só sinal (cartão vermelho, rebaixamento, Rescindir, Sair da partida). */
+  --danger: #f43f5e;
+
+  /* Adversário nas comparações: tom claro neutro do azul. Ciano, laranja e roxo saíram. */
+  --rival: var(--text-muted);
+  --info: var(--text-muted);
+
+  /* Glass & elevação, derivados da família azul. */
+  --glass: color-mix(in srgb, var(--surface) 78%, transparent);
+  --glass-border: color-mix(in srgb, var(--text-muted) 16%, transparent);
   --glass-blur: blur(14px);
-  --border: rgba(148, 163, 184, 0.14);
-  --border-strong: rgba(148, 163, 184, 0.24);
-  --specular: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-card: 0 12px 32px rgba(2, 6, 23, 0.45);
-  --shadow-lg: 0 24px 60px rgba(2, 6, 23, 0.72);
+  --border: color-mix(in srgb, var(--text-muted) 14%, transparent);
+  --border-strong: color-mix(in srgb, var(--text-muted) 24%, transparent);
+  --specular: inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent);
+  --shadow-card: 0 12px 32px color-mix(in srgb, var(--shadow-color) 45%, transparent);
+  --shadow-lg: 0 24px 60px color-mix(in srgb, var(--shadow-color) 72%, transparent);
 
-  /* Rating Palette (High-Contrast Broadcast Hues) */
-  --rating-top: #38bdf8;
-  --rating-high: #10e58c;
-  --rating-mid: #fbbf24;
-  --rating-low: #fb923c;
-  --rating-bad: #f43f5e;
+  /* Notas: verde é bom, amarelo pede atenção. */
+  --rating-top: var(--accent);
+  --rating-high: var(--accent);
+  --rating-mid: var(--text);
+  --rating-low: var(--action);
+  --rating-bad: var(--action);
 
-  /* Pitch Surface */
+  /* Gramado */
   --pitch: #0c291b;
   --pitch-stripe: #0f3222;
 
-  /* Typography */
+  /* Tipografia */
   --font-sans: "Outfit", system-ui, -apple-system, sans-serif;
   --font-display: "Barlow Condensed", "Outfit", sans-serif;
+
+  /* Medidas: valor de 1366 até o de 1920, interpolado pela largura (k = (100vw - 1366px) / 554). */
+  --fs-base: clamp(14px, calc(14px + (100vw - 1366px) * 2 / 554), 16px);
+  --fs-num: clamp(28px, calc(28px + (100vw - 1366px) * 4 / 554), 32px);
+  --fs-num-lg: clamp(40px, calc(40px + (100vw - 1366px) * 16 / 554), 56px);
+  --page-mx: clamp(20px, calc(20px + (100vw - 1366px) * 12 / 554), 32px);
+  --page-my: clamp(16px, calc(16px + (100vw - 1366px) * 8 / 554), 24px);
+  --match-m: clamp(16px, calc(16px + (100vw - 1366px) * 8 / 554), 24px);
+  --gutter: clamp(16px, calc(16px + (100vw - 1366px) * 8 / 554), 24px);
+  --gutter-match: 16px;
+  --hdr-identity-h: clamp(48px, calc(48px + (100vw - 1366px) * 8 / 554), 56px);
+  --hdr-tabs-h: clamp(44px, calc(44px + (100vw - 1366px) * 4 / 554), 48px);
+  --hdr-h: calc(var(--hdr-identity-h) + var(--hdr-tabs-h));
+  --row-h: clamp(40px, calc(40px + (100vw - 1366px) * 4 / 554), 44px);
 
   /* Transitions */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -75,9 +103,9 @@ code,
 body {
   background: var(--bg);
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(16, 229, 140, 0.08), transparent 70%),
-    radial-gradient(ellipse 60% 45% at 0% 100%, rgba(56, 189, 248, 0.06), transparent 65%),
-    radial-gradient(ellipse 50% 40% at 100% 90%, rgba(16, 229, 140, 0.04), transparent 70%);
+    radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 0% 100%, color-mix(in srgb, var(--text-muted) 6%, transparent), transparent 65%),
+    radial-gradient(ellipse 50% 40% at 100% 90%, color-mix(in srgb, var(--accent) 4%, transparent), transparent 70%);
   color: var(--text);
   font-family: var(--font-sans);
   display: flex;
@@ -113,10 +141,10 @@ input:hover:not(:disabled) {
 select:focus,
 input:focus {
   border-color: var(--accent);
-  background: #1a253a;
+  background: var(--surface-3);
   box-shadow:
-    0 0 0 3px rgba(16, 229, 140, 0.14),
-    0 0 18px rgba(16, 229, 140, 0.18);
+    0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent),
+    0 0 18px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 button:focus-visible,
@@ -131,7 +159,7 @@ textarea:focus-visible,
 
 input:disabled,
 select:disabled {
-  background: rgba(16, 24, 40, 0.45);
+  background: color-mix(in srgb, var(--surface) 45%, transparent);
   border: 1px dashed var(--border);
   color: var(--text-dim);
   cursor: not-allowed;
@@ -148,12 +176,12 @@ select:disabled {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.22);
+  background: color-mix(in srgb, var(--text-muted) 22%, transparent);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.38);
+  background: color-mix(in srgb, var(--text-muted) 38%, transparent);
 }
 
 /* Utility Surface Card */
@@ -214,18 +242,18 @@ button {
 
 .btn-primary {
   background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
-  color: #03150e;
+  color: var(--on-accent);
   font-weight: 800;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 6px 20px rgba(16, 229, 140, 0.22);
+    inset 0 1px 0 color-mix(in srgb, var(--text) 35%, transparent),
+    0 6px 20px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .btn-primary:hover {
   transform: translateY(-2px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    0 10px 26px rgba(16, 229, 140, 0.36);
+    inset 0 1px 0 color-mix(in srgb, var(--text) 40%, transparent),
+    0 10px 26px color-mix(in srgb, var(--accent) 36%, transparent);
   filter: brightness(1.06);
 }
 
@@ -259,35 +287,35 @@ button:disabled {
   background: var(--surface-3);
   border-color: var(--border-strong);
   transform: translateY(-2px);
-  box-shadow: var(--specular), 0 8px 20px rgba(2, 6, 23, 0.4);
+  box-shadow: var(--specular), 0 8px 20px color-mix(in srgb, var(--shadow-color) 40%, transparent);
 }
 
 .btn-danger {
-  background: rgba(244, 63, 94, 0.1);
-  color: #fb7185;
-  border: 1px solid rgba(244, 63, 94, 0.28);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
 }
 
 .btn-danger:hover {
   background: var(--danger);
-  color: #fff;
+  color: var(--text);
   border-color: var(--danger);
   transform: translateY(-2px);
-  box-shadow: 0 8px 22px rgba(244, 63, 94, 0.3);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--danger) 30%, transparent);
 }
 
 .btn-warning {
-  background: linear-gradient(135deg, #fbbf24 0%, var(--warning) 100%);
-  color: #0f172a;
+  background: linear-gradient(135deg, var(--action) 0%, var(--warning) 100%);
+  color: var(--on-action);
   font-weight: 800;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 6px 20px rgba(245, 158, 11, 0.22);
+    inset 0 1px 0 color-mix(in srgb, var(--text) 35%, transparent),
+    0 6px 20px color-mix(in srgb, var(--action) 22%, transparent);
 }
 
 .btn-warning:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 26px rgba(245, 158, 11, 0.34);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--action) 34%, transparent);
   filter: brightness(1.05);
 }
 
@@ -299,7 +327,7 @@ button:disabled {
   min-height: 0;
   background: radial-gradient(
     ellipse 70% 60% at 50% 45%,
-    rgba(16, 229, 140, 0.03),
+    color-mix(in srgb, var(--accent) 3%, transparent),
     transparent
   );
 }
@@ -338,8 +366,8 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 14px;
-  background: var(--bg, #0a0a0a);
-  color: var(--text-muted, #a0a0a0);
+  background: var(--bg);
+  color: var(--text-muted);
   font-weight: 700;
   letter-spacing: 0.5px;
 }
@@ -352,8 +380,8 @@ button:disabled {
 .boot-loading-spinner {
   width: 34px;
   height: 34px;
-  border: 3px solid rgba(255, 255, 255, 0.12);
-  border-top-color: var(--accent, #00ff88);
+  border: 3px solid color-mix(in srgb, var(--text) 12%, transparent);
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: boot-spin 0.8s linear infinite;
 }

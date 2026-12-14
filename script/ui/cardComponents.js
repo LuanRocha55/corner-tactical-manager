@@ -112,3 +112,89 @@ export function renderStatusBadges(
   if (parts.length === 0) return "";
   return `<span class="pc-badges">${parts.join("")}</span>`;
 }
+
+/* ==========================================================================
+   Componentes de jogador da fundação (estrutura das 11 telas, fatia 0).
+   Linha (raiz Brasfoot) e Card (eFootball), reaproveitados em todas as telas.
+   Só apresentação: leem o jogador e não mudam nada nele.
+   ========================================================================== */
+
+const CARD_ATTRS = [
+  { key: "vel", fallback: "pac", label: "VEL" },
+  { key: "fin", fallback: "sho", label: "FIN" },
+  { key: "pas", fallback: "pas", label: "PAS" },
+  { key: "dri", fallback: "dri", label: "DRI" },
+  { key: "def", fallback: "def", label: "DEF" },
+  { key: "fis", fallback: "phy", label: "FÍS" },
+];
+const CARD_ATTRS_GK = [
+  { key: "alc", fallback: "div", label: "ALC" },
+  { key: "seg", fallback: "han", label: "SEG" },
+  { key: "esp", fallback: "kic", label: "ESP" },
+  { key: "ref", fallback: "ref", label: "REF" },
+  { key: "vel", fallback: "spd", label: "VEL" },
+  { key: "pos", fallback: "pos", label: "POS" },
+];
+
+function playerPos(p) {
+  return (Array.isArray(p?.aptitude) && p.aptitude[0]) || p?.pos || "?";
+}
+
+function playerOvr(p) {
+  return formatOvr(p?.ovr ?? p?.rating);
+}
+
+/** Os seis atributos do card, na ordem fixa, com os dois mais fortes marcados. */
+export function cardAttributes(p) {
+  const stats = p?.stats || {};
+  const isGK = playerPos(p) === "GL" || playerPos(p) === "GOL";
+  const list = (isGK ? CARD_ATTRS_GK : CARD_ATTRS)
+    .map((a) => ({ label: a.label, val: Number(stats[a.key] ?? stats[a.fallback]) }))
+    .filter((a) => Number.isFinite(a.val))
+    .map((a) => ({ ...a, val: Math.round(a.val), strong: false }));
+  [...list].sort((a, b) => b.val - a.val).slice(0, 2).forEach((a) => { a.strong = true; });
+  return list;
+}
+
+function energyHtml(p) {
+  const val = Math.max(0, Math.min(100, Math.floor(Number(p?.fitness ?? 100))));
+  const low = val <= 40;
+  return `<span class="pr-energy${low ? " is-low" : ""}" title="Energia: ${val}%">
+    <span class="pr-energy-bar"><span class="pr-energy-fill" style="width:${val}%"></span></span>
+    <span class="pr-energy-pct">${val}%</span>${getFormHTML(p?.form)}
+  </span>`;
+}
+
+/** Linha: posição, nome com bandeira e C, OVR, energia com seta de forma e dois fortes. */
+export function renderPlayerRow(p, { flagHtml = "", extraClass = "" } = {}) {
+  if (!p) return "";
+  const strong = topAttributes(p, 2)
+    .map((a) => `<span class="pr-attr">${escapeHtml(a.label.toUpperCase())} <b>${a.val}</b></span>`)
+    .join("");
+  return `<div class="player-row${extraClass ? ` ${escapeHtml(extraClass)}` : ""}">
+    <span class="pr-pos">${escapeHtml(playerPos(p))}</span>
+    <span class="pr-name"><span class="pr-name-text">${escapeHtml(p.name || "--")}</span>${flagHtml}${p.captain ? '<span class="pr-captain" title="Capitão">C</span>' : ""}</span>
+    <span class="pr-ovr">${playerOvr(p)}</span>
+    ${energyHtml(p)}
+    <span class="pr-strong">${strong}</span>
+  </div>`;
+}
+
+/** Card: OVR grande, posição, nome, idade e seis atributos em 3x2 (dois fortes em verde). */
+export function renderPlayerCard(p, { flagHtml = "", extraClass = "" } = {}) {
+  if (!p) return "";
+  const attrs = cardAttributes(p)
+    .map((a) => `<div class="pcard-attr${a.strong ? " is-strong" : ""}"><span>${a.label}</span><b>${a.val}</b></div>`)
+    .join("");
+  const age = Number.isFinite(Number(p.age)) ? `${Math.round(Number(p.age))} anos` : "";
+  return `<div class="pcard${extraClass ? ` ${escapeHtml(extraClass)}` : ""}">
+    <div class="pcard-head">
+      <span class="pcard-ovr">${playerOvr(p)}</span>
+      <div class="pcard-id">
+        <span class="pcard-name">${escapeHtml(p.name || "--")}</span>
+        <span class="pcard-meta">${escapeHtml(playerPos(p))}${age ? ` · ${age}` : ""}${flagHtml}</span>
+      </div>
+    </div>
+    <div class="pcard-attrs">${attrs}</div>
+  </div>`;
+}

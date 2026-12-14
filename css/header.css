@@ -1,0 +1,346 @@
+/* ==========================================================================
+   CABEÇALHO GLOBAL (estrutura das 11 telas, fatia 1)
+   Identidade + abas: 48 + 44 = 92 px em 1366 e 56 + 48 = 104 px em 1920.
+   Fixo em todas as telas: identidade, data, janela, Jogar (amarelo, sempre no
+   mesmo ponto, com o próximo adversário) e o menu com Config, Logs e Sair.
+   Só tokens de cor de base.css.
+   ========================================================================== */
+.app-header {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  height: var(--hdr-h);
+  background: var(--bg-elevated);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--shadow-color) 45%, transparent);
+  position: relative;
+  z-index: 1000;
+}
+
+.app-header-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: var(--hdr-identity-h);
+  padding: 0 var(--page-mx);
+  min-width: 0;
+}
+
+.app-brand-btn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: calc(var(--hdr-identity-h) * 0.5);
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  line-height: 1;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.app-brand-btn span {
+  color: var(--accent);
+}
+
+.app-brand-btn:hover {
+  opacity: 0.9;
+  transform: none;
+}
+
+.app-header-club {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-club-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+}
+
+.app-club-logo img,
+.app-club-logo svg {
+  max-width: 28px;
+  max-height: 28px;
+}
+
+.app-club-name {
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: calc(var(--fs-base) * 1.25);
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.app-header-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-size: var(--fs-base);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.app-header-sep {
+  color: var(--text-dim);
+}
+
+.app-window-status {
+  color: var(--text-muted);
+}
+
+.app-window-status.is-open {
+  color: var(--accent);
+}
+
+.app-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* Jogar: a única ação amarela do cabeçalho. */
+.header-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(var(--hdr-identity-h) - 12px);
+  margin: 0;
+  padding: 0 18px;
+  border: none;
+  border-radius: 8px;
+  background: var(--action);
+  color: var(--on-action);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--action) 24%, transparent);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.header-play-btn:hover {
+  filter: brightness(1.06);
+  transform: none;
+}
+
+.header-play-btn:focus-visible,
+.header-menu-btn:focus-visible,
+.header-menu-item:focus-visible,
+.global-nav-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.header-play-opponent:not(:empty)::before {
+  content: "·";
+  margin-right: 8px;
+}
+
+.header-play-opponent {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.header-menu-wrap {
+  position: relative;
+}
+
+.header-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--hdr-identity-h) - 12px);
+  height: calc(var(--hdr-identity-h) - 12px);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.header-menu-btn:hover,
+.header-menu-btn[aria-expanded="true"] {
+  color: var(--text);
+  border-color: var(--border-strong);
+  transform: none;
+}
+
+.header-menu-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.header-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.header-menu[hidden] {
+  display: none;
+}
+
+.header-menu-coach {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.header-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.header-menu-item:hover {
+  background: var(--surface-2);
+  transform: none;
+}
+
+.header-menu-item svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+}
+
+/* Sair é sinal: vermelho só aqui. */
+.header-menu-exit,
+.header-menu-exit svg {
+  color: var(--danger);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Abas permanentes. */
+.global-nav-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--hdr-tabs-h);
+  padding: 0 var(--page-mx);
+  background: var(--bg);
+  box-shadow: inset 0 1px 0 var(--border), inset 0 -1px 0 var(--border);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.global-nav-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.global-nav-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: calc(var(--hdr-tabs-h) - 12px);
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: calc(var(--fs-base) * 0.82);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.global-nav-btn:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text-muted) 8%, transparent);
+  border-color: var(--border);
+  transform: none;
+}
+
+.global-nav-btn.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+/* As abas são permanentes: nenhuma tela mostra Voltar ao painel. */
+#mainApp .btn-back[data-back-to="dashboard"] {
+  display: none !important;
+}
+
+/* DNA tático, que saiu do cabeçalho, mora na Prancheta. */
+.tactic-dna {
+  margin-bottom: 10px;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.header-menu:focus {
+  outline: none;
+}

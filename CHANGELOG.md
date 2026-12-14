@@ -1,5 +1,16 @@
 # Changelog - Corner Tactical Manager
 
+## Em desenvolvimento
+
+### Estrutura das telas: fundação e cabeçalho (fatias 0 e 1)
+- Paleta por papel em `css/base.css`: azul bem escuro (fundos, bordas, texto), verde claro (ativo, seleção, valor bom), amarelo (uma ação principal por tela e atenção) e vermelho só como sinal (cartão vermelho, rebaixamento, Rescindir, Sair da partida). Ciano, laranja e roxo saem de `base.css` e `components.css`, que passam a usar só tokens.
+- Medidas por resolução com `clamp()` entre 1366 e 1920: cabeçalho de 92/104 px, margens, gutter e linha de tabela; grade de 12 colunas (`.grid-12`).
+- Componentes de jogador reaproveitáveis: Linha (`renderPlayerRow`) e Card (`renderPlayerCard`) em `script/ui/cardComponents.js`, com página de amostra em `build_tools/amostra_componentes.html` (abrir em `app://game/build_tools/amostra_componentes.html`).
+- Cabeçalho: identidade numa linha com data e janela; botão Jogar amarelo fixo no mesmo ponto em todas as telas, com o próximo adversário e (C)/(F) (ou o evento de Data FIFA); menu ⋯ com Treinador, Config, Logs e Sair.
+- Saíram do cabeçalho: Treinador (vai para o menu ⋯), DNA (vai para a barra da Prancheta) e Caixa (fica em Finanças; Mercado e Negociação mostram a verba).
+- Saíram também o botão Voltar ao painel de todas as telas (as abas são permanentes), o Jogar do Painel e o "Ir para o jogo" da barra lateral (o Jogar mora no cabeçalho).
+- Só apresentação: motor, sorteios (Vasco x Botafogo, semente 424242: 2x1 com 1217 sorteios) e formato de save intactos; save da 3.11.0 abre normalmente.
+
 ## 3.11.0
 
 ### Camada 2 visual da partida

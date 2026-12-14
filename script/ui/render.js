@@ -293,9 +293,9 @@ export async function render() {
   loadBadgesLazy();
   loadLeagueLogosLazy();
 
-  // 8. Atualiza o cabeçalho fixo (caixa, data, clube) em qualquer tela:
-  // ele fica fora do Painel, então renovação, venda etc. já refletem no caixa.
-  if (document.getElementById("dashBudget")) {
+  // 8. Atualiza o cabeçalho fixo (data, janela, clube e próximo jogo) em qualquer
+  // tela: ele fica fora do Painel. O caixa saiu do cabeçalho e mora em Finanças.
+  if (document.getElementById("dashGameDate")) {
     const coach = await Storage.getCoachInfo();
     if (coach) await updateDashboardCoach(coach);
   }
@@ -1075,7 +1075,6 @@ export async function updateDashboardCoach(info) {
   const styleEl = document.getElementById("dashCoachStyle");
   const teamEl = document.getElementById("dashTeamName");
   const teamLogoEl = document.getElementById("dashTeamLogo");
-  const budgetEl = document.getElementById("dashBudget");
   const dateEl = document.getElementById("dashGameDate");
   const windowEl = document.getElementById("dashWindowStatus");
 
@@ -1086,12 +1085,6 @@ export async function updateDashboardCoach(info) {
     teamLogoEl.innerHTML = getTeamLogoHTML(info.teamName, "", 32);
     loadBadgesLazy();
   }
-  if (budgetEl) {
-    budgetEl.innerText = `Caixa ${formatMoney(info.budget || 0)}`;
-    budgetEl.title = Number.isFinite(Number(info.transferBudget))
-      ? `Saldo em caixa do clube. Verba de transferências liberada: ${formatMoney(info.transferBudget)} (o restante fica reservado para folha e operação).`
-      : "Saldo em caixa do clube.";
-  }
 
   if (dateEl && info.currentDate) {
     dateEl.innerText = formatGameDate(info.currentDate);
@@ -1100,12 +1093,34 @@ export async function updateDashboardCoach(info) {
         info.currentDate,
         info.calendarType || "eu",
       );
-      windowEl.innerText = `JANELA: ${isOpen ? "ABERTA" : "FECHADA"}`;
-      windowEl.style.background = isOpen
-        ? "rgba(0,255,136,0.15)"
-        : "rgba(255,255,255,0.05)";
-      windowEl.style.color = isOpen ? "var(--accent)" : "#888";
-      windowEl.style.border = `1px solid ${isOpen ? "rgba(0,255,136,0.3)" : "rgba(255,255,255,0.1)"}`;
+      windowEl.innerText = `Janela ${isOpen ? "aberta" : "fechada"}`;
+      windowEl.classList.toggle("is-open", isOpen);
+    }
+  }
+
+  // Jogar do cabeçalho: próximo adversário pela fonte única do calendário.
+  const playOppEl = document.getElementById("headerPlayOpponent");
+  if (playOppEl) {
+    let label = "";
+    let spoken = "Jogar a próxima partida";
+    const fifaEvent = getFIFAEvent(info.currentDate, info.calendarType || "europe");
+    const leagueData = fifaEvent ? null : await Storage.getLeagueData();
+    if (fifaEvent) {
+      label = fifaEvent.name;
+      spoken = `Jogar: ${fifaEvent.name}`;
+    } else if (leagueData && !leagueData.finished && info.teamFile) {
+      const next = getNextUserFixture(leagueData, info.teamFile, info);
+      if (next && next.opponentName) {
+        const opp = normalizeTeamName(next.opponentName);
+        label = `${opp} (${next.isHome ? "C" : "F"})`;
+        spoken = `Jogar contra ${opp}, ${next.isHome ? "em casa" : "fora de casa"}`;
+      }
+    }
+    playOppEl.textContent = label;
+    const playBtn = document.getElementById("simulateMatchBtn");
+    if (playBtn) {
+      playBtn.setAttribute("aria-label", spoken);
+      playBtn.title = spoken;
     }
   }
 

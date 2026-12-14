@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://flagcdn.com; font-src 'self' https://fonts.gstatic.com;">
+    <title>Amostra: Linha e Card (fundação)</title>
+    <!-- Página de amostra da fatia 0: os dois componentes de jogador nas duas resoluções.
+         Abra pelo jogo (app://game/build_tools/amostra_componentes.html) ou por um servidor local. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Outfit:wght@300;400;500;600;700;800;900&display=swap">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="amostra_componentes.css">
+</head>
+
+<body>
+    <main class="page-area amostra">
+        <h1 class="amostra-title">Fundação · componentes de jogador</h1>
+        <div class="grid-12">
+            <section class="span-7 amostra-panel">
+                <h2 class="amostra-h">Linha (Elenco, reservas da Prancheta, Mercado, Banco)</h2>
+                <div id="amostraLinhas"></div>
+            </section>
+            <section class="span-5 amostra-panel">
+                <h2 class="amostra-h">Card (Ficha, Mercado, Negociação, Prancheta)</h2>
+                <div id="amostraCards" class="amostra-cards"></div>
+            </section>
+        </div>
+    </main>
+    <script type="module" src="amostra_componentes.js"></script>
+</body>
+
+</html>
