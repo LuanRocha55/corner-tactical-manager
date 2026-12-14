@@ -1,7 +1,7 @@
 import { createVisualRandom } from "./visualSeed.js";
 import { EVENT_KINDS, IMPACT_FRACTION } from "./matchEventKinds.js";
 import { territoryForRegister } from "./territory.js";
-import { parseColorToRgb } from "./teamColors.js";
+import { parseColorToRgb, relativeLuminance } from "./teamColors.js";
 
 const W = 1050;
 const H = 680;
@@ -125,6 +125,13 @@ export function territoryShadowFor(entry) {
   };
 }
 
+export function territoryPresenceBoost(colorHex, otherHex) {
+  const mine = relativeLuminance(colorHex);
+  const other = relativeLuminance(otherHex);
+  if (mine >= other) return 1;
+  return 1 + Math.min(0.5, other - mine);
+}
+
 export function buildTerritoryByMinute(registers) {
   const byMinute = {};
   for (const register of Array.isArray(registers) ? registers : []) {
@@ -180,6 +187,7 @@ export function mountMatchStage(deps) {
     sealEl,
     skipBtn,
     captionEl,
+    labelEl,
     tacticsTabBtn,
     tacticsPanelEl,
     presenter,
@@ -196,6 +204,7 @@ export function mountMatchStage(deps) {
   let ambientCycleMs = 4200;
   let smoothBlock = null;
   let shadowState = null;
+  let lastTerritoryLabel = null;
 
   if (legendEl) {
     const st0 = getState();
@@ -304,34 +313,16 @@ export function mountMatchStage(deps) {
     const color = isUser ? state.userColor : state.oppColor;
     const teamName = isUser ? state.userName : state.oppName;
 
-    ctx.save();
-    ctx.font = "700 22px Barlow Condensed, sans-serif";
-    ctx.textBaseline = "middle";
-    const labelText = shadow.cut ? shadow.label : `${teamName} - ${shadow.label}`;
-    const textW = ctx.measureText(labelText).width;
-    const labelW = (shadow.cut ? 0 : 34) + textW + 24;
-    const labelX = W / 2 - labelW / 2;
-    const labelY = H - 14;
-    ctx.fillStyle = "rgba(6,9,17,0.72)";
-    ctx.fillRect(labelX, labelY - 17, labelW, 34);
-    if (!shadow.cut) {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      if (isUser) {
-        ctx.arc(labelX + 17, labelY, 9, 0, Math.PI * 2);
-      } else {
-        ctx.moveTo(labelX + 17, labelY - 11);
-        ctx.lineTo(labelX + 27, labelY);
-        ctx.lineTo(labelX + 17, labelY + 11);
-        ctx.lineTo(labelX + 7, labelY);
-        ctx.closePath();
+    if (labelEl) {
+      const labelText = shadow.cut
+        ? shadow.label
+        : `${isUser ? "●" : "◆"} ${teamName} - ${shadow.label}`;
+      if (labelText !== lastTerritoryLabel) {
+        lastTerritoryLabel = labelText;
+        labelEl.textContent = labelText;
+        if (labelEl.style) labelEl.style.color = shadow.cut ? "#f1f5f9" : color;
       }
-      ctx.fill();
     }
-    ctx.fillStyle = "#f1f5f9";
-    ctx.textAlign = shadow.cut ? "center" : "left";
-    ctx.fillText(labelText, shadow.cut ? W / 2 : labelX + 34, labelY);
-    ctx.restore();
 
     if (shadow.cut) return;
 
@@ -348,18 +339,27 @@ export function mountMatchStage(deps) {
     const grad = isUser
       ? ctx.createLinearGradient(left, 0, right, 0)
       : ctx.createLinearGradient(right, 0, left, 0);
-    grad.addColorStop(0, rgbaOf(color, shadow.opacity));
-    grad.addColorStop(1, rgbaOf(color, shadow.opacity * 0.35));
+    const boost = territoryPresenceBoost(color, isUser ? state.oppColor : state.userColor);
+    const effOpacity = Math.min(0.8, shadow.opacity * boost);
+    grad.addColorStop(0, rgbaOf(color, effOpacity));
+    grad.addColorStop(1, rgbaOf(color, effOpacity * 0.5));
     ctx.fillStyle = grad;
     ctx.fillRect(left, MARGIN_Y, Math.max(0, right - left), PLAY_H);
     if (isUser) {
-      ctx.strokeStyle = "rgba(255,255,255,0.16)";
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 18;
       ctx.beginPath();
-      for (let d = -PLAY_H; d < PLAY_W + PLAY_H; d += 18) {
+      for (let d = -PLAY_H; d < PLAY_W + PLAY_H; d += 64) {
         ctx.moveTo(left + d, MARGIN_Y);
         ctx.lineTo(left + d + PLAY_H * 0.55, MARGIN_Y + PLAY_H);
       }
+      ctx.strokeStyle = `rgba(255,255,255,${0.07 * boost})`;
+      ctx.stroke();
+      ctx.beginPath();
+      for (let d = -PLAY_H + 32; d < PLAY_W + PLAY_H; d += 64) {
+        ctx.moveTo(left + d, MARGIN_Y);
+        ctx.lineTo(left + d + PLAY_H * 0.55, MARGIN_Y + PLAY_H);
+      }
+      ctx.strokeStyle = "rgba(0,0,0,0.05)";
       ctx.stroke();
     } else {
       ctx.fillStyle = "rgba(255,255,255,0.2)";
@@ -383,12 +383,20 @@ export function mountMatchStage(deps) {
     }
 
     ctx.save();
-    ctx.strokeStyle = rgbaOf(color, 0.9);
-    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(frontX, MARGIN_Y);
     ctx.quadraticCurveTo(frontX + dir * 18, H / 2, frontX, MARGIN_Y + PLAY_H);
+    ctx.strokeStyle = rgbaOf(color, effOpacity * 0.45);
+    ctx.lineWidth = 10;
     ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(frontX, MARGIN_Y);
+    ctx.quadraticCurveTo(frontX + dir * 18, H / 2, frontX, MARGIN_Y + PLAY_H);
+    ctx.strokeStyle = rgbaOf(color, 0.95);
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.strokeStyle = rgbaOf(color, 0.95);
+    ctx.lineWidth = 3.5;
     for (let i = 0; i < shadow.arrows; i++) {
       const cx = frontX - dir * (16 + i * 30);
       const cy = H / 2 + (i - (shadow.arrows - 1) / 2) * 36;
@@ -624,8 +632,22 @@ export function mountMatchStage(deps) {
     }
 
     if (!ballPos) {
-      const ap = ballAmbientPos(now);
-      ballPos = { x: ap.x, y: ap.y };
+      const terrShadow = territoryShadowFor(state.territoryEntry);
+      if (terrShadow && !terrShadow.cut) {
+        const frontNow = currentShadowFront(now) ?? terrShadow.front;
+        const fromOwnGoal = terrShadow.side === "user" ? frontNow : 1 - frontNow;
+        const spot = fromOwnGoal * 0.72;
+        const ballFracX = terrShadow.side === "user" ? spot : 1 - spot;
+        const holderPts = terrShadow.side === "user" ? userPts : oppPts;
+        const slotPt = holderPts.length ? holderPts[(shownMinute * 7) % holderPts.length] : null;
+        ballPos = {
+          x: MARGIN_X + ballFracX * PLAY_W,
+          y: slotPt ? slotPt.y : H / 2,
+        };
+      } else {
+        const ap = ballAmbientPos(now);
+        ballPos = { x: ap.x, y: ap.y };
+      }
     }
     drawBall(ballPos.x, ballPos.y);
 

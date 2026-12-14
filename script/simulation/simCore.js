@@ -1707,6 +1707,7 @@ export async function openMatchSimulation(options = {}) {
       sealEl: document.getElementById("simStageSeal"),
       skipBtn: document.getElementById("simStageSkip"),
       captionEl: document.getElementById("simStageCaption"),
+      labelEl: document.getElementById("simStageTerritoryLabel"),
       tacticsTabBtn: document.getElementById("simTacticsTab"),
       tacticsPanelEl: document.getElementById("simSubPanel"),
       presenter: stagePresenter,

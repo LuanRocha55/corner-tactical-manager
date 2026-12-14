@@ -40,6 +40,7 @@ import {
   MIN_POINT_SEPARATION_PX,
   mountMatchStage,
   territoryShadowFor,
+  territoryPresenceBoost,
   buildTerritoryByMinute,
   TERRITORY_OPACITIES,
   TERRITORY_ZONE_FRONT,
@@ -635,6 +636,7 @@ function makeRecordingCtx() {
 
 function mountTerritoryStage(state, reducedMotion) {
   const rec = makeRecordingCtx();
+  const labelEl = { textContent: "", style: {} };
   let rafCb = null;
   const prevRaf = globalThis.requestAnimationFrame;
   const prevCancel = globalThis.cancelAnimationFrame;
@@ -644,7 +646,7 @@ function mountTerritoryStage(state, reducedMotion) {
   globalThis.document = { addEventListener() {}, removeEventListener() {} };
   const handle = mountMatchStage({
     canvas: { width: 1050, height: 680, getContext: () => rec.ctx },
-    legendEl: null, sealEl: null, skipBtn: null, captionEl: null,
+    legendEl: null, sealEl: null, skipBtn: null, captionEl: null, labelEl,
     tacticsTabBtn: null, tacticsPanelEl: null,
     presenter: { isHolding: () => false, skipCurrent() {} },
     getState: () => state,
@@ -663,7 +665,7 @@ function mountTerritoryStage(state, reducedMotion) {
     if (prevDoc === undefined) delete globalThis.document;
     else globalThis.document = prevDoc;
   };
-  return { handle, rec, frame, destroy };
+  return { handle, rec, frame, destroy, labelEl };
 }
 
 function f4State(entry, over = {}) {
@@ -735,12 +737,18 @@ test("F4 sombra: faixa, perigo, rótulo e opacidade batem com territoryForRegist
 test("F4 desenho: gol desenha sombra em degrade, rótulo do time e contorno da área; corte só rótulo", () => {
   const golEntry = { minute: 20, side: "user", zone: "area", danger: 4, label: "Gol!" };
   const state = f4State(golEntry);
-  const { rec, frame, destroy } = mountTerritoryStage(state, true);
+  const { rec, frame, destroy, labelEl } = mountTerritoryStage(state, true);
   try {
     frame(1000);
     assert.equal(rec.calls.gradients.length, 1);
-    assert.match(rec.calls.gradients[0].stops[0][1], /rgba\(200,204,210,0\.55\)/);
-    assert.ok(rec.calls.texts.some((t) => t.t === "Vasco da Gama - Gol!"), JSON.stringify(rec.calls.texts));
+    const alpha = Number(rec.calls.gradients[0].stops[0][1].match(/,([\d.]+)\)$/)?.[1]);
+    assert.ok(alpha > 0.6, `presença reforçada da cor escura: alfa=${alpha} (puro seria 0.55)`);
+    assert.ok(alpha <= 0.8);
+    assert.equal(territoryPresenceBoost("#c8ccd2", "#f1f5f9") > 1, true);
+    assert.equal(territoryPresenceBoost("#f1f5f9", "#c8ccd2"), 1);
+    assert.equal(labelEl.textContent, "● Vasco da Gama - Gol!");
+    const gradEnd = rec.calls.gradients[0].stops[1][1];
+    assert.ok(Number(gradEnd.match(/,([\d.]+)\)$/)?.[1]) > 0.2, "degrade perceptível até a frente");
     assert.ok(rec.calls.rects.some((r) => r.strokeRect && r.w === 130), "contorno da grande área");
 
     state.territoryEntry = { minute: 45, side: "user", zone: "meio", danger: 0, label: "Intervalo" };
@@ -748,10 +756,41 @@ test("F4 desenho: gol desenha sombra em degrade, rótulo do time e contorno da �
     state.minute = 45;
     frame(1016);
     assert.equal(rec.calls.gradients.length, 0, "intervalo sem sombra");
-    assert.ok(rec.calls.texts.some((t) => t.t === "Intervalo"));
+    assert.equal(labelEl.textContent, "Intervalo");
   } finally {
     destroy();
   }
+});
+
+test("F4 playtest: rótulo em linha própria no HTML e bola segue a faixa do minuto", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /id="simStageTerritoryLabel" class="sim-stage-territory-label"/);
+  assert.ok(html.indexOf('id="simStageTerritoryLabel"') > html.indexOf('id="simStageCaption"'), "rótulo depois do palco, em linha própria");
+  const css = fs.readFileSync(new URL("../css/simulation.css", import.meta.url), "utf8");
+  const labelCss = css.match(/\.sim-stage-territory-label\s*\{([^}]*)\}/)?.[1] || "";
+  assert.equal(/position:\s*absolute/.test(labelCss), false, "rótulo em fluxo próprio, não sobreposto");
+  assert.match(labelCss, /font-size:\s*0\.85rem/);
+  const stageSrc = fs.readFileSync(new URL("../script/match/visual/stageRenderer.js", import.meta.url), "utf8");
+  const terrSrc = stageSrc.slice(stageSrc.indexOf("function drawTerritory"), stageSrc.indexOf("function drawPlayerShape"));
+  assert.match(terrSrc, /ctx\.lineWidth = 18/, "bandas largas, não risquinhos");
+  assert.match(terrSrc, /d \+= 64/, "bandas espaçadas");
+
+  const ballXFor = (entry) => {
+    const st = f4State(entry);
+    const m = mountTerritoryStage(st, true);
+    try {
+      m.frame(3000);
+      const ball = m.rec.calls.arcs.find((a) => a.r === 8);
+      assert.ok(ball, "bola desenhada");
+      return ball.x;
+    } finally {
+      m.destroy();
+    }
+  };
+  const userDanger = { minute: 13, side: "user", zone: "area", danger: 3, label: "Ataque perigoso" };
+  const oppDanger = { minute: 13, side: "opp", zone: "area", danger: 3, label: "Ataque perigoso" };
+  assert.ok(ballXFor(userDanger) > 55 + 940 * 0.6, "Ataque perigoso do usuário: bola no terço de ataque");
+  assert.ok(ballXFor(oppDanger) < 55 + 940 * 0.4, "Ataque perigoso do adversário: bola no terço dele");
 });
 
 test("F4 pontos: nenhum no modo normal; presentes no especial e ausentes depois", () => {
