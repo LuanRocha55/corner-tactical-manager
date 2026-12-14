@@ -161,16 +161,16 @@
 /* Layout Responsivo da Tela de Simulação (Broadcast Shell)  */
 /* ========================================================= */
 .sim-shell {
-  width: 98%;
-  max-width: 1800px;
-  height: 98vh;
+  width: calc(100% - 40px);
+  max-width: 1760px;
+  height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;
-  margin: 1vh auto;
+  margin: 16px auto;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 14px 20px;
+  padding: 18px 24px;
   box-shadow: var(--specular), var(--shadow-lg);
   overflow: hidden;
 }
@@ -179,7 +179,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 14px;
   flex-shrink: 0;
 }
 
@@ -189,7 +189,6 @@
   align-items: center;
   font-size: 1.35rem;
   font-weight: 900;
-  margin-bottom: 8px;
   min-height: 72px;
   background:
     radial-gradient(ellipse 60% 120% at 50% 50%, rgba(16, 229, 140, 0.08), transparent 70%),
@@ -298,7 +297,7 @@
 .sim-bench-view {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   flex: 1;
   min-height: 0;
 }
@@ -428,8 +427,8 @@
 /* Narração (com filtro Lances / Lances chave) ao lado das estatísticas */
 .sim-feed-split {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
-  gap: 10px;
+  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  gap: 14px;
   flex: 1 1 auto;
   min-height: 0;
 }
@@ -583,6 +582,15 @@
   color: var(--text-muted);
 }
 
+/* Linhas de estatística espalhadas pela altura do painel, sem vazio embaixo */
+.sim-stats-list {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 6px;
+  flex: 1 1 auto;
+}
+
 .sim-stats-legend {
   display: flex;
   justify-content: space-between;
@@ -669,8 +677,8 @@
 
 .sim-bench-grid {
   display: grid;
-  grid-template-columns: minmax(380px, 1.35fr) minmax(260px, 1fr) minmax(260px, 1fr);
-  gap: 12px;
+  grid-template-columns: minmax(340px, 1.12fr) minmax(300px, 1fr) minmax(300px, 1fr);
+  gap: 14px;
   flex: 1;
   min-height: 0;
 }
@@ -721,6 +729,17 @@
 
 .sim-sub-out-list {
   flex: 1 1 auto;
+}
+
+/* Estilo de jogo: rótulo numa linha para o campo não perder altura */
+.sim-tactics-panel .tactic-btn {
+  white-space: nowrap;
+}
+
+/* Titulares dividem a altura da coluna; conteúdo centrado no card */
+.sim-sub-out-list .sub-list-item {
+  flex-grow: 1;
+  justify-content: center;
 }
 
 .sim-sub-in-list {
@@ -849,9 +868,10 @@
 
 .sim-mini-pitch {
   position: relative;
-  flex-shrink: 0;
-  height: 400px;
-  margin-bottom: 8px;
+  flex: 1 1 auto;
+  min-height: 270px;
+  max-height: 560px;
+  margin-bottom: 10px;
   touch-action: none;
   background-color: var(--pitch);
   border: 2px solid rgba(255, 255, 255, 0.22);
@@ -868,8 +888,10 @@
 .sim-mini-pitch .sub-list-item {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 76px;
-  padding: 3px 4px;
+  width: auto;
+  min-width: clamp(58px, 14%, 80px);
+  max-width: 104px;
+  padding: 3px 6px;
   cursor: grab;
   gap: 1px;
   align-items: center;
@@ -902,7 +924,10 @@
   font-weight: 700;
   color: var(--text);
   line-height: 1.1;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .sim-tactics-note {
@@ -913,7 +938,7 @@
 }
 
 .sim-sub-energy {
-  width: 64px;
+  width: 58px;
   flex-shrink: 0;
 }
 
@@ -981,6 +1006,27 @@
 }
 
 /* Janelas baixas (720p): o log cede altura para os controles nunca saírem da tela */
+@media (max-height: 860px) {
+  .sim-stats-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: space-evenly;
+    column-gap: 18px;
+  }
+}
+
+/* Telas altas: cards com mais respiro em vez de vazio no fim da coluna */
+@media (min-height: 900px) {
+  .sim-sub-out-list .sub-list-item,
+  .sim-sub-in-list .sub-list-item {
+    padding: 8px 10px;
+  }
+  .sim-sub-out-list,
+  .sim-sub-in-list {
+    gap: 6px;
+  }
+}
+
 @media (max-height: 760px) {
   .sim-log-feed,
   .sim-stats-panel {

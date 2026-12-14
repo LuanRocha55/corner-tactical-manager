@@ -575,8 +575,9 @@ async function playtestAjustes() {
   const oneRow = (out.match(/class="sim-sub-row"/g) || []).length === 11 && !/<\/div>\s*<div class="sim-sub-energy"/.test(out.replace(/<div class="sim-sub-row-meta">[\s\S]*?<\/div>/g, ""));
   see("cards compactos", oneRow && /padding:\s*4px 8px/.test(rule(".sim-sub-out-list .sub-list-item,\n.sim-sub-in-list .sub-list-item")),
     "posição, nome, 2 atributos, OVR e energia numa linha só; padding 4px (antes 2 linhas e 6px)");
-  see("Gestão de Campo mais larga, mini-campo maior", /minmax\(380px, 1\.35fr\)/.test(rule(".sim-bench-grid")) && /height:\s*400px/.test(rule(".sim-mini-pitch")),
-    "coluna 380px–1,35fr (antes 260–320px fixos); campo 400px (antes 300px), nós 76px");
+  const pitchCss = rule(".sim-mini-pitch");
+  see("Gestão de Campo proporcional, mini-campo sem dominar nem sumir", /minmax\(340px, 1\.12fr\) minmax\(300px, 1fr\) minmax\(300px, 1fr\)/.test(rule(".sim-bench-grid")) && /flex:\s*1 1 auto/.test(pitchCss) && /min-height:\s*270px/.test(pitchCss) && /max-height:\s*560px/.test(pitchCss),
+    "colunas 1,12 : 1 : 1; campo ocupa a sobra do painel entre 270px e 560px (269px em 1366×768, 502px em 1920×1080 na captura)");
 
   // Card com os 2 melhores atributos do próprio jogador.
   const { topAttributes } = await import("../script/ui/cardComponents.js");

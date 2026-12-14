@@ -1336,7 +1336,7 @@ export async function openMatchSimulation(options = {}) {
         : byVenue("var(--accent)", "var(--info)");
       // Neutra: mesmo cinza e mesma opacidade nos dois lados.
       container.innerHTML = `
-          <div style="margin-bottom: 12px;">
+          <div class="sim-stat-row">
             <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-muted); font-weight: bold; text-transform: uppercase; margin-bottom: 4px;">
               <span>${fmt(leftVal)}${pct ? "%" : ""}</span>
               <span>${label}</span>
