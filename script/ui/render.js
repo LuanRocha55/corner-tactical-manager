@@ -35,7 +35,6 @@ import {
   getFormHTML,
   getMatchStatusHTML,
   drawRadar,
-  renderStatsNumbers,
   normalizeTeamName,
   getTeamLogoHTML,
 } from "./uiGraphics.js";
@@ -2381,16 +2380,10 @@ export async function renderPlayerDetail(playerId) {
       <!-- Main Content: Três Colunas Reorganizadas -->
       <div class="player-detail-grid">
         
-        <!-- Coluna 1: Perfil e Radar -->
+        <!-- Coluna 1: Posição e Condição e atributos (uma vez só, em barras) -->
         <div style="display: flex; flex-direction: column; gap: 20px;">
-          <div style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 20px; display: flex; flex-direction: column; align-items: center;">
-            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 20px;">Perfil de Atributos</h4>
-            <canvas id="detailRadarChart" width="260" height="260"></canvas>
-            <div id="detailStatsNumbers" style="margin-top: 25px; width: 100%;"></div>
-          </div>
-
-          <div id="detailCondition" style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 20px; display: flex; flex-direction: column; gap: 14px;">
-            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin: 0;">Posição e Condição</h4>
+          <div id="detailCondition" style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 25px; display: flex; flex-direction: column; gap: 14px;">
+            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 6px;">Posição e Condição</h4>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
               <div>${detailLabel("Posição natural")}${renderPosPill(mainPos)}</div>
               <div>${detailLabel("Secundárias")}${secondaryPos.length ? secondaryPos.map((pos) => renderPosPill(pos)).join(" ") : `<span style="color: #666; font-size: 0.85rem;">Nenhuma</span>`}</div>
@@ -2406,19 +2399,19 @@ export async function renderPlayerDetail(playerId) {
               <span style="color: ${(Number(p.yellowCards) || 0) >= 2 ? "var(--warning)" : "#fff"}; font-size: 0.85rem; font-weight: bold;">${Number(p.yellowCards) || 0}/3${(Number(p.yellowCards) || 0) >= 2 ? " · pendurado" : ""}</span>
             </div>
           </div>
-        </div>
 
-        <!-- Coluna 2: Habilidades e Temporada -->
-        <div style="display: flex; flex-direction: column; gap: 20px;">
           <div style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 25px;">
-            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 25px;">Análise de Habilidades</h4>
-            <div id="detailAttributeBars" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 25px 40px;">
+            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 20px;">Atributos</h4>
+            <div id="detailAttributeBars" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px 36px;">
                <!-- Injetado via JS loop -->
             </div>
           </div>
+        </div>
 
+        <!-- Coluna 2: Temporada -->
+        <div style="display: flex; flex-direction: column; gap: 20px;">
           <div style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 25px;">
-             <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 20px;">Estatísticas na Temporada</h4>
+             <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 20px;">Estatísticas na Temporada</h4>
              <div id="detailSeasonStats" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
                ${statTile(p.matchesPlayed || 0, "Jogos")}
                ${statTile(p.goals || 0, "Gols Marcados", "var(--accent)")}
@@ -2452,7 +2445,7 @@ export async function renderPlayerDetail(playerId) {
         <!-- Coluna 3: Contrato e Gestão -->
         <div style="display: flex; flex-direction: column; gap: 20px;">
           <div style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 25px;">
-            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 25px;">Contrato</h4>
+            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 20px;">Contrato</h4>
             <div style="display: flex; flex-direction: column; gap: 20px;">
               <div>
                 <label style="color: #8a8a8a; font-size: 0.65rem; text-transform: uppercase; display: block; margin-bottom: 5px;">Valor de Mercado</label>
@@ -2485,7 +2478,7 @@ export async function renderPlayerDetail(playerId) {
 
           <!-- Ações e Opções de Mercado -->
           <div style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 25px;">
-            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 20px;">Gestão</h4>
+            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 20px;">Gestão</h4>
             
             <div style="display: flex; flex-direction: column; gap: 15px;">
               ${
@@ -2517,10 +2510,6 @@ export async function renderPlayerDetail(playerId) {
       </div>
     </div>
   `;
-
-  // Radar
-  drawRadar("detailRadarChart", p.stats, null, isGK);
-  renderStatsNumbers(p.stats, null, isGK, "detailStatsNumbers");
 
   // Atributos em Barra
   const barsContainer = document.getElementById("detailAttributeBars");

@@ -2618,6 +2618,9 @@ test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na fic
   assert.match(txt, /3 Jogos 1 Gols Marcados 2 Assistências/);
   assert.match(txt, /2 Amarelos 1 Vermelhos 1 Sem sofrer gol 8,1 Última nota/, "goleiro: jogos sem sofrer gol no lugar de desarmes");
   assert.match(txt, /Liga 2 1 1 6,9 1 0 Copa 1 0 1 8,1 1 1/);
+  assert.doesNotMatch(rich, /detailRadarChart|detailStatsNumbers/, "atributos uma vez só: sem radar nem números repetidos");
+  const order = ["detailCondition", "detailAttributeBars", "detailSeasonStats"].map((id) => rich.indexOf(`id="${id}"`));
+  assert.ok(order.every((i, k) => i > (order[k - 1] ?? -1)), "Posição e Condição no topo, atributos abaixo, temporada na coluna do meio");
   assert.equal(AppCore.formatAcademyPotential({ academyPotential: [70, 82] }), "70–82 OVR");
 });
 
