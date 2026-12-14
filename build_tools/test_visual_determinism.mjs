@@ -210,7 +210,7 @@ globalThis.fetch = async (url) => {
 const appCore = await import("../script/core/appCore.js");
 const { createRNG } = await import("../script/core/rng.js");
 const { Storage } = await import("../script/core/appStorage.js");
-const { openMatchSimulation, SIM_TICK_MS } = await import("../script/simulation/simCore.js");
+const { openMatchSimulation, SIM_CLOCK_MS_PER_MINUTE } = await import("../script/simulation/simCore.js");
 
 const makeP = (id, name, pos, ovr, cap = false) => ({
   id,
@@ -422,14 +422,16 @@ test("fiação da postura: trocar o select atualiza userTactics sem clicar em es
   );
 });
 
-test("velocidade 1x assistível: partida completa (ticks + especiais) entre 3 e 5 minutos", async (t) => {
-  assert.ok(SIM_TICK_MS[1] >= 6000 && SIM_TICK_MS[1] <= 9000, `tick 1x=${SIM_TICK_MS[1]}ms`);
-  assert.ok(Math.abs(SIM_TICK_MS[1] / SIM_TICK_MS[2] - 2) < 0.01);
-  assert.ok(Math.abs(SIM_TICK_MS[1] / SIM_TICK_MS[4] - 4) < 0.01);
-  const { snap, ticks } = await runMatchCounted(424242);
+test("velocidade 1x assistível: relógio 90x2400ms + especiais retidos entre 3 e 5 minutos", async (t) => {
+  assert.equal(SIM_CLOCK_MS_PER_MINUTE[1], 2400, "1x = 2400ms por minuto de relógio");
+  assert.equal(SIM_CLOCK_MS_PER_MINUTE[2], 1200, "2x = 1200ms por minuto de relógio");
+  assert.equal(SIM_CLOCK_MS_PER_MINUTE[4], 600, "4x = 600ms por minuto de relógio");
+  assert.ok(Math.abs(SIM_CLOCK_MS_PER_MINUTE[1] / SIM_CLOCK_MS_PER_MINUTE[2] - 2) < 0.01);
+  assert.ok(Math.abs(SIM_CLOCK_MS_PER_MINUTE[1] / SIM_CLOCK_MS_PER_MINUTE[4] - 4) < 0.01);
+  const { snap } = await runMatchCounted(424242);
   const stats = await heldForMatch(countSpecials(snap));
-  const totalMs = ticks * SIM_TICK_MS[1] + stats.heldMs;
-  t.diagnostic(`ticks=${ticks} tick1x=${SIM_TICK_MS[1]}ms segurado=${stats.heldMs}ms total≈${(totalMs / 1000).toFixed(0)}s`);
+  const totalMs = 90 * SIM_CLOCK_MS_PER_MINUTE[1] + stats.heldMs;
+  t.diagnostic(`relogio=${90 * SIM_CLOCK_MS_PER_MINUTE[1]}ms segurado=${stats.heldMs}ms total≈${(totalMs / 1000).toFixed(0)}s`);
   assert.ok(totalMs >= 180000 && totalMs <= 300000, `total 1x fora de 3-5min: ${totalMs}ms`);
 });
 
@@ -574,4 +576,214 @@ test("calibração: 20 sementes com Vasco — especiais/partida e tempo segurado
   assert.ok(avgSpecials >= 2 && avgSpecials <= 9, `média de especiais fora da faixa observada: ${avgSpecials}`);
   assert.ok(maxHeld <= HOLD_BUDGET_MS + 2000, `máx segurado ${maxHeld}ms acima do teto+curta`);
   assert.equal(overBudget, 0);
+});
+
+const sleepReal = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function openLoopSim(seed, opts = {}) {
+  if (!opts.canvas) removeStageCanvas();
+  elements.simOpponentSelect.value = "botafogo.json";
+  resetTestState("Vasco da Gama");
+  await Storage.saveCoachInfo({
+    name: "Teste F3",
+    teamName: "Vasco da Gama",
+    playstyle: "possession",
+    specialty: "4-3-3",
+    currentDate: "2024-09-10",
+    calendarType: "eu",
+  });
+  await Storage.setCurrentFormation("4-3-3");
+  await Storage.setCurrentTeamFile("vasco.json");
+  return openMatchSimulation({
+    seed,
+    fastDelays: opts.fastDelays ?? true,
+    clockMsPerMinute: opts.clockMsPerMinute,
+    ...(opts.rng ? { rng: opts.rng } : {}),
+  });
+}
+
+function stopAndRestore(sim) {
+  sim.stop();
+  elements.simOpponentSelect.value = "liverpool.json";
+}
+
+async function driveLoopToEnd(sim, timeoutMs = 25000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const snap = sim.getSnapshot();
+    const state = sim.getClockState();
+    if (snap.minute >= 90 && state.minute >= 90 && !state.buffering) return snap;
+    if (
+      snap.minute === 45 &&
+      elements.startSimBtn.style.display === "block" &&
+      elements.startSimBtn.innerText !== "Finalizar e Salvar Resultados"
+    ) {
+      elements.startSimBtn.onclick?.();
+    } else if (state.paused) {
+      elements.pauseSimBtn.onclick?.();
+    }
+    await sleepReal(5);
+  }
+  throw new Error(`loop do relógio não terminou em ${timeoutMs}ms (minuto=${sim.getSnapshot().minute})`);
+}
+
+test("F3: loop visita 1..90 em ordem e snapshot/registros/sorteios igualam o stepMinute instantâneo", async () => {
+  const a = countingRng(424242);
+  const instant = await runBotafogo(424242, { rng: a.rng });
+
+  const b = countingRng(424242);
+  const sim = await openLoopSim(424242, { clockMsPerMinute: 2, rng: b.rng });
+  elements.startSimBtn.onclick?.();
+  const snap = await driveLoopToEnd(sim);
+  const registers = sim.getLanceRegisters();
+  const history = sim.getClockHistory();
+  stopAndRestore(sim);
+
+  const semApito = (s) => ({
+    ...s,
+    logs: s.logs.filter((e) => !/Autoriza o árbitro|Rola de novo a bola/.test(e.text)),
+  });
+  assert.deepEqual(semApito(snap), semApito(instant.snap));
+  assert.deepEqual(registers, instant.registers);
+  assert.equal(b.counter.draws, a.counter.draws);
+  assert.ok(a.counter.draws > 0);
+  assert.deepEqual(history, Array.from({ length: 90 }, (_, i) => i + 1));
+});
+
+test("F3: nada do lance aparece antes de b; decisão entra na hora e vale do próximo lance", async () => {
+  const sim = await openLoopSim(424242, { clockMsPerMinute: 60 });
+  elements.startSimBtn.onclick?.();
+  const baseChildren = elements.simLog._children.length;
+  let firstTarget = null;
+  let walkSamples = 0;
+  let decisionDone = false;
+  let clockAtDecision = null;
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    const state = sim.getClockState();
+    const snap = sim.getSnapshot();
+    if (firstTarget === null && state.minute < snap.minute) firstTarget = snap.minute;
+    if (firstTarget !== null && snap.minute === firstTarget && state.minute < snap.minute) {
+      walkSamples++;
+      assert.equal(
+        elements.simLog._children.length,
+        decisionDone ? baseChildren + 1 : baseChildren,
+        "log do lance vazou para a tela antes do relógio chegar em b",
+      );
+      assert.equal(elements.simScore.innerText, "0 x 0", "placar vazou antes de b");
+      assert.equal(
+        elements.simTime.innerText,
+        state.minute === 0 ? "00'" : `${state.minute}'`,
+        "relógio exibido diverge do clockMinute",
+      );
+      if (!decisionDone) {
+        clockAtDecision = state.minute;
+        elements.simPostureSelect.onchange({ target: { value: "offensive" } });
+        decisionDone = true;
+        assert.equal(
+          elements.simLog._children.length,
+          baseChildren + 1,
+          "decisão do usuário não entrou na hora durante a contagem",
+        );
+        assert.match(
+          elements.simLog._children.at(-1).innerHTML,
+          new RegExp(`<strong[^>]*>${clockAtDecision}'</strong>`),
+          "decisão carimbada com o minuto exibido no relógio",
+        );
+      }
+    }
+    if (decisionDone && sim.getLanceRegisters().length >= 2) break;
+    await sleepReal(3);
+  }
+  const registers = sim.getLanceRegisters();
+  stopAndRestore(sim);
+  assert.ok(firstTarget !== null && firstTarget >= 2 && firstTarget <= 4, `primeiro lance a=${firstTarget}`);
+  assert.ok(walkSamples >= 3, `amostras durante a caminhada: ${walkSamples}`);
+  assert.ok(decisionDone, "decisão foi aplicada durante a contagem");
+  assert.equal(registers.length >= 2, true);
+  assert.notEqual(registers[0].tactics.posture, "offensive", "lance em contagem mantém a tática do snapshot");
+  assert.equal(registers[1].tactics.posture, "offensive", "decisão vale do próximo lance");
+});
+
+test("F3: pausar congela o relógio e retomar volta do mesmo minuto", async () => {
+  const sim = await openLoopSim(424242, { clockMsPerMinute: 60 });
+  elements.startSimBtn.onclick?.();
+  const deadline = Date.now() + 8000;
+  while (Date.now() < deadline) {
+    const state = sim.getClockState();
+    if (state.minute < sim.getSnapshot().minute) break;
+    await sleepReal(3);
+  }
+  elements.pauseSimBtn.onclick?.();
+  const frozenClock = sim.getClockMinute();
+  const frozenInternal = sim.getSnapshot().minute;
+  await sleepReal(220);
+  assert.ok(frozenClock < frozenInternal, "pausa aplicada com o relógio ainda caminhando");
+  assert.equal(sim.getClockMinute(), frozenClock, "relógio andou com o jogo pausado");
+  assert.equal(sim.getSnapshot().minute, frozenInternal, "motor avançou com o jogo pausado");
+  elements.pauseSimBtn.onclick?.();
+  const resumeDeadline = Date.now() + 5000;
+  while (Date.now() < resumeDeadline && sim.getClockMinute() <= frozenClock) {
+    await sleepReal(3);
+  }
+  assert.ok(sim.getClockMinute() > frozenClock, "relógio não retomou do minuto parado");
+  stopAndRestore(sim);
+});
+
+test("F3: trocar para 4x no meio do minuto acelera o minuto em andamento", async () => {
+  const sim = await openLoopSim(424242, { clockMsPerMinute: 120 });
+  elements.startSimBtn.onclick?.();
+  const firstDeadline = Date.now() + 8000;
+  while (Date.now() < firstDeadline && sim.getClockMinute() < 1) {
+    await sleepReal(2);
+  }
+  assert.equal(sim.getClockMinute(), 1);
+  const t1 = Date.now();
+  speedBtns[2].onclick?.();
+  const secondDeadline = Date.now() + 5000;
+  while (Date.now() < secondDeadline && sim.getClockMinute() < 2) {
+    await sleepReal(2);
+  }
+  const delta = Date.now() - t1;
+  assert.equal(sim.getClockMinute(), 2);
+  assert.ok(delta < 70, `minuto seguinte levou ${delta}ms após ir para 4x (esperado ~30ms, sem troca seria ~120ms)`);
+  stopAndRestore(sim);
+});
+
+test("F3: especial segura o relógio em b e Pular libera o próximo lance", async () => {
+  installStageCanvas();
+  const sim = await openLoopSim(424242, {
+    canvas: true,
+    fastDelays: false,
+    clockMsPerMinute: 40,
+  });
+  speedBtns[2].onclick?.();
+  elements.startSimBtn.onclick?.();
+  let held = null;
+  const deadline = Date.now() + 20000;
+  while (Date.now() < deadline && !held) {
+    const state = sim.getClockState();
+    const snap = sim.getSnapshot();
+    if (state.paused && snap.minute !== 45) {
+      elements.pauseSimBtn.onclick?.();
+    } else if (state.holdingSpecial && snap.minute < 45) {
+      held = { minute: snap.minute, clock: state.minute };
+    }
+    await sleepReal(10);
+  }
+  assert.ok(held, `nenhum especial segurou antes dos 45' (minuto=${sim.getSnapshot().minute})`);
+  assert.equal(held.clock, held.minute, "relógio parado em b durante o especial");
+  await sleepReal(300);
+  assert.equal(sim.getSnapshot().minute, held.minute, "motor avançou durante o especial");
+  assert.equal(sim.getClockMinute(), held.clock, "relógio andou durante o especial");
+
+  elements.simStageSkip.onclick?.();
+  const skipDeadline = Date.now() + 8000;
+  while (Date.now() < skipDeadline && sim.getSnapshot().minute <= held.minute) {
+    if (sim.getClockState().paused) elements.pauseSimBtn.onclick?.();
+    await sleepReal(10);
+  }
+  assert.ok(sim.getSnapshot().minute > held.minute, "próximo lance não começou após Pular");
+  stopAndRestore(sim);
+  removeStageCanvas();
 });

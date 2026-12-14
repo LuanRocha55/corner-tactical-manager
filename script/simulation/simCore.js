@@ -62,7 +62,7 @@ import {
   renderMatchNoteBadge,
   renderStaminaBar,
 } from "../ui/cardComponents.js";
-import { playSound, soundGoal, soundMiss, soundWhistle } from "./audio.js";
+import { playSound as playSoundRaw, soundGoal, soundMiss, soundWhistle } from "./audio.js";
 import {
   getTacticalPositions,
   smartAssignToSlots,
@@ -114,7 +114,7 @@ function shotGoalChance(finishing, keeperReflex, stamina = 100) {
 
 let _openingMatch = false;
 
-export const SIM_TICK_MS = Object.freeze({ 1: 7200, 2: 3600, 4: 1800 });
+export const SIM_CLOCK_MS_PER_MINUTE = Object.freeze({ 1: 2400, 2: 1200, 4: 600 });
 
 export async function openMatchSimulation(options = {}) {
   if (_openingMatch) return;
@@ -219,6 +219,7 @@ export async function openMatchSimulation(options = {}) {
       addLog(
         `📋 TÁTICA ALTERADA: O time agora joga no estilo <strong>${btn.innerText.trim()}</strong>.`,
         "log-neutral",
+        { immediate: true },
       );
     };
   });
@@ -238,6 +239,7 @@ export async function openMatchSimulation(options = {}) {
       addLog(
         `📋 DECISÃO TÁTICA: ${fragments.length ? fragments.join("; ") + "." : "time volta ao padrão equilibrado."}`,
         "log-neutral",
+        { immediate: true },
       );
     };
   }
@@ -547,17 +549,162 @@ export async function openMatchSimulation(options = {}) {
   let selectedInIdx = -1;
   let simInterval;
 
-  const getTickMs = () => SIM_TICK_MS[simSpeed] || SIM_TICK_MS[1];
   const getEventDelayMs = (baseMs) =>
     simOptions.fastDelays ? 0 : Math.max(250, Math.round(baseMs / simSpeed));
+
+  // F3: relógio de apresentação minuto a minuto sobre o motor existente.
+  // O motor roda o lance inteiro à frente (minute=b) com saídas de tela
+  // retidas em revealBuffer; o relógio caminha a→b e só então revela.
+  let clockMinute = 0;
+  let clockTargetB = null;
+  let clockInstant = false;
+  let clockRunning = false;
+  let clockGeneration = 0;
+  let clockGatePromise = null;
+  let clockGateResolve = null;
+  let revealBuffer = null;
+  let pendingAlert = null;
+  const clockHistory = [];
+  const isBuffering = () => revealBuffer !== null;
+  const sleepRaw = (ms) =>
+    ms <= 0 ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, ms));
+  const getClockMsPerMinute = () => {
+    if (simOptions.clockMsPerMinute) {
+      return Math.max(0, Math.round(Number(simOptions.clockMsPerMinute) / (simSpeed || 1)));
+    }
+    if (simOptions.fastDelays) return 0;
+    return SIM_CLOCK_MS_PER_MINUTE[simSpeed] || SIM_CLOCK_MS_PER_MINUTE[1];
+  };
+  const playSound = (sound) => {
+    if (revealBuffer) {
+      revealBuffer.sounds.push(sound);
+      return;
+    }
+    playSoundRaw(sound);
+  };
+  const writeClockMinute = () => {
+    if (clockHistory.at(-1) !== clockMinute) clockHistory.push(clockMinute);
+    if (timeEl) timeEl.innerText = formatMatchMinute(clockMinute);
+    syncProgressUI();
+  };
+  const resolveClockGate = () => {
+    const resolve = clockGateResolve;
+    clockGateResolve = null;
+    clockGatePromise = null;
+    if (resolve) resolve();
+  };
+  const waitForClockB = () => {
+    if (!revealBuffer || clockInstant) return Promise.resolve();
+    if (clockTargetB !== null && clockMinute >= clockTargetB) return Promise.resolve();
+    if (!clockGatePromise)
+      clockGatePromise = new Promise((resolve) => {
+        clockGateResolve = resolve;
+      });
+    return clockGatePromise;
+  };
+  const refreshScoreboard = () => {
+    if (scoreEl) if (!isBuffering()) scoreEl.innerText = `${homeScore} x ${awayScore}`;
+    updateStatsUI();
+    renderMiniPitch();
+    renderSubLists();
+    updateSubListsStamina();
+    syncProgressUI();
+  };
+  const flushReveal = () => {
+    if (!revealBuffer) return;
+    const buf = revealBuffer;
+    revealBuffer = null;
+    for (const entry of buf.logs) pushLogEntry(entry.text, entry.type, entry.minute);
+    for (const sound of buf.sounds) playSoundRaw(sound);
+    refreshScoreboard();
+    writeClockMinute();
+    if (pendingAlert) {
+      const pending = pendingAlert;
+      pendingAlert = null;
+      applyMatchAlertPause(pending.bannerHtml, pending.autoSelectSlotIdx);
+    }
+  };
+  const waitOneClockMinute = async (gen, target) => {
+    let elapsed = 0;
+    while (elapsed < getClockMsPerMinute()) {
+      if (gen !== clockGeneration || !isSimulationActive) return false;
+      const cutWalk = target === 45 || target === 90;
+      if (isPaused && !cutWalk) {
+        await sleepRaw(25);
+        continue;
+      }
+      const slice = Math.min(25, getClockMsPerMinute() - elapsed);
+      await sleepRaw(slice);
+      elapsed += slice;
+    }
+    return gen === clockGeneration && isSimulationActive;
+  };
+  const clockLoop = async (gen) => {
+    try {
+      while (gen === clockGeneration && isSimulationActive) {
+        if (minute >= 90) break;
+        if (isHalfTime && minute === 45 && startBtn?.style?.display !== "none") break;
+        if (isPaused) {
+          await sleepRaw(25);
+          continue;
+        }
+        revealBuffer = { logs: [], sounds: [] };
+        clockTargetB = null;
+        clockGatePromise = null;
+        clockGateResolve = null;
+        const lancePromise = runMinute();
+        lancePromise.catch(() => {});
+        if (gen !== clockGeneration || !isSimulationActive) break;
+        clockTargetB = minute;
+        let aborted = false;
+        while (clockMinute < clockTargetB) {
+          const ok = await waitOneClockMinute(gen, clockTargetB);
+          if (!ok || gen !== clockGeneration || !isSimulationActive) {
+            aborted = true;
+            break;
+          }
+          clockMinute += 1;
+          writeClockMinute();
+        }
+        if (aborted) {
+          revealBuffer = null;
+          resolveClockGate();
+          break;
+        }
+        clockMinute = clockTargetB;
+        writeClockMinute();
+        flushReveal();
+        resolveClockGate();
+        try {
+          await lancePromise;
+        } catch (err) {
+          logError("MATCH", "Erro no lance da partida", {
+            message: err?.message,
+            stack: err?.stack,
+          });
+        }
+      }
+    } finally {
+      if (gen === clockGeneration) clockRunning = false;
+    }
+  };
+  const ensureClockLoop = () => {
+    if (clockRunning || clockInstant || !isSimulationActive) return;
+    if (startBtn?.style?.display !== "none") return;
+    clockRunning = true;
+    const gen = ++clockGeneration;
+    clockLoop(gen).catch(() => {
+      if (gen === clockGeneration) clockRunning = false;
+    });
+  };
   const scheduleSimInterval = () => {
-    clearInterval(simInterval);
-    simInterval = setInterval(runMinute, getTickMs());
+    ensureClockLoop();
   };
   const syncProgressUI = () => {
     const fill = document.getElementById("simProgressFill");
     if (fill) {
-      const pct = Math.min(100, Math.max(0, (minute / 90) * 100));
+      const shownMinute = revealBuffer ? clockMinute : minute;
+    const pct = Math.min(100, Math.max(0, (shownMinute / 90) * 100));
       fill.style.width = `${pct.toFixed(1)}%`;
     }
   };
@@ -633,12 +780,14 @@ export async function openMatchSimulation(options = {}) {
       addLog(
         `📋 ALTERAÇÃO TÁTICA: Time mudou para a formação <strong>${currentFormation}</strong>.`,
         "log-neutral",
+        { immediate: true },
       );
       renderMiniPitch();
     };
   }
 
   const renderMiniPitch = () => {
+    if (isBuffering()) return;
     const pitch = document.getElementById("miniPitchPlayers");
     if (!pitch) return;
     pitch.innerHTML = "";
@@ -696,6 +845,7 @@ export async function openMatchSimulation(options = {}) {
             addLog(
               `📋 REORGANIZAÇÃO TÁTICA: <strong>${escapeHtml(movedPlayer.name)}</strong> foi deslocado para cobrir a posição de <strong>${escapeHtml(slot.pos)}</strong>!`,
               "log-neutral",
+              { immediate: true },
             );
             renderMiniPitch();
             checkSubButton();
@@ -910,6 +1060,7 @@ export async function openMatchSimulation(options = {}) {
   }
 
   const renderSubLists = () => {
+    if (isBuffering()) return;
     if (!subInList) return;
 
     const activePosBtn = document.querySelector("#simBenchPosFilters .filter-btn.active");
@@ -1018,6 +1169,7 @@ export async function openMatchSimulation(options = {}) {
   populateSubSelects();
 
     const updateStatsUI = () => {
+      if (isBuffering()) return;
       const formatScorers = (scorersArr, cardsArr) => {
         const counts = {};
         scorersArr.forEach((n) => (counts[n] = (counts[n] || 0) + 1));
@@ -1120,7 +1272,7 @@ export async function openMatchSimulation(options = {}) {
 
   pauseSimBtn.onclick = togglePause;
 
-  const triggerMatchAlertPause = (bannerHtml, autoSelectSlotIdx = -1) => {
+  const applyMatchAlertPause = (bannerHtml, autoSelectSlotIdx = -1) => {
     if (!isSimulationActive || minute >= 90 || startBtn?.style?.display !== "none") return;
     isPaused = true;
     clearInterval(simInterval);
@@ -1146,7 +1298,16 @@ export async function openMatchSimulation(options = {}) {
     }
   };
 
+  const triggerMatchAlertPause = (bannerHtml, autoSelectSlotIdx = -1) => {
+    if (isBuffering()) {
+      pendingAlert = { bannerHtml, autoSelectSlotIdx };
+      return;
+    }
+    applyMatchAlertPause(bannerHtml, autoSelectSlotIdx);
+  };
+
   const updateSubListsStamina = () => {
+    if (isBuffering()) return;
     if (!subOutList) return;
     const outItems = subOutList.querySelectorAll(".sub-list-item");
     homeActivePlayers.forEach((p, i) => {
@@ -1290,18 +1451,21 @@ export async function openMatchSimulation(options = {}) {
           addLog(
             `🔄 ALTERAÇÃO TÁTICA: Sai ${escapeHtml(outPlayer.name)}, entra ${escapeHtml(inPlayer.name)} assumindo a posição vaga de ${escapeHtml(tacticalPos[targetExpIdx]?.pos || "GOL")}!`,
             "log-neutral",
+            { immediate: true },
           );
         } else {
           homeActivePlayers.splice(outIdx, 1, inPlayer);
           addLog(
             `🔄 ALTERAÇÃO NA EQUIPE: Sai ${escapeHtml(outPlayer.name)}, entra ${escapeHtml(inPlayer.name)} com gás total!`,
             "log-neutral",
+            { immediate: true },
           );
         }
 
         addLog(
           `📋 Efeito esperado da troca: ${subEffect.lines.map((line) => escapeHtml(line)).join(" · ")}`,
           "log-neutral",
+          { immediate: true },
         );
 
         homeFitnessTracker[outPlayer.id] = outPlayer.currentStamina;
@@ -1320,6 +1484,7 @@ export async function openMatchSimulation(options = {}) {
           addLog(
             `<span class="pc-captain" title="Capitão">C</span> A braçadeira de capitão é repassada para ${escapeHtml(newCap.name)}.`,
             "log-neutral",
+            { immediate: true },
           );
         }
         const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
@@ -1411,14 +1576,13 @@ export async function openMatchSimulation(options = {}) {
     return Object.freeze({ type: kind, side, player });
   };
 
-  const addLog = (text, type = "log-neutral") => {
-    if (lanceCapture) lanceCapture.push(classifyLanceEvent(text, type));
-    logEntries.push({ minute, minuteLabel: formatMatchMinute(minute), type, text });
+  const pushLogEntry = (text, type = "log-neutral", minuteForLabel = minute) => {
+    logEntries.push({ minute: minuteForLabel, minuteLabel: formatMatchMinute(minuteForLabel), type, text });
     const el = document.createElement("div");
     const isKey = type !== "log-neutral" || /⚽|📺|🔄|ALTERAÇÃO TÁTICA/.test(text);
     el.dataset.key = isKey ? "1" : "0";
     el.className = `log-entry ${type}${logFilterMode === "key" && !isKey ? " sim-log-hidden" : ""}`;
-    el.innerHTML = `<strong style="font-size:0.9rem;">${formatMatchMinute(minute)}</strong> &nbsp; ${text}`;
+    el.innerHTML = `<strong style="font-size:0.9rem;">${formatMatchMinute(minuteForLabel)}</strong> &nbsp; ${text}`;
     logContainer.appendChild(el);
 
     setTimeout(() => {
@@ -1429,6 +1593,16 @@ export async function openMatchSimulation(options = {}) {
     }, 10);
 
     loadBadgesLazy();
+  };
+
+  const addLog = (text, type = "log-neutral", opts = {}) => {
+    const immediate = Boolean(opts && opts.immediate);
+    if (!immediate && lanceCapture) lanceCapture.push(classifyLanceEvent(text, type));
+    if (!immediate && revealBuffer) {
+      revealBuffer.logs.push({ text, type, minute });
+      return;
+    }
+    pushLogEntry(text, type, immediate && revealBuffer ? clockMinute : minute);
   };
 
   const stageCanvasEl = document.getElementById("simStageCanvas");
@@ -1444,6 +1618,7 @@ export async function openMatchSimulation(options = {}) {
     onEventEnd: (evt, info) => stageHooks.onEnd?.(evt, info),
   });
   const presentSpecial = async (evt, applyFn, opts = {}) => {
+    await waitForClockB();
     if (!stageCanvasEl) {
       applyFn();
       return { held: false, skipped: false, durationMs: 0, downgraded: false };
@@ -1466,6 +1641,7 @@ export async function openMatchSimulation(options = {}) {
 
   let stageHandle = null;
   const flashStageHighlight = (kind, player) => {
+    if (isBuffering()) return;
     if (!stageHandle) return;
     const base =
       kind === "amarelo"
@@ -1523,6 +1699,8 @@ export async function openMatchSimulation(options = {}) {
 
   const closeSimulationView = () => {
     isSimulationActive = false;
+    clockGeneration++;
+    resolveClockGate();
     if (typeof cancelPenalties === "function") {
       cancelPenalties();
       cancelPenalties = null;
@@ -1536,8 +1714,10 @@ export async function openMatchSimulation(options = {}) {
     setTableView(false);
   };
 
-  const delay = (ms) =>
-    ms <= 0 ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, ms));
+  const delay = async (ms) => {
+    await waitForClockB();
+    if (ms > 0) await sleepRaw(ms);
+  };
 
   const setSimControlsDisabled = (disabled) => {
     controlsLocked = disabled;
@@ -1570,7 +1750,7 @@ export async function openMatchSimulation(options = {}) {
       homeAssistsIds.push(assister.id);
       assister.matchRating = Math.min(10.0, (assister.matchRating || 6.0) + 0.8);
     }
-    scoreEl.innerText = `${homeScore} x ${awayScore}`;
+    if (!isBuffering()) scoreEl.innerText = `${homeScore} x ${awayScore}`;
     jogador.matchRating = Math.min(10.0, (jogador.matchRating || 6.0) + 1.5);
     updateStatsUI();
   };
@@ -1585,7 +1765,7 @@ export async function openMatchSimulation(options = {}) {
       const assister = matchRng.pick(possibleAssisters);
       awayAssists.push(assister.name);
     }
-    scoreEl.innerText = `${homeScore} x ${awayScore}`;
+    if (!isBuffering()) scoreEl.innerText = `${homeScore} x ${awayScore}`;
     updateStatsUI();
   };
 
@@ -1705,7 +1885,7 @@ export async function openMatchSimulation(options = {}) {
       minute = 45;
       isHalfTime = true;
       isPaused = true;
-      timeEl.innerText = "45'";
+      if (!isBuffering()) timeEl.innerText = "45'";
       syncProgressUI();
       clearInterval(simInterval);
       playSound(soundWhistle);
@@ -1727,7 +1907,7 @@ export async function openMatchSimulation(options = {}) {
 
     if (minute >= 90) {
       minute = 90;
-      timeEl.innerText = "90'";
+      if (!isBuffering()) timeEl.innerText = "90'";
       syncProgressUI();
       clearInterval(simInterval);
       playSound(soundWhistle);
@@ -1944,7 +2124,7 @@ export async function openMatchSimulation(options = {}) {
 
     updateStatsUI();
 
-    timeEl.innerText = formatMatchMinute(minute);
+    if (!isBuffering()) timeEl.innerText = formatMatchMinute(minute);
     syncProgressUI();
     const rand = matchRng.next() * 100;
 
@@ -2781,6 +2961,13 @@ export async function openMatchSimulation(options = {}) {
 
   const runMinute = async () => {
     const fromMinute = minute;
+    const tacticsSnapshot = Object.freeze({
+      style: currentPlaystyle,
+      posture: userTactics.posture,
+      pressure: userTactics.pressure,
+      rhythm: userTactics.rhythm,
+      marking: userTactics.marking,
+    });
     lanceChanceProbs = null;
     lanceCapture = lanceRegisterEnabled ? [] : null;
     try {
@@ -2797,13 +2984,7 @@ export async function openMatchSimulation(options = {}) {
               user: lanceChanceProbs ? lanceChanceProbs.home : null,
               opp: lanceChanceProbs ? lanceChanceProbs.away : null,
             }),
-            tactics: Object.freeze({
-              style: currentPlaystyle,
-              posture: userTactics.posture,
-              pressure: userTactics.pressure,
-              rhythm: userTactics.rhythm,
-              marking: userTactics.marking,
-            }),
+            tactics: tacticsSnapshot,
             score: Object.freeze({ user: homeScore, opp: awayScore }),
             reds: Object.freeze({ user: homeRedCards, opp: awayRedCards }),
             events: Object.freeze(cut ? [] : [...(lanceCapture || [])]),
@@ -2812,6 +2993,18 @@ export async function openMatchSimulation(options = {}) {
       }
       lanceCapture = null;
       lanceChanceProbs = null;
+    }
+  };
+
+  const stepMinute = async () => {
+    clockInstant = true;
+    revealBuffer = { logs: [], sounds: [] };
+    try {
+      await runMinute();
+    } finally {
+      clockMinute = minute;
+      flushReveal();
+      clockInstant = false;
     }
   };
 
@@ -2870,7 +3063,17 @@ export async function openMatchSimulation(options = {}) {
   switchMainView("simulation");
   return {
     seed: matchSeed,
-    stepMinute: runMinute,
+    stepMinute,
+    getClockMinute: () => clockMinute,
+    getClockHistory: () => [...clockHistory],
+    getClockState: () => ({
+      minute: clockMinute,
+      target: clockTargetB,
+      buffering: revealBuffer !== null,
+      instant: clockInstant,
+      paused: isPaused,
+      holdingSpecial: stagePresenter?.isHolding?.() || false,
+    }),
     getLanceRegisters: () => [...lanceRegisters],
     getSnapshot: () => ({
       seed: matchSeed,
