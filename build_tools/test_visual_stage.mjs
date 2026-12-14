@@ -25,6 +25,10 @@ import {
   parseColorToRgb,
   colorDistance,
   resolveKitColors,
+  resolveDisplayColors,
+  contrastRatio,
+  ensureContrastOnGrass,
+  GRASS_COLOR,
   FALLBACK_KIT_COLOR,
 } from "../script/match/visual/teamColors.js";
 import { getTeamKitColors } from "../script/ui/uiGraphics.js";
@@ -35,6 +39,10 @@ import {
   separatePoints,
   MIN_POINT_SEPARATION_PX,
   mountMatchStage,
+  territoryShadowFor,
+  buildTerritoryByMinute,
+  TERRITORY_OPACITIES,
+  TERRITORY_ZONE_FRONT,
 } from "../script/match/visual/stageRenderer.js";
 import { getTacticalPositions } from "../script/simulation/simTactics.js";
 import { territoryForRegister } from "../script/match/visual/territory.js";
@@ -316,11 +324,14 @@ test("posições RENDERIZADAS: bloco médio em x anda com a postura (Canvas px)"
   const handle = mountMatchStage({
     canvas,
     legendEl: null, sealEl: null, skipBtn: null, captionEl: null,
-    territoryEl: null, momentumEl: null, tacticsTabBtn: null, tacticsPanelEl: null,
+    tacticsTabBtn: null, tacticsPanelEl: null,
     presenter: { isHolding: () => false, skipCurrent() {} },
     getState: () => state,
     reducedMotion: false,
   });
+  // F4: pontos só no especial — o bloco é provado durante uma expulsão.
+  const expEvt = { kind: "expulso", side: "user", player: "U9", minute: state.minute };
+  handle.onStart(expEvt, { evt: expEvt, startedAt: 0, durationMs: 2600 });
 
   function runFrames(n, t0) {
     let lastMean = null;
@@ -563,4 +574,252 @@ test("teamColors: parse, distancia e reserva do adversario", () => {
   assert.equal(distinct.oppColor, "#006437");
   const hslKit = resolveKitColors({ primary: "#ff0000" }, { primary: "hsl(120, 60%, 40%)", reserve: "#00ff00" });
   assert.equal(hslKit.oppColor, "hsl(120, 60%, 40%)");
+});
+
+test("F4 contraste: Vasco >= 3:1 no gramado e Vasco x Botafogo distintas por 90+", () => {
+  assert.ok(contrastRatio(ensureContrastOnGrass("#111111"), GRASS_COLOR) >= 3);
+  const disp = resolveDisplayColors(getTeamKitColors("Vasco da Gama"), getTeamKitColors("Botafogo"));
+  assert.ok(contrastRatio(disp.userColor, GRASS_COLOR) >= 3, `Vasco ${disp.userColor} x gramado`);
+  assert.ok(contrastRatio(disp.oppColor, GRASS_COLOR) >= 3, `Botafogo ${disp.oppColor} x gramado`);
+  assert.ok(colorDistance(disp.userColor, disp.oppColor) >= 90, `distância=${colorDistance(disp.userColor, disp.oppColor).toFixed(1)}`);
+  assert.notEqual(disp.userColor, disp.oppColor);
+  const pal = resolveDisplayColors(getTeamKitColors("Vasco da Gama"), getTeamKitColors("Palmeiras"));
+  assert.ok(contrastRatio(pal.oppColor, GRASS_COLOR) >= 3);
+  assert.ok(colorDistance(pal.userColor, pal.oppColor) >= 90);
+});
+
+function makeRecordingCtx() {
+  const calls = { arcs: [], texts: [], rects: [], gradients: [], lines: 0 };
+  let tx = 0;
+  let ty = 0;
+  const stack = [];
+  const ctx = {
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 1,
+    font: "",
+    textAlign: "",
+    textBaseline: "",
+    save() { stack.push([tx, ty]); },
+    restore() { const s = stack.pop(); if (s) [tx, ty] = s; },
+    translate(x, y) { tx += x; ty += y; },
+    arc(x, y, r) { calls.arcs.push({ x: tx + x, y: ty + y, r }); },
+    beginPath() {},
+    moveTo() { calls.lines++; },
+    lineTo() { calls.lines++; },
+    quadraticCurveTo() { calls.lines++; },
+    closePath() {},
+    rect(x, y, w, h) { calls.rects.push({ x, y, w, h, clip: true }); },
+    clip() {},
+    fill() {},
+    stroke() {},
+    fillRect(x, y, w, h) { calls.rects.push({ x, y, w, h, fillRect: true, style: ctx.fillStyle }); },
+    strokeRect(x, y, w, h) { calls.rects.push({ x, y, w, h, strokeRect: true }); },
+    fillText(t, x, y) { calls.texts.push({ t, x, y }); },
+    measureText: (t) => ({ width: String(t).length * 10 }),
+    createLinearGradient(x0, y0, x1, y1) {
+      const g = { x0, y0, x1, y1, stops: [], addColorStop(o, c) { this.stops.push([o, c]); } };
+      calls.gradients.push(g);
+      return g;
+    },
+  };
+  const reset = () => {
+    calls.arcs.length = 0;
+    calls.texts.length = 0;
+    calls.rects.length = 0;
+    calls.gradients.length = 0;
+    calls.lines = 0;
+  };
+  return { ctx, calls, reset };
+}
+
+function mountTerritoryStage(state, reducedMotion) {
+  const rec = makeRecordingCtx();
+  let rafCb = null;
+  const prevRaf = globalThis.requestAnimationFrame;
+  const prevCancel = globalThis.cancelAnimationFrame;
+  const prevDoc = globalThis.document;
+  globalThis.requestAnimationFrame = (cb) => { rafCb = cb; return 1; };
+  globalThis.cancelAnimationFrame = () => {};
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  const handle = mountMatchStage({
+    canvas: { width: 1050, height: 680, getContext: () => rec.ctx },
+    legendEl: null, sealEl: null, skipBtn: null, captionEl: null,
+    tacticsTabBtn: null, tacticsPanelEl: null,
+    presenter: { isHolding: () => false, skipCurrent() {} },
+    getState: () => state,
+    reducedMotion,
+  });
+  const frame = (t) => {
+    rec.reset();
+    const cb = rafCb;
+    rafCb = null;
+    cb(t);
+  };
+  const destroy = () => {
+    handle.destroy();
+    globalThis.requestAnimationFrame = prevRaf;
+    globalThis.cancelAnimationFrame = prevCancel;
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+  };
+  return { handle, rec, frame, destroy };
+}
+
+function f4State(entry, over = {}) {
+  const userSlots = getTacticalPositions("4-3-3");
+  const oppSlots = getTacticalPositions("4-4-2");
+  return {
+    minute: entry?.minute || 0,
+    clockMinute: entry?.minute || 0,
+    territoryEntry: entry || null,
+    seed: 424242,
+    userName: "Vasco da Gama",
+    oppName: "Botafogo",
+    userColor: "#c8ccd2",
+    oppColor: "#f1f5f9",
+    userSlots,
+    oppSlots,
+    userNames: userSlots.map((_, i) => `U${i}`),
+    oppNames: oppSlots.map((_, i) => `O${i}`),
+    possession: 50,
+    scoreDiff: 0,
+    block: blockHintsFromTactics({ posture: "balanced", pressure: "medium", rhythm: "normal", marking: "zona" }),
+    ...over,
+  };
+}
+
+test("F4 sombra: faixa, perigo, rótulo e opacidade batem com territoryForRegister minuto a minuto", () => {
+  const registers = [
+    lanceReg(10, 14, {
+      possession: 62,
+      chance: { user: 30, opp: 12 },
+      events: [
+        { type: "chance", side: "user", player: "CA" },
+        { type: "chute-para-fora", side: "user", player: "CA" },
+      ],
+    }),
+    lanceReg(14, 17, { events: [{ type: "defesa", side: "opp", player: "GK Titular" }] }),
+    lanceReg(17, 20, { events: [{ type: "gol", side: "user", player: "CA" }] }),
+    lanceReg(43, 45),
+  ];
+  const byMinute = buildTerritoryByMinute(registers);
+  const expected = registers.flatMap((r) => territoryForRegister(r));
+  assert.equal(Object.keys(byMinute).length, expected.length);
+  for (const entry of expected) {
+    assert.deepEqual(byMinute[entry.minute], entry);
+    const shadow = territoryShadowFor(entry);
+    assert.equal(shadow.opacity, TERRITORY_OPACITIES[entry.danger], `min ${entry.minute}`);
+    assert.equal(shadow.arrows, Math.min(3, entry.danger), `min ${entry.minute}`);
+    assert.equal(shadow.label, entry.label);
+    assert.equal(shadow.zone, entry.zone);
+    assert.equal(shadow.areaOutline, entry.danger >= 3 && shadow.cut === false, `min ${entry.minute}`);
+    const fromOwnGoal = TERRITORY_ZONE_FRONT[entry.zone];
+    assert.ok(Math.abs(shadow.front - (entry.side === "opp" ? 1 - fromOwnGoal : fromOwnGoal)) < 1e-9);
+  }
+  const noEvent = territoryForRegister(lanceReg(0, 4, { possession: 50 }));
+  assert.ok(noEvent.every((m) => m.label !== "Ataque perigoso"), "Ataque perigoso só com finalização");
+  const prep = expected.find((m) => m.minute === 13);
+  assert.equal(prep.label, "Ataque perigoso");
+  const defesa = expected.find((m) => m.minute === 17);
+  assert.equal(defesa.side, "opp", "defesa conta como pressão de quem chutou (adversário)");
+  assert.equal(defesa.label, "Defesa do goleiro");
+  assert.equal(defesa.zone, "area");
+  const cut = byMinute[45];
+  assert.equal(cut.label, "Intervalo");
+  assert.equal(territoryShadowFor(cut).cut, true);
+  assert.equal(territoryShadowFor(byMinute[20]).danger, 4, "gol perigo 4");
+  assert.equal(territoryShadowFor(byMinute[20]).arrows, 3, "setas até três");
+});
+
+test("F4 desenho: gol desenha sombra em degrade, rótulo do time e contorno da área; corte só rótulo", () => {
+  const golEntry = { minute: 20, side: "user", zone: "area", danger: 4, label: "Gol!" };
+  const state = f4State(golEntry);
+  const { rec, frame, destroy } = mountTerritoryStage(state, true);
+  try {
+    frame(1000);
+    assert.equal(rec.calls.gradients.length, 1);
+    assert.match(rec.calls.gradients[0].stops[0][1], /rgba\(200,204,210,0\.55\)/);
+    assert.ok(rec.calls.texts.some((t) => t.t === "Vasco da Gama - Gol!"), JSON.stringify(rec.calls.texts));
+    assert.ok(rec.calls.rects.some((r) => r.strokeRect && r.w === 130), "contorno da grande área");
+
+    state.territoryEntry = { minute: 45, side: "user", zone: "meio", danger: 0, label: "Intervalo" };
+    state.clockMinute = 45;
+    state.minute = 45;
+    frame(1016);
+    assert.equal(rec.calls.gradients.length, 0, "intervalo sem sombra");
+    assert.ok(rec.calls.texts.some((t) => t.t === "Intervalo"));
+  } finally {
+    destroy();
+  }
+});
+
+test("F4 pontos: nenhum no modo normal; presentes no especial e ausentes depois", () => {
+  const entry = { minute: 12, side: "user", zone: "meio", danger: 1, label: "Bola segura" };
+  const state = f4State(entry);
+  const { handle, rec, frame, destroy } = mountTerritoryStage(state, false);
+  try {
+    frame(1000);
+    assert.equal(rec.calls.arcs.filter((a) => a.r === 15).length, 0, "modo normal sem pontos");
+    const golEvt = { kind: "gol", side: "user", scorer: state.userNames[10], minute: 12 };
+    handle.onStart(golEvt, { evt: golEvt, startedAt: 1000, durationMs: 3400 });
+    frame(1016);
+    assert.ok(rec.calls.arcs.filter((a) => a.r === 15).length >= 11, "pontos durante o especial");
+    handle.onEnd();
+    frame(1032);
+    assert.equal(rec.calls.arcs.filter((a) => a.r === 15).length, 0, "pontos somem com o especial");
+  } finally {
+    destroy();
+  }
+});
+
+test("F4 movimento: sem reduzido a frente desliza em 400ms; reduzido troca direto", () => {
+  const meio = { minute: 10, side: "user", zone: "meio", danger: 1, label: "Bola segura" };
+  const area = { minute: 11, side: "user", zone: "area", danger: 4, label: "Gol!" };
+  const shadowWidth = (rec) => {
+    const g = rec.calls.gradients[0];
+    const rect = rec.calls.rects.find((r) => r.fillRect && r.style === g);
+    return rect ? rect.w : null;
+  };
+
+  const stateA = f4State(meio);
+  const a = mountTerritoryStage(stateA, false);
+  try {
+    a.frame(1000);
+    assert.ok(Math.abs(shadowWidth(a.rec) - 940 * 0.52) < 2);
+    stateA.territoryEntry = area;
+    stateA.clockMinute = 11;
+    stateA.minute = 11;
+    a.frame(1016);
+    assert.ok(shadowWidth(a.rec) < 940 * 0.75, `deslizando: ${shadowWidth(a.rec)}`);
+    a.frame(1416);
+    assert.ok(Math.abs(shadowWidth(a.rec) - 940 * 0.95) < 2, `chegou ao alvo: ${shadowWidth(a.rec)}`);
+  } finally {
+    a.destroy();
+  }
+
+  const stateB = f4State(meio);
+  const b = mountTerritoryStage(stateB, true);
+  try {
+    b.frame(2000);
+    stateB.territoryEntry = area;
+    stateB.clockMinute = 11;
+    stateB.minute = 11;
+    b.frame(2016);
+    assert.ok(Math.abs(shadowWidth(b.rec) - 940 * 0.95) < 2, `reduzido troca direto: ${shadowWidth(b.rec)}`);
+  } finally {
+    b.destroy();
+  }
+});
+
+test("F4: sombra não usa visualSeed, Math.random nem matchRng", () => {
+  const src = fs.readFileSync(new URL("../script/match/visual/stageRenderer.js", import.meta.url), "utf8");
+  const start = src.indexOf("export function territoryShadowFor");
+  const end = src.indexOf("export function mountMatchStage");
+  assert.ok(start >= 0 && end > start);
+  const segment = src.slice(start, end);
+  assert.equal(/createVisualRandom|visualSeed|Math\.random|matchRng/.test(segment), false);
+  const drawStart = src.indexOf("function drawTerritory");
+  const drawEnd = src.indexOf("function drawPlayerShape");
+  assert.equal(/createVisualRandom|Math\.random|matchRng/.test(src.slice(drawStart, drawEnd)), false);
 });

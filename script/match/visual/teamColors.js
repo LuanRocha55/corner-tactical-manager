@@ -71,3 +71,82 @@ export function resolveKitColors(userKit, oppKit) {
   }
   return { userColor: userPrimary, oppColor };
 }
+
+export const GRASS_COLOR = "#0a2417";
+export const DISPLAY_LIGHTEN_TARGET = "#f1f5f9";
+export const DISPLAY_MIN_CONTRAST = 3;
+export const DISPLAY_MIN_DISTANCE = 90;
+
+function linearizedChannel(value) {
+  const c = value / 255;
+  return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+export function relativeLuminance(value) {
+  const rgb = parseColorToRgb(value);
+  if (!rgb) return 0;
+  return (
+    0.2126 * linearizedChannel(rgb.r) +
+    0.7152 * linearizedChannel(rgb.g) +
+    0.0722 * linearizedChannel(rgb.b)
+  );
+}
+
+export function contrastRatio(a, b) {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  const hi = Math.max(la, lb);
+  const lo = Math.min(la, lb);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function rgbToHex({ r, g, b }) {
+  const part = (v) =>
+    Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+  return `#${part(r)}${part(g)}${part(b)}`;
+}
+
+export function lightenTowardTarget(value, t) {
+  const from = parseColorToRgb(value) || parseColorToRgb(FALLBACK_KIT_COLOR);
+  const to = parseColorToRgb(DISPLAY_LIGHTEN_TARGET);
+  const k = Math.max(0, Math.min(1, Number(t) || 0));
+  return rgbToHex({
+    r: from.r + (to.r - from.r) * k,
+    g: from.g + (to.g - from.g) * k,
+    b: from.b + (to.b - from.b) * k,
+  });
+}
+
+export function ensureContrastOnGrass(value) {
+  const base = parseColorToRgb(value) ? value : FALLBACK_KIT_COLOR;
+  if (contrastRatio(base, GRASS_COLOR) >= DISPLAY_MIN_CONTRAST) return rgbToHex(parseColorToRgb(base));
+  for (let step = 1; step <= 100; step++) {
+    const candidate = lightenTowardTarget(base, step / 100);
+    if (contrastRatio(candidate, GRASS_COLOR) >= DISPLAY_MIN_CONTRAST) return candidate;
+  }
+  return rgbToHex(parseColorToRgb(DISPLAY_LIGHTEN_TARGET));
+}
+
+export function resolveDisplayColors(userKit, oppKit) {
+  const base = resolveKitColors(userKit, oppKit);
+  const userColor = ensureContrastOnGrass(base.userColor);
+  let oppColor = ensureContrastOnGrass(base.oppColor);
+  if (colorDistance(userColor, oppColor) < DISPLAY_MIN_DISTANCE) {
+    const secondary = oppKit?.reserve || FALLBACK_KIT_COLOR;
+    let candidate = ensureContrastOnGrass(secondary);
+    for (let step = 0; step <= 100 && colorDistance(userColor, candidate) < DISPLAY_MIN_DISTANCE; step++) {
+      candidate = lightenTowardTarget(secondary, step / 100);
+      if (contrastRatio(candidate, GRASS_COLOR) < DISPLAY_MIN_CONTRAST) continue;
+    }
+    if (colorDistance(userColor, candidate) >= DISPLAY_MIN_DISTANCE) {
+      oppColor = candidate;
+    } else {
+      candidate = ensureContrastOnGrass(FALLBACK_KIT_COLOR);
+      for (let step = 0; step <= 100 && colorDistance(userColor, candidate) < DISPLAY_MIN_DISTANCE; step++) {
+        candidate = lightenTowardTarget(FALLBACK_KIT_COLOR, step / 100);
+      }
+      oppColor = candidate;
+    }
+  }
+  return { userColor, oppColor };
+}

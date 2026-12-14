@@ -436,7 +436,7 @@ test("velocidade 1x assistível: relógio 90x2400ms + especiais retidos entre 3 
 });
 
 async function runBotafogo(seed, opts = {}) {
-  removeStageCanvas();
+  if (!opts.canvas) removeStageCanvas();
   elements.simOpponentSelect.value = "botafogo.json";
   resetTestState("Vasco da Gama");
   await Storage.saveCoachInfo({
@@ -786,4 +786,19 @@ test("F3: especial segura o relógio em b e Pular libera o próximo lance", asyn
   assert.ok(sim.getSnapshot().minute > held.minute, "próximo lance não começou após Pular");
   stopAndRestore(sim);
   removeStageCanvas();
+});
+
+test("F4: snapshot e contagem de sorteios idênticos com e sem o campo de território (Vasco x Botafogo 424242)", async () => {
+  const semCampo = countingRng(424242);
+  const sem = await runBotafogo(424242, { rng: semCampo.rng });
+
+  installStageCanvas();
+  const comCampo = countingRng(424242);
+  const com = await runBotafogo(424242, { rng: comCampo.rng, canvas: true });
+  removeStageCanvas();
+
+  assert.deepEqual(com.snap, sem.snap);
+  assert.deepEqual(com.registers, sem.registers);
+  assert.equal(comCampo.counter.draws, semCampo.counter.draws);
+  assert.ok(semCampo.counter.draws > 0);
 });

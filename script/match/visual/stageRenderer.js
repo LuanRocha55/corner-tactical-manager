@@ -1,5 +1,7 @@
 import { createVisualRandom } from "./visualSeed.js";
 import { EVENT_KINDS, IMPACT_FRACTION } from "./matchEventKinds.js";
+import { territoryForRegister } from "./territory.js";
+import { parseColorToRgb } from "./teamColors.js";
 
 const W = 1050;
 const H = 680;
@@ -95,6 +97,44 @@ export function specialActorPoint(nx, ny, side, kind) {
 
 export const MIN_POINT_SEPARATION_PX = 34;
 
+export const TERRITORY_OPACITIES = Object.freeze([0.18, 0.26, 0.34, 0.44, 0.55]);
+export const TERRITORY_ZONE_FRONT = Object.freeze({
+  defesa: 0.28,
+  meio: 0.52,
+  ataque: 0.76,
+  area: 0.95,
+});
+export const TERRITORY_SLIDE_MS = 400;
+
+export function territoryShadowFor(entry) {
+  if (!entry) return null;
+  const side = entry.side === "opp" ? "opp" : "user";
+  const danger = Math.max(0, Math.min(4, Math.round(Number(entry.danger) || 0)));
+  const cut = entry.label === "Intervalo" || entry.label === "Fim de jogo";
+  const frontFromOwnGoal = TERRITORY_ZONE_FRONT[entry.zone] ?? TERRITORY_ZONE_FRONT.meio;
+  return {
+    side,
+    zone: entry.zone,
+    danger,
+    label: entry.label,
+    cut,
+    opacity: TERRITORY_OPACITIES[danger],
+    arrows: Math.min(3, danger),
+    areaOutline: danger >= 3 && !cut,
+    front: side === "opp" ? 1 - frontFromOwnGoal : frontFromOwnGoal,
+  };
+}
+
+export function buildTerritoryByMinute(registers) {
+  const byMinute = {};
+  for (const register of Array.isArray(registers) ? registers : []) {
+    for (const entry of territoryForRegister(register)) {
+      byMinute[entry.minute] = entry;
+    }
+  }
+  return byMinute;
+}
+
 export function separatePoints(points, minDist = MIN_POINT_SEPARATION_PX, passes = 3) {
   const pts = (Array.isArray(points) ? points : []).map((p) => ({ ...p }));
   const clampPt = (p) => {
@@ -140,8 +180,6 @@ export function mountMatchStage(deps) {
     sealEl,
     skipBtn,
     captionEl,
-    territoryEl,
-    momentumEl,
     tacticsTabBtn,
     tacticsPanelEl,
     presenter,
@@ -157,6 +195,7 @@ export function mountMatchStage(deps) {
   let ambientWaypoints = [];
   let ambientCycleMs = 4200;
   let smoothBlock = null;
+  let shadowState = null;
 
   if (legendEl) {
     const st0 = getState();
@@ -233,6 +272,135 @@ export function mountMatchStage(deps) {
     ctx.fillRect(W - MARGIN_X, H / 2 - 45, 14, 90);
   }
 
+  function rgbaOf(hex, alpha) {
+    const rgb = parseColorToRgb(hex) || { r: 241, g: 245, b: 249 };
+    return `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha})`;
+  }
+
+  function currentShadowFront(now) {
+    if (!shadowState) return null;
+    if (reducedMotion) return shadowState.toFront;
+    const k = Math.min(1, Math.max(0, (now - shadowState.startedAt) / TERRITORY_SLIDE_MS));
+    return shadowState.fromFront + (shadowState.toFront - shadowState.fromFront) * k;
+  }
+
+  function drawTerritory(now, state) {
+    const shadow = territoryShadowFor(state.territoryEntry);
+    if (!shadow) {
+      shadowState = null;
+      return;
+    }
+    const shownMinute = state.clockMinute ?? state.minute;
+    const key = `${shownMinute}|${shadow.side}|${shadow.zone}|${shadow.danger}|${shadow.label}`;
+    if (!shadowState || shadowState.key !== key) {
+      let fromFront = shadow.front;
+      if (shadowState && !reducedMotion && !shadow.cut && !shadowState.cut) {
+        const cur = currentShadowFront(now);
+        if (cur !== null) fromFront = cur;
+      }
+      shadowState = { ...shadow, key, fromFront, toFront: shadow.front, startedAt: now };
+    }
+    const isUser = shadow.side === "user";
+    const color = isUser ? state.userColor : state.oppColor;
+    const teamName = isUser ? state.userName : state.oppName;
+
+    ctx.save();
+    ctx.font = "700 22px Barlow Condensed, sans-serif";
+    ctx.textBaseline = "middle";
+    const labelText = shadow.cut ? shadow.label : `${teamName} - ${shadow.label}`;
+    const textW = ctx.measureText(labelText).width;
+    const labelW = (shadow.cut ? 0 : 34) + textW + 24;
+    const labelX = W / 2 - labelW / 2;
+    const labelY = H - 14;
+    ctx.fillStyle = "rgba(6,9,17,0.72)";
+    ctx.fillRect(labelX, labelY - 17, labelW, 34);
+    if (!shadow.cut) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      if (isUser) {
+        ctx.arc(labelX + 17, labelY, 9, 0, Math.PI * 2);
+      } else {
+        ctx.moveTo(labelX + 17, labelY - 11);
+        ctx.lineTo(labelX + 27, labelY);
+        ctx.lineTo(labelX + 17, labelY + 11);
+        ctx.lineTo(labelX + 7, labelY);
+        ctx.closePath();
+      }
+      ctx.fill();
+    }
+    ctx.fillStyle = "#f1f5f9";
+    ctx.textAlign = shadow.cut ? "center" : "left";
+    ctx.fillText(labelText, shadow.cut ? W / 2 : labelX + 34, labelY);
+    ctx.restore();
+
+    if (shadow.cut) return;
+
+    const front = currentShadowFront(now) ?? shadow.front;
+    const frontX = MARGIN_X + front * PLAY_W;
+    const left = isUser ? MARGIN_X : frontX;
+    const right = isUser ? frontX : W - MARGIN_X;
+    const dir = isUser ? 1 : -1;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, MARGIN_Y, Math.max(0, right - left), PLAY_H);
+    ctx.clip();
+    const grad = isUser
+      ? ctx.createLinearGradient(left, 0, right, 0)
+      : ctx.createLinearGradient(right, 0, left, 0);
+    grad.addColorStop(0, rgbaOf(color, shadow.opacity));
+    grad.addColorStop(1, rgbaOf(color, shadow.opacity * 0.35));
+    ctx.fillStyle = grad;
+    ctx.fillRect(left, MARGIN_Y, Math.max(0, right - left), PLAY_H);
+    if (isUser) {
+      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let d = -PLAY_H; d < PLAY_W + PLAY_H; d += 18) {
+        ctx.moveTo(left + d, MARGIN_Y);
+        ctx.lineTo(left + d + PLAY_H * 0.55, MARGIN_Y + PLAY_H);
+      }
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "rgba(255,255,255,0.2)";
+      for (let x = left + 8; x < right; x += 17) {
+        for (let y = MARGIN_Y + 8; y < MARGIN_Y + PLAY_H; y += 17) {
+          ctx.beginPath();
+          ctx.arc(x, y, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+
+    if (shadow.areaOutline) {
+      ctx.save();
+      ctx.strokeStyle = rgbaOf(color, 0.95);
+      ctx.lineWidth = 4;
+      if (isUser) ctx.strokeRect(W - MARGIN_X - 130, H / 2 - 130, 130, 260);
+      else ctx.strokeRect(MARGIN_X, H / 2 - 130, 130, 260);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.strokeStyle = rgbaOf(color, 0.9);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(frontX, MARGIN_Y);
+    ctx.quadraticCurveTo(frontX + dir * 18, H / 2, frontX, MARGIN_Y + PLAY_H);
+    ctx.stroke();
+    for (let i = 0; i < shadow.arrows; i++) {
+      const cx = frontX - dir * (16 + i * 30);
+      const cy = H / 2 + (i - (shadow.arrows - 1) / 2) * 36;
+      ctx.beginPath();
+      ctx.moveTo(cx - dir * 10, cy - 8);
+      ctx.lineTo(cx + dir * 8, cy);
+      ctx.lineTo(cx - dir * 10, cy + 8);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawPlayerShape(x, y, isUser, color, opts = {}) {
     ctx.save();
     ctx.translate(x, y);
@@ -303,11 +471,13 @@ export function mountMatchStage(deps) {
   function draw(now) {
     if (destroyed) return;
     const state = getState();
-    if (state.minute !== ambientMinute) {
-      ambientMinute = state.minute;
+    const shownMinute = state.clockMinute ?? state.minute;
+    if (shownMinute !== ambientMinute) {
+      ambientMinute = shownMinute;
       buildAmbient(state);
     }
     drawPitch();
+    drawTerritory(now, state);
     const sway = reducedMotion ? 0 : Math.sin(now / 900) * 3;
     const targetBlock = state.block || { shift: 0, width: 1, compact: 1, speed: 1 };
     if (!smoothBlock || reducedMotion) {
@@ -403,6 +573,7 @@ export function mountMatchStage(deps) {
       }
     }
 
+    if (activeEntry?.evt) {
     const isExpulsionWalk = activeEntry?.evt?.kind === EVENT_KINDS.EXPULSAO && expelledPt;
     userPts.forEach((p) => {
       if (isExpulsionWalk && p === expelledPt) return;
@@ -450,6 +621,7 @@ export function mountMatchStage(deps) {
         ctx.restore();
       }
     }
+    }
 
     if (!ballPos) {
       const ap = ballAmbientPos(now);
@@ -468,12 +640,6 @@ export function mountMatchStage(deps) {
       banner(highlight.label, "#ffd60a");
     } else if (highlight) {
       highlight = null;
-    }
-
-    if (territoryEl) territoryEl.style.width = `${Math.max(0, Math.min(100, state.possession))}%`;
-    if (momentumEl) {
-      const m = Math.max(0, Math.min(100, 50 + (state.scoreDiff || 0) * 14 + (state.possession - 50) * 0.6));
-      momentumEl.style.width = `${m}%`;
     }
 
     rafId = requestAnimationFrame(draw);

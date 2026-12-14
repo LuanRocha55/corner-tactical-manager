@@ -44,9 +44,11 @@ import {
 import { createStagePresenter } from "../match/visual/presenter.js";
 import {
   mountMatchStage,
+  buildTerritoryByMinute,
   blockHintsFromTactics,
 } from "../match/visual/stageRenderer.js";
-import { resolveKitColors } from "../match/visual/teamColors.js";
+import { territoryForRegister } from "../match/visual/territory.js";
+import { resolveDisplayColors } from "../match/visual/teamColors.js";
 import {
   EVENT_KINDS,
   LEVEL_SPECIAL,
@@ -1511,6 +1513,9 @@ export async function openMatchSimulation(options = {}) {
   const lanceRegisterEnabled = simOptions.lanceRegister !== false;
   let lanceCapture = null;
   let lanceChanceProbs = null;
+  let lancePreview = null;
+  let territoryCacheLen = -1;
+  let territoryCacheMap = null;
   const stripLogTags = (t) => String(t || "").replace(/<[^>]*>/g, "");
   const findPlayerInText = (plain) => {
     for (const p of homeActivePlayers) {
@@ -1655,8 +1660,44 @@ export async function openMatchSimulation(options = {}) {
             : String(kind || "").toUpperCase();
     stageHandle.flashHighlight(kind, player ? `${base} — ${player}` : base);
   };
+  const previewRegister = () => {
+    if (!lancePreview || !lanceCapture) return null;
+    const cut = minute === 45 || minute === 90;
+    return {
+      from: lancePreview.from,
+      to: minute,
+      possession: homePossession,
+      chance: {
+        user: lanceChanceProbs ? lanceChanceProbs.home : 0,
+        opp: lanceChanceProbs ? lanceChanceProbs.away : 0,
+      },
+      tactics: lancePreview.tactics,
+      score: { user: homeScore, opp: awayScore },
+      reds: { user: homeRedCards, opp: awayRedCards },
+      events: cut ? [] : [...lanceCapture],
+    };
+  };
+  const territoryEntryForClock = () => {
+    const shown = clockMinute;
+    if (shown <= 0) return null;
+    if (lancePreview && lanceCapture) {
+      const hit = territoryForRegister(previewRegister()).find((e) => e.minute === shown);
+      if (hit) return hit;
+    }
+    if (territoryCacheLen !== lanceRegisters.length) {
+      territoryCacheMap = buildTerritoryByMinute(lanceRegisters);
+      territoryCacheLen = lanceRegisters.length;
+    }
+    if (territoryCacheMap[shown]) return territoryCacheMap[shown];
+    let best = null;
+    for (const key of Object.keys(territoryCacheMap)) {
+      const m = Number(key);
+      if (m <= shown && (!best || m > best.minute)) best = territoryCacheMap[key];
+    }
+    return best;
+  };
   if (stageCanvasEl) {
-    const kitColors = resolveKitColors(
+    const kitColors = resolveDisplayColors(
       getTeamKitColors(matchInfo?.home),
       getTeamKitColors(currentOpponent?.name),
     );
@@ -1666,8 +1707,6 @@ export async function openMatchSimulation(options = {}) {
       sealEl: document.getElementById("simStageSeal"),
       skipBtn: document.getElementById("simStageSkip"),
       captionEl: document.getElementById("simStageCaption"),
-      territoryEl: document.getElementById("simStageTerritory"),
-      momentumEl: document.getElementById("simStageMomentum"),
       tacticsTabBtn: document.getElementById("simTacticsTab"),
       tacticsPanelEl: document.getElementById("simSubPanel"),
       presenter: stagePresenter,
@@ -1678,6 +1717,8 @@ export async function openMatchSimulation(options = {}) {
       getState: () => {
         return {
           minute,
+          clockMinute,
+          territoryEntry: territoryEntryForClock(),
           seed: simOptions.seed ?? 0,
           userName: matchInfo?.home || "Você",
           oppName: currentOpponent?.name || "Adversário",
@@ -2970,6 +3011,7 @@ export async function openMatchSimulation(options = {}) {
     });
     lanceChanceProbs = null;
     lanceCapture = lanceRegisterEnabled ? [] : null;
+    lancePreview = lanceRegisterEnabled ? { from: fromMinute, tactics: tacticsSnapshot } : null;
     try {
       await runMinuteImpl();
     } finally {
@@ -2993,6 +3035,7 @@ export async function openMatchSimulation(options = {}) {
       }
       lanceCapture = null;
       lanceChanceProbs = null;
+      lancePreview = null;
     }
   };
 
