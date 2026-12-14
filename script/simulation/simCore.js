@@ -1356,6 +1356,17 @@ export async function openMatchSimulation(options = {}) {
     }
     return { side: null, player: null };
   };
+  const findKeeperInText = (plain) => {
+    for (const p of homeActivePlayers) {
+      if (p?.name && isGoalkeeper(p) && plain.includes(p.name))
+        return { side: "user", player: p.name };
+    }
+    for (const p of awayActivePlayers) {
+      if (p?.name && isGoalkeeper(p) && plain.includes(p.name))
+        return { side: "opp", player: p.name };
+    }
+    return { side: null, player: null };
+  };
   const classifyLanceEvent = (text, type) => {
     const plain = stripLogTags(text);
     const lower = plain.toLowerCase();
@@ -1387,8 +1398,17 @@ export async function openMatchSimulation(options = {}) {
       kind = "chute-para-fora";
     else if (type === "log-chance") kind = "chance";
     let side = found.side;
-    if (!side && kind === "gol") side = type === "log-goal" ? "user" : "opp";
-    return Object.freeze({ type: kind, side, player: found.player });
+    let player = found.player;
+    if (kind === "defesa") {
+      const keeper = findKeeperInText(plain);
+      if (keeper.player) {
+        player = keeper.player;
+        side = keeper.side === "user" ? "opp" : "user";
+      }
+    } else if (!side && kind === "gol") {
+      side = type === "log-goal" ? "user" : "opp";
+    }
+    return Object.freeze({ type: kind, side, player });
   };
 
   const addLog = (text, type = "log-neutral") => {

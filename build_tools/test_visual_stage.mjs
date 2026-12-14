@@ -527,6 +527,19 @@ test("F2 fluxo: prefixo da metade igual ao começo do cálculo completo; picos p
   assert.equal(full.blocks15.length, 6);
 });
 
+test("F2 defesa: goleiro do usuário salva → impulso negativo e minuto da defesa é do adversário", () => {
+  const ev = [{ type: "defesa", side: "opp", player: "GK Titular" }];
+  const flow = flowForRegisters([lanceReg(0, 3, { events: ev })]);
+  assert.ok(
+    Math.abs(flow.minutes.find((e) => e.minute === 3).value - -1.5) < 1e-9,
+    "defesa do goleiro do usuário gera impulso negativo (lado do chute)",
+  );
+  const terr = territoryForRegister(lanceReg(0, 4, { events: ev }));
+  const last = terr.at(-1);
+  assert.equal(last.side, "opp");
+  assert.equal(last.label, "Defesa do goleiro");
+});
+
 test("F2: territory.js e flow.js não importam nada que sorteie", () => {
   for (const rel of ["territory", "flow"]) {
     const src = fs.readFileSync(new URL(`../script/match/visual/${rel}.js`, import.meta.url), "utf8");

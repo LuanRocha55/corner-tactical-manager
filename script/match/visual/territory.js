@@ -95,8 +95,8 @@ export function territoryForRegister(register) {
 
   const sides = [];
   if (lanceSide === "opp") {
-    for (let i = 0; i < oppMinutes; i++) sides.push("opp");
     for (let i = 0; i < userMinutes; i++) sides.push("user");
+    for (let i = 0; i < oppMinutes; i++) sides.push("opp");
   } else if (lanceSide === "user") {
     for (let i = 0; i < oppMinutes; i++) sides.push("opp");
     for (let i = 0; i < userMinutes; i++) sides.push("user");

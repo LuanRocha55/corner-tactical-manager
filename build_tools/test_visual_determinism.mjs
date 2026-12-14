@@ -529,6 +529,27 @@ test("F1: lista coerente — cobertura 1..90 sem buraco, cortes vazios, eventos 
   assert.deepEqual(registers.at(-1).score, { user: snap.homeScore, opp: snap.awayScore });
 });
 
+test("F1 defesa: lado é o do chute e player é o goleiro, dos dois lados", async () => {
+  let defesaDoUsuario = null;
+  let defesaDoAdversario = null;
+  for (const seed of [424242, 420001, 420003, 420011, 1001, 77777, 2025, 98765]) {
+    const { registers } = await runBotafogo(seed);
+    for (const r of registers) {
+      for (const ev of r.events) {
+        if (ev.type !== "defesa") continue;
+        if (ev.side === "opp" && !defesaDoUsuario) defesaDoUsuario = ev;
+        if (ev.side === "user" && !defesaDoAdversario) defesaDoAdversario = ev;
+      }
+    }
+    if (defesaDoUsuario && defesaDoAdversario) break;
+  }
+  assert.ok(defesaDoUsuario, "defesa do goleiro do usuário (side opp) encontrada");
+  assert.equal(defesaDoUsuario.player, "GK Titular", "player é o goleiro do usuário");
+  assert.ok(defesaDoAdversario, "defesa do goleiro adversário (side user) encontrada");
+  assert.ok(defesaDoAdversario.player, "player é o goleiro adversário");
+  assert.notEqual(defesaDoAdversario.player, "GK Titular");
+});
+
 test("calibração: 20 sementes com Vasco — especiais/partida e tempo segurado", async (t) => {
   const seeds = Array.from({ length: 20 }, (_, i) => 420001 + i);
   let totalSpecials = 0;
