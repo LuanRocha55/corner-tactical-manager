@@ -118,7 +118,7 @@ const neededIds = [
   "simStageLegend", "simStageSeal", "simStageSkip", "simStageCaption",
   "simStageTerritory", "simStageMomentum", "simTacticsTab",
   "simPostureSelect", "simPressureSelect", "simRhythmSelect", "simMarkingSelect",
-  "cancelSubSelBtn", "simTacticsWarning", "simMatchCard",
+  "cancelSubSelBtn", "simTacticsWarning", "simMatchCard", "simMiniPitch",
 ];
 neededIds.forEach((id) => {
   elements[id] = makeEl(id, "div");
@@ -821,7 +821,10 @@ test("F4: snapshot e contagem de sorteios idênticos com e sem o campo de territ
 
 test("substituição: destaque sobrevive a pausa e filtro; filtro sem reservas mostra estado vazio explícito", async () => {
   const html = read("index.html");
-  assert.doesNotMatch(html, /simMiniPitch|miniPitchPlayers/, "mini-campo removido da tela da partida");
+  const gameView = html.slice(html.indexOf('id="simGameView"'), html.indexOf('id="simBenchView"'));
+  const benchView = html.slice(html.indexOf('id="simBenchView"'), html.indexOf("Modo Liga"));
+  assert.doesNotMatch(gameView, /simMiniPitch|simStage/, "nenhum campo na tela do jogo");
+  assert.match(benchView, /id="simMiniPitch"/, "mini-campo só no Banco");
   assert.match(html, /id="subOutList"/, "lista de titulares substitui o mini-campo");
 
   removeStageCanvas();
@@ -1035,6 +1038,23 @@ test("F3: placar pelo mando, artilheiros e cartões com minuto, xG em formato ú
   }
   assert.match(elements.statShots.innerHTML, /var\(--info\)[\s\S]*var\(--accent\)/, "cor do usuário acompanha o lado dele (visitante à direita)");
   assert.equal(elements.simTime.innerText, "Encerrado · 90'");
+  sim.stop();
+  elements.simOpponentSelect.value = "liverpool.json";
+});
+
+test("mini-campo do Banco: 11 titulares pela formação, clique seleciona com o mesmo destaque dos cards", async () => {
+  const sim = await openVascoSubs();
+  const nodes = [...elements.simMiniPitch.innerHTML.matchAll(/data-idx="(\d+)"[^>]*title="([^"]+)" style="left: ([\d.]+)%; top: ([\d.]+)%;"/g)];
+  assert.equal(nodes.length, 11, "11 titulares no campo");
+  const top = (name) => Number(nodes.find((n) => n[2].startsWith(name))[4]);
+  assert.ok(top("GK Titular") > top("ZE Titular") && top("ZE Titular") > top("CA Titular"), "goleiro embaixo, defesa no meio, ataque em cima");
+  assert.match(nodes.find((n) => n[2].startsWith("CA Titular"))[2], /· CA$/, "nome e posição no título");
+  tap(elements.simMiniPitch, 10);
+  assert.match(elements.simMiniPitch.innerHTML, /class="sub-list-item selected\s*"[^>]*data-idx="10"/, "destaque no campo");
+  assert.match(elements.subOutList.innerHTML, /class="sub-list-item selected[^"]*" data-idx="10"/, "mesma seleção no card");
+  elements.simFormationSelect.onchange({ target: { value: "3-5-2" } });
+  const after = [...elements.simMiniPitch.innerHTML.matchAll(/data-idx="\d+"/g)].length;
+  assert.equal(after, 11, "campo redesenhado na nova formação");
   sim.stop();
   elements.simOpponentSelect.value = "liverpool.json";
 });

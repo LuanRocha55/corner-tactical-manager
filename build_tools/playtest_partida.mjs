@@ -328,7 +328,7 @@ async function fullRun(seed = 424242) {
 for (const id of [
   "simTabGameBtn", "simGameView", "simBenchView", "simMatchCard", "simLiveScore", "simLiveClock",
   "simLiveLast", "simBackToGameBtn", "simTabBenchSubs", "cancelSubSelBtn", "simTacticsWarning",
-  "simStatsHomeName", "simStatsAwayName",
+  "simStatsHomeName", "simStatsAwayName", "simMiniPitch", "simTacticsNote",
 ]) elements[id] = makeEl(id, "div");
 
 const report = [];
@@ -521,6 +521,30 @@ async function playtestFatia3() {
   see("reserva com rótulo claro", reserveLabel, "reservas não usados mostram \"RESERVA · ENERGIA\"; quem saiu, \"ENERGIA AO SAIR\"");
 }
 
+async function playtestMiniCampo() {
+  const html = read("index.html");
+  const game = html.slice(html.indexOf('id="simGameView"'), html.indexOf('id="simBenchView"'));
+  const bench = html.slice(html.indexOf('id="simBenchView"'), html.indexOf("Modo Liga"));
+  see("só no Banco", /id="simMiniPitch"/.test(bench) && !/simMiniPitch|simStage|Territory/.test(game), "mini-campo dentro do Banco; tela do jogo sem campo nenhum");
+  const sim = await openVasco();
+  const nodes = () => [...elements.simMiniPitch.innerHTML.matchAll(/data-idx="(\d+)"[^>]*title="([^"]+)" style="left: ([\d.]+)%; top: ([\d.]+)%;">.*?<span class="sim-mini-name">([^<]+)</g)];
+  const n = nodes();
+  const fmt = (x) => `${x[5]}(${x[2].split(" · ")[1]}) ${x[3]}%/${x[4]}%`;
+  see("11 titulares pela formação", n.length === 11, `4-3-3: ${n.map(fmt).join(", ")}`);
+  const pill = (elements.simMiniPitch.innerHTML.match(/class="pos-pill|pc-pos|pos-/g) || []).length;
+  see("nome e posição legíveis", n.every((x) => x[5].length > 0) && pill >= 11, "sobrenome em 0,64rem e pílula de posição em cada um; nome completo + posição no título");
+  clickRow(elements.simMiniPitch, 10);
+  const same = /class="sub-list-item selected\s*"[^>]*data-idx="10"/.test(elements.simMiniPitch.innerHTML) && /class="sub-list-item selected[^"]*" data-idx="10"/.test(elements.subOutList.innerHTML);
+  see("clique seleciona quem sai", same && /Titular escolhido: <strong>CA Titular/.test(elements.simSubPreview.innerHTML), "clicar no CA do campo destaca o nó e o card (mesma classe .selected) e a prévia diz \"Titular escolhido: CA Titular\"");
+  clickRow(elements.subInList, benchIdx("CA Reserva"));
+  elements.confirmSubBtn.onclick();
+  see("campo acompanha a troca", /CA Reserva · CA/.test(elements.simMiniPitch.innerHTML), "após a troca pelo Banco, o campo mostra CA Reserva no lugar");
+  elements.simFormationSelect.onchange({ target: { value: "3-5-2" } });
+  see("campo segue a formação", nodes().length === 11, `3-5-2: ${nodes().map(fmt).join(", ")}`);
+  see("cards continuam", (elements.subOutList.innerHTML.match(/sim-sub-ovr-label">OVR</g) || []).length === 11, "lista de 11 cards de titulares com OVR intacta ao lado");
+  sim.stop();
+}
+
 export { elements, openVasco, fullRun, coreOf, countingRng, read };
 
 const args = process.argv.slice(2);
@@ -543,7 +567,7 @@ if (process.argv[1] && process.argv[1].endsWith("playtest_partida.mjs")) {
     }
   } else if (args.includes("--fatia")) {
     const n = args[args.indexOf("--fatia") + 1];
-    await { 1: playtestFatia1, 2: playtestFatia2, 3: playtestFatia3 }[n]();
+    await { 1: playtestFatia1, 2: playtestFatia2, 3: playtestFatia3, campo: playtestMiniCampo }[n]();
     console.log(`Playtest Fatia ${n} (Vasco x Botafogo, 424242):\n${report.join("\n")}`);
     if (report.some((l) => l.startsWith("FALHA"))) process.exitCode = 1;
   } else {

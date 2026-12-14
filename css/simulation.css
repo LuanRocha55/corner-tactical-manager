@@ -815,6 +815,47 @@
   flex-shrink: 0;
 }
 
+.sim-mini-pitch {
+  position: relative;
+  flex-shrink: 0;
+  height: 300px;
+  margin-bottom: 8px;
+  background-color: var(--pitch);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  overflow: hidden;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.2)),
+    radial-gradient(circle, transparent 30px, rgba(255, 255, 255, 0.2) 31px, transparent 32px);
+  background-size: 100% 1px, 64px 64px;
+  background-position: center, center;
+  background-repeat: no-repeat;
+}
+
+.sim-mini-pitch .sub-list-item {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 62px;
+  padding: 3px 4px;
+  gap: 1px;
+  align-items: center;
+  text-align: center;
+  background: rgba(16, 24, 40, 0.9);
+}
+
+.sim-mini-pitch .sub-list-item.selected {
+  background: var(--surface-2);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.sim-mini-name {
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
 .sim-tactics-note {
   font-size: 0.76rem;
   color: var(--text-muted);

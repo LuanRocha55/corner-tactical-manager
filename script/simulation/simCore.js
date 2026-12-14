@@ -1210,6 +1210,28 @@ export async function openMatchSimulation(options = {}) {
         .join("");
     }
 
+    // Mini-campo: mesmos slots, classes e clique dos cards de titulares.
+    const miniPitch = document.getElementById("simMiniPitch");
+    if (miniPitch) {
+      const tacticalPos = getTacticalPositions(currentFormation, formations);
+      miniPitch.innerHTML = homeActivePlayers
+        .map((p, slotIdx) => {
+          if (!p) return "";
+          const slot = tacticalPos[slotIdx] || { x: 50, y: 50, pos: "MC" };
+          // x = profundidade (gol embaixo), y = largura; margens para o cartão não sair do campo.
+          const left = 11 + ((Math.max(12, Math.min(88, Number(slot.y) || 50)) - 12) / 76) * 78;
+          const top = 93 - ((Math.max(5, Math.min(92, Number(slot.x) || 50)) - 5) / 87) * 85;
+          const state = p.isExpelled
+            ? "expelled-player"
+            : `${slotIdx === selectedOutIdx ? "selected" : ""} ${slotIdx === swapTargetIdx ? "swap-target" : ""}`;
+          const shortName = p.isExpelled ? "VAGA" : String(p.name).split(" ").slice(-1)[0];
+          return `<div class="sub-list-item ${state}" data-idx="${slotIdx}" tabindex="0" role="button" aria-pressed="${slotIdx === selectedOutIdx}" title="${escapeHtml(p.isExpelled ? `Posição vaga (${slot.pos})` : `${p.name} · ${slot.pos}`)}" style="left: ${left.toFixed(1)}%; top: ${top.toFixed(1)}%;">${renderPosPill(slot.pos, p.isExpelled)}<span class="sim-mini-name">${escapeHtml(shortName)}</span></div>`;
+        })
+        .join("");
+      miniPitch.onclick = (e) => subOutList?.onclick?.(e);
+      miniPitch.onkeydown = (e) => subOutList?.onkeydown?.(e);
+    }
+
     if (document.getElementById("simSubsLeft")) {
       document.getElementById("simSubsLeft").innerText = 5 - homeSubs;
     }
