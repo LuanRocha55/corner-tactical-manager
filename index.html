@@ -889,27 +889,16 @@
                                     </select>
                                 </div>
 
-                                <!-- Prancheta Miniatura (Titulares em Pé) -->
-                                <div id="simMiniPitch" class="sim-mini-pitch">
-                                    <!-- Linhas do mini-campo vertical -->
-                                    <div
-                                        style="position: absolute; top: 50%; left: 0; width: 100%; height: 1px; background: rgba(255,255,255,0.2); pointer-events: none;">
-                                    </div>
-                                    <div
-                                        style="position: absolute; top: 50%; left: 50%; width: 64px; height: 64px; border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none;">
-                                    </div>
-                                    <div
-                                        style="position: absolute; top: 0; left: 50%; width: 48%; height: 14%; border: 1px solid rgba(255,255,255,0.16); border-top: none; transform: translateX(-50%); pointer-events: none;">
-                                    </div>
-                                    <div
-                                        style="position: absolute; bottom: 0; left: 50%; width: 48%; height: 14%; border: 1px solid rgba(255,255,255,0.16); border-bottom: none; transform: translateX(-50%); pointer-events: none;">
-                                    </div>
-                                    <div id="miniPitchPlayers"></div>
+                                <!-- Titulares: seleção para substituição e reorganização -->
+                                <div style="margin-bottom: 8px; flex-shrink: 0;">
+                                    <label
+                                        style="font-size: 0.72rem; color: #888; display: block; margin-bottom: 4px; text-transform: uppercase; font-weight: bold;">Titulares</label>
+                                    <div id="subOutList" class="sim-sub-out-list"></div>
                                 </div>
 
                                 <!-- Preview da Substituição -->
                                 <div id="simSubPreview" class="sim-sub-preview">
-                                    Toque em 1 titular no campo e 1 reserva no banco para trocar (mesmo ao vivo).
+                                    Toque em 1 titular e 1 reserva no banco para trocar (mesmo ao vivo).
                                 </div>
                             </div>
 

@@ -27,8 +27,14 @@ function makeEl(id = "", tagName = "div", dataset = {}, classNames = [], innerTe
     disabled: false,
     style: { display: "", opacity: "1", cursor: "pointer", width: "0%" },
     classList: {
-      add: (...c) => c.forEach((x) => classes.add(x)),
-      remove: (...c) => c.forEach((x) => classes.delete(x)),
+      add: (...c) => {
+        c.forEach((x) => classes.add(x));
+        node.className = [...classes].join(" ");
+      },
+      remove: (...c) => {
+        c.forEach((x) => classes.delete(x));
+        node.className = [...classes].join(" ");
+      },
       toggle: (c, f) =>
         f === undefined
           ? classes.has(c)
@@ -102,7 +108,7 @@ const neededIds = [
   "simQuickPoss", "simQuickShots", "simQuickXG", "simLogFilterBar",
   "simLog", "simTime", "simSpeedControls", "pauseSimBtn", "startSimBtn",
   "penaltiesBtn", "simSubPanel", "simSubsLeft", "simFormationSelect",
-  "simMiniPitch", "miniPitchPlayers", "simSubPreview", "simTabBenchBtn",
+  "subOutList", "simSubPreview", "simTabBenchBtn",
   "simTabStatsBtn", "simBenchPanel", "simBenchPosFilters",
   "simBenchSortFilters", "subInList", "confirmSubBtn",
   "simOpponentSelect", "simFormationSelectContainer",
@@ -152,6 +158,13 @@ const speedBtns = ["1", "2", "4"].map((speed, i) =>
   makeEl("", "button", { speed }, ["sim-speed-btn", ...(i === 0 ? ["active"] : [])], `${speed}x`),
 );
 
+const posFilterBtns = ["", "GL", "DEF", "MEI", "ATA"].map((pos, i) =>
+  makeEl("", "button", { pos }, ["filter-btn", ...(i === 0 ? ["active"] : [])], pos || "TUDO"),
+);
+const sortFilterBtns = ["rating", "fitness", "pos"].map((sort, i) =>
+  makeEl("", "button", { sort }, ["sort-btn", ...(i === 0 ? ["active"] : [])], sort.toUpperCase()),
+);
+
 globalThis.window = {
   addEventListener: () => {},
   removeEventListener: () => {},
@@ -183,9 +196,17 @@ globalThis.document = {
   createDocumentFragment: () => makeEl("", "#document-fragment"),
   querySelectorAll: (sel) => {
     if (sel === "#simSpeedControls .sim-speed-btn") return speedBtns;
+    if (sel === "#simBenchPosFilters .filter-btn") return posFilterBtns;
+    if (sel === "#simBenchSortFilters .sort-btn") return sortFilterBtns;
     return [];
   },
-  querySelector: () => null,
+  querySelector: (sel) => {
+    if (sel === "#simBenchPosFilters .filter-btn.active")
+      return posFilterBtns.find((b) => b.classList.contains("active")) || null;
+    if (sel === "#simBenchSortFilters .sort-btn.active")
+      return sortFilterBtns.find((b) => b.classList.contains("active")) || null;
+    return null;
+  },
   addEventListener: () => {},
   removeEventListener: () => {},
 };
@@ -801,4 +822,67 @@ test("F4: snapshot e contagem de sorteios idênticos com e sem o campo de territ
   assert.deepEqual(com.registers, sem.registers);
   assert.equal(comCampo.counter.draws, semCampo.counter.draws);
   assert.ok(semCampo.counter.draws > 0);
+});
+
+test("substituição: destaque sobrevive a pausa e filtro; filtro sem reservas mostra estado vazio explícito", async () => {
+  const html = read("index.html");
+  assert.doesNotMatch(html, /simMiniPitch|miniPitchPlayers/, "mini-campo removido da tela da partida");
+  assert.match(html, /id="subOutList"/, "lista de titulares substitui o mini-campo");
+
+  removeStageCanvas();
+  elements.simOpponentSelect.value = "botafogo.json";
+  resetTestState("Vasco da Gama");
+  await Storage.saveCoachInfo({
+    name: "Teste Subs",
+    teamName: "Vasco da Gama",
+    playstyle: "possession",
+    specialty: "4-3-3",
+    currentDate: "2024-09-10",
+    calendarType: "eu",
+  });
+  await Storage.setCurrentFormation("4-3-3");
+  await Storage.setCurrentTeamFile("vasco.json");
+  const sim = await openMatchSimulation({ seed: 424242, fastDelays: true });
+
+  const clickItem = (list, idx) =>
+    list.onclick?.({
+      target: {
+        closest: () => ({
+          dataset: { idx: String(idx) },
+          classList: { contains: () => false },
+        }),
+      },
+    });
+  const benchSelected = new RegExp(`class="sub-list-item selected[^"]*" data-idx="2"`);
+  const outSelected = new RegExp(`class="sub-list-item selected[^"]*" data-idx="8"`);
+
+  clickItem(elements.subInList, 2);
+  assert.match(elements.subInList.innerHTML, benchSelected, "reserva destacado ao selecionar");
+  clickItem(elements.subOutList, 8);
+  assert.match(elements.subOutList.innerHTML, outSelected, "titular destacado ao selecionar");
+  assert.equal(elements.confirmSubBtn.disabled, false, "confirmar habilitado com os dois lados");
+
+  elements.pauseSimBtn.onclick?.();
+  elements.pauseSimBtn.onclick?.();
+  assert.match(elements.subInList.innerHTML, benchSelected, "reserva continua destacado após pausar/retomar");
+  assert.match(elements.subOutList.innerHTML, outSelected, "titular continua destacado após pausar/retomar");
+
+  const defBtn = posFilterBtns.find((b) => b.dataset.pos === "DEF");
+  defBtn.onclick?.();
+  assert.ok(defBtn.classList.contains("active"), "filtro DEF visível como ativo");
+  assert.match(elements.subInList.innerHTML, benchSelected, "selecionado fixado mesmo fora do filtro");
+  assert.match(elements.subInList.innerHTML, /fora do filtro/);
+  assert.match(elements.subInList.innerHTML, /Nenhum reserva em defesa/, "filtro sem reservas mostra estado explícito");
+  assert.match(elements.subOutList.innerHTML, outSelected, "titular continua destacado após trocar o filtro");
+
+  posFilterBtns[0].onclick?.();
+  assert.match(elements.subInList.innerHTML, benchSelected);
+  assert.doesNotMatch(elements.subInList.innerHTML, /fora do filtro|Nenhum reserva/);
+
+  clickItem(elements.subInList, 2);
+  clickItem(elements.subOutList, 9);
+  assert.doesNotMatch(elements.subOutList.innerHTML, /sub-list-item selected/, "troca de titular pela lista limpa a seleção");
+
+  sim.stop();
+  elements.simOpponentSelect.value = "liverpool.json";
 });

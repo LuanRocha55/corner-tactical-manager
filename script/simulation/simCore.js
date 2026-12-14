@@ -607,7 +607,6 @@ export async function openMatchSimulation(options = {}) {
   const refreshScoreboard = () => {
     if (scoreEl) if (!isBuffering()) scoreEl.innerText = `${homeScore} x ${awayScore}`;
     updateStatsUI();
-    renderMiniPitch();
     renderSubLists();
     updateSubListsStamina();
     syncProgressUI();
@@ -784,205 +783,9 @@ export async function openMatchSimulation(options = {}) {
         "log-neutral",
         { immediate: true },
       );
-      renderMiniPitch();
+      renderSubLists(true);
     };
   }
-
-  const renderMiniPitch = () => {
-    if (isBuffering()) return;
-    const pitch = document.getElementById("miniPitchPlayers");
-    if (!pitch) return;
-    pitch.innerHTML = "";
-
-    const tacticalPos = getTacticalPositions(currentFormation, formations);
-
-    // Iteramos pelos 11 slots reais mantendo vagas abertas clicáveis após expulsões
-    homeActivePlayers.forEach((p, slotIdx) => {
-      if (!p) return;
-      const slot = tacticalPos[slotIdx] || { x: 50, y: 50, pos: "MC" };
-      const clampedDepth = Math.max(5, Math.min(92, Number(slot.x) || 50));
-      const clampedWidth = Math.max(12, Math.min(88, Number(slot.y) || 50));
-      const safeX = Number((11 + ((clampedWidth - 12) / 76) * 78).toFixed(2));
-      const safeY = Number((93 - ((clampedDepth - 5) / 87) * 85).toFixed(2));
-      const coords = { x: safeX, y: safeY };
-
-      if (p.isExpelled) {
-        const slotNode = document.createElement("div");
-        slotNode.className = "mini-player-node mini-player-expelled";
-        slotNode.style.position = "absolute";
-        slotNode.style.transform = "translate(-50%, -50%)";
-        slotNode.style.left = `${coords.x}%`;
-        slotNode.style.top = `${coords.y}%`;
-        slotNode.style.background = "rgba(38, 10, 10, 0.86)";
-        slotNode.style.border = "1px dashed rgba(255, 68, 68, 0.8)";
-        slotNode.style.borderRadius = "7px";
-        slotNode.style.padding = "3px 4px";
-        slotNode.style.width = "clamp(48px, 14.8%, 58px)";
-        slotNode.style.boxShadow = "0 4px 6px rgba(0,0,0,0.5)";
-        slotNode.style.zIndex = "1";
-        slotNode.style.cursor = "pointer";
-        slotNode.style.display = "flex";
-        slotNode.style.flexDirection = "column";
-        slotNode.style.alignItems = "center";
-        slotNode.style.gap = "2px";
-        slotNode.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:2px;">
-            <span class="pc-pos" style="background:rgba(255,68,68,0.2);color:#ff8888;border-color:rgba(255,68,68,0.45);">${escapeHtml(slot.pos)}</span>
-            <span style="font-size:0.65rem;" title="Expulso">🟥</span>
-          </div>
-          <div style="color:#fca5a5;font-size:0.56rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;text-align:center;">VAGA ABERTA</div>
-        `;
-        slotNode.title = `Posição vaga (${slot.pos}) após expulsão de ${p.name}. Toque em um titular ativo e depois aqui para cobrir esta vaga.`;
-        slotNode.onclick = () => {
-          if (
-            selectedOutIdx !== -1 &&
-            homeActivePlayers[selectedOutIdx] &&
-            !homeActivePlayers[selectedOutIdx].isExpelled &&
-            selectedInIdx === -1
-          ) {
-            const movedPlayer = homeActivePlayers[selectedOutIdx];
-            homeActivePlayers[selectedOutIdx] = homeActivePlayers[slotIdx];
-            homeActivePlayers[slotIdx] = movedPlayer;
-            selectedOutIdx = -1;
-            addLog(
-              `📋 REORGANIZAÇÃO TÁTICA: <strong>${escapeHtml(movedPlayer.name)}</strong> foi deslocado para cobrir a posição de <strong>${escapeHtml(slot.pos)}</strong>!`,
-              "log-neutral",
-              { immediate: true },
-            );
-            renderMiniPitch();
-            checkSubButton();
-          } else {
-            const preview = document.getElementById("simSubPreview");
-            if (preview) {
-              preview.classList.add("ready");
-              if (selectedInIdx !== -1) {
-                preview.innerHTML = `🟥 Posição vaga (<strong>${escapeHtml(slot.pos)}</strong>): toque primeiro em 1 jogador ativo no campo que vai sair; o reserva assumirá a vaga aberta se for compatível.`;
-              } else {
-                preview.innerHTML = `🟥 Vaga aberta em <strong>${escapeHtml(slot.pos)}</strong> (${escapeHtml(p.name)} expulso). Toque em 1 jogador ativo no campo e depois aqui para cobrir a posição, ou selecione 1 titular + 1 reserva no Banco.`;
-              }
-            }
-          }
-        };
-        pitch.appendChild(slotNode);
-        return;
-      }
-
-      const isSelected = slotIdx === selectedOutIdx ? "selected" : "";
-      const fit = Math.floor(p.currentStamina);
-      const fitColor =
-        fit > 70
-          ? "var(--accent)"
-          : fit > 40
-            ? "var(--warning)"
-            : "var(--danger)";
-
-      const fallbackMap = {
-        GOL: ["GOL", "GL"],
-        GL: ["GOL", "GL"],
-        ZE: ["ZE", "ZD", "VOL"],
-        ZD: ["ZD", "ZE", "LD", "VOL"],
-        LE: ["LE", "ME", "PE"],
-        LD: ["LD", "MD", "PD"],
-        VOL: ["VOL", "MC", "ZE", "ZD"],
-        MC: ["MC", "VOL", "MEI", "ME", "MD"],
-        ME: ["ME", "LE", "PE", "MC"],
-        MD: ["MD", "LD", "PD", "MC"],
-        MEI: ["MEI", "MC", "SA", "PE", "PD"],
-        PE: ["PE", "ME", "SA", "PD"],
-        PD: ["PD", "MD", "SA", "PE"],
-        SA: ["SA", "CA", "MEI", "PE", "PD"],
-        CA: ["CA", "SA", "PE", "PD"],
-      };
-      const allowedPositions = fallbackMap[slot.pos] || [slot.pos];
-      const isOutPos = !(p.aptitude && p.aptitude.some((ap) => allowedPositions.includes(ap)));
-
-      const node = document.createElement("div");
-      node.className = `mini-player-node ${isSelected}`;
-      node.style.position = "absolute";
-      node.style.transform = "translate(-50%, -50%)";
-      node.style.left = `${coords.x}%`;
-      node.style.top = `${coords.y}%`;
-      node.style.background = isSelected
-        ? "rgba(0, 170, 255, 0.2)"
-        : "rgba(10, 10, 10, 0.85)";
-      node.style.border = `1px solid ${isSelected ? "#00aaff" : isOutPos ? "#666" : fitColor}`;
-      node.style.borderRadius = "7px";
-      node.style.padding = "2px 4px";
-      node.style.width = "clamp(48px, 14.8%, 58px)";
-      node.style.boxShadow = isSelected
-        ? `0 0 15px rgba(0, 170, 255, 0.4)`
-        : "0 4px 6px rgba(0,0,0,0.6)";
-      node.style.zIndex = isSelected ? "10" : "1";
-      node.style.cursor = "pointer";
-      node.style.backdropFilter = "blur(4px)";
-      node.style.display = "flex";
-      node.style.flexDirection = "column";
-      node.style.alignItems = "center";
-      node.style.gap = "2px";
-      node.style.transition =
-        "transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease";
-
-      const matchNote = p.matchRating || 6.0;
-      const ovrLabel = matchNote.toFixed(1).replace(".", ",");
-
-      let bottomLeftHtml = "";
-      const isYellow = homeCards.some(
-        (c) => c.id === p.id && c.type === "yellow",
-      );
-      const isInjured = homeInjuriesList.some((inj) => inj.id === p.id);
-      if (isYellow || isInjured) {
-        const yBadge = isYellow
-          ? `<span style="width:8px;height:11px;background:#ffd600;border-radius:2px;border:1px solid #000;box-shadow:0 1px 3px rgba(0,0,0,0.85);display:inline-block;" title="Cartão Amarelo"></span>`
-          : "";
-        const injBadge = isInjured
-          ? `<span style="width:13px;height:13px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid #000;" title="Lesionado">✚</span>`
-          : "";
-        bottomLeftHtml = `<div style="position:absolute;bottom:-6px;left:-4px;display:flex;align-items:center;gap:2px;z-index:3;pointer-events:none;">${yBadge}${injBadge}</div>`;
-      }
-
-      const capHtml = p.captain
-        ? `<div style="position:absolute;bottom:-6px;right:-4px;width:14px;height:14px;background:var(--warning);color:#000;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid #000;z-index:3;pointer-events:none;" title="Capitão">C</div>`
-        : "";
-
-      const lastName = p.name.split(" ").pop();
-      const firstNameInit =
-        p.name.split(" ").length > 1 ? p.name.charAt(0) + "." : "";
-
-      node.innerHTML = `
-        ${bottomLeftHtml}
-        ${capHtml}
-        <div style="display: flex; justify-content: space-between; width: 100%; align-items: center; margin-bottom: 1px; gap: 2px;">
-          ${renderPosPill(p.aptitude?.[0] || "?", isOutPos)}
-          ${renderMatchNoteBadge(matchNote)}
-        </div>
-        <div style="color: #fff; font-size: 0.68rem; font-weight: bold; white-space: nowrap; text-shadow: 1px 1px 2px #000; overflow: hidden; text-overflow: ellipsis; width: 100%; text-align: center;">${escapeHtml(firstNameInit)} ${escapeHtml(lastName)}</div>
-        ${renderStaminaBar(fit)}
-      `;
-      node.title = `${p.name} (OVR ${Math.round(p.ovr ?? p.rating ?? 75)} | Nota ${ovrLabel}) - Estamina: ${fit}% ${isOutPos ? "(Improvisado)" : ""}`;
-
-      node.onclick = () => {
-        if (selectedOutIdx === -1) {
-          selectedOutIdx = slotIdx;
-        } else if (selectedOutIdx === slotIdx) {
-          selectedOutIdx = -1;
-        } else if (selectedInIdx !== -1) {
-          // Já tinha um reserva escolhido: seleciona este titular para substituí-lo
-          selectedOutIdx = slotIdx;
-        } else {
-          // Dois titulares selecionados: troca os dois de posição no campo
-          const player1 = homeActivePlayers[selectedOutIdx];
-          const player2 = homeActivePlayers[slotIdx];
-          homeActivePlayers[selectedOutIdx] = player2;
-          homeActivePlayers[slotIdx] = player1;
-          selectedOutIdx = -1;
-        }
-        renderMiniPitch();
-        checkSubButton();
-      };
-
-      pitch.appendChild(node);
-    });
-  };
 
   const updateSubPreview = () => {
     const preview = document.getElementById("simSubPreview");
@@ -1006,10 +809,10 @@ export async function openMatchSimulation(options = {}) {
       preview.innerHTML = `Titular escolhido: <strong>${escapeHtml(outP.name)}</strong> (${Math.floor(outP.currentStamina ?? 100)}%). Escolha um reserva no Banco ou outro titular para trocar de posição.`;
     } else if (inP) {
       preview.classList.remove("ready");
-      preview.innerHTML = `Reserva escolhido: <strong>${escapeHtml(inP.name)}</strong> (${escapeHtml(inP.aptitude?.[0] || "?")}). Toque no titular no mini-campo que vai sair.`;
+      preview.innerHTML = `Reserva escolhido: <strong>${escapeHtml(inP.name)}</strong> (${escapeHtml(inP.aptitude?.[0] || "?")}). Toque no titular que vai sair na lista de Titulares.`;
     } else {
       preview.classList.remove("ready");
-      preview.innerHTML = "Toque em 1 titular no campo e 1 reserva no banco para trocar (mesmo ao vivo).";
+      preview.innerHTML = "Toque em 1 titular e 1 reserva no banco para trocar (mesmo ao vivo).";
     }
   };
 
@@ -1036,14 +839,54 @@ export async function openMatchSimulation(options = {}) {
 
   if (subOutList) {
     subOutList.onclick = (e) => {
-      const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
-      if (!controlsLocked && minute < 90 && homeSubs < 5 && hasAvailableSubs) {
-        const item = e.target.closest(".sub-list-item");
-        if (item && !item.classList.contains("expelled-player")) {
-          selectedOutIdx = parseInt(item.dataset.idx, 10);
-          renderSubLists();
+      const item = e.target.closest(".sub-list-item");
+      if (!item) return;
+      const slotIdx = parseInt(item.dataset.idx, 10);
+      if (Number.isNaN(slotIdx)) return;
+      const preview = document.getElementById("simSubPreview");
+      if (item.classList.contains("expelled-player")) {
+        const slotPos = getTacticalPositions(currentFormation, formations)[slotIdx]?.pos || "?";
+        if (
+          selectedOutIdx !== -1 &&
+          homeActivePlayers[selectedOutIdx] &&
+          !homeActivePlayers[selectedOutIdx].isExpelled &&
+          selectedInIdx === -1
+        ) {
+          const movedPlayer = homeActivePlayers[selectedOutIdx];
+          homeActivePlayers[selectedOutIdx] = homeActivePlayers[slotIdx];
+          homeActivePlayers[slotIdx] = movedPlayer;
+          selectedOutIdx = -1;
+          addLog(
+            `📋 REORGANIZAÇÃO TÁTICA: <strong>${escapeHtml(movedPlayer.name)}</strong> foi deslocado para cobrir a posição de <strong>${escapeHtml(slotPos)}</strong>!`,
+            "log-neutral",
+            { immediate: true },
+          );
+          renderSubLists(true);
+          checkSubButton();
+        } else if (preview) {
+          preview.classList.add("ready");
+          preview.innerHTML =
+            selectedInIdx !== -1
+              ? `🟥 Posição vaga (<strong>${escapeHtml(slotPos)}</strong>): toque primeiro em 1 jogador ativo que vai sair; o reserva assumirá a vaga aberta se for compatível.`
+              : `🟥 Vaga aberta em <strong>${escapeHtml(slotPos)}</strong>. Toque em 1 jogador ativo e depois aqui para cobrir a posição, ou selecione 1 titular + 1 reserva no Banco.`;
         }
+        return;
       }
+      if (selectedOutIdx === -1) {
+        selectedOutIdx = slotIdx;
+      } else if (selectedOutIdx === slotIdx) {
+        selectedOutIdx = -1;
+      } else if (selectedInIdx !== -1) {
+        selectedOutIdx = slotIdx;
+      } else {
+        const player1 = homeActivePlayers[selectedOutIdx];
+        const player2 = homeActivePlayers[slotIdx];
+        homeActivePlayers[selectedOutIdx] = player2;
+        homeActivePlayers[slotIdx] = player1;
+        selectedOutIdx = -1;
+      }
+      renderSubLists(true);
+      checkSubButton();
     };
   }
 
@@ -1055,15 +898,15 @@ export async function openMatchSimulation(options = {}) {
         if (item && !item.classList.contains("disabled-sub")) {
           const clickedIdx = parseInt(item.dataset.idx, 10);
           selectedInIdx = selectedInIdx === clickedIdx ? -1 : clickedIdx;
-          renderSubLists();
+          renderSubLists(true);
         }
       }
     };
   }
 
-  const renderSubLists = () => {
-    if (isBuffering()) return;
-    if (!subInList) return;
+  const renderSubLists = (force = false) => {
+    if (isBuffering() && !force) return;
+    if (!subInList && !subOutList) return;
 
     const activePosBtn = document.querySelector("#simBenchPosFilters .filter-btn.active");
     const activeSortBtn = document.querySelector("#simBenchSortFilters .sort-btn.active");
@@ -1100,8 +943,9 @@ export async function openMatchSimulation(options = {}) {
       return 0;
     });
 
-    subInList.innerHTML = filteredBench
-      .map((p) => {
+    if (selectedInIdx !== -1 && homeBench[selectedInIdx]?.substitutedOut) selectedInIdx = -1;
+
+    const benchRowHtml = (p, outsideFilter = false) => {
         const i = p.originalIdx;
         const fit = Math.floor(p.currentStamina);
         const fitColor =
@@ -1120,7 +964,7 @@ export async function openMatchSimulation(options = {}) {
 
         return `<div class="sub-list-item ${isSelected} ${disabledClass}" data-idx="${i}" style="opacity: ${opacity}; cursor: ${cursor};">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
-              <span class="sub-name" title="${safeName}">${isSubbedOut ? "❌ " : ""}${safeName}</span>
+              <span class="sub-name" title="${safeName}">${isSubbedOut ? "❌ " : ""}${safeName}${outsideFilter ? " (fora do filtro)" : ""}</span>
               <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
                 ${renderPosPill(p.aptitude?.[0] || "?")}
                 <span style="font-size: 0.58rem; color: #888; font-weight: 800; letter-spacing: 0.3px;">OVR</span>${renderOvrBadge(realOvr, 0)}
@@ -1128,8 +972,46 @@ export async function openMatchSimulation(options = {}) {
           </div>
           ${renderStaminaBar(fit)}
       </div>`;
-      })
-      .join("");
+    };
+
+    if (subInList) {
+      let benchHtml = "";
+      if (selectedInIdx !== -1 && !filteredBench.some((p) => p.originalIdx === selectedInIdx)) {
+        benchHtml += benchRowHtml(
+          { ...homeBench[selectedInIdx], originalIdx: selectedInIdx },
+          true,
+        );
+      }
+      benchHtml += filteredBench.map((p) => benchRowHtml(p)).join("");
+      if (filteredBench.length === 0) {
+        const filterLabel =
+          { GL: "GL", DEF: "defesa", MEI: "meio", ATA: "ataque" }[posFilter] || "esta posição";
+        benchHtml += `<div class="sub-list-empty">Nenhum reserva em ${filterLabel}.</div>`;
+      }
+      subInList.innerHTML = benchHtml;
+    }
+
+    if (subOutList) {
+      const tacticalPos = getTacticalPositions(currentFormation, formations);
+      subOutList.innerHTML = homeActivePlayers
+        .map((p, slotIdx) => {
+          if (!p) return "";
+          const slot = tacticalPos[slotIdx] || { pos: "MC" };
+          if (p.isExpelled) {
+            return `<div class="sub-list-item expelled-player" data-idx="${slotIdx}" title="Posição vaga (${escapeHtml(slot.pos)})">${renderPosPill(slot.pos, true)}<span class="sub-name">🟥 VAGA ABERTA</span></div>`;
+          }
+          const fit = Math.floor(p.currentStamina);
+          const markers = [
+            p.captain ? "©" : "",
+            homeCards.some((c) => c.id === p.id && c.type === "yellow") ? "🟨" : "",
+            homeInjuriesList.some((inj) => inj.id === p.id) ? "✚" : "",
+          ]
+            .filter(Boolean)
+            .join(" ");
+          return `<div class="sub-list-item ${slotIdx === selectedOutIdx ? "selected" : ""}" data-idx="${slotIdx}" title="${escapeHtml(p.name)} - Estamina: ${fit}%">${renderPosPill(slot.pos)}<span class="sub-name">${escapeHtml(p.name)}${markers ? ` ${markers}` : ""}</span>${renderStaminaBar(fit, true)}</div>`;
+        })
+        .join("");
+    }
 
     if (document.getElementById("simSubsLeft")) {
       document.getElementById("simSubsLeft").innerText = 5 - homeSubs;
@@ -1138,7 +1020,7 @@ export async function openMatchSimulation(options = {}) {
     checkSubButton();
   };
 
-  const populateSubSelects = () => {
+  const populateSubSelects = (force = false) => {
     // Sempre reatribui handlers para não vazar closure de partidas anteriores
     const posBtns = document.querySelectorAll("#simBenchPosFilters .filter-btn");
     posBtns.forEach((btn) => {
@@ -1149,7 +1031,7 @@ export async function openMatchSimulation(options = {}) {
         });
         btn.classList.add("active");
         btn.style.color = "#fff";
-        renderSubLists();
+        renderSubLists(true);
       };
     });
 
@@ -1162,11 +1044,11 @@ export async function openMatchSimulation(options = {}) {
         });
         btn.classList.add("active");
         btn.style.color = "#fff";
-        renderSubLists();
+        renderSubLists(true);
       };
     });
 
-    renderSubLists();
+    renderSubLists(force);
   };
   populateSubSelects();
 
@@ -1251,6 +1133,7 @@ export async function openMatchSimulation(options = {}) {
         pauseSimBtn.style.color = "#000";
       }
 
+      renderSubLists(true);
       checkSubButton();
       const waitingHalfTimeRestart =
         isHalfTime && minute === 45 && startBtn?.style?.display !== "none";
@@ -1268,6 +1151,7 @@ export async function openMatchSimulation(options = {}) {
         pauseSimBtn.style.background = "var(--accent)";
         pauseSimBtn.style.color = "#000";
       }
+      renderSubLists(true);
       checkSubButton();
     }
   };
@@ -1291,7 +1175,7 @@ export async function openMatchSimulation(options = {}) {
     ) {
       selectedOutIdx = autoSelectSlotIdx;
     }
-    renderMiniPitch();
+    renderSubLists(true);
     checkSubButton();
     const preview = document.getElementById("simSubPreview");
     if (preview && bannerHtml) {
@@ -1321,8 +1205,8 @@ export async function openMatchSimulation(options = {}) {
             : fit > 40
               ? "var(--warning)"
               : "var(--danger)";
-        const fill = outItems[i].querySelector(".sub-stamina-fill");
-        const text = outItems[i].querySelector(".sub-stamina-percent");
+        const fill = outItems[i].querySelector(".pc-stamina-fill");
+        const text = outItems[i].querySelector(".pc-stamina-pct");
         if (fill) {
           fill.style.width = `${fit}%`;
           fill.style.background = fitColor;
@@ -1480,8 +1364,7 @@ export async function openMatchSimulation(options = {}) {
         }
         selectedOutIdx = -1;
         selectedInIdx = -1;
-        populateSubSelects();
-        renderMiniPitch();
+        populateSubSelects(true);
         if (newCap) {
           addLog(
             `<span class="pc-captain" title="Capitão">C</span> A braçadeira de capitão é repassada para ${escapeHtml(newCap.name)}.`,
@@ -1772,7 +1655,7 @@ export async function openMatchSimulation(options = {}) {
     if (disabled) {
       selectedOutIdx = -1;
       selectedInIdx = -1;
-      if (subOutList) renderSubLists();
+      renderSubLists(true);
       checkSubButton();
     } else {
       checkSubButton();
@@ -1978,7 +1861,7 @@ export async function openMatchSimulation(options = {}) {
           awayScore,
         });
       });
-      renderMiniPitch();
+      renderSubLists();
       updateStatsUI();
 
       const showFinalizeButton = () => {
@@ -2998,7 +2881,7 @@ export async function openMatchSimulation(options = {}) {
         addLog(`🎙️ Narrador: "${pickNoRepeat(matchRng, statComments, "statComments")}"`, "log-neutral");
       }
     }
-    renderMiniPitch();
+    renderSubLists();
   };
 
   const runMinute = async () => {
@@ -3101,7 +2984,7 @@ export async function openMatchSimulation(options = {}) {
   };
 
   // Inicialização Visual completa ANTES de exibir a tela de simulação (evita flash genérico)
-  renderMiniPitch();
+  renderSubLists();
   updateStatsUI();
   startBtn.style.display = "block";
   switchMainView("simulation");

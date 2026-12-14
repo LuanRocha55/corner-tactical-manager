@@ -270,24 +270,34 @@
   scrollbar-gutter: stable;
 }
 
-.sim-mini-pitch {
-  position: relative;
-  width: 100%;
-  flex: 1;
-  min-height: 320px;
-  max-height: 540px;
-  background-color: var(--pitch);
-  border: 2px solid rgba(255, 255, 255, 0.22);
-  border-radius: 10px;
-  margin-bottom: 8px;
-  overflow: hidden;
-  background-image:
-    radial-gradient(ellipse 75% 75% at 50% 50%, rgba(16, 229, 140, 0.12), transparent 72%),
-    repeating-linear-gradient(
-      to bottom,
-      rgba(255, 255, 255, 0.025) 0 10%,
-      rgba(0, 0, 0, 0.08) 10% 20%
-    );
+.sim-sub-out-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 132px;
+  overflow-y: auto;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px;
+}
+
+.sim-sub-out-list .sub-list-item {
+  flex: 1 1 30%;
+  min-width: 88px;
+  padding: 4px 6px;
+}
+
+.sim-sub-out-list .expelled-player {
+  border: 1px dashed rgba(255, 68, 68, 0.8);
+  color: #fca5a5;
+}
+
+.sub-list-empty {
+  padding: 10px 8px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }
 
 .sim-sub-preview {
