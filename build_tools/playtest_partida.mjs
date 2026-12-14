@@ -642,6 +642,38 @@ async function playtestAjustes() {
   sim2.stop();
   see("sem sorteio novo", JSON.stringify(dragged) === JSON.stringify(coreOf(plain.snap, plain.draws)),
     `partida com 3 jogadores arrastados aos 5': sorteios ${c.counter.draws} e placar ${dragged.score}, iguais à partida sem arrastar`);
+
+  // Ficha do jogador: o pós-jogo grava os lances desta partida (gols, assistências,
+  // cartões; nota fixa 7,0 porque o snapshot não traz notas) e a ficha mostra.
+  const snap2 = sim2.getSnapshot();
+  const idOf = (n) => appCore.squad.find((p) => p.name === n)?.id;
+  const starters = appCore.squad.filter((p) => p.status === "titular");
+  await appCore.applyMatchResults(Object.fromEntries(starters.map((p) => [p.id, 70])), snap2.homeScorers.map(idOf), snap2.homeAssists.map(idOf),
+    snap2.homeCards, snap2.homeInjuries, [], {}, "league", snap2.awayScore, { statsOnly: true });
+  for (const k of ["playerDetailView", "detailAttributeBars", "detailSellBtn", "detailReleaseBtn", "detailRenewBtn", "detailMarketStatusSelect", "detailSetCaptainBtn"])
+    elements[k] = makeEl(k, "div");
+  const Render = await import("../script/ui/render.js");
+  const sheet = async (p) => {
+    await Render.renderPlayerDetail(p.id);
+    return { html: elements.playerDetailView.innerHTML, txt: txt(elements.playerDetailView.innerHTML) };
+  };
+  const scorer = appCore.squad.find((p) => p.name === snap2.homeScorers[0]);
+  const s1 = await sheet(scorer);
+  const goals = snap2.homeScorers.filter((n) => n === scorer.name).length;
+  see("ficha: temporada após a partida", new RegExp(`1 Jogos ${goals} Gols Marcados`).test(s1.txt) && /Forma recente \(últimos 5 jogos\) 7,0/.test(s1.txt) && new RegExp(`Liga 1 ${goals} `).test(s1.txt),
+    `${scorer.name} depois do 2x1: "${s1.txt.match(/Estatísticas na Temporada (.*?) Contrato/)?.[1]}"`);
+  const sheetsSeen = [];
+  let allOk = true;
+  for (const name of ["Facundo Colidio", "Léo Jardim"]) {
+    const p = { ...real.find((x) => x.name === name), id: 9000 + sheetsSeen.length };
+    appCore.squad.push(p);
+    const s = await sheet(p);
+    const attrsOk = Object.values(p.stats).every((v) => elements.detailAttributeBars.innerHTML.includes(`>${v}</span>`));
+    const secOk = p.aptitude.slice(1).every((pos) => new RegExp(`Secundárias[\\s\\S]*?class="pc-pos">${pos}<`).test(s.html));
+    allOk &&= attrsOk && secOk && /Sem jogos nesta temporada/.test(s.txt) && /Situação Disponível/.test(s.txt);
+    sheetsSeen.push(`${name}: natural ${p.aptitude[0]}, secundárias ${p.aptitude.slice(1).join("/") || "nenhuma"}, pé ${p.foot}, ${Object.keys(p.stats).length} atributos, "${s.txt.match(/Situação (\S+)/)?.[1]}", sem jogos na temporada`);
+  }
+  see("ficha: dados reais do Vasco", allOk, sheetsSeen.join("; "));
 }
 
 export { elements, openVasco, fullRun, coreOf, countingRng, read };

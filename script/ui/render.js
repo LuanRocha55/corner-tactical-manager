@@ -10,6 +10,7 @@ import {
   renderEmptyState,
   renderStaminaBar,
   renderStatusBadges,
+  renderMatchNoteBadge,
 } from "./cardComponents.js";
 import {
   squad,
@@ -2337,6 +2338,24 @@ export async function renderPlayerDetail(playerId) {
   const styleText = formatPlayerPlaystylesPt(p, "--");
   const natDisplay = formatNationalityPt(p.nationality || "Brasil");
   const academyPotential = formatAcademyPotential(p);
+  // Temporada: compStats zera na virada; p.redCards/seasonYellowCards não, então somamos por competição.
+  const seasonSum = (field) => Object.values(p.compStats || {}).reduce((s, cs) => s + (Number(cs?.[field]) || 0), 0);
+  const COMP_LABEL = { league: "Liga", cup: "Copa", continental: "Continental", friendly: "Amistosos" };
+  const compRows = Object.entries(p.compStats || {}).filter(([, cs]) => (Number(cs?.matches) || 0) > 0);
+  const recentRatings = (p.ratingHistory || []).slice(-5);
+  const secondaryPos = (p.aptitude || []).slice(1);
+  const availability =
+    p.matchStatus === "injury"
+      ? `<span style="color: var(--danger);">Lesionado · fora por ${Number(p.injuryGames) || 1} jogo(s)</span>`
+      : p.matchStatus === "red"
+        ? `<span style="color: var(--danger);">Suspenso · ${Number(p.suspensionGames) || 1} jogo(s)</span>`
+        : `<span style="color: var(--accent);">Disponível</span>`;
+  const statTile = (value, label, color = "#fff") => `
+               <div style="text-align: center; background: rgba(255,255,255,0.02); padding: 14px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03);">
+                 <div style="color: ${color}; font-size: 1.5rem; font-weight: 900;">${value}</div>
+                 <div style="color: #8a8a8a; font-size: 0.62rem; text-transform: uppercase; margin-top: 5px;">${label}</div>
+               </div>`;
+  const detailLabel = (text) => `<label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase; display: block; margin-bottom: 6px;">${text}</label>`;
 
   container.innerHTML = `
     <div style="height: 100%; display: flex; flex-direction: column; background: #080808; border-radius: 15px; overflow: hidden; border: 1px solid var(--border);">
@@ -2369,6 +2388,24 @@ export async function renderPlayerDetail(playerId) {
             <canvas id="detailRadarChart" width="260" height="260"></canvas>
             <div id="detailStatsNumbers" style="margin-top: 25px; width: 100%;"></div>
           </div>
+
+          <div id="detailCondition" style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 20px; display: flex; flex-direction: column; gap: 14px;">
+            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin: 0;">Posição e Condição</h4>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div>${detailLabel("Posição natural")}${renderPosPill(mainPos)}</div>
+              <div>${detailLabel("Secundárias")}${secondaryPos.length ? secondaryPos.map((pos) => renderPosPill(pos)).join(" ") : `<span style="color: #666; font-size: 0.85rem;">Nenhuma</span>`}</div>
+              <div>${detailLabel("Pé")}<span style="color: #fff; font-size: 0.85rem; font-weight: bold;">${escapeHtml(p.foot || "--")}</span></div>
+              <div>${detailLabel("Situação")}<span style="font-size: 0.85rem; font-weight: bold;">${availability}</span></div>
+            </div>
+            <div>
+              ${detailLabel(`Energia (${Math.floor(p.fitness ?? 100)}%)`)}
+              ${renderStaminaBar(p.fitness ?? 100)}
+            </div>
+            <div>
+              ${detailLabel("Amarelos acumulados (3 suspendem)")}
+              <span style="color: ${(Number(p.yellowCards) || 0) >= 2 ? "var(--warning)" : "#fff"}; font-size: 0.85rem; font-weight: bold;">${Number(p.yellowCards) || 0}/3${(Number(p.yellowCards) || 0) >= 2 ? " · pendurado" : ""}</span>
+            </div>
+          </div>
         </div>
 
         <!-- Coluna 2: Habilidades e Temporada -->
@@ -2382,20 +2419,33 @@ export async function renderPlayerDetail(playerId) {
 
           <div style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 25px;">
              <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 20px;">Estatísticas na Temporada</h4>
-             <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
-               <div style="text-align: center; background: rgba(255,255,255,0.02); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03);">
-                 <div style="color: var(--accent); font-size: 1.8rem; font-weight: 900;">${p.goals || 0}</div>
-                 <div style="color: #8a8a8a; font-size: 0.65rem; text-transform: uppercase; margin-top: 5px;">Gols Marcados</div>
-               </div>
-               <div style="text-align: center; background: rgba(255,255,255,0.02); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03);">
-                 <div style="color: #00aaff; font-size: 1.8rem; font-weight: 900;">${p.assists || 0}</div>
-                 <div style="color: #8a8a8a; font-size: 0.65rem; text-transform: uppercase; margin-top: 5px;">Assistências</div>
-               </div>
-               <div style="text-align: center; background: rgba(255,255,255,0.02); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03);">
-                 <div style="color: var(--warning); font-size: 1.8rem; font-weight: 900;">${p.avgRating ? p.avgRating.toFixed(1).replace(".", ",") : "--"}</div>
-                 <div style="color: #8a8a8a; font-size: 0.65rem; text-transform: uppercase; margin-top: 5px;">Nota Média</div>
+             <div id="detailSeasonStats" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+               ${statTile(p.matchesPlayed || 0, "Jogos")}
+               ${statTile(p.goals || 0, "Gols Marcados", "var(--accent)")}
+               ${statTile(p.assists || 0, "Assistências", "#00aaff")}
+               ${statTile(p.avgRating ? p.avgRating.toFixed(1).replace(".", ",") : "--", "Nota Média", "var(--warning)")}
+               ${statTile(seasonSum("yellowCards"), "Amarelos", "var(--warning)")}
+               ${statTile(seasonSum("redCards"), "Vermelhos", "var(--danger)")}
+               ${isGK ? statTile(seasonSum("cleanSheets"), "Sem sofrer gol") : statTile(p.tackles || 0, "Desarmes")}
+               ${statTile(p.lastMatchRating ? Number(p.lastMatchRating).toFixed(1).replace(".", ",") : "--", "Última nota")}
+             </div>
+             <div style="margin-top: 18px;">
+               ${detailLabel("Forma recente (últimos 5 jogos)")}
+               <div id="detailRecentForm" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                 ${recentRatings.length ? recentRatings.map((r) => renderMatchNoteBadge(r)).join("") : `<span style="color: #666; font-size: 0.85rem;">Sem jogos nesta temporada</span>`}
+                 <span style="margin-left: 6px;">${getFormHTML(p.form)}</span>
                </div>
              </div>
+             ${
+               compRows.length
+                 ? `<table id="detailCompStats" style="width: 100%; margin-top: 18px; border-collapse: collapse; font-size: 0.8rem; color: #bbb;">
+                 <thead><tr style="color: #8a8a8a; font-size: 0.62rem; text-transform: uppercase; text-align: right;"><th style="text-align: left; padding: 4px 0;">Competição</th><th>J</th><th>G</th><th>A</th><th>Nota</th><th>CA</th><th>CV</th></tr></thead>
+                 <tbody>${compRows
+                   .map(([key, cs]) => `<tr style="text-align: right; border-top: 1px solid #222;"><td style="text-align: left; padding: 5px 0; color: #fff;">${escapeHtml(COMP_LABEL[key] || key)}</td><td>${cs.matches}</td><td>${Number(cs.goals) || 0}</td><td>${Number(cs.assists) || 0}</td><td>${(cs.sumRatings / cs.matches).toFixed(1).replace(".", ",")}</td><td>${Number(cs.yellowCards) || 0}</td><td>${Number(cs.redCards) || 0}</td></tr>`)
+                   .join("")}</tbody>
+               </table>`
+                 : ""
+             }
           </div>
         </div>
 
@@ -2430,10 +2480,6 @@ export async function renderPlayerDetail(playerId) {
               </div>
               ${academyPotential ? `<div style="color: #bbb; font-size: 0.85rem;">Potencial estimado (base) <strong style="color: #fff;">${academyPotential}</strong></div>` : ""}
               ${p.retiresAfterSeason ? `<div style="color: var(--warning); font-size: 0.85rem;">Aposentadoria anunciada</div>` : ""}
-              <div>
-                <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase; display: block; margin-bottom: 8px;">Condição Física (${Math.floor(p.fitness ?? 100)}%)</label>
-                ${renderStaminaBar(p.fitness ?? 100)}
-              </div>
             </div>
           </div>
 

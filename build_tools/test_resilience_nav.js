@@ -2598,6 +2598,26 @@ test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na fic
   await Render.renderPlayerDetail(youth.id);
   const detail = mockDom.byId.get("playerDetailView").innerHTML;
   assert.match(detail, /Potencial estimado \(base\) <strong[^>]*>\d+–\d+ OVR<\/strong>/);
+
+  // Ficha enriquecida: posições, condição, forma recente e temporada só com dado do save.
+  Object.assign(youth, {
+    aptitude: [youth.aptitude[0], "MC", "VOL"], foot: "Canhoto", fitness: 64, matchStatus: "injury", injuryGames: 2,
+    yellowCards: 2, ratingHistory: [6.5, 7.2, 8.1], matchesPlayed: 3, goals: 1, assists: 2, tackles: 4, lastMatchRating: 8.1,
+    compStats: { league: { matches: 2, goals: 1, assists: 1, sumRatings: 13.8, yellowCards: 1, redCards: 0, cleanSheets: 1 }, cup: { matches: 1, goals: 0, assists: 1, sumRatings: 8.1, yellowCards: 1, redCards: 1 } },
+  });
+  await Render.renderPlayerDetail(youth.id);
+  const rich = mockDom.byId.get("playerDetailView").innerHTML;
+  const txt = rich.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+  assert.match(rich, /Secundárias<\/label><span class="pc-pos">MC<\/span> <span class="pc-pos">VOL<\/span>/);
+  assert.match(txt, /Pé Canhoto/);
+  assert.match(txt, /Lesionado · fora por 2 jogo\(s\)/);
+  assert.match(txt, /Energia \(64%\)/);
+  assert.match(txt, /2\/3 · pendurado/);
+  assert.equal((rich.match(/id="detailRecentForm"[\s\S]*?pc-note/g) || []).length, 1);
+  assert.deepEqual([...rich.matchAll(/title="Nota na Partida: ([\d,]+)"/g)].map((m) => m[1]), ["6,5", "7,2", "8,1"]);
+  assert.match(txt, /3 Jogos 1 Gols Marcados 2 Assistências/);
+  assert.match(txt, /2 Amarelos 1 Vermelhos 1 Sem sofrer gol 8,1 Última nota/, "goleiro: jogos sem sofrer gol no lugar de desarmes");
+  assert.match(txt, /Liga 2 1 1 6,9 1 0 Copa 1 0 1 8,1 1 1/);
   assert.equal(AppCore.formatAcademyPotential({ academyPotential: [70, 82] }), "70–82 OVR");
 });
 
