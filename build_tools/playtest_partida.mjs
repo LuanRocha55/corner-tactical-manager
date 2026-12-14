@@ -365,10 +365,8 @@ async function playtestFatia1() {
   elements.simBackToGameBtn.onclick();
   see("Voltar ao jogo", shown("simGameView"), "botão da faixa devolve à tela do jogo");
 
-  elements.simTabStatsBtn.onclick();
-  see("Estatísticas em aba ao lado de Lances", shown("simMatchStats") && elements.simLog.style.display === "none" && !elements.confirmSubBtn.hidden,
-    "aba troca a narração pelas estatísticas; Confirmar Troca segue no Banco, não escondido pela aba");
-  elements.simTabStatsBtn.onclick();
+  see("Estatísticas ao lado dos Lances", shown("simMatchStats") && shown("simLog") && /class="sim-feed-split"/.test(game),
+    "narração e estatísticas visíveis juntas, lado a lado");
 
   let guard = 0;
   while (!(sim.getSnapshot().minute === 45) && guard++ < 40) await sim.stepMinute();

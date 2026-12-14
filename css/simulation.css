@@ -425,6 +425,23 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Narração (com filtro Lances / Lances chave) ao lado das estatísticas */
+.sim-feed-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+  gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.sim-feed-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  min-width: 0;
+}
+
 .sim-log-filter-bar {
   display: flex;
   align-items: center;
@@ -949,6 +966,9 @@
 
 @media (max-width: 860px) {
   .sim-bench-grid {
+    grid-template-columns: 1fr;
+  }
+  .sim-feed-split {
     grid-template-columns: 1fr;
   }
   .sim-sub-out-list,

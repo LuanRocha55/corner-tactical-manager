@@ -241,7 +241,9 @@ test("layout da partida: sem campo de território, transmissão com mínimo de ~
   const gameView = html.slice(html.indexOf('id="simGameView"'), html.indexOf('id="simBenchView"'));
   const benchView = html.slice(html.indexOf('id="simBenchView"'), html.indexOf("Modo Liga"));
   assert.match(gameView, /id="simLog"/);
-  assert.match(gameView, /id="simTabStatsBtn"[^>]*>Estatísticas/, "Estatísticas em aba ao lado de Lances");
+  assert.match(gameView, /class="sim-feed-split">[\s\S]*id="simLog"[\s\S]*id="simMatchStats" class="sim-stats-panel">/, "narração e estatísticas lado a lado, sem aba");
+  assert.doesNotMatch(gameView, /simTabStatsBtn/, "sem aba que esconde a narração");
+  assert.match(gameView, /data-filter="key">Lances chave/, "Lances chave segue acessível");
   assert.match(gameView, /class="sim-score-center">\s*<span id="simScore"[^>]*>[^<]*<\/span>\s*<span id="simTime"/, "relógio junto do placar");
   for (const id of ["subOutList", "subInList", "simFormationSelect", "confirmSubBtn", "simLiveScore", "simLiveClock", "simLiveLast"]) {
     assert.match(benchView, new RegExp(`id="${id}"`), `${id} no Banco`);

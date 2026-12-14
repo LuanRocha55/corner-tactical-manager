@@ -791,7 +791,7 @@ export async function openMatchSimulation(options = {}) {
     if (!btn.dataset.filter) return;
     btn.onclick = () => {
       logFilterMode = btn.dataset.filter || "all";
-      setFeedTab("log");
+      simLogFilterBtns.forEach((b) => b.classList.toggle("active", b === btn));
       applyLogFilter();
     };
   });
@@ -816,14 +816,12 @@ export async function openMatchSimulation(options = {}) {
     };
   });
 
-  // Duas telas na partida: Jogo (placar, narração, estatísticas) e Banco
-  // (gestão do treinador). Trocar de tela não pausa o jogo.
+  // Duas telas na partida: Jogo (placar, narração ao lado das estatísticas) e
+  // Banco (gestão do treinador). Trocar de tela não pausa o jogo.
   const tabGameBtn = document.getElementById("simTabGameBtn");
   const tabBenchBtn = document.getElementById("simTabBenchBtn");
-  const tabStatsBtn = document.getElementById("simTabStatsBtn");
   const gameViewEl = document.getElementById("simGameView");
   const benchViewEl = document.getElementById("simBenchView");
-  const statsPanelEl = document.getElementById("simMatchStats");
   const setMatchView = (view) => {
     if (tabGameBtn) tabGameBtn.classList.toggle("active", view === "game");
     if (tabBenchBtn) tabBenchBtn.classList.toggle("active", view === "bench");
@@ -832,23 +830,11 @@ export async function openMatchSimulation(options = {}) {
     if (gameViewEl) gameViewEl.style.display = view === "game" ? "flex" : "none";
     if (benchViewEl) benchViewEl.style.display = view === "bench" ? "flex" : "none";
   };
-  let feedTab = "log";
-  const setFeedTab = (tab) => {
-    feedTab = tab;
-    if (tabStatsBtn) tabStatsBtn.classList.toggle("active", tab === "stats");
-    if (statsPanelEl) statsPanelEl.style.display = tab === "stats" ? "flex" : "none";
-    if (logContainer?.style) logContainer.style.display = tab === "stats" ? "none" : "";
-    document
-      .querySelectorAll("#simLogFilterBar .sim-log-filter-btn[data-filter]")
-      .forEach((b) => b.classList.toggle("active", tab === "log" && b.dataset.filter === logFilterMode));
-  };
   setMatchView("game");
-  setFeedTab("log");
   if (tabGameBtn) tabGameBtn.onclick = () => setMatchView("game");
   if (tabBenchBtn) tabBenchBtn.onclick = () => setMatchView("bench");
   const backToGameBtn = document.getElementById("simBackToGameBtn");
   if (backToGameBtn) backToGameBtn.onclick = () => setMatchView("game");
-  if (tabStatsBtn) tabStatsBtn.onclick = () => setFeedTab("stats");
 
   // Cartão na tela do jogo (intervalo e alertas): informa, nunca abre o Banco sozinho.
   const matchCardEl = document.getElementById("simMatchCard");

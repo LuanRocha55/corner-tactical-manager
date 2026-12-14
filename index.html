@@ -801,15 +801,19 @@
 
                             <div id="simMatchCard" class="sim-match-card" style="display: none;" role="status"></div>
 
+                            <!-- Narração e estatísticas lado a lado, sem troca de aba -->
+                            <div class="sim-feed-split">
+                            <div class="sim-feed-col">
                             <div id="simLogFilterBar" class="sim-log-filter-bar">
                                 <button type="button" class="sim-log-filter-btn active" data-filter="all">Lances</button>
                                 <button type="button" class="sim-log-filter-btn" data-filter="key">Lances chave</button>
-                                <button type="button" id="simTabStatsBtn" class="sim-log-filter-btn" data-tab="stats">Estatísticas</button>
                             </div>
 
                             <div id="simLog" class="sim-log-feed"></div>
+                            </div>
 
-                            <div id="simMatchStats" class="sim-stats-panel" style="display: none;">
+                            <div id="simMatchStats" class="sim-stats-panel">
+                                <div class="sim-bench-col-title">Estatísticas</div>
                                 <div class="sim-stats-legend"><span id="simStatsHomeName">Mandante</span><span id="simStatsAwayName">Visitante</span></div>
                                     <div id="simStatsList" style="display: flex; flex-direction: column; gap: 6px;">
                                         <div id="statPossession"></div>
@@ -824,6 +828,7 @@
                                         <div id="statOffsides"></div>
                                         <div id="statCards"></div>
                                     </div>
+                            </div>
                             </div>
 
                             <div id="simQuickStatsBar" class="sim-quick-stats-bar">
