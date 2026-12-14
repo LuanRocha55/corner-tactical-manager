@@ -232,21 +232,24 @@ test("ator do especial: gol termina na área de ataque de quem marcou; expulsão
   assert.deepEqual(specialActorPoint(0.5, 0.5, "user", "gol"), { x: 0.8, y: 0.5 });
 });
 
-test("layout da partida: palco com altura fixa e transmissão com mínimo de ~6 linhas em 720p", async () => {
+test("layout da partida: sem campo de território, transmissão com mínimo de ~6 linhas e Banco em tela própria", async () => {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../css/simulation.css", import.meta.url), "utf8");
-  const stageBlock = css.match(/\.sim-stage-wrap\s*\{([^}]*)\}/)?.[1] || "";
-  const vhMatch = stageBlock.match(/clamp\(\s*150px\s*,\s*(\d+(?:\.\d+)?)vh\s*,\s*240px\s*\)/);
-  assert.ok(vhMatch, "palco usa clamp fixo em vh");
-  const stageAt720 = Math.min(240, Math.max(150, (parseFloat(vhMatch[1]) / 100) * 720));
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /simStageCanvas|simStageTerritoryLabel|sim-stage-wrap/, "campo de território/momento fora da tela");
+  assert.doesNotMatch(css, /\.sim-stage-/, "sem CSS do palco removido");
+  const gameView = html.slice(html.indexOf('id="simGameView"'), html.indexOf('id="simBenchView"'));
+  const benchView = html.slice(html.indexOf('id="simBenchView"'), html.indexOf("Modo Liga"));
+  assert.match(gameView, /id="simLog"/);
+  assert.match(gameView, /id="simTabStatsBtn"[^>]*>Estatísticas/, "Estatísticas em aba ao lado de Lances");
+  assert.match(gameView, /class="sim-score-center">\s*<span id="simScore"[^>]*>[^<]*<\/span>\s*<span id="simTime"/, "relógio junto do placar");
+  for (const id of ["subOutList", "subInList", "simFormationSelect", "confirmSubBtn", "simLiveScore", "simLiveClock", "simLiveLast"]) {
+    assert.match(benchView, new RegExp(`id="${id}"`), `${id} no Banco`);
+    assert.doesNotMatch(gameView, new RegExp(`id="${id}"`), `${id} fora da tela do jogo`);
+  }
   const feedBlock = css.match(/\.sim-log-feed\s*\{([^}]*)\}/)?.[1] || "";
   const feedMin = parseFloat(feedBlock.match(/min-height:\s*(\d+)px/)?.[1] || "0");
   assert.ok(feedMin >= 155, `transmissão mínimo ${feedMin}px < 155px (~6 linhas)`);
-  const chromeFixo = 226;
-  assert.ok(
-    stageAt720 + feedMin + chromeFixo <= 560,
-    `orçamento 720p estourou: palco ${stageAt720.toFixed(0)} + feed ${feedMin} + chrome ${chromeFixo}`,
-  );
   const tacticsBlock = css.match(/\.sim-tactics-panel\s*\{([^}]*)\}/)?.[1] || "";
   assert.match(tacticsBlock, /overflow-y:\s*auto/, "prancheta/seletores com rolagem interna");
   assert.match(css, /\.sim-log-feed \.log-entry\s*\{[^}]*overflow-wrap:\s*anywhere/, "linhas longas quebram sem truncar");
@@ -762,14 +765,7 @@ test("F4 desenho: gol desenha sombra em degrade, rótulo do time e contorno da �
   }
 });
 
-test("F4 playtest: rótulo em linha própria no HTML e bola segue a faixa do minuto", () => {
-  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html, /id="simStageTerritoryLabel" class="sim-stage-territory-label"/);
-  assert.ok(html.indexOf('id="simStageTerritoryLabel"') > html.indexOf('id="simStageCaption"'), "rótulo depois do palco, em linha própria");
-  const css = fs.readFileSync(new URL("../css/simulation.css", import.meta.url), "utf8");
-  const labelCss = css.match(/\.sim-stage-territory-label\s*\{([^}]*)\}/)?.[1] || "";
-  assert.equal(/position:\s*absolute/.test(labelCss), false, "rótulo em fluxo próprio, não sobreposto");
-  assert.match(labelCss, /font-size:\s*0\.85rem/);
+test("F4 renderizador: bola segue a faixa do minuto", () => {
   const stageSrc = fs.readFileSync(new URL("../script/match/visual/stageRenderer.js", import.meta.url), "utf8");
   const terrSrc = stageSrc.slice(stageSrc.indexOf("function drawTerritory"), stageSrc.indexOf("function drawPlayerShape"));
   assert.match(terrSrc, /ctx\.lineWidth = 18/, "bandas largas, não risquinhos");

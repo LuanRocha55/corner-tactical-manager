@@ -588,7 +588,19 @@ export async function openMatchSimulation(options = {}) {
     if (clockHistory.at(-1) !== clockMinute) clockHistory.push(clockMinute);
     if (timeEl) timeEl.innerText = formatMatchMinute(clockMinute);
     syncProgressUI();
+    updateLiveStrip();
   };
+  // Faixa ao vivo do Banco: espelha placar, relógio e último lance da tela do jogo.
+  const updateLiveStrip = (lastText) => {
+    const scoreLive = document.getElementById("simLiveScore");
+    const clockLive = document.getElementById("simLiveClock");
+    const lastLive = document.getElementById("simLiveLast");
+    if (scoreLive && scoreEl) scoreLive.innerText = scoreEl.innerText;
+    if (clockLive && timeEl) clockLive.innerText = timeEl.innerText;
+    if (lastLive && lastText !== undefined) lastLive.innerText = lastText;
+  };
+  // Saída de tela que precisa esperar o relógio chegar ao fim do lance.
+  const onReveal = (fn) => (revealBuffer ? revealBuffer.after.push(fn) : fn());
   const resolveClockGate = () => {
     const resolve = clockGateResolve;
     clockGateResolve = null;
@@ -606,6 +618,7 @@ export async function openMatchSimulation(options = {}) {
   };
   const refreshScoreboard = () => {
     if (scoreEl) if (!isBuffering()) scoreEl.innerText = `${homeScore} x ${awayScore}`;
+    updateLiveStrip();
     updateStatsUI();
     renderSubLists();
     updateSubListsStamina();
@@ -619,6 +632,7 @@ export async function openMatchSimulation(options = {}) {
     for (const sound of buf.sounds) playSoundRaw(sound);
     refreshScoreboard();
     writeClockMinute();
+    for (const fn of buf.after) fn();
     if (pendingAlert) {
       const pending = pendingAlert;
       pendingAlert = null;
@@ -649,7 +663,7 @@ export async function openMatchSimulation(options = {}) {
           await sleepRaw(25);
           continue;
         }
-        revealBuffer = { logs: [], sounds: [] };
+        revealBuffer = { logs: [], sounds: [], after: [] };
         clockTargetB = null;
         clockGatePromise = null;
         clockGateResolve = null;
@@ -724,11 +738,10 @@ export async function openMatchSimulation(options = {}) {
   const simLogFilterBtns = document.querySelectorAll("#simLogFilterBar .sim-log-filter-btn");
   simLogFilterBtns.forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.filter === "all");
+    if (!btn.dataset.filter) return;
     btn.onclick = () => {
       logFilterMode = btn.dataset.filter || "all";
-      simLogFilterBtns.forEach((b) =>
-        b.classList.toggle("active", (b.dataset.filter || "all") === logFilterMode),
-      );
+      setFeedTab("log");
       applyLogFilter();
     };
   });
@@ -753,19 +766,54 @@ export async function openMatchSimulation(options = {}) {
     };
   });
 
+  // Duas telas na partida: Jogo (placar, narração, estatísticas) e Banco
+  // (gestão do treinador). Trocar de tela não pausa o jogo.
+  const tabGameBtn = document.getElementById("simTabGameBtn");
   const tabBenchBtn = document.getElementById("simTabBenchBtn");
   const tabStatsBtn = document.getElementById("simTabStatsBtn");
-  const benchPanelEl = document.getElementById("simBenchPanel");
+  const gameViewEl = document.getElementById("simGameView");
+  const benchViewEl = document.getElementById("simBenchView");
   const statsPanelEl = document.getElementById("simMatchStats");
-  const setSideTab = (tab) => {
-    if (tabBenchBtn) tabBenchBtn.classList.toggle("active", tab === "bench");
-    if (tabStatsBtn) tabStatsBtn.classList.toggle("active", tab === "stats");
-    if (benchPanelEl) benchPanelEl.style.display = tab === "bench" ? "flex" : "none";
-    if (statsPanelEl) statsPanelEl.style.display = tab === "stats" ? "flex" : "none";
+  const setMatchView = (view) => {
+    if (tabGameBtn) tabGameBtn.classList.toggle("active", view === "game");
+    if (tabBenchBtn) tabBenchBtn.classList.toggle("active", view === "bench");
+    if (gameViewEl) gameViewEl.style.display = view === "game" ? "flex" : "none";
+    if (benchViewEl) benchViewEl.style.display = view === "bench" ? "flex" : "none";
   };
-  setSideTab("bench");
-  if (tabBenchBtn) tabBenchBtn.onclick = () => setSideTab("bench");
-  if (tabStatsBtn) tabStatsBtn.onclick = () => setSideTab("stats");
+  let feedTab = "log";
+  const setFeedTab = (tab) => {
+    feedTab = tab;
+    if (tabStatsBtn) tabStatsBtn.classList.toggle("active", tab === "stats");
+    if (statsPanelEl) statsPanelEl.style.display = tab === "stats" ? "flex" : "none";
+    if (logContainer?.style) logContainer.style.display = tab === "stats" ? "none" : "";
+    document
+      .querySelectorAll("#simLogFilterBar .sim-log-filter-btn[data-filter]")
+      .forEach((b) => b.classList.toggle("active", tab === "log" && b.dataset.filter === logFilterMode));
+  };
+  setMatchView("game");
+  setFeedTab("log");
+  if (tabGameBtn) tabGameBtn.onclick = () => setMatchView("game");
+  if (tabBenchBtn) tabBenchBtn.onclick = () => setMatchView("bench");
+  const backToGameBtn = document.getElementById("simBackToGameBtn");
+  if (backToGameBtn) backToGameBtn.onclick = () => setMatchView("game");
+  if (tabStatsBtn) tabStatsBtn.onclick = () => setFeedTab("stats");
+
+  // Cartão na tela do jogo (intervalo e alertas): informa, nunca abre o Banco sozinho.
+  const matchCardEl = document.getElementById("simMatchCard");
+  const showMatchCard = (title, bodyHtml) => {
+    if (!matchCardEl) return;
+    matchCardEl.innerHTML = `<div class="sim-match-card-body"><span class="sim-match-card-title">${title}</span>${bodyHtml}</div><button type="button" data-open-bench="1">Abrir Banco</button>`;
+    matchCardEl.style.display = "flex";
+    matchCardEl.onclick = (e) => {
+      if (e.target?.dataset?.openBench) setMatchView("bench");
+    };
+  };
+  const hideMatchCard = () => {
+    if (!matchCardEl) return;
+    matchCardEl.style.display = "none";
+    matchCardEl.innerHTML = "";
+  };
+  hideMatchCard();
 
   const simFormationSelect = document.getElementById("simFormationSelect");
   if (simFormationSelect) {
@@ -945,33 +993,33 @@ export async function openMatchSimulation(options = {}) {
 
     if (selectedInIdx !== -1 && homeBench[selectedInIdx]?.substitutedOut) selectedInIdx = -1;
 
-    const benchRowHtml = (p, outsideFilter = false) => {
-        const i = p.originalIdx;
-        const fit = Math.floor(p.currentStamina);
-        const fitColor =
-          fit > 70
-            ? "var(--accent)"
-            : fit > 40
-              ? "var(--warning)"
-              : "var(--danger)";
-        const isSelected = i === selectedInIdx ? "selected" : "";
-        const isSubbedOut = p.substitutedOut;
-        const disabledClass = isSubbedOut ? "disabled-sub" : "";
-        const opacity = isSubbedOut ? "0.4" : "1";
-        const cursor = isSubbedOut ? "not-allowed" : "pointer";
-        const realOvr = Number(p.ovr ?? p.rating) || 75;
-        const safeName = escapeHtml(p.name);
-
-        return `<div class="sub-list-item ${isSelected} ${disabledClass}" data-idx="${i}" style="opacity: ${opacity}; cursor: ${cursor};">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
-              <span class="sub-name" title="${safeName}">${isSubbedOut ? "❌ " : ""}${safeName}${outsideFilter ? " (fora do filtro)" : ""}</span>
-              <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
-                ${renderPosPill(p.aptitude?.[0] || "?")}
-                <span style="font-size: 0.58rem; color: #888; font-weight: 800; letter-spacing: 0.3px;">OVR</span>${renderOvrBadge(realOvr, 0)}
-              </div>
+    // Mesmo cartão para titular e reserva: nome inteiro (quebra linha, sem
+    // corte por ícone), marcadores fora do nome, posição, OVR e estamina.
+    const playerRowHtml = ({ idx, p, pos, selected, classes = "", style = "", tag = "", markers = "", title = "" }) => {
+      const fit = Math.floor(p.currentStamina ?? 100);
+      const realOvr = Number(p.ovr ?? p.rating) || 75;
+      const safeName = escapeHtml(p.name);
+      return `<div class="sub-list-item ${selected ? "selected" : ""} ${classes}" data-idx="${idx}"${style ? ` style="${style}"` : ""} title="${title || safeName}">
+          <div class="sim-sub-row">
+              ${renderPosPill(pos || "?")}
+              <span class="sub-name">${safeName}${tag ? ` <span class="sim-sub-tag">${tag}</span>` : ""}</span>
+              <div class="sim-sub-row-meta">${markers}<span class="sim-sub-ovr-label">OVR</span>${renderOvrBadge(realOvr, 0)}</div>
           </div>
-          ${renderStaminaBar(fit)}
+          ${renderStaminaBar(fit, true)}
       </div>`;
+    };
+    const benchRowHtml = (p, outsideFilter = false) => {
+      const isSubbedOut = p.substitutedOut;
+      return playerRowHtml({
+        idx: p.originalIdx,
+        p,
+        pos: p.aptitude?.[0],
+        selected: p.originalIdx === selectedInIdx,
+        classes: isSubbedOut ? "disabled-sub" : "",
+        style: isSubbedOut ? "opacity: 0.45; cursor: not-allowed;" : "",
+        tag: [isSubbedOut ? "substituído" : "", outsideFilter ? "fora do filtro" : ""].filter(Boolean).join(" · "),
+        title: isSubbedOut ? `${escapeHtml(p.name)} já foi substituído e não pode voltar` : "",
+      });
     };
 
     if (subInList) {
@@ -1000,15 +1048,18 @@ export async function openMatchSimulation(options = {}) {
           if (p.isExpelled) {
             return `<div class="sub-list-item expelled-player" data-idx="${slotIdx}" title="Posição vaga (${escapeHtml(slot.pos)})">${renderPosPill(slot.pos, true)}<span class="sub-name">🟥 VAGA ABERTA</span></div>`;
           }
-          const fit = Math.floor(p.currentStamina);
           const markers = [
-            p.captain ? "©" : "",
-            homeCards.some((c) => c.id === p.id && c.type === "yellow") ? "🟨" : "",
-            homeInjuriesList.some((inj) => inj.id === p.id) ? "✚" : "",
-          ]
-            .filter(Boolean)
-            .join(" ");
-          return `<div class="sub-list-item ${slotIdx === selectedOutIdx ? "selected" : ""}" data-idx="${slotIdx}" title="${escapeHtml(p.name)} - Estamina: ${fit}%">${renderPosPill(slot.pos)}<span class="sub-name">${escapeHtml(p.name)}${markers ? ` ${markers}` : ""}</span>${renderStaminaBar(fit, true)}</div>`;
+            p.captain ? `<span title="Capitão">©</span>` : "",
+            homeCards.some((c) => c.id === p.id && c.type === "yellow") ? `<span title="Amarelado">🟨</span>` : "",
+            homeInjuriesList.some((inj) => inj.id === p.id) ? `<span title="Lesionado">✚</span>` : "",
+          ].join("");
+          return playerRowHtml({
+            idx: slotIdx,
+            p,
+            pos: slot.pos,
+            selected: slotIdx === selectedOutIdx,
+            markers,
+          });
         })
         .join("");
     }
@@ -1016,6 +1067,8 @@ export async function openMatchSimulation(options = {}) {
     if (document.getElementById("simSubsLeft")) {
       document.getElementById("simSubsLeft").innerText = 5 - homeSubs;
     }
+    const benchTabHint = document.getElementById("simTabBenchSubs");
+    if (benchTabHint) benchTabHint.innerText = `${5 - homeSubs}/5 trocas`;
 
     checkSubButton();
   };
@@ -1137,6 +1190,7 @@ export async function openMatchSimulation(options = {}) {
       checkSubButton();
       const waitingHalfTimeRestart =
         isHalfTime && minute === 45 && startBtn?.style?.display !== "none";
+      if (!waitingHalfTimeRestart) hideMatchCard();
       if (!controlsLocked && !waitingHalfTimeRestart) {
         scheduleSimInterval();
       }
@@ -1167,7 +1221,7 @@ export async function openMatchSimulation(options = {}) {
       pauseSimBtn.style.background = "var(--accent)";
       pauseSimBtn.style.color = "#000";
     }
-    setSideTab("bench");
+    if (bannerHtml) showMatchCard("Jogo pausado", bannerHtml);
     if (
       autoSelectSlotIdx >= 0 &&
       homeActivePlayers[autoSelectSlotIdx] &&
@@ -1472,6 +1526,7 @@ export async function openMatchSimulation(options = {}) {
     el.className = `log-entry ${type}${logFilterMode === "key" && !isKey ? " sim-log-hidden" : ""}`;
     el.innerHTML = `<strong style="font-size:0.9rem;">${formatMatchMinute(minuteForLabel)}</strong> &nbsp; ${text}`;
     logContainer.appendChild(el);
+    updateLiveStrip(`${formatMatchMinute(minuteForLabel)} ${stripLogTags(text)}`);
 
     setTimeout(() => {
       logContainer.scrollTo({
@@ -1818,7 +1873,9 @@ export async function openMatchSimulation(options = {}) {
         "Apita o árbitro! Fim do primeiro tempo. Os técnicos preparam suas broncas no vestiário!",
         "log-neutral",
       );
-      addLog(halftimeDecisionPrompt(homeScore, awayScore), "log-neutral");
+      const htScore = `${homeScore} x ${awayScore}`;
+      const htPrompt = halftimeDecisionPrompt(homeScore, awayScore);
+      onReveal(() => showMatchCard(`Intervalo · ${htScore}`, escapeHtml(htPrompt)));
       startBtn.innerText = "Rolar a Bola (2º Tempo)";
       startBtn.disabled = false;
       startBtn.style.opacity = "1";
@@ -2925,7 +2982,7 @@ export async function openMatchSimulation(options = {}) {
 
   const stepMinute = async () => {
     clockInstant = true;
-    revealBuffer = { logs: [], sounds: [] };
+    revealBuffer = { logs: [], sounds: [], after: [] };
     try {
       await runMinute();
     } finally {
@@ -2948,6 +3005,7 @@ export async function openMatchSimulation(options = {}) {
     pauseSimBtn.style.color = "#000";
     setSimControlsDisabled(false);
     renderSubLists();
+    hideMatchCard();
     playSound(soundWhistle);
     if (!isHalfTime)
       addLog(

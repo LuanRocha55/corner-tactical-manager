@@ -1,0 +1,427 @@
+// Playtest automatizado da tela da partida (Vasco x Botafogo, semente 424242).
+// Uso: node build_tools/playtest_partida.mjs [--baseline arquivo.json] [--compare arquivo.json]
+import fs from "node:fs";
+import path from "node:path";
+
+const rootDir = process.cwd();
+const read = (relPath) => fs.readFileSync(path.join(rootDir, relPath), "utf8");
+
+const memStorage = new Map();
+const elements = {};
+
+function makeEl(id = "", tagName = "div", dataset = {}, classNames = [], innerText = "") {
+  const classes = new Set(classNames);
+  const attrs = {};
+  const node = {
+    id,
+    tagName: tagName.toUpperCase(),
+    className: classNames.join(" "),
+    dataset: { ...dataset },
+    _children: [],
+    _innerHTML: "",
+    innerText,
+    textContent: innerText,
+    value: "",
+    disabled: false,
+    style: { display: "", opacity: "1", cursor: "pointer", width: "0%" },
+    classList: {
+      add: (...c) => {
+        c.forEach((x) => classes.add(x));
+        node.className = [...classes].join(" ");
+      },
+      remove: (...c) => {
+        c.forEach((x) => classes.delete(x));
+        node.className = [...classes].join(" ");
+      },
+      toggle: (c, f) =>
+        f === undefined
+          ? classes.has(c)
+            ? classes.delete(c)
+            : classes.add(c)
+          : f
+            ? classes.add(c)
+            : classes.delete(c),
+      contains: (c) =>
+        classes.has(c) || String(node.className || "").split(/\s+/).includes(c),
+    },
+    setAttribute(k, v) {
+      attrs[k] = String(v);
+    },
+    getAttribute(k) {
+      return attrs[k] ?? null;
+    },
+    appendChild(ch) {
+      if (ch && ch.tagName === "#DOCUMENT-FRAGMENT") {
+        this._children.push(...ch._children);
+        ch._children.length = 0;
+        return ch;
+      }
+      this._children.push(ch);
+      return ch;
+    },
+    scrollTo() {},
+    addEventListener(ev, fn) {
+      this[`on${ev}`] = fn;
+    },
+    removeEventListener() {},
+    querySelectorAll(sel) {
+      if (sel === ".sub-list-item") return [];
+      if (sel === ".log-entry") return this._children;
+      return [];
+    },
+    querySelector() {
+      return null;
+    },
+    onclick: null,
+    onchange: null,
+  };
+  Object.defineProperty(node, "innerHTML", {
+    get() {
+      if (this._children.length > 0 && !this._innerHTML) {
+        return this._children.map((c) => c.innerHTML || "").join("\n");
+      }
+      return this._innerHTML;
+    },
+    set(val) {
+      this._innerHTML = String(val ?? "");
+      if (val === "") this._children = [];
+    },
+  });
+  Object.defineProperty(node, "children", {
+    get() {
+      return this._children;
+    },
+  });
+  return node;
+}
+
+const neededIds = [
+  "simulationView", "simMatchTitle", "simRefereeName", "closeSimBtn",
+  "simHomeTeamContainer", "simHomeTeam", "simHomeLogo", "simScore",
+  "simAwayTeamContainer", "simAwayTeam", "simAwayLogo", "simScorers",
+  "simHomeScorers", "simAwayScorers", "simProgressFill", "simMatchStats",
+  "simStatsList", "statPossession", "statShots", "statShotsOnTarget",
+  "statXG", "statPasses", "statTackles", "statSaves", "statFouls",
+  "statCorners", "statOffsides", "statCards", "simQuickStatsBar",
+  "simQuickPoss", "simQuickShots", "simQuickXG", "simLogFilterBar",
+  "simLog", "simTime", "simSpeedControls", "pauseSimBtn", "startSimBtn",
+  "penaltiesBtn", "simSubPanel", "simSubsLeft", "simFormationSelect",
+  "subOutList", "simSubPreview", "simTabBenchBtn",
+  "simTabStatsBtn", "simBenchPanel", "simBenchPosFilters",
+  "simBenchSortFilters", "subInList", "confirmSubBtn",
+  "simOpponentSelect", "simFormationSelectContainer",
+  "pitch", "tableView", "dashboardView", "leagueView", "teamStatsView",
+  "transferView", "inboxView", "playerDetailView", "negotiationView",
+  "trainingView", "financeView", "sidebar",
+  "simStageLegend", "simStageSeal", "simStageSkip", "simStageCaption",
+  "simStageTerritory", "simStageMomentum", "simTacticsTab",
+  "simPostureSelect", "simPressureSelect", "simRhythmSelect", "simMarkingSelect",
+];
+neededIds.forEach((id) => {
+  elements[id] = makeEl(id, "div");
+});
+elements.simOpponentSelect.value = "liverpool.json";
+elements.simFormationSelect.value = "4-3-3";
+
+function installStageCanvas() {
+  const canvas = makeEl("simStageCanvas", "canvas");
+  const grad = { addColorStop() {} };
+  canvas.width = 1050;
+  canvas.height = 680;
+  canvas.getContext = () => ({
+    fillRect() {},
+    strokeRect() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    stroke() {},
+    arc() {},
+    fill() {},
+    save() {},
+    restore() {},
+    translate() {},
+    fillText() {},
+    closePath() {},
+    clearRect() {},
+    measureText: () => ({ width: 10 }),
+    createLinearGradient: () => grad,
+  });
+  elements.simStageCanvas = canvas;
+}
+function removeStageCanvas() {
+  delete elements.simStageCanvas;
+}
+
+const speedBtns = ["1", "2", "4"].map((speed, i) =>
+  makeEl("", "button", { speed }, ["sim-speed-btn", ...(i === 0 ? ["active"] : [])], `${speed}x`),
+);
+
+const posFilterBtns = ["", "GL", "DEF", "MEI", "ATA"].map((pos, i) =>
+  makeEl("", "button", { pos }, ["filter-btn", ...(i === 0 ? ["active"] : [])], pos || "TUDO"),
+);
+const sortFilterBtns = ["rating", "fitness", "pos"].map((sort, i) =>
+  makeEl("", "button", { sort }, ["sort-btn", ...(i === 0 ? ["active"] : [])], sort.toUpperCase()),
+);
+
+globalThis.window = {
+  addEventListener: () => {},
+  removeEventListener: () => {},
+  dispatchEvent: () => {},
+  location: { href: "https://luanrocha55.github.io/corner-tactical-manager/" },
+  idbKeyval: {
+    get: async (k) => memStorage.get(k),
+    set: async (k, v) => memStorage.set(k, v),
+    del: async (k) => memStorage.delete(k),
+    clear: async () => memStorage.clear(),
+  },
+};
+globalThis.localStorage = {
+  getItem: (k) => memStorage.get(k) ?? null,
+  setItem: (k, v) => memStorage.set(k, String(v)),
+  removeItem: (k) => memStorage.delete(k),
+  clear: () => memStorage.clear(),
+};
+globalThis.CustomEvent = class CustomEvent {
+  constructor(type, opts) {
+    this.type = type;
+    this.detail = opts?.detail;
+  }
+};
+globalThis.document = {
+  body: makeEl("body", "body"),
+  getElementById: (id) => elements[id] || null,
+  createElement: (tag) => makeEl("", tag),
+  createDocumentFragment: () => makeEl("", "#document-fragment"),
+  querySelectorAll: (sel) => {
+    if (sel === "#simSpeedControls .sim-speed-btn") return speedBtns;
+    if (sel === "#simBenchPosFilters .filter-btn") return posFilterBtns;
+    if (sel === "#simBenchSortFilters .sort-btn") return sortFilterBtns;
+    return [];
+  },
+  querySelector: (sel) => {
+    if (sel === "#simBenchPosFilters .filter-btn.active")
+      return posFilterBtns.find((b) => b.classList.contains("active")) || null;
+    if (sel === "#simBenchSortFilters .sort-btn.active")
+      return sortFilterBtns.find((b) => b.classList.contains("active")) || null;
+    return null;
+  },
+  addEventListener: () => {},
+  removeEventListener: () => {},
+};
+globalThis.requestAnimationFrame = () => 0;
+globalThis.cancelAnimationFrame = () => {};
+
+const liverpoolData = JSON.parse(read("data/teams/liverpool.json"));
+const botafogoData = JSON.parse(read("data/teams/botafogo.json"));
+globalThis.fetch = async (url) => {
+  if (String(url).includes("liverpool.json")) {
+    return { ok: true, status: 200, json: async () => liverpoolData };
+  }
+  if (String(url).includes("botafogo.json")) {
+    return { ok: true, status: 200, json: async () => botafogoData };
+  }
+  if (String(url).includes("teamsList.json")) {
+    return { ok: true, status: 200, json: async () => [] };
+  }
+  return { ok: false, status: 404, json: async () => ({}) };
+};
+
+const appCore = await import("../script/core/appCore.js");
+const { createRNG } = await import("../script/core/rng.js");
+const { Storage } = await import("../script/core/appStorage.js");
+const { openMatchSimulation, SIM_CLOCK_MS_PER_MINUTE } = await import("../script/simulation/simCore.js");
+
+const makeP = (id, name, pos, ovr, cap = false) => ({
+  id,
+  name,
+  aptitude: [pos],
+  ovr,
+  rating: ovr,
+  baseOvr: ovr,
+  age: 25,
+  foot: pos === "ZE" ? "Canhoto" : "Destro",
+  fitness: 100,
+  captain: cap,
+  status: id <= 11 ? "titular" : "reserva",
+  stats:
+    pos === "GOL"
+      ? { alc: ovr, seg: ovr, esp: ovr, ref: ovr, pos: ovr, vel: 50, sta: 75 }
+      : { vel: ovr, fin: ovr, pas: ovr, dri: ovr, def: ovr, fis: ovr, sta: 80 },
+});
+
+function resetTestState(teamName = "Vasco da Gama") {
+  memStorage.clear();
+  appCore.squad.length = 0;
+  appCore.squad.push(
+    makeP(1, "GK Titular", "GOL", 81),
+    makeP(2, "LE Titular", "LE", 78),
+    makeP(3, "ZE Titular", "ZE", 80),
+    makeP(4, "ZD Titular", "ZD", 78),
+    makeP(5, "LD Titular", "LD", 78),
+    makeP(6, "VOL Titular", "VOL", 82),
+    makeP(7, "MC Titular", "MC", 80),
+    makeP(8, "MEI Cap", "MEI", 83, true),
+    makeP(9, "PE Titular", "PE", 79),
+    makeP(10, "PD Titular", "PD", 80),
+    makeP(11, "CA Titular", "CA", 82),
+    makeP(12, "GK Reserva", "GOL", 76),
+    makeP(13, "MC Reserva", "MC", 77),
+    makeP(14, "CA Reserva", "CA", 79),
+  );
+  appCore.matchInfo.home = teamName;
+  appCore.matchInfo.away = "";
+  appCore.matchInfo.tournament = "Amistoso Teste";
+  delete appCore.matchInfo.seed;
+}
+
+
+function countingRng(seed) {
+  const base = createRNG(seed);
+  const counter = { draws: 0 };
+  const wrap = (fn) => (...args) => {
+    counter.draws++;
+    return fn(...args);
+  };
+  const rng = { seed: base.seed, next: wrap(base.next), float: wrap(base.float), int: wrap(base.int), pick: wrap(base.pick), chance: wrap(base.chance) };
+  return { rng, counter };
+}
+
+async function openVasco(seed = 424242, opts = {}) {
+  elements.simOpponentSelect.value = "botafogo.json";
+  resetTestState("Vasco da Gama");
+  await Storage.saveCoachInfo({
+    name: "Playtest", teamName: "Vasco da Gama", playstyle: "possession", specialty: "4-3-3",
+    currentDate: "2024-09-10", calendarType: "eu",
+  });
+  await Storage.setCurrentFormation("4-3-3");
+  await Storage.setCurrentTeamFile("vasco.json");
+  return openMatchSimulation({ seed, fastDelays: true, ...opts });
+}
+
+// Núcleo determinístico: o que o motor decide (sem texto de tela nem estatística de exibição).
+function coreOf(snap, draws) {
+  return {
+    draws,
+    minute: snap.minute,
+    score: `${snap.homeScore}x${snap.awayScore}`,
+    referee: snap.referee,
+    homeScorers: snap.homeScorers,
+    awayScorers: snap.awayScorers,
+    homeAssists: snap.homeAssists,
+    awayAssists: snap.awayAssists,
+    homeCards: snap.homeCards,
+    awayCards: snap.awayCards,
+    homeInjuries: snap.homeInjuries,
+  };
+}
+
+async function fullRun(seed = 424242) {
+  const c = countingRng(seed);
+  const sim = await openVasco(seed, { rng: c.rng });
+  let guard = 0;
+  while (sim.getSnapshot().minute < 90 && guard++ < 80) await sim.stepMinute();
+  const snap = sim.getSnapshot();
+  sim.stop();
+  return { snap, draws: c.counter.draws };
+}
+
+for (const id of [
+  "simTabGameBtn", "simGameView", "simBenchView", "simMatchCard", "simLiveScore", "simLiveClock",
+  "simLiveLast", "simBackToGameBtn", "simTabBenchSubs", "cancelSubSelBtn", "simTacticsWarning",
+  "simStatsHomeName", "simStatsAwayName",
+]) elements[id] = makeEl(id, "div");
+
+const report = [];
+const see = (item, ok, detail) => report.push(`${ok ? "OK  " : "FALHA"} ${item}: ${detail}`);
+const shown = (id) => elements[id].style.display !== "none";
+const clickRow = (list, idx, classes = []) =>
+  list.onclick?.({ target: { closest: () => ({ dataset: { idx: String(idx) }, classList: { contains: (c) => classes.includes(c) } }) } });
+
+async function playtestFatia1() {
+  const html = read("index.html");
+  const css = read("css/simulation.css");
+  see("campo de território removido", !/simStageCanvas|simStageTerritoryLabel/.test(html) && !/\.sim-stage-/.test(css),
+    "sem canvas, rótulo de território nem CSS do palco na tela da partida");
+  const game = html.slice(html.indexOf('id="simGameView"'), html.indexOf('id="simBenchView"'));
+  const bench = html.slice(html.indexOf('id="simBenchView"'), html.indexOf("Modo Liga"));
+  see("tela do jogo focada", /id="simLog"/.test(game) && /id="simMatchStats"/.test(game) && !/subOutList|subInList|simFormationSelect/.test(game),
+    "jogo tem placar+relógio, Lances e Estatísticas; nenhuma lista de jogadores ou formação");
+  see("Banco com a gestão", ["simFormationSelect", "subOutList", "subInList", "confirmSubBtn", "simPostureSelect"].every((id) => bench.includes(`id="${id}"`)),
+    "formação, titulares, reservas, postura e Confirmar Troca vivem no Banco");
+
+  const sim = await openVasco();
+  see("abre na tela do jogo", shown("simGameView") && !shown("simBenchView"), "jogo visível, Banco oculto ao abrir");
+  elements.startSimBtn.onclick();
+  for (let i = 0; i < 4; i++) await sim.stepMinute();
+  elements.simTabBenchBtn.onclick();
+  const before = sim.getSnapshot().minute;
+  await sim.stepMinute();
+  await sim.stepMinute();
+  const after = sim.getSnapshot().minute;
+  see("Banco não pausa o jogo", shown("simBenchView") && !shown("simGameView") && after > before && !sim.getClockState().paused,
+    `com o Banco aberto o relógio foi de ${before}' a ${after}' sem pausa`);
+  see("faixa ao vivo", elements.simLiveScore.innerText === elements.simScore.innerText && elements.simLiveClock.innerText === elements.simTime.innerText && elements.simLiveLast.innerText.length > 0,
+    `placar "${elements.simLiveScore.innerText}", relógio "${elements.simLiveClock.innerText}", último lance "${elements.simLiveLast.innerText.slice(0, 60)}…"`);
+  elements.simBackToGameBtn.onclick();
+  see("Voltar ao jogo", shown("simGameView"), "botão da faixa devolve à tela do jogo");
+
+  elements.simTabStatsBtn.onclick();
+  see("Estatísticas em aba ao lado de Lances", shown("simMatchStats") && elements.simLog.style.display === "none" && !elements.confirmSubBtn.hidden,
+    "aba troca a narração pelas estatísticas; Confirmar Troca segue no Banco, não escondido pela aba");
+  elements.simTabStatsBtn.onclick();
+
+  let guard = 0;
+  while (!(sim.getSnapshot().minute === 45) && guard++ < 40) await sim.stepMinute();
+  see("intervalo em cartão, nada abre sozinho", shown("simMatchCard") && /Intervalo/.test(elements.simMatchCard.innerHTML) && shown("simGameView") && !shown("simBenchView"),
+    `cartão "${elements.simMatchCard.innerHTML.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 90)}…"; tela continua no jogo`);
+  elements.startSimBtn.onclick();
+  see("cartão some no 2º tempo", !shown("simMatchCard"), "apito do 2º tempo fecha o cartão");
+
+  const rows = elements.subOutList.innerHTML.match(/class="sub-list-item/g) || [];
+  const ovrInRows = (elements.subOutList.innerHTML.match(/sim-sub-ovr-label/g) || []).length;
+  see("11 titulares com OVR", rows.length === 11 && ovrInRows === 11, `${rows.length} cartões de titular, ${ovrInRows} com OVR (igual aos reservas)`);
+  const nameCss = css.match(/\.sim-sub-out-list \.sub-name,[^{]*\{([^}]*)\}/)?.[1] || "";
+  see("nomes sem truncar", /white-space:\s*normal/.test(nameCss) && !/ellipsis/.test(nameCss) && !/class="sub-name">[^<]*©/.test(elements.subOutList.innerHTML),
+    "nome quebra linha em vez de reticências; ©/cartão ficam fora do nome");
+  const listCss = css.match(/\.sim-sub-out-list,\s*\.sim-sub-in-list\s*\{([^}]*)\}/)?.[1] || "";
+  const itemCss = css.match(/\.sim-sub-out-list \.sub-list-item,[^{]*\{([^}]*)\}/)?.[1] || "";
+  see("rolagem sem fileira partida", /overflow-y:\s*scroll/.test(listCss) && /scroll-snap-type/.test(listCss) && /flex-shrink:\s*0/.test(itemCss),
+    "barra de rolagem sempre visível, encaixe por cartão e cartão que não encolhe/corta");
+  const inCss = css.match(/\n\n\.sim-sub-in-list\s*\{([^}]*)\}/)?.[1] || "";
+  const posBtns = globalThis.document.querySelectorAll("#simBenchPosFilters .filter-btn");
+  posBtns.find((b) => b.dataset.pos === "DEF").onclick();
+  see("filtro sem vazio gigante", /flex:\s*0 1 auto/.test(inCss) && /Nenhum reserva em defesa/.test(elements.subInList.innerHTML),
+    "lista de reservas encolhe ao conteúdo; filtro vazio mostra aviso curto");
+  posBtns[0].onclick();
+  sim.stop();
+}
+
+export { elements, openVasco, fullRun, coreOf, countingRng, read };
+
+const args = process.argv.slice(2);
+if (process.argv[1] && process.argv[1].endsWith("playtest_partida.mjs")) {
+  const { snap, draws } = await fullRun();
+  const core = coreOf(snap, draws);
+  const bi = args.indexOf("--baseline");
+  const ci = args.indexOf("--compare");
+  if (bi !== -1) {
+    fs.writeFileSync(args[bi + 1], JSON.stringify({ core, snap }, null, 2));
+    console.log(`baseline gravada: ${args[bi + 1]} (sorteios=${draws}, placar=${core.score})`);
+  } else if (ci !== -1) {
+    const base = JSON.parse(fs.readFileSync(args[ci + 1], "utf8"));
+    const same = JSON.stringify(base.core) === JSON.stringify(core);
+    console.log(`núcleo 424242 ${same ? "IGUAL" : "DIFERENTE"} (sorteios ${base.core.draws} -> ${draws}, placar ${base.core.score} -> ${core.score})`);
+    if (!same) {
+      for (const k of Object.keys(core))
+        if (JSON.stringify(base.core[k]) !== JSON.stringify(core[k])) console.log(`  difere: ${k}`);
+      process.exitCode = 1;
+    }
+  } else if (args.includes("--fatia")) {
+    const n = args[args.indexOf("--fatia") + 1];
+    await { 1: playtestFatia1 }[n]();
+    console.log(`Playtest Fatia ${n} (Vasco x Botafogo, 424242):\n${report.join("\n")}`);
+    if (report.some((l) => l.startsWith("FALHA"))) process.exitCode = 1;
+  } else {
+    console.log(JSON.stringify(core, null, 2));
+  }
+}

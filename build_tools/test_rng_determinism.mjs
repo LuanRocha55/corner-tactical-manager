@@ -394,8 +394,12 @@ test("agência tática: mesma semente e mesmas decisões (Vasco) repetem o mesmo
   const snapB = await runFullSeededMatch(424242, { tactics, teamName: "Vasco da Gama" });
   assert.deepEqual(snapA, snapB);
   assert.ok(
-    snapA.logs.some((entry) => /INTERVALO/.test(entry.text)),
-    "prompt de decisão no intervalo presente",
+    snapA.logs.some((entry) => /Fim do primeiro tempo/.test(entry.text)),
+    "apito do intervalo narrado",
+  );
+  assert.ok(
+    !snapA.logs.some((entry) => /INTERVALO \(45'\): decisão tática/.test(entry.text)),
+    "decisão do intervalo vai para o cartão da tela do jogo, não para a transmissão",
   );
   assert.ok(
     snapA.logs.some((entry) => /ERRO FORÇADO/.test(entry.text)),

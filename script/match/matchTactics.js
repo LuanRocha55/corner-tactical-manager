@@ -150,7 +150,7 @@ export function halftimeDecisionPrompt(homeScore, awayScore) {
   const diff = (Number(homeScore) || 0) - (Number(awayScore) || 0);
   const suggestion =
     diff < 0
-      ? "você está perdendo: considere postura ofensiva ou pressão alta nos controles ao lado"
+      ? "você está perdendo: considere postura ofensiva ou pressão alta no Banco"
       : diff > 0
         ? "você está vencendo: considere postura defensiva para fechar o jogo"
         : "tudo igual: ajuste postura, pressão ou ritmo se quiser mudar o jogo";

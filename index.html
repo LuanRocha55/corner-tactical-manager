@@ -757,55 +757,133 @@
                     style="display: none; background: transparent; border: none; padding: 0; height: 100vh; width: 100%; overflow: hidden; position: absolute; top: 0; left: 0;">
                     <div class="sim-shell">
                         <div class="sim-top-header">
-                            <div style="display: flex; flex-direction: column; gap: 2px;">
+                            <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
                                 <h3 style="color: var(--warning); margin: 0; font-size: 1.25rem;" id="simMatchTitle">
                                     Simulação de Partida</h3>
-                                <span id="simRefereeName"
-                                    style="color: #777; font-size: 0.72rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;"></span>
+                                <span class="sim-referee-label">Árbitro: <span id="simRefereeName"></span></span>
+                            </div>
+                            <div class="sim-view-tabs" role="tablist" aria-label="Telas da partida">
+                                <button type="button" id="simTabGameBtn" class="sim-view-tab active" data-view="game" role="tab">Jogo</button>
+                                <button type="button" id="simTabBenchBtn" class="sim-view-tab" data-view="bench" role="tab">Banco <span id="simTabBenchSubs" class="sim-view-tab-hint">5/5 trocas</span></button>
                             </div>
                             <button id="closeSimBtn" class="btn-danger"
                                 style="width: auto; padding: 8px 15px; margin-top: 0;">Sair da Partida</button>
                         </div>
 
-                        <div class="sim-scoreboard">
-                            <div id="simHomeTeamContainer"
-                                style="flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 12px;">
-                                <span id="simHomeTeam">Carregando...</span>
-                                <div id="simHomeLogo"></div>
+                        <!-- Tela do jogo: placar com relógio, narração e estatísticas -->
+                        <div id="simGameView" class="sim-game-view">
+                            <div class="sim-scoreboard">
+                                <div id="simHomeTeamContainer"
+                                    style="flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 12px;">
+                                    <span id="simHomeTeam">Carregando...</span>
+                                    <div id="simHomeLogo"></div>
+                                </div>
+                                <div class="sim-score-center">
+                                    <span id="simScore" class="sim-score-pill">0 x 0</span>
+                                    <span id="simTime" class="sim-clock">00'</span>
+                                </div>
+                                <div id="simAwayTeamContainer"
+                                    style="flex: 1; display: flex; align-items: center; justify-content: flex-start; gap: 12px;">
+                                    <div id="simAwayLogo"></div>
+                                    <span id="simAwayTeam"></span>
+                                </div>
                             </div>
-                            <span id="simScore" class="sim-score-pill">0 x 0</span>
-                            <div id="simAwayTeamContainer"
-                                style="flex: 1; display: flex; align-items: center; justify-content: flex-start; gap: 12px;">
-                                <div id="simAwayLogo"></div>
-                                <span id="simAwayTeam"></span>
+
+                            <div id="simScorers" class="sim-scorers">
+                                <div id="simHomeScorers" class="sim-scorers-side home"></div>
+                                <div id="simAwayScorers" class="sim-scorers-side away"></div>
                             </div>
-                        </div>
 
-                        <div id="simScorers"
-                            style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #aaa; margin-bottom: 6px; padding: 0 15px; height: 84px; flex-shrink: 0; overflow-y: auto; scrollbar-gutter: stable;">
-                            <div id="simHomeScorers"
-                                style="flex: 1; text-align: right; padding-right: 20px; line-height: 1.3;"></div>
-                            <div id="simAwayScorers"
-                                style="flex: 1; text-align: left; padding-left: 20px; line-height: 1.3;"></div>
-                        </div>
+                            <div class="sim-progress-track" title="Progresso da Partida">
+                                <div id="simProgressFill" class="sim-progress-fill" style="width: 0%;"></div>
+                                <div class="sim-progress-ht" title="Intervalo (45')"></div>
+                            </div>
 
-                        <div class="sim-progress-track" title="Progresso da Partida">
-                            <div id="simProgressFill" class="sim-progress-fill" style="width: 0%;"></div>
-                            <div class="sim-progress-ht" title="Intervalo (45')"></div>
-                        </div>
+                            <div id="simMatchCard" class="sim-match-card" style="display: none;" role="status"></div>
 
-                        <div class="sim-layout-grid">
-                            <button id="simTacticsTab" type="button" class="sim-tactics-tab" aria-label="Prancheta tática">Prancheta</button>
-                            <!-- Esquerda: Gestão de Campo & Prancheta Ao Vivo -->
-                            <div id="simSubPanel" class="sim-tactics-panel">
-                                <div
-                                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-shrink: 0;">
-                                    <h4 style="margin: 0; color: #fff; font-size: 1rem;">Gestão de Campo</h4>
-                                    <div style="font-size: 0.85rem; color: var(--accent); font-weight: bold;">Subs:
-                                        <span id="simSubsLeft">5</span>/5
+                            <div id="simLogFilterBar" class="sim-log-filter-bar" role="tablist">
+                                <button type="button" class="sim-log-filter-btn active" data-filter="all">Lances</button>
+                                <button type="button" class="sim-log-filter-btn" data-filter="key">Lances chave</button>
+                                <button type="button" id="simTabStatsBtn" class="sim-log-filter-btn" data-tab="stats">Estatísticas</button>
+                            </div>
+
+                            <div id="simLog" class="sim-log-feed"></div>
+
+                            <div id="simMatchStats" class="sim-stats-panel" style="display: none;">
+                                <div class="sim-stats-legend"><span id="simStatsHomeName">Mandante</span><span id="simStatsAwayName">Visitante</span></div>
+                                    <div id="simStatsList" style="display: flex; flex-direction: column; gap: 6px;">
+                                        <div id="statPossession"></div>
+                                        <div id="statShots"></div>
+                                        <div id="statShotsOnTarget"></div>
+                                        <div id="statXG"></div>
+                                        <div id="statPasses"></div>
+                                        <div id="statTackles"></div>
+                                        <div id="statSaves"></div>
+                                        <div id="statFouls"></div>
+                                        <div id="statCorners"></div>
+                                        <div id="statOffsides"></div>
+                                        <div id="statCards"></div>
                                     </div>
+                            </div>
+
+                            <div id="simQuickStatsBar" class="sim-quick-stats-bar">
+                                <div class="sim-quick-stat">
+                                    <span class="sim-quick-label">Posse</span>
+                                    <strong id="simQuickPoss">50% - 50%</strong>
+                                </div>
+                                <div class="sim-quick-stat">
+                                    <span class="sim-quick-label">Chutes</span>
+                                    <strong id="simQuickShots">0 - 0</strong>
+                                </div>
+                                <div class="sim-quick-stat">
+                                    <span class="sim-quick-label keep-case">xG</span>
+                                    <strong id="simQuickXG">0,00 - 0,00</strong>
+                                </div>
+                            </div>
+
+                            <div class="sim-controls-bar">
+                                <div id="simSpeedControls" class="sim-speed-controls" title="Velocidade da Simulação">
+                                    <button type="button" class="sim-speed-btn active" data-speed="1">1x</button>
+                                    <button type="button" class="sim-speed-btn" data-speed="2">2x</button>
+                                    <button type="button" class="sim-speed-btn" data-speed="4">4x</button>
                                 </div>
 
+                                <div style="display: flex; gap: 8px; flex: 1; justify-content: flex-end;">
+                                    <button id="pauseSimBtn"
+                                        style="display: none; padding: 9px 14px; background: var(--warning); color: #000; border: none; font-weight: bold; border-radius: 6px; cursor: pointer; transition: 0.2s;"><svg
+                                            viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor"
+                                            style="vertical-align: text-bottom; margin-right: 4px;">
+                                            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                                        </svg> Pausar</button>
+                                    <button id="startSimBtn" class="btn-primary"
+                                        style="width: auto; padding: 9px 18px; margin-top: 0; font-size: 0.95rem;">Apito
+                                        Inicial</button>
+                                    <button id="penaltiesBtn" class="btn-warning"
+                                        style="display: none; width: auto; padding: 9px 18px; margin-top: 0; font-size: 0.95rem; color: #000; font-weight: bold;"><i data-lucide="target" class="btn-inline-icon" aria-hidden="true"></i> Disputa
+                                        de Pênaltis</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tela do treinador (Banco): o jogo segue rolando, com faixa ao vivo -->
+                        <div id="simBenchView" class="sim-bench-view" style="display: none;">
+                            <div class="sim-live-strip" aria-live="polite">
+                                <span class="sim-live-badge">Ao vivo</span>
+                                <strong id="simLiveScore" class="sim-live-score">0 x 0</strong>
+                                <span id="simLiveClock" class="sim-live-clock">00'</span>
+                                <span id="simLiveLast" class="sim-live-last"></span>
+                                <button type="button" id="simBackToGameBtn" class="sim-live-back">Voltar ao jogo</button>
+                            </div>
+
+                            <div class="sim-bench-grid">
+                                <div id="simSubPanel" class="sim-tactics-panel">
+                                    <div
+                                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-shrink: 0;">
+                                        <h4 style="margin: 0; color: #fff; font-size: 1rem;">Gestão de Campo</h4>
+                                        <div style="font-size: 0.85rem; color: var(--accent); font-weight: bold;">Trocas:
+                                            <span id="simSubsLeft">5</span>/5
+                                        </div>
+                                    </div>
                                 <!-- Estilo de Jogo Compacto -->
                                 <div style="margin-bottom: 8px; flex-shrink: 0;">
                                     <label
@@ -888,90 +966,16 @@
                                         <option value="5-4-1">5-4-1 Retranca</option>
                                     </select>
                                 </div>
+                                    <div id="simTacticsWarning" class="sim-tactics-warning" style="display: none;" role="status"></div>
+                                </div>
 
-                                <!-- Titulares: seleção para substituição e reorganização -->
-                                <div style="margin-bottom: 8px; flex-shrink: 0;">
-                                    <label
-                                        style="font-size: 0.72rem; color: #888; display: block; margin-bottom: 4px; text-transform: uppercase; font-weight: bold;">Titulares</label>
+                                <div class="sim-bench-col">
+                                    <div class="sim-bench-col-title">Titulares</div>
                                     <div id="subOutList" class="sim-sub-out-list"></div>
                                 </div>
 
-                                <!-- Preview da Substituição -->
-                                <div id="simSubPreview" class="sim-sub-preview">
-                                    Toque em 1 titular e 1 reserva no banco para trocar (mesmo ao vivo).
-                                </div>
-                            </div>
-
-                            <!-- Centro: Feed Ao Vivo, Mini-Resumo e Controles -->
-                            <div class="sim-log-panel">
-                                <div class="sim-stage-wrap" id="simStageWrap">
-                                    <canvas id="simStageCanvas" width="1050" height="680"></canvas>
-                                    <div id="simStageLegend" class="sim-stage-legend"></div>
-                                    <div id="simStageSeal" class="sim-stage-seal" style="display: none;">VAR</div>
-                                    <button id="simStageSkip" type="button" class="sim-stage-skip" style="display: none;">Pular</button>
-                                    <div id="simStageCaption" class="sim-stage-caption"></div>
-                                </div>
-                                <div id="simStageTerritoryLabel" class="sim-stage-territory-label" aria-live="polite"></div>
-                                <div id="simQuickStatsBar" class="sim-quick-stats-bar">
-                                    <div class="sim-quick-stat">
-                                        <span class="sim-quick-label">Posse</span>
-                                        <strong id="simQuickPoss">50% - 50%</strong>
-                                    </div>
-                                    <div class="sim-quick-stat">
-                                        <span class="sim-quick-label">Chutes</span>
-                                        <strong id="simQuickShots">0 - 0</strong>
-                                    </div>
-                                    <div class="sim-quick-stat">
-                                        <span class="sim-quick-label keep-case">xG</span>
-                                        <strong id="simQuickXG">0.00 - 0.00</strong>
-                                    </div>
-                                </div>
-
-                                <div id="simLogFilterBar" class="sim-log-filter-bar">
-                                    <span style="font-size: 0.7rem; color: #777; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">Transmissão</span>
-                                    <div style="display: flex; gap: 6px;">
-                                        <button type="button" class="sim-log-filter-btn active" data-filter="all">Todos</button>
-                                        <button type="button" class="sim-log-filter-btn" data-filter="key">Lances Chave</button>
-                                    </div>
-                                </div>
-
-                                <div id="simLog" class="sim-log-feed"></div>
-
-                                <div class="sim-controls-bar">
-                                    <span id="simTime" class="sim-clock">00'</span>
-
-                                    <div id="simSpeedControls" class="sim-speed-controls" title="Velocidade da Simulação">
-                                        <button type="button" class="sim-speed-btn active" data-speed="1">1x</button>
-                                        <button type="button" class="sim-speed-btn" data-speed="2">2x</button>
-                                        <button type="button" class="sim-speed-btn" data-speed="4">4x</button>
-                                    </div>
-
-                                    <div style="display: flex; gap: 8px; flex: 1; justify-content: flex-end;">
-                                        <button id="pauseSimBtn"
-                                            style="display: none; padding: 9px 14px; background: var(--warning); color: #000; border: none; font-weight: bold; border-radius: 6px; cursor: pointer; transition: 0.2s;"><svg
-                                                viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor"
-                                                style="vertical-align: text-bottom; margin-right: 4px;">
-                                                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-                                            </svg> Pausar</button>
-                                        <button id="startSimBtn" class="btn-primary"
-                                            style="width: auto; padding: 9px 18px; margin-top: 0; font-size: 0.95rem;">Apito
-                                            Inicial</button>
-                                        <button id="penaltiesBtn" class="btn-warning"
-                                            style="display: none; width: auto; padding: 9px 18px; margin-top: 0; font-size: 0.95rem; color: #000; font-weight: bold;"><i data-lucide="target" class="btn-inline-icon" aria-hidden="true"></i> Disputa
-                                            de Pênaltis</button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Direita: Painel com Abas (Banco de Reservas | Estatísticas) -->
-                            <div class="sim-side-panel">
-                                <div class="sim-side-tabs">
-                                    <button type="button" id="simTabBenchBtn" class="sim-side-tab active" data-tab="bench">Banco</button>
-                                    <button type="button" id="simTabStatsBtn" class="sim-side-tab" data-tab="stats">Estatísticas</button>
-                                </div>
-
                                 <div id="simBenchPanel" class="sim-bench-panel">
-                                    <!-- Filtros do Banco -->
+                                    <div class="sim-bench-col-title">Reservas</div>
                                     <div class="sim-bench-filters"
                                         style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; flex-shrink: 0;">
                                         <div id="simBenchPosFilters" style="display: flex; gap: 5px; flex-wrap: wrap;">
@@ -997,28 +1001,13 @@
                                                 style="flex: 1; padding: 7px 4px; font-size: 0.76rem; background: #222; border: 1px solid var(--border); color: #aaa; border-radius: 4px; cursor: pointer;">POS</button>
                                         </div>
                                     </div>
-
-                                    <div id="subInList"
-                                        style="flex: 1; min-height: 0; overflow-y: auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 6px; display: flex; flex-direction: column; align-content: start; gap: 6px;">
+                                    <div id="subInList" class="sim-sub-in-list"></div>
+                                    <div id="simSubPreview" class="sim-sub-preview">
+                                        Toque em 1 titular e 1 reserva para trocar (mesmo ao vivo).
                                     </div>
-                                    <button id="confirmSubBtn"
-                                        style="width: 100%; padding: 10px; background: var(--accent); color: #000; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 10px; opacity: 0.5; flex-shrink: 0;"
-                                        disabled>Confirmar Troca</button>
-                                </div>
-
-                                <div id="simMatchStats" class="sim-stats-panel" style="display: none;">
-                                    <div id="simStatsList" style="display: flex; flex-direction: column; gap: 6px;">
-                                        <div id="statPossession"></div>
-                                        <div id="statShots"></div>
-                                        <div id="statShotsOnTarget"></div>
-                                        <div id="statXG"></div>
-                                        <div id="statPasses"></div>
-                                        <div id="statTackles"></div>
-                                        <div id="statSaves"></div>
-                                        <div id="statFouls"></div>
-                                        <div id="statCorners"></div>
-                                        <div id="statOffsides"></div>
-                                        <div id="statCards"></div>
+                                    <div class="sim-sub-actions">
+                                        <button type="button" id="cancelSubSelBtn" class="sim-sub-cancel" disabled>Cancelar seleção</button>
+                                        <button id="confirmSubBtn" class="sim-sub-confirm" disabled>Confirmar Troca</button>
                                     </div>
                                 </div>
                             </div>
