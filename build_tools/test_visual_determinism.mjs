@@ -439,9 +439,10 @@ test("fiação da postura: trocar o select atualiza userTactics sem clicar em es
   sim.stop();
   removeStageCanvas();
   assert.ok(
-    snap.logs.some((e) => /DECISÃO TÁTICA/.test(e.text) && /postura ofensiva/.test(e.text)),
-    "troca de postura pelo select entrou no log (userTactics atualizado)",
+    snap.tacticalNotes.some((e) => /Postura ofensiva/.test(e.text)),
+    "troca de postura pelo select registrada (userTactics atualizado)",
   );
+  assert.ok(!snap.logs.some((e) => /📋/.test(e.text)), "registro tático fora da transmissão");
 });
 
 test("velocidade 1x assistível: relógio 90x2400ms + especiais retidos entre 3 e 5 minutos", async (t) => {
@@ -689,29 +690,22 @@ test("F3: nada do lance aparece antes de b; decisão entra na hora e vale do pr�
       walkSamples++;
       assert.equal(
         elements.simLog._children.length,
-        decisionDone ? baseChildren + 1 : baseChildren,
+        baseChildren,
         "log do lance vazou para a tela antes do relógio chegar em b",
       );
       assert.equal(elements.simScore.innerText, "0 x 0", "placar vazou antes de b");
       assert.equal(
         elements.simTime.innerText,
-        state.minute === 0 ? "00'" : `${state.minute}'`,
+        `1º tempo · ${state.minute}'`,
         "relógio exibido diverge do clockMinute",
       );
       if (!decisionDone) {
         clockAtDecision = state.minute;
         elements.simPostureSelect.onchange({ target: { value: "offensive" } });
         decisionDone = true;
-        assert.equal(
-          elements.simLog._children.length,
-          baseChildren + 1,
-          "decisão do usuário não entrou na hora durante a contagem",
-        );
-        assert.match(
-          elements.simLog._children.at(-1).innerHTML,
-          new RegExp(`<strong[^>]*>${clockAtDecision}'</strong>`),
-          "decisão carimbada com o minuto exibido no relógio",
-        );
+        const notes = sim.getSnapshot().tacticalNotes;
+        assert.match(notes.at(-1)?.text || "", /Postura ofensiva/, "decisão do usuário registrada na hora durante a contagem");
+        assert.equal(notes.at(-1).minute, clockAtDecision, "decisão carimbada com o minuto exibido no relógio");
       }
     }
     if (decisionDone && sim.getLanceRegisters().length >= 2) break;
@@ -927,7 +921,7 @@ test("F2: troca antes do apito é livre — não consome, não queima e permite 
   assert.doesNotMatch(elements.subInList.innerHTML, /disabled-sub|substituído/, "quem saiu não fica marcado como substituído");
   assert.doesNotMatch(elements.subOutList.innerHTML, /title="Capitão"/, "braçadeira não passa sozinha");
   assert.match(elements.simSubPreview.innerHTML, /Sem capitão em campo/);
-  const logs = sim.getSnapshot().logs.map((e) => e.text).join("\n");
+  const logs = sim.getSnapshot().tacticalNotes.map((e) => e.text).join("\n");
   assert.match(logs, /Escalação: MC Reserva no lugar de MEI Cap \(antes do apito, não conta troca\)\. MEI Cap era o capitão/);
 
   // Quem saiu antes do apito pode voltar.
@@ -988,6 +982,59 @@ test("F2: trocar formação e voltar devolve as posições; ida avisa o remaneja
   elements.startSimBtn.onclick();
   await sim.stepMinute();
   assert.ok(sim.getSnapshot().minute > 0, "alerta não bloqueia o jogo");
+  sim.stop();
+  elements.simOpponentSelect.value = "liverpool.json";
+});
+
+test("F3: estatística bate com a narração (escanteio, impedimento, cartão) e narrador sem número zerado", async () => {
+  for (const seed of [424242, 1001, 2025, 98765, 77777]) {
+    const { snap } = await runBotafogo(seed);
+    const at = (re) => new Set(snap.logs.filter((e) => re.test(e.text)).map((e) => e.minute));
+    const homeCornerMinutes = new Set([...at(/Escanteio para o nosso time!/), ...at(/vai pra escanteio/)]);
+    assert.equal(snap.stats.homeCorners, homeCornerMinutes.size, `escanteios do usuário narrados = contados (semente ${seed})`);
+    const offs = (team) => snap.logs.filter((e) => e.text.startsWith(`🚩 Impedimento: bandeira levantada no ataque do ${team}`)).length;
+    assert.equal(snap.stats.homeOffsides, offs("Vasco da Gama"), `impedimento só com evento (semente ${seed})`);
+    assert.equal(snap.stats.awayOffsides, offs("Botafogo"), `impedimento só com evento (semente ${seed})`);
+    const cardLogs = snap.logs.filter((e) => e.type === "log-card-yellow" || e.type === "log-card-red").length;
+    assert.ok(cardLogs >= snap.homeCards.length + snap.awayCards.length, `cartão contado tem narração (semente ${seed})`);
+    for (const e of snap.logs.filter((x) => /Narrador:/.test(x.text))) {
+      assert.doesNotMatch(e.text, /(^|\D)0 (faltas|desarmes|cruzamentos|impedimentos|finalizações|passes)\b/, `narrador sem número zerado: ${e.text}`);
+    }
+    assert.ok(!snap.logs.some((e) => /📋/.test(e.text)), "registro tático fora da transmissão");
+  }
+});
+
+test("F3: placar pelo mando, artilheiros e cartões com minuto, xG em formato único, barras neutras", async () => {
+  removeStageCanvas();
+  elements.simOpponentSelect.value = "botafogo.json";
+  resetTestState("Vasco da Gama");
+  await Storage.saveCoachInfo({
+    name: "Teste F3", teamName: "Vasco da Gama", playstyle: "possession", specialty: "4-3-3",
+    currentDate: "2024-09-10", calendarType: "eu",
+  });
+  await Storage.setCurrentFormation("4-3-3");
+  await Storage.setCurrentTeamFile("vasco.json");
+  const sim = await openMatchSimulation({ seed: 424242, fastDelays: true, userHome: false });
+  assert.equal(elements.simHomeTeam.innerText, "Botafogo", "mandante à esquerda");
+  assert.equal(elements.simAwayTeam.innerText, "Vasco da Gama");
+  assert.match(elements.simRefereeName.innerText, /\S/, "árbitro preenchido (rótulo no HTML)");
+  assert.equal(elements.simTime.innerText, "1º tempo · 0'", "relógio no formato único desde a abertura");
+  let guard = 0;
+  while (sim.getSnapshot().minute < 90 && guard++ < 80) await sim.stepMinute();
+  const snap = sim.getSnapshot();
+  assert.equal(elements.simScore.innerText, `${snap.awayScore} x ${snap.homeScore}`, "placar mandante primeiro");
+  const scorersLeft = elements.simHomeScorers.innerHTML;
+  const scorersRight = elements.simAwayScorers.innerHTML;
+  for (const name of snap.awayScorers) assert.match(scorersLeft, new RegExp(`⚽ ${name} \\d+(\\+\\d+)?'`), "gol do mandante com minuto");
+  for (const name of snap.homeScorers) assert.match(scorersRight, new RegExp(`⚽ ${name} \\d+(\\+\\d+)?'`), "gol do visitante com minuto");
+  for (const c of snap.homeCards) assert.match(scorersRight, new RegExp(`${c.name} \\d+(\\+\\d+)?'`), "cartão com minuto");
+  assert.match(elements.statXG.innerHTML, /<span>\d+,\d\d<\/span>[\s\S]*<span>\d+,\d\d<\/span>/, "xG com duas casas e vírgula no painel");
+  assert.match(elements.simQuickXG.innerText, /^\d+,\d\d - \d+,\d\d$/, "xG no mesmo formato na barra rápida");
+  for (const id of ["statFouls", "statCards", "statOffsides"]) {
+    assert.match(elements[id].innerHTML, /background: var\(--text-dim\)[\s\S]*background: var\(--text-dim\)/, `${id} sem cor de vantagem`);
+  }
+  assert.match(elements.statShots.innerHTML, /var\(--info\)[\s\S]*var\(--accent\)/, "cor do usuário acompanha o lado dele (visitante à direita)");
+  assert.equal(elements.simTime.innerText, "Encerrado · 90'");
   sim.stop();
   elements.simOpponentSelect.value = "liverpool.json";
 });

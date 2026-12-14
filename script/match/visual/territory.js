@@ -65,11 +65,11 @@ const OUTCOME_LABELS = {
   trave: { label: "Na trave", danger: 3, zone: "area" },
   "chute-para-fora": { label: "Chute para fora", danger: 2, zone: "area" },
   escanteio: { label: "Escanteio", danger: 1, zone: "area" },
-  chance: { label: "Avancando", danger: 2, zone: "area" },
+  chance: { label: "Avançando", danger: 2, zone: "area" },
   "erro-forcado": { label: "Roubada na pressao alta", danger: 2, zone: "ataque" },
   vermelho: { label: "Expulsao", danger: 2, zone: "meio" },
   amarelo: { label: "Falta e cartao amarelo", danger: 1, zone: "meio" },
-  var: { label: "Revisao do VAR", danger: 1, zone: "meio" },
+  var: { label: "Revisão do VAR", danger: 1, zone: "meio" },
   lesao: { label: "Jogo parado", danger: 0, zone: "meio" },
   exaustao: { label: "Jogo parado", danger: 0, zone: "meio" },
 };
@@ -152,7 +152,7 @@ export function territoryForRegister(register) {
         side,
         zone: ZONES[Math.max(0, baseIdx - 1)],
         danger: 0,
-        label: "Saida de bola",
+        label: "Saída de bola",
       };
     }
 
@@ -164,7 +164,7 @@ export function territoryForRegister(register) {
         label = "Pressao";
         danger = 3;
       } else {
-        label = "Avancando";
+        label = "Avançando";
         danger = 2;
       }
     }

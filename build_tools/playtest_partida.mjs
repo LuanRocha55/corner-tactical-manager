@@ -378,7 +378,7 @@ async function playtestFatia1() {
   see("cartão some no 2º tempo", !shown("simMatchCard"), "apito do 2º tempo fecha o cartão");
 
   const rows = elements.subOutList.innerHTML.match(/class="sub-list-item/g) || [];
-  const ovrInRows = (elements.subOutList.innerHTML.match(/sim-sub-ovr-label/g) || []).length;
+  const ovrInRows = (elements.subOutList.innerHTML.match(/sim-sub-ovr-label">OVR</g) || []).length;
   see("11 titulares com OVR", rows.length === 11 && ovrInRows === 11, `${rows.length} cartões de titular, ${ovrInRows} com OVR (igual aos reservas)`);
   const nameCss = css.match(/\.sim-sub-out-list \.sub-name,[^{]*\{([^}]*)\}/)?.[1] || "";
   see("nomes sem truncar", /white-space:\s*normal/.test(nameCss) && !/ellipsis/.test(nameCss) && !/class="sub-name">[^<]*©/.test(elements.subOutList.innerHTML),
@@ -458,6 +458,69 @@ async function playtestFatia2() {
   sim.stop();
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function playtestFatia3() {
+  // Jogo completo instantâneo para conferir estatística x narração.
+  const sim = await openVasco();
+  const possSeen = [];
+  let guard = 0;
+  while (sim.getSnapshot().minute < 90 && guard++ < 80) {
+    await sim.stepMinute();
+    if (possSeen.length < 3) possSeen.push(`${elements.simTime.innerText}: posse ${elements.simQuickPoss.innerText}, passes ${elements.statPasses.innerHTML.match(/<span>(\d+)<\/span>/g)?.map((x) => x.replace(/\D/g, "")).join("-")}`);
+  }
+  const snap = sim.getSnapshot();
+  const L = snap.logs;
+  const cornerMin = new Set(L.filter((e) => /Escanteio para o nosso time!|vai pra escanteio/.test(e.text)).map((e) => e.minute));
+  see("escanteio narrado conta", snap.stats.homeCorners === cornerMin.size, `${snap.stats.homeCorners} escanteios do Vasco na estatística, ${cornerMin.size} lances narrados com escanteio`);
+  const offH = L.filter((e) => /🚩 Impedimento.*Vasco/.test(e.text)).length;
+  const offA = L.filter((e) => /🚩 Impedimento.*Botafogo/.test(e.text)).length;
+  see("impedimento só com evento", snap.stats.homeOffsides === offH && snap.stats.awayOffsides === offA, `impedimentos ${snap.stats.homeOffsides}-${snap.stats.awayOffsides}, narrados ${offH}-${offA}`);
+  const cards = [...snap.homeCards, ...snap.awayCards];
+  const cardLines = cards.map((c) => (elements.simHomeScorers.innerHTML + elements.simAwayScorers.innerHTML).match(new RegExp(`${c.type === "red" ? "🟥" : "🟨"} ${c.name} (\\d+(\\+\\d+)?)'`))?.[1]);
+  const cardLogMin = cards.map((c) => L.find((e) => /log-card/.test(e.type) && e.text.includes(c.name))?.minuteLabel);
+  see("cartão no placar com o minuto do evento", cards.every((c, i) => cardLines[i] && `${cardLines[i]}'` === cardLogMin[i]),
+    cards.length ? cards.map((c, i) => `${c.name} ${cardLines[i]}' (narrado ${cardLogMin[i]})`).join("; ") : "sem cartões nesta semente");
+  see("posse e passes vivos desde o início", /posse \d+% - \d+%, passes [1-9]/.test(possSeen[0]) , possSeen.join(" | "));
+  const leg = `${elements.simStatsHomeName.innerText} x ${elements.simStatsAwayName.innerText}`;
+  see("barras com lado/time e sem falta como vantagem", /mandante/.test(leg) && /var\(--text-dim\)[\s\S]*var\(--text-dim\)/.test(elements.statFouls.innerHTML) && /var\(--text-dim\)[\s\S]*var\(--text-dim\)/.test(elements.statCards.innerHTML),
+    `legenda "${leg}"; faltas, cartões e impedimentos em cinza nos dois lados`);
+  see("xG formato único", /^\d+,\d\d - \d+,\d\d$/.test(elements.simQuickXG.innerText) && /\d+,\d\d<\/span>/.test(elements.statXG.innerHTML), `barra rápida "${elements.simQuickXG.innerText}" e painel com duas casas`);
+  see("registros táticos fora da transmissão", !L.some((e) => /📋|DECISÃO TÁTICA/.test(e.text)), "nenhum 📋 na transmissão nem em Lances chave");
+  const zeros = L.filter((e) => /Narrador:/.test(e.text) && /(^|\D)0 (faltas|desarmes|cruzamentos|impedimentos|finalizações|passes)/.test(e.text));
+  see("narrador sem número zerado", zeros.length === 0, `${L.filter((e) => /Narrador:/.test(e.text)).length} comentários do narrador, ${zeros.length} com número zerado`);
+  const goalsLeft = elements.simHomeScorers.innerHTML.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  see("artilheiros com minuto", snap.homeScorers.every((n) => new RegExp(`${n} \\d+`).test(goalsLeft)), `"${goalsLeft}"`);
+  see("relógio encerrado", elements.simTime.innerText === "Encerrado · 90'", `"${elements.simTime.innerText}"`);
+  sim.stop();
+
+  // Fora de casa: mandante primeiro.
+  const away = await openVasco(424242, { userHome: false });
+  see("placar pelo mando", elements.simHomeTeam.innerText === "Botafogo" && elements.simAwayTeam.innerText === "Vasco da Gama",
+    `esquerda "${elements.simHomeTeam.innerText}", direita "${elements.simAwayTeam.innerText}"; árbitro "${elements.simRefereeName.innerText}" com rótulo Árbitro: no HTML`);
+  away.stop();
+
+  // Relógio real: tempo no rótulo, pausa imediata e indicador.
+  const live = await openVasco(424242, { fastDelays: false, clockMsPerMinute: 40 });
+  elements.startSimBtn.onclick();
+  await sleep(300);
+  elements.pauseSimBtn.onclick();
+  const frozen = live.getClockMinute();
+  const label = elements.simTime.innerText;
+  await sleep(250);
+  see("pausa imediata com indicador", live.getClockMinute() === frozen && /^1º tempo · \d+' · pausado$/.test(label),
+    `relógio parado em ${frozen}' por 250ms; rótulo "${label}"`);
+  elements.pauseSimBtn.onclick();
+  await sleep(120);
+  see("retoma", live.getClockMinute() > frozen && !/pausado/.test(elements.simTime.innerText), `seguiu para ${live.getClockMinute()}' ("${elements.simTime.innerText}")`);
+  live.stop();
+
+  const terr = read("script/match/visual/territory.js");
+  see("status com acentos", /Saída de bola/.test(terr) && /Revisão do VAR/.test(terr) && /Avançando/.test(terr) && !/Saida de|Revisao|Avancando/.test(terr), "Saída de bola, Revisão do VAR, Avançando");
+  const reserveLabel = /RESERVA · ENERGIA/.test(elements.subInList.innerHTML);
+  see("reserva com rótulo claro", reserveLabel, "reservas não usados mostram \"RESERVA · ENERGIA\"; quem saiu, \"ENERGIA AO SAIR\"");
+}
+
 export { elements, openVasco, fullRun, coreOf, countingRng, read };
 
 const args = process.argv.slice(2);
@@ -480,7 +543,7 @@ if (process.argv[1] && process.argv[1].endsWith("playtest_partida.mjs")) {
     }
   } else if (args.includes("--fatia")) {
     const n = args[args.indexOf("--fatia") + 1];
-    await { 1: playtestFatia1, 2: playtestFatia2 }[n]();
+    await { 1: playtestFatia1, 2: playtestFatia2, 3: playtestFatia3 }[n]();
     console.log(`Playtest Fatia ${n} (Vasco x Botafogo, 424242):\n${report.join("\n")}`);
     if (report.some((l) => l.startsWith("FALHA"))) process.exitCode = 1;
   } else {

@@ -405,8 +405,8 @@ test("F2 território: posse 62 em 4min dá 2min ao Vasco, último na área e ant
 test("F2 território: lance sem evento com posse 50 não tem Ataque perigoso", () => {
   const out = territoryForRegister(lanceReg(0, 4, { possession: 50 }));
   assert.ok(out.every((m) => m.label !== "Ataque perigoso"));
-  assert.equal(out[0].label, "Saida de bola");
-  assert.equal(out[2].label, "Saida de bola");
+  assert.equal(out[0].label, "Saída de bola");
+  assert.equal(out[2].label, "Saída de bola");
 });
 
 test("F2 território: postura ofensiva/defensiva sobem/descem uma faixa só para o usuário", () => {
@@ -505,7 +505,7 @@ test("F2 fluxo: gol anulado com ícone e impulso 1,5; cartão com impulso 0 e í
       ],
     }),
   );
-  assert.equal(terr.at(-1).label, "Revisao do VAR");
+  assert.equal(terr.at(-1).label, "Revisão do VAR");
 
   const card = flowForRegisters([
     lanceReg(0, 3, { events: [{ type: "amarelo", side: "opp", player: "ZE" }] }),
