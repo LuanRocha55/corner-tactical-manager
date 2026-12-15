@@ -145,19 +145,20 @@ export function switchMainView(viewName, options = {}) {
       mainContent.style.padding = "0";
     }
   } else if (resolvedView === "table") {
-    if (sidebar) sidebar.style.display = "flex";
+    if (sidebar) sidebar.style.display = "none";
     if (table) table.style.display = "block";
     if (bench) bench.style.display = "none";
     if (navTable) navTable.className = "btn-primary";
     renderApp();
   } else if (resolvedView === "pitch") {
+    // Formação, Auto-escalar, PNG/JSON e radar só na Prancheta (C6 da rodada 2).
     if (sidebar) sidebar.style.display = "flex";
     if (pitch) pitch.style.display = "block";
     if (bench) bench.style.display = "flex";
     if (navPitch) navPitch.className = "btn-primary";
     renderApp();
   } else if (resolvedView === "training") {
-    if (sidebar) sidebar.style.display = "flex";
+    if (sidebar) sidebar.style.display = "none";
     if (training) training.style.display = "block";
     if (bench) bench.style.display = "none";
     if (navTraining) navTraining.className = "btn-primary";

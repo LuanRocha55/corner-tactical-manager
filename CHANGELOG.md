@@ -2,6 +2,10 @@
 
 ## Em desenvolvimento
 
+### Rodada 2, C6: formação e PNG/JSON só na Prancheta
+- A coluna com DNA, formação, Auto-Escalar, Salvar Tática, PNG, JSON, importar elenco e radar aparece só na Prancheta; Elenco e Treinos ganham a largura toda. As 10 abas conferidas em 1366x768 e 1920x1080.
+- Exportar JSON segue funcionando na Prancheta. Exportar PNG já falhava antes desta rodada (html2canvas não lê `color-mix`), sem mudança aqui.
+
 ### Rodada 2, C7: Seleções com o pool inteiro
 - A convocação mostra todos os atletas da nacionalidade (antes só os 45 primeiros), por OVR, com filtro GOL/DEF/MEI/ATA, busca pelo nome e contador; o título conta os convocados enquanto você marca.
 - "Técnico do Brasil", "da Argentina", "de Portugal", "dos Estados Unidos": artigo por país numa tabela (`nationWithPreposition`), cobrindo as 60 seleções.

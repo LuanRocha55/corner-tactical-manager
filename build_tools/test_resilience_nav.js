@@ -557,7 +557,7 @@ test("Navigation: switchMainView alterna corretamente todas as 13 telas, header/
     }
 
     // Sidebar / Bench / Header contracts
-    const expectsSidebar = view === "pitch" || view === "table" || view === "training";
+    const expectsSidebar = view === "pitch"; // C6: formação e PNG/JSON só na Prancheta
     assert.equal(mockDom.byId.get("sidebar").style.display, expectsSidebar ? "flex" : "none");
     assert.equal(mockDom.bench.style.display, view === "pitch" ? "flex" : "none");
     const expectsHiddenHeader = view === "simulation" || view === "playerDetail";
@@ -2173,7 +2173,7 @@ test("Graves: Painel abre sem piscar o menu e o cabeçalho não muda de lugar", 
   assert.match(css, /\.boot-jump #mainMenuScreen/);
   assert.ok((initJs.match(/endBootJump\(\)/g) || []).length >= 2, "init.js precisa liberar a tela no fim e em erro");
 
-  // Cabeçalho acima da barra lateral (Prancheta/Elenco/Treinos), fora do main-wrapper.
+  // Cabeçalho acima da barra lateral (Prancheta), fora do main-wrapper.
   const iHeader = html.indexOf('<header class="app-header">');
   const iBody = html.indexOf('<div class="app-body">');
   const iAside = html.indexOf('<aside class="sidebar"');
