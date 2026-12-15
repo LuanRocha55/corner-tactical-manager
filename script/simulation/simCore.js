@@ -2473,6 +2473,14 @@ export async function openMatchSimulation(options = {}) {
     }
   };
 
+  // Quem saiu durante a contagem do lance já não está em campo: a jogada é de quem entrou.
+  const onFieldFor = (p) => {
+    if (!p?.substitutedOut) return p;
+    const sub = substitutions.find((s) => s.side === "home" && s.outId === p.id);
+    const inP = sub && homeActivePlayers.find((x) => x && x.id === sub.inId && !x.isExpelled);
+    return inP || homeActivePlayers.find((x) => x && !x.isExpelled && !isGoalkeeper(x)) || p;
+  };
+
   const registerHomeGoal = (jogador) => {
     homeScore++;
     homeScorers.push(jogador.name);
@@ -2937,6 +2945,10 @@ export async function openMatchSimulation(options = {}) {
       );
       const homeChanceDelta = homeGoalChance / 100;
       homeXG += homeChanceDelta;
+      // O lance já foi sorteado antes do relógio chegar nele: o resultado fica, mas se o
+      // treinador tirou o autor durante a contagem, a jogada é de quem entrou no lugar.
+      await waitForClockB();
+      jogador = onFieldFor(jogador);
       if (matchRng.next() * 100 < homeGoalChance) {
         homeShotsOnTarget++;
         updateStatsUI();

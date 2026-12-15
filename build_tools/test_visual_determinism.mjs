@@ -1440,3 +1440,53 @@ test("Troca na contagem: jogador substituído não é expulso pelo lance já cal
   assert.doesNotMatch(after, /um a menos/, "narração de um a menos com 11 em campo");
   assert.doesNotMatch(subOut, /expuls/i, "lista de titulares mostra expulso");
 });
+
+test("Troca na contagem: gol do lance já sorteado continua, mas é de quem entrou, não de quem saiu", async () => {
+  let found = null;
+  // Sementes achadas varrendo: gol do Vasco num lance com contagem (fora do apito).
+  for (const seed of [8, 6, 2]) {
+    const { snap, registers } = await runBotafogo(seed);
+    for (const e of snap.logs) {
+      if (e.type !== "log-goal") continue;
+      const name = snap.homeScorers.find((n) => e.text.includes(n) && !/GK/.test(n));
+      const lance = name && registers.find((r) => r.to === e.minute);
+      if (!lance || lance.to === 45 || lance.to === 90 || lance.to - lance.from < 2) continue;
+      found = { seed, name, lance };
+      break;
+    }
+    if (found) break;
+  }
+  assert.ok(found, "nenhuma semente com gol do usuário fora de corte");
+  const { seed, name, lance } = found;
+  const sim = await openLoopSim(seed, { clockMsPerMinute: 40 });
+  elements.startSimBtn.onclick?.();
+  let subbedAt = null;
+  let inName = null;
+  const deadline = Date.now() + 30000;
+  while (Date.now() < deadline) {
+    const snap = sim.getSnapshot();
+    const state = sim.getClockState();
+    if (subbedAt === null && snap.minute === lance.to && state.buffering && state.minute < lance.to) {
+      const out = elements.subOutList.innerHTML.match(new RegExp(`data-idx="(\\d+)"[^>]*title="${name}[^"]*"`));
+      inName = "MC Reserva";
+      tap(elements.subInList, benchIdxOf(inName));
+      tap(elements.subOutList, Number(out[1]));
+      assert.equal(elements.confirmSubBtn.disabled, false);
+      subbedAt = state.minute;
+      elements.confirmSubBtn.onclick();
+    }
+    if (subbedAt !== null && !state.buffering && state.minute >= lance.to) break;
+    if (snap.minute === 45 && elements.startSimBtn.style.display === "block") elements.startSimBtn.onclick?.();
+    else if (state.paused) elements.pauseSimBtn.onclick?.();
+    await sleepReal(3);
+  }
+  await sleepReal(50);
+  const snap = sim.getSnapshot();
+  stopAndRestore(sim);
+  assert.ok(subbedAt !== null, `não achou a janela do lance ${lance.from}-${lance.to} (semente ${seed})`);
+  const after = snap.logs.filter((e) => e.minute >= subbedAt && !/^🔄 Sai/.test(e.text));
+  assert.ok(!after.some((e) => e.text.includes(name)), `${name} saiu aos ${subbedAt}' e ainda aparece na jogada`);
+  assert.ok(!snap.homeScorers.includes(name), `${name} saiu e ficou com o gol`);
+  assert.ok(snap.homeScorers.includes(inName), `gol do lance ${lance.from}-${lance.to} passa para ${inName}`);
+  assert.ok(after.some((e) => e.type === "log-goal" && e.text.includes(inName)), "narração do gol com quem entrou");
+});
