@@ -2,6 +2,10 @@
 
 ## Em desenvolvimento
 
+### Rodada 2, C3: Jogo sem estatísticas duplicadas
+- Sai a barra de posse, chutes e xG embaixo da narração, que repetia o painel Estatísticas ao lado; a narração ganha a altura.
+- `simulation.css` sem hex fora dos tokens.
+
 ### Rodada 2, C2: barra da Liga acompanha a competição
 - Ao trocar para Copa ou Continental, a barra superior da Liga mostra a competição selecionada, a temporada e a fase (Rodada 1 de 38 na liga; 16 avos, ida na copa; Fase de grupos, jogo 1 de 3 na continental). Antes ficava a liga com a rodada dela.
 

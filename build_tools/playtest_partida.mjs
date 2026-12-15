@@ -469,7 +469,7 @@ async function playtestFatia3() {
   let guard = 0;
   while (sim.getSnapshot().minute < 90 && guard++ < 80) {
     await sim.stepMinute();
-    if (possSeen.length < 3) possSeen.push(`${elements.simTime.innerText}: posse ${elements.simQuickPoss.innerText}, passes ${elements.statPasses.innerHTML.match(/<span>(\d+)<\/span>/g)?.map((x) => x.replace(/\D/g, "")).join("-")}`);
+    if (possSeen.length < 3) possSeen.push(`${elements.simTime.innerText}: posse ${elements.statPossession.innerHTML.match(/<span>(\d+%)<\/span>/g)?.map((x) => x.replace(/<[^>]*>/g, "")).join(" - ")}, passes ${elements.statPasses.innerHTML.match(/<span>(\d+)<\/span>/g)?.map((x) => x.replace(/\D/g, "")).join("-")}`);
   }
   const snap = sim.getSnapshot();
   const L = snap.logs;
@@ -487,7 +487,7 @@ async function playtestFatia3() {
   const leg = `${elements.simStatsHomeName.innerText} x ${elements.simStatsAwayName.innerText}`;
   see("barras com lado/time e sem falta como vantagem", /mandante/.test(leg) && /var\(--text-dim\)[\s\S]*var\(--text-dim\)/.test(elements.statFouls.innerHTML) && /var\(--text-dim\)[\s\S]*var\(--text-dim\)/.test(elements.statCards.innerHTML),
     `legenda "${leg}"; faltas, cartões e impedimentos em cinza nos dois lados`);
-  see("xG formato único", /^\d+,\d\d - \d+,\d\d$/.test(elements.simQuickXG.innerText) && /\d+,\d\d<\/span>/.test(elements.statXG.innerHTML), `barra rápida "${elements.simQuickXG.innerText}" e painel com duas casas`);
+  see("xG uma vez só, com duas casas", !/simQuickXG/.test(read("index.html")) && /\d+,\d\d<\/span>/.test(elements.statXG.innerHTML), "sem barra rápida; painel com duas casas");
   see("registros táticos fora da transmissão", !L.some((e) => /📋|DECISÃO TÁTICA/.test(e.text)), "nenhum 📋 na transmissão nem em Lances chave");
   const zeros = L.filter((e) => /Narrador:/.test(e.text) && /(^|\D)0 (faltas|desarmes|cruzamentos|impedimentos|finalizações|passes)/.test(e.text));
   see("narrador sem número zerado", zeros.length === 0, `${L.filter((e) => /Narrador:/.test(e.text)).length} comentários do narrador, ${zeros.length} com número zerado`);

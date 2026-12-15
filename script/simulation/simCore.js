@@ -1359,7 +1359,6 @@ export async function openMatchSimulation(options = {}) {
     const renderFlowStats = (poss, hp, ap) => {
       renderStatRow("statPossession", "Posse de Bola", ...byVenue(poss, 100 - poss), { pct: true });
       renderStatRow("statPasses", "Passes", ...byVenue(hp, ap));
-      setElText("simQuickPoss", byVenue(`${poss}%`, `${100 - poss}%`).join(" - "));
     };
     const renderLiveFlow = () => {
       if (!revealBuffer || clockTargetB === null || clockTargetB <= flowShown.minute) return;
@@ -1403,8 +1402,6 @@ export async function openMatchSimulation(options = {}) {
       renderStatRow("statOffsides", "Impedimentos", ...byVenue(homeOffsides, awayOffsides), { neutral: true });
       renderStatRow("statCards", "Cartões", ...byVenue(homeCards.length, awayCards.length), { neutral: true });
 
-      setElText("simQuickShots", byVenue(homeShots, awayShots).join(" - "));
-      setElText("simQuickXG", byVenue(fmtXG(homeXG), fmtXG(awayXG)).join(" - "));
     };
 
   const togglePause = () => {

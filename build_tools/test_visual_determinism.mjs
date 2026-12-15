@@ -1032,7 +1032,6 @@ test("F3: placar pelo mando, artilheiros e cartões com minuto, xG em formato ú
   for (const name of snap.homeScorers) assert.match(scorersRight, new RegExp(`⚽ ${name} \\d+(\\+\\d+)?'`), "gol do visitante com minuto");
   for (const c of snap.homeCards) assert.match(scorersRight, new RegExp(`${c.name} \\d+(\\+\\d+)?'`), "cartão com minuto");
   assert.match(elements.statXG.innerHTML, /<span>\d+,\d\d<\/span>[\s\S]*<span>\d+,\d\d<\/span>/, "xG com duas casas e vírgula no painel");
-  assert.match(elements.simQuickXG.innerText, /^\d+,\d\d - \d+,\d\d$/, "xG no mesmo formato na barra rápida");
   for (const id of ["statFouls", "statCards", "statOffsides"]) {
     assert.match(elements[id].innerHTML, /background: var\(--text-dim\)[\s\S]*background: var\(--text-dim\)/, `${id} sem cor de vantagem`);
   }

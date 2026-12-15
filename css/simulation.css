@@ -54,26 +54,26 @@
 
 .sim-event-yellow {
   background: rgba(245, 158, 11, 0.12);
-  color: #fbbf24;
+  color: var(--action);
   border-left-color: var(--warning);
 }
 
 .sim-event-red {
   background: rgba(244, 63, 94, 0.12);
-  color: #fb7185;
+  color: color-mix(in srgb, var(--danger) 75%, var(--text));
   border-left-color: var(--danger);
   font-weight: 800;
 }
 
 .sim-event-injury {
   background: rgba(251, 146, 60, 0.12);
-  color: #fdba74;
-  border-left-color: #fb923c;
+  color: color-mix(in srgb, var(--action) 55%, var(--text));
+  border-left-color: var(--action);
 }
 
 .sim-event-sub {
   background: rgba(56, 189, 248, 0.12);
-  color: #7dd3fc;
+  color: color-mix(in srgb, var(--info) 45%, var(--text));
   border-left-color: var(--info);
 }
 
@@ -112,7 +112,7 @@
   justify-content: center;
   font-size: 0.6rem;
   font-weight: 800;
-  color: #03150e;
+  color: var(--on-accent);
   transition: all 0.5s ease-in-out;
   transform: translate(-50%, -50%);
   box-shadow: 0 2px 8px rgba(2, 6, 23, 0.65);
@@ -121,20 +121,20 @@
 
 .sim-pitch-player.home {
   background: var(--accent);
-  border: 1.5px solid #fff;
+  border: 1.5px solid var(--text);
 }
 
 .sim-pitch-player.away {
   background: var(--danger);
-  color: #fff;
-  border: 1.5px solid #fff;
+  color: var(--text);
+  border: 1.5px solid var(--text);
 }
 
 .sim-pitch-ball {
   position: absolute;
   width: 12px;
   height: 12px;
-  background: #fff;
+  background: var(--text);
   border-radius: 50%;
   box-shadow:
     inset -2px -2px 4px rgba(0, 0, 0, 0.35),
@@ -192,7 +192,7 @@
   min-height: 72px;
   background:
     radial-gradient(ellipse 60% 120% at 50% 50%, rgba(16, 229, 140, 0.08), transparent 70%),
-    #070b14;
+    var(--bg);
   padding: 10px 20px;
   border-radius: 12px;
   border: 1px solid var(--border);
@@ -250,7 +250,7 @@
 .sim-view-tabs {
   display: inline-flex;
   gap: 4px;
-  background: #080d18;
+  background: var(--bg);
   padding: 4px;
   border-radius: 10px;
   border: 1px solid var(--border);
@@ -390,40 +390,6 @@
   min-height: 0;
 }
 
-.sim-quick-stats-bar {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.sim-quick-stat {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--specular);
-  border-radius: 10px;
-  padding: 6px 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
-.sim-quick-label {
-  font-size: 0.64rem;
-  text-transform: uppercase;
-  color: var(--text-dim);
-  font-weight: 800;
-  letter-spacing: 0.5px;
-}
-
-.sim-quick-stat strong {
-  font-family: var(--font-display);
-  font-size: 1rem;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
 /* Narração (com filtro Lances / Lances chave) ao lado das estatísticas */
 .sim-feed-split {
   display: grid;
@@ -471,7 +437,7 @@
 }
 
 .sim-log-feed {
-  background: #080d18;
+  background: var(--bg);
   border: 1px solid var(--border);
   flex: 1 1 auto;
   min-height: 160px;
@@ -539,7 +505,7 @@
 
 .sim-speed-controls {
   display: inline-flex;
-  background: #080d18;
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 2px;
@@ -564,7 +530,7 @@
 
 .sim-speed-btn.active {
   background: var(--accent);
-  color: #03150e;
+  color: var(--on-accent);
 }
 
 .sim-stats-panel {
@@ -617,7 +583,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #070b14;
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 8px 12px;
@@ -823,7 +789,7 @@
 
 .sim-sub-out-list .expelled-player {
   border: 1px dashed rgba(255, 68, 68, 0.8);
-  color: #fca5a5;
+  color: color-mix(in srgb, var(--danger) 45%, var(--text));
 }
 
 .sub-list-empty {
@@ -967,7 +933,7 @@
 .sim-sub-confirm {
   flex: 1;
   background: var(--accent);
-  color: #000;
+  color: var(--on-accent);
   border: none;
 }
 

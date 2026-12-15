@@ -1000,8 +1000,7 @@ svg.btn-inline-icon {
 }
 
 /* Siglas que não podem virar maiúsculas (xG) dentro de rótulos uppercase. */
-.keep-case,
-.sim-quick-label.keep-case {
+.keep-case {
   text-transform: none !important;
 }
 

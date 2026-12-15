@@ -2239,8 +2239,9 @@ test("Baixos: xG, dinheiro, OVR inteiro, pós-jogo na ordem do placar, saída ú
   const simCore = read("script/simulation/simCore.js");
   const css = ["components", "ui", "pitch"].map((n) => read(`css/${n}.css`)).join("\n");
 
-  // xG nunca vira "XG" em rótulo uppercase.
-  assert.match(html, /class="sim-quick-label keep-case">xG</);
+  // xG nunca vira "XG" em rótulo uppercase. Rodada 2, C3: a barra rápida (posse,
+  // chutes, xG) sob a narração saiu; os números vivem só no painel Estatísticas.
+  assert.doesNotMatch(html, /simQuickStatsBar|simQuickPoss|simQuickShots|simQuickXG/);
   assert.match(simCore, /<span class="keep-case">xG<\/span> \(Expectativa\)/);
   assert.match(css, /\.keep-case[^{]*{[^}]*text-transform: none/);
 
