@@ -216,3 +216,22 @@ export function getNationsByConfed(confed) {
 export function getAllNations() {
   return [...NATIONS];
 }
+
+// Preposição com artigo antes do nome do país ("Técnico do Brasil", "da Argentina",
+// "de Portugal", "dos Estados Unidos"). Fora da tabela: "da" se o nome termina em "a", senão "do".
+const NATION_PREPOSITION = {
+  do: ["Brasil", "Uruguai", "Equador", "Paraguai", "Chile", "Peru", "Canadá", "México", "Panamá", "Marrocos", "Senegal", "Egito", "Mali", "Japão", "Irã", "Catar", "Uzbequistão", "Taiti"],
+  dos: ["Estados Unidos"],
+  das: ["Ilhas Salomão"],
+  de: ["Portugal", "Honduras", "El Salvador", "Camarões", "Gana", "Fiji"],
+};
+const _prepByName = new Map(
+  Object.entries(NATION_PREPOSITION).flatMap(([prep, names]) => names.map((n) => [n, prep])),
+);
+
+export function nationWithPreposition(name) {
+  const n = String(name || "").trim();
+  if (!n) return "";
+  const prep = _prepByName.get(n) || (/a$/i.test(n) ? "da" : "do");
+  return `${prep} ${n}`;
+}

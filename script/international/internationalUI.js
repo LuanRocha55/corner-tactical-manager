@@ -5,6 +5,7 @@ import { getFIFAEvent, getMajorTournamentForYear } from "../core/fifaCalendar.js
 import {
   CONFEDERATIONS,
   getNationByCode,
+  nationWithPreposition,
   getNationsByConfed,
   resolveNation,
 } from "./nationsData.js";
@@ -69,6 +70,7 @@ export async function renderInternationalHub(
   ];
 
   let bodyHtml = "";
+  let callUpPool = null;
 
   if (activeTab === "overview") {
     const callUps = await detectClubCallUps(
@@ -388,16 +390,16 @@ export async function renderInternationalHub(
         form,
       );
       const selectedKeys = new Set(natSquad.squad23.map((p) => p.poolKey));
-      const poolVisible = natSquad.pool.slice(0, 45);
       const formOpts = ["4-3-3", "4-2-3-1", "4-4-2", "3-5-2", "4-1-4-1", "5-3-2", "3-4-3"];
 
+      callUpPool = natSquad.pool;
       bodyHtml = `
         <div style="display:flex; flex-direction:column; gap:14px;">
           <div style="background:#121212; border:1px solid rgba(56,189,248,0.3); border-radius:12px; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
             <div style="display:flex; align-items:center; gap:12px;">
               ${flagImg(userNat.iso, 32)}
               <div>
-                <div style="font-size:1.15rem; font-weight:900; color:#fff;">Técnico da ${escapeHtml(userNat.name)}</div>
+                <div style="font-size:1.15rem; font-weight:900; color:var(--text);">Técnico ${escapeHtml(nationWithPreposition(userNat.name))}</div>
                 <div style="font-size:0.78rem; color:#38bdf8; font-weight:700;">${CONFEDERATIONS[userNat.confed]?.name || userNat.confed} • OVR Titular: ${natSquad.avgOvr}</div>
               </div>
             </div>
@@ -412,27 +414,21 @@ export async function renderInternationalHub(
           <div style="background:#121212; border:1px solid #2b2b2b; border-radius:12px; padding:16px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
               <div>
-                <strong style="color:#fff;">Convocação Oficial (${selectedKeys.size}/23 selecionados)</strong>
+                <strong id="intlCallUpTitle" style="color:var(--text);">Convocação Oficial (${selectedKeys.size}/23 selecionados)</strong>
                 <div style="font-size:0.75rem; color:#777;">Clique para convocar ou dispensar atletas do pool nacional (jogadores do seu clube em azul).</div>
               </div>
               <button id="intlSaveCallUpBtn" class="btn-primary" style="width:auto; margin:0; padding:8px 18px;">Salvar Convocação</button>
             </div>
-            <div id="intlCallUpPool" style="max-height:380px; overflow-y:auto; display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:8px;">
-              ${poolVisible
-                .map((p) => {
-                  const picked = selectedKeys.has(p.poolKey);
-                  return `<button type="button" class="intl-pool-toggle" data-key="${escapeHtml(p.poolKey)}" style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-radius:8px; cursor:pointer; text-align:left; border:1px solid ${picked ? "var(--accent)" : "#282828"}; background:${picked ? "rgba(0,255,136,0.1)" : "#171717"};">
-                    <div style="min-width:0; margin-right:8px;">
-                      <div style="font-weight:800; font-size:0.8rem; color:${p.isClubPlayer ? "#38bdf8" : "#fff"}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${picked ? '<i data-lucide="check" class="btn-inline-icon" aria-hidden="true"></i>' : ""}${escapeHtml(p.name)}</div>
-                      <div style="font-size:0.68rem; color:#777;">${escapeHtml(p.clubName || "Clube")} • ${p.age || 25}A</div>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
-                      ${renderPosPill(p.aptitude?.[0] || "?")}
-                      ${renderOvrBadge(p.ovr ?? p.rating ?? 75, 0)}
-                    </div>
-                  </button>`;
-                })
-                .join("")}
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+              <div id="intlPoolPosFilters" style="display:flex; gap:4px;">
+                ${[["", "Todos"], ["GOL", "GOL"], ["DEF", "DEF"], ["MEI", "MEI"], ["ATA", "ATA"]]
+                  .map(([v, l]) => `<button type="button" class="filter-btn${v === "" ? " active" : ""}" data-pos="${v}" style="width:auto; margin:0; padding:6px 10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-muted); border-radius:6px; font-weight:800; font-size:0.75rem; cursor:pointer;">${l}</button>`)
+                  .join("")}
+              </div>
+              <input id="intlPoolSearch" type="search" placeholder="Buscar pelo nome" autocomplete="off" style="flex:1; min-width:160px; margin:0; padding:7px 10px; background:var(--surface-2); border:1px solid var(--border); color:var(--text); border-radius:6px;">
+              <span id="intlPoolCount" style="font-size:0.75rem; color:var(--text-muted);">${natSquad.pool.length} atletas</span>
+            </div>
+            <div id="intlCallUpPool" style="max-height:380px; overflow-y:auto; display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:8px;"></div>
             </div>
           </div>
         </div>
@@ -510,22 +506,74 @@ export async function renderInternationalHub(
       ? intlData.userCallUps[userNat.code]
       : (userNat ? (await buildNationalSquad23(userNat.code, squad, null, isFemale, intlData.userFormation || "4-3-3")).squad23.map((p) => p.poolKey) : [])),
   );
-  container.querySelectorAll(".intl-pool-toggle").forEach((btn) => {
-    btn.onclick = () => {
-      const k = btn.dataset.key;
-      if (!k) return;
-      if (draftKeys.has(k)) {
-        draftKeys.delete(k);
-        btn.style.borderColor = "#282828";
-        btn.style.background = "#171717";
-      } else {
-        if (draftKeys.size >= 23) return;
-        draftKeys.add(k);
-        btn.style.borderColor = "var(--accent)";
-        btn.style.background = "rgba(0,255,136,0.1)";
-      }
+  // Convocação: o pool inteiro da nacionalidade, por OVR, com filtro de posição e busca.
+  // Só as linhas que passam no filtro vão para o DOM.
+  const poolGrid = document.getElementById("intlCallUpPool");
+  if (poolGrid && callUpPool) {
+    const POS_GROUP = {
+      GOL: ["GOL", "GL"],
+      DEF: ["LD", "ZD", "ZAG", "ZE", "LE"],
+      MEI: ["VOL", "MC", "MD", "ME", "MEI"],
+      ATA: ["PD", "PE", "SA", "CA"],
     };
-  });
+    const byOvr = [...callUpPool].sort(
+      (a, b) => (Number(b.ovr ?? b.rating) || 0) - (Number(a.ovr ?? a.rating) || 0),
+    );
+    const norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    let posGroup = "";
+    let term = "";
+    const rowHtml = (p) => {
+      const picked = draftKeys.has(p.poolKey);
+      return `<button type="button" class="intl-pool-toggle" data-key="${escapeHtml(p.poolKey)}" style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-radius:8px; cursor:pointer; text-align:left; border:1px solid ${picked ? "var(--accent)" : "var(--border)"}; background:${picked ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "var(--surface)"};">
+        <div style="min-width:0; margin-right:8px;">
+          <div style="font-weight:800; font-size:0.8rem; color:${p.isClubPlayer ? "var(--ovr-blue)" : "var(--text)"}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${picked ? '<i data-lucide="check" class="btn-inline-icon" aria-hidden="true"></i>' : ""}${escapeHtml(p.name)}</div>
+          <div style="font-size:0.68rem; color:var(--text-muted);">${escapeHtml(p.clubName || "Clube")} • ${p.age || 25}A</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+          ${renderPosPill(p.aptitude?.[0] || "?")}
+          ${renderOvrBadge(p.ovr ?? p.rating ?? 75, 0)}
+        </div>
+      </button>`;
+    };
+    const renderPool = () => {
+      const allowed = posGroup ? POS_GROUP[posGroup] : null;
+      const q = norm(term.trim());
+      const rows = byOvr.filter(
+        (p) => (!allowed || allowed.includes(p.aptitude?.[0])) && (!q || norm(p.name).includes(q)),
+      );
+      poolGrid.innerHTML = rows.length
+        ? rows.map(rowHtml).join("")
+        : `<div style="grid-column:1/-1; padding:16px; text-align:center; color:var(--text-muted); font-size:0.8rem;">Nenhum atleta com esse filtro.</div>`;
+      const count = document.getElementById("intlPoolCount");
+      if (count) count.textContent = `${rows.length} de ${byOvr.length} atletas`;
+      const title = document.getElementById("intlCallUpTitle");
+      if (title) title.textContent = `Convocação Oficial (${draftKeys.size}/23 selecionados)`;
+      if (window.lucide?.createIcons) window.lucide.createIcons();
+    };
+    poolGrid.onclick = (e) => {
+      const btn = e.target.closest(".intl-pool-toggle");
+      const k = btn?.dataset.key;
+      if (!k) return;
+      if (draftKeys.has(k)) draftKeys.delete(k);
+      else if (draftKeys.size < 23) draftKeys.add(k);
+      else return;
+      renderPool();
+    };
+    const posBtns = document.querySelectorAll("#intlPoolPosFilters .filter-btn");
+    posBtns.forEach((b) => {
+      b.onclick = () => {
+        posBtns.forEach((x) => x.classList.toggle("active", x === b));
+        posGroup = b.dataset.pos || "";
+        renderPool();
+      };
+    });
+    const search = document.getElementById("intlPoolSearch");
+    if (search) search.oninput = () => {
+      term = search.value;
+      renderPool();
+    };
+    renderPool();
+  }
 
   const saveCallBtn = document.getElementById("intlSaveCallUpBtn");
   if (saveCallBtn && userNat) {

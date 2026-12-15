@@ -2,6 +2,11 @@
 
 ## Em desenvolvimento
 
+### Rodada 2, C7: Seleções com o pool inteiro
+- A convocação mostra todos os atletas da nacionalidade (antes só os 45 primeiros), por OVR, com filtro GOL/DEF/MEI/ATA, busca pelo nome e contador; o título conta os convocados enquanto você marca.
+- "Técnico do Brasil", "da Argentina", "de Portugal", "dos Estados Unidos": artigo por país numa tabela (`nationWithPreposition`), cobrindo as 60 seleções.
+- Teste novo (`test_selecoes_convocacao.mjs`, no `test:app`): convocar um atleta fora dos 45 salva e ele volta nos 23.
+
 ### Rodada 2, C4: goleiro primeiro, centroavante por último
 - Banco do jogo (titulares e reservas), reservas da Prancheta, Elenco, notas do pós-jogo e Seleções listam do GOL ao CA (GOL, LD, ZD, ZAG, ZE, LE, VOL, MC, MD, ME, MEI, PD, PE, SA, CA), empate por OVR. No Banco e no Elenco essa passa a ser a ordem padrão; OVR e energia seguem nos botões.
 - A ordem é só de exibição: `sortByDisplayPosition` devolve cópia, e `ALL_POSITIONS` e os arrays do motor não mudam. A impressão digital da semente 424242 segue idêntica.
