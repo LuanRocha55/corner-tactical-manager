@@ -2837,3 +2837,16 @@ test("Posições em ordem de exibição (C4): goleiro primeiro, CA por último, 
   assert.equal(Cards.displayPositionIndex("CA"), Cards.DISPLAY_POSITION_ORDER.length - 1);
   assert.deepEqual(Core.ALL_POSITIONS, motor, "o array do motor não foi tocado");
 });
+
+test("PNG da Prancheta: cores de color-mix viram rgba na cópia do html2canvas", async () => {
+  const P = await import(pathToFileURL(path.resolve(__dirname, "../script/ui/pngExport.js")).href);
+  assert.equal(P.srgbColorToRgba("color(srgb 0 0.5 1)"), "rgba(0, 128, 255, 1)");
+  assert.equal(P.srgbColorToRgba("color(srgb 1 1 1 / 0.25)"), "rgba(255, 255, 255, 0.25)");
+  assert.equal(
+    P.srgbColorToRgba("rgb(0, 0, 0) 0px 2px 6px, color(srgb 0.1 0.2 0.3 / 50%) 0px 0px 4px"),
+    "rgb(0, 0, 0) 0px 2px 6px, rgba(26, 51, 77, 0.5) 0px 0px 4px",
+  );
+  assert.equal(P.srgbColorToRgba("rgb(1, 2, 3)"), "rgb(1, 2, 3)");
+  const events = fs.readFileSync(path.resolve(__dirname, "../script/ui/uiEvents.js"), "utf8");
+  assert.match(events, /exportPitchPng\(/, "o botão PNG passa pela exportação com conversão de cor");
+});

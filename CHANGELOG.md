@@ -2,6 +2,9 @@
 
 ## Em desenvolvimento
 
+### PNG da Prancheta volta a exportar
+- O html2canvas abortava ao ler as cores de `color-mix` (que o navegador devolve como `color(srgb …)`). Agora a cópia que ele desenha recebe essas cores em `rgba()` (`script/ui/pngExport.js`); a página não muda. Exportação JSON sem mudança.
+
 ### Notas e OVR nas cores do Sofascore
 - Nota de desempenho: 10 azul, 7,0 ou mais verde, 6,5 a 6,9 amarelo, 6,0 a 6,4 laranja, abaixo de 6,0 vermelho. Uma função decide a faixa (`getNoteBand`) e todas as telas usam ela: pós-jogo, forma recente, ficha (incluindo nota média e última nota), Elenco, Stats da Liga, notícias e notas por competição. Antes a Liga e as notícias tinham faixas próprias.
 - OVR no mesmo esquema: 90+ azul, 85 a 89 verde, 80 a 84 amarelo, 75 a 79 laranja, abaixo de 75 vermelho. O prata e o ouro saem; tokens `--perf-*` (cinco cores) e `--ovr-*` apontando para eles.

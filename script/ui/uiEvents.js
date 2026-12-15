@@ -1,4 +1,5 @@
 import { dbgToast, showToast } from "./uiUtils.js";
+import { exportPitchPng } from "./pngExport.js";
 import { clearZones } from "./zones.js";
 import {
   switchMainView,
@@ -831,14 +832,12 @@ export async function setupEventListeners() {
       );
       return;
     }
-    html2canvas(document.getElementById("pitch"), {
-      backgroundColor: "#112610",
-      scale: 2,
-    }).then((c) => {
-      const l = document.createElement("a");
-      l.download = `Tatica_${document.getElementById("formationSelect")?.value || "4-3-3"}.png`;
-      l.href = c.toDataURL();
-      l.click();
+    exportPitchPng({
+      html2canvasFn: html2canvas,
+      formation: document.getElementById("formationSelect")?.value || "4-3-3",
+    }).catch((err) => {
+      console.error("Exportação PNG falhou:", err);
+      showCustomModal("Não foi possível gerar o PNG da Prancheta.", "alert", "btn-warning");
     });
   });
 
