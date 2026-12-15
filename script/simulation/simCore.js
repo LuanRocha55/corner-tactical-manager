@@ -2293,11 +2293,13 @@ export async function openMatchSimulation(options = {}) {
   const addLog = (text, type = "log-neutral", opts = {}) => {
     const immediate = Boolean(opts && opts.immediate);
     if (!immediate && lanceCapture) lanceCapture.push(classifyLanceEvent(text, type));
+    const withLabel = (meta) => (opts?.label ? { ...meta, label: opts.label } : meta);
     if (!immediate && revealBuffer) {
-      revealBuffer.logs.push({ text, type, minute, meta: logMetaFor(text, type, minute) });
+      revealBuffer.logs.push({ text, type, minute, meta: withLabel(logMetaFor(text, type, minute)) });
       return;
     }
-    pushLogEntry(text, type, immediate && revealBuffer ? clockMinute : minute);
+    const at = immediate && revealBuffer ? clockMinute : minute;
+    pushLogEntry(text, type, at, withLabel(logMetaFor(text, type, at)));
   };
 
   const stageCanvasEl = document.getElementById("simStageCanvas");
@@ -2626,6 +2628,8 @@ export async function openMatchSimulation(options = {}) {
     if (minute >= 45 && !isHalfTime) {
       // Só exibição: o que já aconteceu fica no 1º tempo do fluxo, mesmo nos acréscimos.
       firstHalfCounts = { hg: homeGoalMinutes.length, ag: awayGoalMinutes.length, hc: homeCards.length, ac: awayCards.length };
+      // O apito leva o minuto real do fim (45+2'), não um 45' abaixo do último lance.
+      const htLabel = formatMatchMinute(minute);
       minute = 45;
       isHalfTime = true;
       isPaused = true;
@@ -2636,6 +2640,7 @@ export async function openMatchSimulation(options = {}) {
       addLog(
         "Apita o árbitro! Fim do primeiro tempo. Os técnicos preparam suas broncas no vestiário!",
         "log-neutral",
+        { label: htLabel },
       );
       const htScore = scoreText();
       const htPrompt = halftimeDecisionPrompt(homeScore, awayScore);
@@ -2657,6 +2662,7 @@ export async function openMatchSimulation(options = {}) {
     }
 
     if (minute >= 90) {
+      const ftLabel = formatMatchMinute(minute);
       minute = 90;
       if (!isBuffering()) renderClock(90);
       syncProgressUI();
@@ -2668,6 +2674,7 @@ export async function openMatchSimulation(options = {}) {
       addLog(
         "Fim de Papo! Aponta para o centro do gramado o juizão, termina o espetáculo! O placar reflete a emoção do jogo.",
         "log-neutral",
+        { label: ftLabel },
       );
       logInfo("MATCH", `Fim de jogo (90'): ${userTeamName} ${homeScore} x ${awayScore} ${currentOpponent.name}`);
 

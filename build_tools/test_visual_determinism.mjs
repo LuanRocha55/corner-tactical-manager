@@ -1259,6 +1259,32 @@ test("A2: Salvar tática não mexe na partida em curso e grava no formato da Pra
   }
 });
 
+test("Apito do fim do tempo usa o minuto real: nunca abaixo do lance anterior (45+x, 90+x)", async () => {
+  const val = (label) => String(label).replace("'", "").split("+").reduce((a, b) => a + Number(b), 0);
+  let sawAdded = false;
+  for (const seed of [424242, 1, 7, 99, 2024]) {
+    removeStageCanvas();
+    elements.simOpponentSelect.value = "botafogo.json";
+    resetTestState("Vasco da Gama");
+    await Storage.saveCoachInfo({ name: "Teste", teamName: "Vasco da Gama", playstyle: "possession", specialty: "4-3-3", currentDate: "2024-09-10", calendarType: "eu" });
+    await Storage.setCurrentFormation("4-3-3");
+    await Storage.setCurrentTeamFile("vasco.json");
+    const sim = await openMatchSimulation({ seed, fastDelays: true });
+    let guard = 0;
+    while (sim.getSnapshot().minute < 90 && guard++ < 80) await sim.stepMinute();
+    const logs = sim.getSnapshot().logs;
+    sim.stop();
+    logs.forEach((e, i) => {
+      if (!/Fim do primeiro tempo|Fim de Papo/.test(e.text) || i === 0) return;
+      const prev = logs[i - 1];
+      if (/\+/.test(e.minuteLabel)) sawAdded = true;
+      assert.ok(val(e.minuteLabel) >= val(prev.minuteLabel), `seed ${seed}: apito ${e.minuteLabel} abaixo do lance ${prev.minuteLabel}`);
+    });
+  }
+  elements.simOpponentSelect.value = "liverpool.json";
+  assert.ok(sawAdded, "alguma semente terminou um tempo nos acréscimos");
+});
+
 test("Narração do apito: retomada depois de parada não repete a frase do 2º tempo nem a do início", async () => {
   const sim = await openVascoSubs();
   elements.startSimBtn.onclick();
