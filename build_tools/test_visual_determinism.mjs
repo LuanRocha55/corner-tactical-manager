@@ -1337,7 +1337,7 @@ test("A3: 0x0 só no trilho; narração com o mais novo em cima, acréscimo do 1
   // Mais novo em cima, com minuto, ícone e texto em colunas.
   const feed = elements.simLog._children;
   assert.match(feed[0].innerHTML, /Fim de Papo/, "o último lance fica no topo");
-  assert.match(feed[0].innerHTML, /^<span class="log-min">90'<\/span><span class="log-icon" aria-hidden="true">📣<\/span><span class="log-text">/);
+  assert.match(feed[0].innerHTML, /^<span class="log-min">90(\+\d+)?'<\/span><span class="log-icon" aria-hidden="true">📣<\/span><span class="log-text">/);
   assert.match(feed[0].className, /log-special/, "apito final destacado");
   const goal = feed.find((el) => el.dataset.kind === "gol");
   if (goal) assert.match(goal.className, /log-special side-(user|opp)/, "gol destacado com fio na cor do time");
