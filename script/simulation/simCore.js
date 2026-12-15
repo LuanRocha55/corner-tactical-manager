@@ -3546,6 +3546,9 @@ export async function openMatchSimulation(options = {}) {
     if (opponentSelect) opponentSelect.disabled = true;
     isPaused = false;
     userPaused = false;
+    // Frase do apito conforme o momento: início, volta do intervalo ou retomada
+    // depois de uma parada (expulsão, lesão, pausa). Só texto; o motor não muda.
+    const restartKind = !kickedOff ? "kickoff" : isHalfTime && !secondHalfStarted ? "second-half" : "resume";
     kickedOff = true;
     if (isHalfTime) secondHalfStarted = true;
     clearSelection();
@@ -3559,16 +3562,16 @@ export async function openMatchSimulation(options = {}) {
     hideMatchCard();
     playSound(soundWhistle);
     renderClock();
-    if (!isHalfTime)
-      addLog(
-        "Autoriza o árbitro! Rola a pelota, começa a emoção de mais um grande jogo!",
-        "log-neutral",
-      );
-    else
-      addLog(
-        "Rola de novo a bola! Começa a etapa complementar e os 45 minutos finais!",
-        "log-neutral",
-      );
+    addLog(
+      {
+        kickoff: "Autoriza o árbitro! Rola a pelota, começa a emoção de mais um grande jogo!",
+        "second-half": "Rola de novo a bola! Começa a etapa complementar e os 45 minutos finais!",
+        resume: "Bola rolando de novo! O jogo recomeça.",
+      }[restartKind],
+      "log-neutral",
+      // Retomada é ação do usuário: aparece na hora, fora do buffer do lance.
+      { immediate: restartKind === "resume" },
+    );
     scheduleSimInterval();
   };
   const closeSimBtnEl = document.getElementById("closeSimBtn");

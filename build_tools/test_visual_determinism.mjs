@@ -664,7 +664,7 @@ test("F3: loop visita 1..90 em ordem e snapshot/registros/sorteios igualam o ste
 
   const semApito = (s) => ({
     ...s,
-    logs: s.logs.filter((e) => !/Autoriza o árbitro|Rola de novo a bola/.test(e.text)),
+    logs: s.logs.filter((e) => !/Autoriza o árbitro|Rola de novo a bola|Bola rolando de novo/.test(e.text)),
   });
   assert.deepEqual(semApito(snap), semApito(instant.snap));
   assert.deepEqual(registers, instant.registers);
@@ -1185,4 +1185,21 @@ test("A2: Salvar tática não mexe na partida em curso e grava no formato da Pra
     ["customModal", "customModalMessage", "customModalInput", "customModalOk", "customModalCancel"].forEach((id) => delete elements[id]);
     elements.simOpponentSelect.value = "liverpool.json";
   }
+});
+
+test("Narração do apito: retomada depois de parada não repete a frase do 2º tempo nem a do início", async () => {
+  const sim = await openVascoSubs();
+  elements.startSimBtn.onclick();
+  await sim.stepMinute();
+  // Retomada como depois de expulsão, lesão ou pausa.
+  elements.startSimBtn.onclick();
+  // A frase entra no buffer do lance e aparece quando ele é revelado.
+  const logText = () => sim.getSnapshot().logs.map((e) => e.text).join("\n");
+  for (let i = 0; i < 30 && !/Bola rolando de novo/.test(logText()); i++) await sim.stepMinute();
+  const log = logText();
+  assert.equal((log.match(/Autoriza o árbitro!/g) || []).length, 1, "frase do início só uma vez");
+  assert.match(log, /Bola rolando de novo! O jogo recomeça\./);
+  assert.doesNotMatch(log, /etapa complementar/, "no 1º tempo não fala do 2º tempo");
+  sim.stop();
+  elements.simOpponentSelect.value = "liverpool.json";
 });

@@ -2,6 +2,9 @@
 
 ## Em desenvolvimento
 
+### Narração do apito sem repetir
+- Retomar o jogo depois de uma parada (expulsão, lesão, pausa) narra "Bola rolando de novo! O jogo recomeça." na hora. Antes, no 2º tempo, cada retomada repetia "Começa a etapa complementar e os 45 minutos finais!". A frase do início e a da volta do intervalo saem uma vez só. Só texto; o motor e a impressão digital 424242 não mudam.
+
 ### Notas do pós-jogo pela maior nota
 - No fim do jogo as notas voltam a vir da maior para a menor; empate segue do GOL ao CA. As outras listas continuam do GOL ao CA.
 
