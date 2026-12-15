@@ -2,6 +2,9 @@
 
 ## Em desenvolvimento
 
+### Notas do pós-jogo pela maior nota
+- No fim do jogo as notas voltam a vir da maior para a menor; empate segue do GOL ao CA. As outras listas continuam do GOL ao CA.
+
 ### Rodada 2, A2: poder da Prancheta no Banco
 - Barra Arrumar, Auto-escalar e Salvar tática acima do campinho, visível sem rolagem em 1366x768. PNG e JSON ficam só na Prancheta.
 - Auto-escalar reorganiza só os 11 em campo nas melhores vagas da formação e não gasta substituição.

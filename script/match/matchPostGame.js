@@ -229,7 +229,10 @@ export const handleMatchPostGame = async ({
   ${scorersHTML}
   <div style="max-height: 350px; overflow-y: auto; text-align: left; background: #1a1a1a; padding: 10px; border-radius: 8px; font-size: 0.9rem;">`;
 
-  sortByDisplayPosition(playersReport, (r) => r.pos).forEach((p) => {
+  // Notas do pós-jogo: maior nota da partida primeiro; empate segue GOL → CA.
+  sortByDisplayPosition(playersReport, (r) => r.pos)
+    .sort((a, b) => b.rating - a.rating)
+    .forEach((p) => {
     reportHTML += `<div style="display: flex; justify-content: space-between; padding: 8px 5px; border-bottom: 1px solid #333;">
       <span>${escapeHtml(p.name)}</span>
       <strong style="color: ${getMatchNoteColor((p.rating || 60) / 10)}">${((p.rating || 60) / 10).toFixed(1).replace(".", ",")}</strong>
