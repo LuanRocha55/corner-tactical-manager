@@ -1343,7 +1343,7 @@ export async function getNewsList(info, includeArchived = false) {
     const notes = p.ratingHistory
       .map(
         (r) =>
-          `<span style="background: ${r >= 7 ? "var(--rating-high)" : r >= 6 ? "var(--warning)" : "#ff4444"}; color: #000; padding: 2px 6px; border-radius: 4px; font-weight: bold; margin-right: 5px;">${r.toFixed(1).replace(".", ",")}</span>`,
+          `<span style="background: ${getMatchNoteColor(r)}; color: var(--on-accent); padding: 2px 6px; border-radius: 4px; font-weight: bold; margin-right: 5px;">${r.toFixed(1).replace(".", ",")}</span>`,
       )
       .join(" ");
     news.push({
@@ -2428,11 +2428,11 @@ export async function renderPlayerDetail(playerId) {
                ${statTile(p.matchesPlayed || 0, "Jogos")}
                ${statTile(p.goals || 0, "Gols Marcados", "var(--accent)")}
                ${statTile(p.assists || 0, "Assistências", "#00aaff")}
-               ${statTile(p.avgRating ? p.avgRating.toFixed(1).replace(".", ",") : "--", "Nota Média", "var(--warning)")}
+               ${statTile(p.avgRating ? p.avgRating.toFixed(1).replace(".", ",") : "--", "Nota Média", p.avgRating ? getMatchNoteColor(p.avgRating) : undefined)}
                ${statTile(seasonSum("yellowCards"), "Amarelos", "var(--warning)")}
                ${statTile(seasonSum("redCards"), "Vermelhos", "var(--danger)")}
                ${isGK ? statTile(seasonSum("cleanSheets"), "Sem sofrer gol") : statTile(p.tackles || 0, "Desarmes")}
-               ${statTile(p.lastMatchRating ? Number(p.lastMatchRating).toFixed(1).replace(".", ",") : "--", "Última nota")}
+               ${statTile(p.lastMatchRating ? Number(p.lastMatchRating).toFixed(1).replace(".", ",") : "--", "Última nota", p.lastMatchRating ? getMatchNoteColor(p.lastMatchRating) : undefined)}
              </div>
              <div style="margin-top: 18px;">
                ${detailLabel("Forma recente (últimos 5 jogos)")}
@@ -2446,7 +2446,7 @@ export async function renderPlayerDetail(playerId) {
                  ? `<table id="detailCompStats" style="width: 100%; margin-top: 18px; border-collapse: collapse; font-size: 0.8rem; color: #bbb;">
                  <thead><tr style="color: #8a8a8a; font-size: 0.62rem; text-transform: uppercase; text-align: right;"><th style="text-align: left; padding: 4px 0;">Competição</th><th>J</th><th>G</th><th>A</th><th>Nota</th><th>CA</th><th>CV</th></tr></thead>
                  <tbody>${compRows
-                   .map(([key, cs]) => `<tr style="text-align: right; border-top: 1px solid #222;"><td style="text-align: left; padding: 5px 0; color: #fff;">${escapeHtml(COMP_LABEL[key] || key)}</td><td>${cs.matches}</td><td>${Number(cs.goals) || 0}</td><td>${Number(cs.assists) || 0}</td><td>${(cs.sumRatings / cs.matches).toFixed(1).replace(".", ",")}</td><td>${Number(cs.yellowCards) || 0}</td><td>${Number(cs.redCards) || 0}</td></tr>`)
+                   .map(([key, cs]) => `<tr style="text-align: right; border-top: 1px solid #222;"><td style="text-align: left; padding: 5px 0; color: #fff;">${escapeHtml(COMP_LABEL[key] || key)}</td><td>${cs.matches}</td><td>${Number(cs.goals) || 0}</td><td>${Number(cs.assists) || 0}</td><td style="color: ${getMatchNoteColor(cs.sumRatings / cs.matches)}; font-weight: 700;">${(cs.sumRatings / cs.matches).toFixed(1).replace(".", ",")}</td><td>${Number(cs.yellowCards) || 0}</td><td>${Number(cs.redCards) || 0}</td></tr>`)
                    .join("")}</tbody>
                </table>`
                  : ""

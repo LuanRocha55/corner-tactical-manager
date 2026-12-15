@@ -6,14 +6,26 @@ import {
 import { getLeagueInfo } from "../core/leagueCatalog.js";
 import { formatNationalityPt } from "../core/i18nPtBr.js";
 
-// Faixa do OVR (rodada 2, C5): a única regra de cor de OVR do jogo. Arredonda
-// como formatOvr, para a cor bater com o número exibido.
+// Faixa do OVR: a única regra de cor de OVR do jogo, no mesmo esquema de cores da nota.
+// Arredonda como formatOvr, para a cor bater com o número exibido.
 export function getOvrBand(ovr) {
   const n = Math.round(Number(ovr) || 0);
-  if (n >= 90) return "gold";
-  if (n >= 85) return "blue";
-  if (n >= 80) return "green";
-  return "silver";
+  if (n >= 90) return "blue";
+  if (n >= 85) return "green";
+  if (n >= 80) return "yellow";
+  if (n >= 75) return "orange";
+  return "red";
+}
+
+// Faixa da nota de desempenho (0 a 10), como no Sofascore: a única regra de cor de nota.
+// Usa o valor com uma casa, o mesmo exibido (9,96 aparece 10,0 e é azul).
+export function getNoteBand(note) {
+  const n = Math.round((Number(note) || 0) * 10) / 10;
+  if (n >= 10) return "blue";
+  if (n >= 7) return "green";
+  if (n >= 6.5) return "yellow";
+  if (n >= 6) return "orange";
+  return "red";
 }
 
 export function getRatingColor(rating) {
@@ -25,12 +37,7 @@ export function getRatingColor(rating) {
  * independente da escala de OVR (40 a 99) que mede qualidade do atleta.
  */
 export function getMatchNoteColor(note) {
-  const n = Number(note) || 0;
-  if (n >= 8.0) return "var(--rating-top)";
-  if (n >= 7.0) return "var(--rating-high)";
-  if (n >= 6.0) return "var(--rating-mid)";
-  if (n >= 5.0) return "var(--rating-low)";
-  return "var(--rating-bad)";
+  return `var(--perf-${getNoteBand(note)})`;
 }
 
 export function getStarsHTML(rating) {

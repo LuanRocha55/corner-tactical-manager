@@ -16,6 +16,7 @@ import {
   getTeamLogoHTML,
   normalizeTeamName,
   getCompetitionLogoHTML,
+  getMatchNoteColor,
 } from "../ui/uiGraphics.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "../ui/teams.js";
 import { getLeagueDisplayName, isFemaleLeague } from "../core/leagueCatalog.js";
@@ -1095,13 +1096,7 @@ export async function renderCup() {
   loadLeagueLogosLazy();
 }
 
-function getStatRatingColor(val) {
-  if (val >= 8.5) return "var(--rating-top, #10e58c)";
-  if (val >= 7.5) return "var(--rating-high, #34d399)";
-  if (val >= 6.0) return "var(--rating-mid, #fbbf24)";
-  if (val >= 5.0) return "var(--rating-low, #fb923c)";
-  return "var(--rating-bad, #f87171)";
-}
+const getStatRatingColor = (val) => getMatchNoteColor(val);
 
 function renderStatRows(tbodyId, rows, { isRating = false, accentColor = "var(--accent)", emptyMessage = "Sem dados registrados ainda." } = {}) {
   const tbody = document.getElementById(tbodyId);

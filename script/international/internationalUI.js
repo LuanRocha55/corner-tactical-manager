@@ -526,7 +526,7 @@ export async function renderInternationalHub(
       const picked = draftKeys.has(p.poolKey);
       return `<button type="button" class="intl-pool-toggle" data-key="${escapeHtml(p.poolKey)}" style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-radius:8px; cursor:pointer; text-align:left; border:1px solid ${picked ? "var(--accent)" : "var(--border)"}; background:${picked ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "var(--surface)"};">
         <div style="min-width:0; margin-right:8px;">
-          <div style="font-weight:800; font-size:0.8rem; color:${p.isClubPlayer ? "var(--ovr-blue)" : "var(--text)"}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${picked ? '<i data-lucide="check" class="btn-inline-icon" aria-hidden="true"></i>' : ""}${escapeHtml(p.name)}</div>
+          <div style="font-weight:800; font-size:0.8rem; color:${p.isClubPlayer ? "var(--perf-blue)" : "var(--text)"}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${picked ? '<i data-lucide="check" class="btn-inline-icon" aria-hidden="true"></i>' : ""}${escapeHtml(p.name)}</div>
           <div style="font-size:0.68rem; color:var(--text-muted);">${escapeHtml(p.clubName || "Clube")} • ${p.age || 25}A</div>
         </div>
         <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
