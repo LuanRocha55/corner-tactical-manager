@@ -2,6 +2,12 @@
 
 ## Em desenvolvimento
 
+### Rodada 2, A4: fluxo da partida
+- Gráfico estilo SofaScore abaixo de narração e estatísticas, na largura toda (132 px em 1366, 188 px em 1920): uma barra por minuto com o valor de `flowForRegisters` (sem alterar os registros), mandante para cima e visitante para baixo, cada lado na cor do time (verde o seu, prata o adversário). Linha tracejada no intervalo, eixo de 0' a 90' com marcas a cada 15', minutos futuros só no trilho.
+- Marcas no minuto do evento: bolinha de gol e retângulo de cartão do lado de quem fez, cruz de lesão e seta dupla de substituição (dos dois times, do registro da A1) sobre o eixo; minuto e jogadores no hover.
+- Só entram os lances já revelados pelo relógio; o fluxo substitui a barra de progresso.
+- Para caber em 1366x768: velocidade e botões da partida sobem para a barra do topo (valem no Jogo e no Banco), artilheiros e cartões ficam numa linha dentro do placar (80 px), e o título das estatísticas divide a linha com a legenda. Narração e estatísticas com 442 px em 1366 (linhas de 37 px) e 674 px em 1920 (58 px), sem rolagem de página.
+
 ### Rodada 2, A3: barras e caixas da tela Jogo
 - Barras de estatística: mandante real à esquerda (inclusive com o Vasco fora de casa), número, rótulo e número numa linha e a barra dividida embaixo (6 px em 1366, 8 px em 1920). Seu time em verde (`--side-user`, o `--accent`) e o adversário em prata (`--side-opp`, o `--ovr-silver`) em todas as 11 linhas; faltas, cartões e impedimentos deixam o cinza neutro da F3, como pede a especificação. Com 0 dos dois lados fica só o trilho.
 - As 11 linhas em uma coluna, sem rolagem em 1366x768 e 1920x1080.

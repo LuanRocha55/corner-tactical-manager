@@ -92,7 +92,7 @@ const neededIds = [
   "simulationView", "simMatchTitle", "simRefereeName", "closeSimBtn",
   "simHomeTeamContainer", "simHomeTeam", "simHomeLogo", "simScore",
   "simAwayTeamContainer", "simAwayTeam", "simAwayLogo", "simScorers",
-  "simHomeScorers", "simAwayScorers", "simProgressFill", "simMatchStats",
+  "simHomeScorers", "simAwayScorers", "simProgressFill", "simFlow", "simMatchStats",
   "simStatsList", "statPossession", "statShots", "statShotsOnTarget",
   "statXG", "statPasses", "statTackles", "statSaves", "statFouls",
   "statCorners", "statOffsides", "statCards", "simQuickStatsBar",

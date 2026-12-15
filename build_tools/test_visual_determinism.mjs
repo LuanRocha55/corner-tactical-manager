@@ -105,7 +105,7 @@ const neededIds = [
   "simulationView", "simMatchTitle", "simRefereeName", "closeSimBtn",
   "simHomeTeamContainer", "simHomeTeam", "simHomeLogo", "simScore",
   "simAwayTeamContainer", "simAwayTeam", "simAwayLogo", "simScorers",
-  "simHomeScorers", "simAwayScorers", "simProgressFill", "simMatchStats",
+  "simHomeScorers", "simAwayScorers", "simProgressFill", "simFlow", "simMatchStats",
   "simStatsList", "statPossession", "statShots", "statShotsOnTarget",
   "statXG", "statPasses", "statTackles", "statSaves", "statFouls",
   "statCorners", "statOffsides", "statCards", "simQuickStatsBar",
@@ -1253,4 +1253,43 @@ test("A3: 0x0 só no trilho; narração com o mais novo em cima, acréscimo do 1
   const common = feed.find((el) => el.dataset.kind === "escanteio");
   if (common) assert.doesNotMatch(common.className, /log-special/, "lance comum em linha simples");
   stopAndRestore(sim);
+});
+
+test("A4: fluxo da partida bate com flowForRegisters, mandante em cima, marcas no minuto certo", async () => {
+  const { flowForRegisters } = await import("../script/match/visual/flow.js");
+  const { snap, registers } = await runBotafogo(424242);
+  const before = JSON.stringify(registers);
+  const flow = flowForRegisters(registers);
+  assert.equal(JSON.stringify(registers), before, "flowForRegisters não altera os registros");
+  const svg = elements.simFlow.innerHTML;
+  const bars = [...svg.matchAll(/class="sim-flow-bar" data-minute="(\d+)" data-value="(-?[\d.]+)" x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"/g)]
+    .map((m) => ({ minute: Number(m[1]), value: Number(m[2]), y: Number(m[3]), h: Number(m[4]) }));
+  const expected = flow.minutes.filter((e) => Math.abs(e.value) >= 0.05); // abaixo disso, só trilho
+  assert.equal(bars.length, expected.length, "uma barra por minuto com pressão");
+  bars.forEach((b, i) => {
+    assert.equal(b.minute, expected[i].minute);
+    assert.ok(Math.abs(b.value - expected[i].value) < 1e-4, `valor do minuto ${b.minute}`);
+  });
+  // Vasco mandante: pressão dele (valor > 0) sobe a partir do eixo.
+  const axisY = Number(svg.match(/class="sim-flow-axis" x1="[\d.]+" y1="([\d.]+)"/)[1]);
+  for (const b of bars) {
+    if (b.value > 0) assert.ok(b.y + b.h <= axisY + 0.2, `minuto ${b.minute} do mandante para cima`);
+    else assert.ok(b.y >= axisY - 0.2, `minuto ${b.minute} do visitante para baixo`);
+  }
+  assert.match(svg, /class="sim-flow-ht"/, "linha tracejada do intervalo");
+  for (const t of [0, 15, 30, 45, 60, 75, 90]) assert.match(svg, new RegExp(`>${t}'</text>`), `marca ${t}' no eixo`);
+  // Gols, cartões e trocas no minuto do evento.
+  const marks = (cls) => [...svg.matchAll(new RegExp(`class="sim-flow-mark sim-flow-${cls}" data-minute="(\\d+)" data-side="(user|opp)"`, "g"))].map((m) => `${m[1]}:${m[2]}`);
+  // Gols e cartões vêm das listas do placar (o último lance de cada tempo é gravado
+  // sem eventos nos registros); onde o fluxo também marca, o minuto bate.
+  assert.equal(marks("gol").length, snap.homeScore + snap.awayScore, "uma bolinha por gol, inclusive no último lance do tempo");
+  for (const g of flow.icons.filter((i) => i.type === "gol")) assert.ok(marks("gol").includes(`${g.minute}:${g.side}`), `gol ${g.minute}' no minuto do registro`);
+  const scorerText = elements.simHomeScorers.innerHTML + elements.simAwayScorers.innerHTML;
+  for (const key of marks("gol")) assert.match(scorerText, new RegExp(`⚽ [^<]+ (?:[^<]*, )?${key.split(":")[0]}(?:\\+\\d+)?'`), `gol ${key} com o mesmo minuto do placar`);
+  const cardCount = snap.homeCards.filter((c) => c.type !== "red").length + snap.awayCards.filter((c) => c.type !== "red").length;
+  assert.equal(marks("amarelo").length, cardCount, "um retângulo por amarelo");
+  for (const c of flow.icons.filter((i) => i.type === "amarelo")) assert.ok(marks("amarelo").includes(`${c.minute}:${c.side}`));
+  const subs = snap.substitutions.map((sub) => `${sub.minute}:${sub.side === "home" ? "user" : "opp"}`);
+  assert.deepEqual(marks("sub"), subs, "seta dupla de cada substituição, no minuto dela");
+  assert.ok(subs.length >= 1, "o adversário troca nesta semente");
 });
