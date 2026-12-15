@@ -2,6 +2,10 @@
 
 ## Em desenvolvimento
 
+### Rodada 2, C1: Jogar de volta ao Painel
+- O JOGAR amarelo volta ao destaque Central do Treinador do Painel, como antes de f079987, agora com o próximo adversário e (C)/(F) ao lado. O cabeçalho fica com identidade, data, abas e o menu ⋯, sem Jogar; o "Ir para o jogo" da barra lateral continua fora.
+- `views.css` sem hex fora dos tokens (botão Jogar e cores da narração).
+
 ### Rodada 2, fatia 0: impressão digital da semente 424242
 - `build_tools/fixtures/fingerprint_424242.json`, gravada a partir de f079987: Vasco x Botafogo com semente 424242 (2x1, 1217 sorteios, autores e minutos dos gols) e 10 jogos de carreira do Vasco no Brasileirão com a mesma semente (placar, eventos e sorteios de cada jogo, tabela, placares da liga, lesões e extrato).
 - `npm run test:rng` compara contra a referência: qualquer mudança de resultado fica vermelha. Regenerar só para regra nova sob bandeira: `node build_tools/fingerprint_424242.mjs --write`, declarando a segunda impressão aqui.

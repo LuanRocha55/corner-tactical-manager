@@ -2370,18 +2370,22 @@ test("Contratos: zerado sai de graça respeitando 11 atletas e goleiro; renovaç
   assert.match(render, /id="detailRenewBtn"/);
 });
 
-test("Cabeçalho: atualiza em qualquer tela e o caixa mora em Finanças", () => {
+test("Cabeçalho sem Jogar, Jogar no Painel e caixa em Finanças", () => {
   const render = fs.readFileSync(path.resolve(__dirname, "../script/ui/render.js"), "utf8");
   const html = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
   const header = html.slice(html.indexOf('<header class="app-header">'), html.indexOf("</header>"));
-  // Decisão de 14/12: Caixa, Treinador e DNA saem do cabeçalho; Jogar fica nele.
+  // Decisão de 14/12: Caixa, Treinador e DNA saem do cabeçalho.
   assert.doesNotMatch(header, /id="dashBudget"/);
   assert.doesNotMatch(header, /id="dashCoachStyle"/);
-  assert.match(header, /id="simulateMatchBtn"/);
-  assert.match(header, /id="headerPlayOpponent"/);
   assert.match(header, /id="headerMenu"[^>]*>[\s\S]*id="dashCoachName"/);
   assert.ok(html.indexOf('id="dashCoachStyle"') > html.indexOf('id="sidebar"'), "DNA vai para a Prancheta");
-  assert.equal((html.match(/id="simulateMatchBtn"/g) || []).length, 1, "um Jogar só, no cabeçalho");
+  // Rodada 2, C1: o Jogar volta ao destaque Central do Treinador do Painel, com o próximo adversário.
+  assert.doesNotMatch(header, /simulateMatchBtn|Jogar/);
+  const hero = html.slice(html.indexOf('class="dash-hero-bar"'), html.indexOf("Layout Principal Redistribuído"));
+  assert.match(hero, /<button id="simulateMatchBtn" class="dash-btn dash-btn-play dash-hero-play-btn">[\s\S]*JOGAR[\s\S]*id="dashPlayOpponent"/);
+  assert.match(hero, /Acompanhe as notícias e o calendário ou avance para a próxima partida/);
+  assert.equal((html.match(/id="simulateMatchBtn"/g) || []).length, 1, "um Jogar só, no Painel");
+  assert.doesNotMatch(html, /sidebarSimulateMatchBtn/, "Ir para o jogo da barra lateral continua fora");
   const step = render.slice(render.indexOf("// 8. Atualiza o cabeçalho fixo"), render.indexOf("function handleClickSwap"));
   assert.match(step, /getElementById\("dashGameDate"\)/);
   assert.doesNotMatch(step, /dashboardView/, "refresh do cabeçalho não pode depender do Painel visível");

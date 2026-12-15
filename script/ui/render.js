@@ -1098,8 +1098,8 @@ export async function updateDashboardCoach(info) {
     }
   }
 
-  // Jogar do cabeçalho: próximo adversário pela fonte única do calendário.
-  const playOppEl = document.getElementById("headerPlayOpponent");
+  // Jogar do Painel: próximo adversário pela fonte única do calendário.
+  const playOppEl = document.getElementById("dashPlayOpponent");
   if (playOppEl) {
     let label = "";
     let spoken = "Jogar a próxima partida";

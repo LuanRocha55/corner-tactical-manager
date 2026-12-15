@@ -312,9 +312,6 @@
                     <span id="dashWindowStatus" class="app-window-status">--</span>
                 </div>
                 <div class="app-header-actions">
-                    <button id="simulateMatchBtn" type="button" class="header-play-btn" title="Jogar a próxima partida">
-                        <span class="header-play-label">Jogar</span><span id="headerPlayOpponent" class="header-play-opponent"></span>
-                    </button>
                     <div class="header-menu-wrap">
                         <button id="headerMenuBtn" type="button" class="header-menu-btn"
                             aria-expanded="false" aria-controls="headerMenu" title="Mais opções">
@@ -483,8 +480,12 @@
                         <div class="dash-hero-bar">
                             <div class="dash-hero-copy">
                                 <div class="dash-hero-eyebrow">Central do Treinador</div>
-                                <p class="dash-hero-subtitle">Acompanhe as notícias e o calendário; use Jogar no topo para a próxima partida</p>
+                                <p class="dash-hero-subtitle">Acompanhe as notícias e o calendário ou avance para a próxima partida</p>
                             </div>
+                            <button id="simulateMatchBtn" class="dash-btn dash-btn-play dash-hero-play-btn">
+                                <i data-lucide="play-circle" aria-hidden="true" class="dash-play-icon"></i>
+                                <strong>JOGAR</strong><span id="dashPlayOpponent" class="dash-play-opponent"></span>
+                            </button>
                         </div>
 
 

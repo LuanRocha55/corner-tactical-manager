@@ -121,52 +121,11 @@
   flex-shrink: 0;
 }
 
-/* Jogar: a única ação amarela do cabeçalho. */
-.header-play-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: calc(var(--hdr-identity-h) - 12px);
-  margin: 0;
-  padding: 0 18px;
-  border: none;
-  border-radius: 8px;
-  background: var(--action);
-  color: var(--on-action);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--action) 24%, transparent);
-  font-family: var(--font-sans);
-  font-size: var(--fs-base);
-  font-weight: 800;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.header-play-btn:hover {
-  filter: brightness(1.06);
-  transform: none;
-}
-
-.header-play-btn:focus-visible,
 .header-menu-btn:focus-visible,
 .header-menu-item:focus-visible,
 .global-nav-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-.header-play-opponent:not(:empty)::before {
-  content: "·";
-  margin-right: 8px;
-}
-
-.header-play-opponent {
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 700;
-  text-transform: none;
 }
 
 .header-menu-wrap {
