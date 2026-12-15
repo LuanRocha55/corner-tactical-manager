@@ -1360,6 +1360,62 @@ export async function openMatchSimulation(options = {}) {
     });
   };
 
+  // Só exibição: nós do campinho que se encostam (ex.: ZE logo abaixo do VOL no
+  // 4-2-3-1 em 1366) são afastados na vertical, medindo o tamanho real do nó.
+  // Vaga arrastada pelo usuário fica onde ele pôs; formação e motor não mudam.
+  const relaxMiniPitch = (pitch) => {
+    const W = pitch?.clientWidth;
+    const H = pitch?.clientHeight;
+    if (!W || !H || typeof pitch.querySelectorAll !== "function") return;
+    // Caixa do que aparece (círculo, selo, símbolos, nome), relativa ao centro do nó;
+    // a caixa do nó em si é mais larga que o desenho.
+    const nodes = [...pitch.querySelectorAll(".sim-mini-node")].map((el) => {
+      const r = el.getBoundingClientRect?.();
+      const parts = [...el.querySelectorAll(".sim-mini-circle, .sim-mini-note, .sim-mini-symbols, .sim-mini-name")]
+        .map((c) => c.getBoundingClientRect?.())
+        .filter((c) => c && c.width && c.height);
+      if (!r || !r.height || !parts.length) return null;
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      return {
+        el,
+        fixed: miniPitchSpots[Number(el.dataset.idx)] != null,
+        x: (parseFloat(el.style.left) / 100) * W,
+        y: (parseFloat(el.style.top) / 100) * H,
+        l: Math.min(...parts.map((c) => c.left)) - cx,
+        rr: Math.max(...parts.map((c) => c.right)) - cx,
+        t: Math.min(...parts.map((c) => c.top)) - cy,
+        b: Math.max(...parts.map((c) => c.bottom)) - cy,
+        half: r.height / 2,
+      };
+    });
+    if (!nodes.length || nodes.some((n) => !n)) return;
+    const GAP = 2;
+    for (let pass = 0; pass < 16; pass++) {
+      let moved = false;
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          // a fica em cima, b embaixo.
+          let [a, b] = nodes[i].y <= nodes[j].y ? [nodes[i], nodes[j]] : [nodes[j], nodes[i]];
+          if (a.x + a.rr <= b.x + b.l || b.x + b.rr <= a.x + a.l) continue;
+          const need = a.y + a.b + GAP - (b.y + b.t);
+          if (need <= 0.5 || (a.fixed && b.fixed)) continue;
+          const shareA = a.fixed ? 0 : b.fixed ? 1 : 0.5;
+          a.y -= need * shareA;
+          b.y += need * (1 - shareA);
+          [a, b].forEach((n) => {
+            n.y = Math.max(-n.t, Math.min(H - n.b, n.y));
+          });
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    nodes.forEach((n) => {
+      if (!n.fixed) n.el.style.top = `${((n.y / H) * 100).toFixed(1)}%`;
+    });
+  };
+
   const renderSubLists = (force = false) => {
     if (isBuffering() && !force) return;
     if (!subInList && !subOutList) return;
@@ -1509,6 +1565,7 @@ export async function openMatchSimulation(options = {}) {
           return `<div class="sub-list-item sim-mini-node${state ? ` ${state}` : ""}" data-idx="${slotIdx}" tabindex="0" role="button" aria-pressed="${slotIdx === selectedOutIdx}" title="${escapeHtml(vacant ? `Posição vaga (${slot.pos})` : `${p.name} · ${slot.pos}`)}" style="left: ${left.toFixed(1)}%; top: ${top.toFixed(1)}%;"><span class="sim-mini-circle">${escapeHtml(slot.pos)}${note}<span class="sim-mini-symbols" data-sym-idx="${slotIdx}">${miniSymbolsHtml(p, slotIdx)}</span></span><span class="sim-mini-name">${escapeHtml(shortName)}</span></div>`;
         })
         .join("");
+      relaxMiniPitch(miniPitch);
       if (arrangeBtn) arrangeBtn.title = `Volta todos às posições do ${currentFormation}`;
       // Arrastar move o jogador para qualquer lugar; toque sem arrastar segue
       // sendo o clique dos cards (seleção para troca e troca de posição).

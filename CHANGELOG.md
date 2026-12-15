@@ -2,6 +2,9 @@
 
 ## Em desenvolvimento
 
+### Campinho do Banco sem nós encostados
+- No 4-2-3-1 em 1366x768 o selo de nota do ZE encostava no nome do VOL. Agora, depois de desenhar, os nós que se tocam são afastados na vertical, medindo o que aparece (círculo, selo, símbolos e nome). Só exibição: formação, tática salva e motor não mudam, e uma vaga arrastada pelo usuário fica onde ele pôs. Conferido nas 19 formações em 1366x768 e 1920x1080, sem encosto e sem nada fora do campinho.
+
 ### Narração do apito sem repetir
 - Retomar o jogo depois de uma parada (expulsão, lesão, pausa) narra "Bola rolando de novo! O jogo recomeça." na hora. Antes, no 2º tempo, cada retomada repetia "Começa a etapa complementar e os 45 minutos finais!". A frase do início e a da volta do intervalo saem uma vez só. Só texto; o motor e a impressão digital 424242 não mudam.
 
