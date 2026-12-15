@@ -2,6 +2,10 @@
 
 ## Em desenvolvimento
 
+### Rodada 2, C4: goleiro primeiro, centroavante por último
+- Banco do jogo (titulares e reservas), reservas da Prancheta, Elenco, notas do pós-jogo e Seleções listam do GOL ao CA (GOL, LD, ZD, ZAG, ZE, LE, VOL, MC, MD, ME, MEI, PD, PE, SA, CA), empate por OVR. No Banco e no Elenco essa passa a ser a ordem padrão; OVR e energia seguem nos botões.
+- A ordem é só de exibição: `sortByDisplayPosition` devolve cópia, e `ALL_POSITIONS` e os arrays do motor não mudam. A impressão digital da semente 424242 segue idêntica.
+
 ### Rodada 2, C5: OVR por cor
 - A faixa do jogador se lê pela cor do selo, igual em todo o jogo: 90 ou mais amarelo (`--ovr-gold` = `--action`), 85 a 89 azul (`--ovr-blue`, novo, #5b9dff), 80 a 84 verde (`--ovr-green` = `--accent`), 79 ou menos prata (`--ovr-silver`, novo, #c3ccd8). Tons azul e prata são proposta, para aprovação pelos prints.
 - Uma função decide a faixa (`getOvrBand` em `uiGraphics.js`); `getRatingColor` devolve a cor dela, e o selo (`renderOvrBadge`) tem 28x20 px em 1366 e 34x24 px em 1920, cantos de 4 px, número escuro, sem sombra nem borda.

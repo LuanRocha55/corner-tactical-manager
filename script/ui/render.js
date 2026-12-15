@@ -5,6 +5,7 @@ import { initDragAndDrop, consumeSuppressClick } from "./dragDrop.js";
 import {
   getStaminaColor,
   renderPosPill,
+  displayPositionIndex,
   renderOvrBadge,
   formatOvr,
   renderEmptyState,
@@ -15,7 +16,6 @@ import {
 import {
   squad,
   formations,
-  ALL_POSITIONS,
   performSwap,
   calculateOVR,
   ensureCaptain,
@@ -398,10 +398,7 @@ export function renderBench(reservas, benchSortValue) {
   }
 
   const getOvrVal = (p) => getEffectiveOvr(p);
-  const getPosIdx = (p) => {
-    const idx = ALL_POSITIONS.indexOf(p?.aptitude?.[0]);
-    return idx === -1 ? 99 : idx;
-  };
+  const getPosIdx = (p) => displayPositionIndex(p?.aptitude?.[0]);
 
   reservasDisplay.sort((a, b) => {
     if (benchSortValue === "rating") {
@@ -415,7 +412,7 @@ export function renderBench(reservas, benchSortValue) {
       }
       return getOvrVal(b) - getOvrVal(a);
     }
-    return getPosIdx(a) - getPosIdx(b);
+    return getPosIdx(a) - getPosIdx(b) || getOvrVal(b) - getOvrVal(a);
   });
 
   if (reservasDisplay.length === 0) {

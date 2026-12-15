@@ -1,6 +1,5 @@
 import {
   squad,
-  ALL_POSITIONS,
   calculateOVR,
   setPlayerSquadGroup,
   saveToLocal,
@@ -24,6 +23,7 @@ import {
   renderPosPill,
   renderOvrBadge,
   formatOvr,
+  displayPositionIndex,
   renderStaminaBar,
   renderStatusBadges,
 } from "./cardComponents.js";
@@ -42,8 +42,9 @@ import {
 } from "../core/i18nPtBr.js";
 
 export let isTableView = false;
-export let tableSortCol = "rating";
-export let tableSortDesc = true;
+// Padrão (rodada 2, C4): por posição, GOL primeiro e CA por último, e depois OVR.
+export let tableSortCol = "pos";
+export let tableSortDesc = false;
 export let tableGroupTab = "principal";
 
 export function setTableGroupTab(val) {
@@ -240,10 +241,10 @@ export function renderTable() {
         valB = getPlayerMarketValue(b);
         break;
       case "pos":
-        valA = ALL_POSITIONS.indexOf(a.aptitude?.[0]);
-        if (valA === -1) valA = 99;
-        valB = ALL_POSITIONS.indexOf(b.aptitude?.[0]);
-        if (valB === -1) valB = 99;
+        valA = displayPositionIndex(a.aptitude?.[0]);
+        valB = displayPositionIndex(b.aptitude?.[0]);
+        // Mesma posição: maior OVR primeiro, nos dois sentidos.
+        if (valA === valB) return getEffectiveOvr(b) - getEffectiveOvr(a);
         break;
       default:
         valA = getEffectiveOvr(a);

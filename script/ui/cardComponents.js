@@ -57,6 +57,23 @@ export function formatOvr(ovr) {
   return String(Math.round(Number(ovr) || 0));
 }
 
+// Ordem de exibição por posição (rodada 2, C4): de trás para a frente, goleiro
+// primeiro e CA por último. Não confundir com ALL_POSITIONS (appCore), que
+// entra em sorteio e não pode mudar de ordem.
+export const DISPLAY_POSITION_ORDER = [
+  "GOL", "LD", "ZD", "ZAG", "ZE", "LE", "VOL", "MC", "MD", "ME", "MEI", "PD", "PE", "SA", "CA",
+];
+
+export function displayPositionIndex(pos) {
+  const i = DISPLAY_POSITION_ORDER.indexOf(pos === "GL" ? "GOL" : pos);
+  return i === -1 ? DISPLAY_POSITION_ORDER.length : i;
+}
+
+/** Cópia ordenada só para exibir: o motor percorre os titulares pela ordem do array. */
+export function sortByDisplayPosition(list, posOf = (p) => p?.aptitude?.[0]) {
+  return [...(list || [])].sort((a, b) => displayPositionIndex(posOf(a)) - displayPositionIndex(posOf(b)));
+}
+
 /**
  * Badge sólido padronizado de OVR (qualidade do atleta: 40-99).
  * O 2º parâmetro (casas decimais) ficou só por compatibilidade: o OVR é inteiro.

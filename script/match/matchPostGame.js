@@ -6,6 +6,7 @@ import { simulateCurrentRound } from "../league/leagueMain.js";
 import { escapeHtml, isGoalkeeper, formatMoney, formatGameDateShort } from "../core/appUtils.js";
 import { processMatchdayFinances } from "../core/financeEngine.js";
 import { createRNG } from "../core/rng.js";
+import { sortByDisplayPosition } from "../ui/cardComponents.js";
 
 /**
  * Calcula a nota final pós-jogo (0.0 a 10.0) a partir da nota ao vivo,
@@ -155,13 +156,11 @@ export const handleMatchPostGame = async ({
     }
     homePlayerRatings[id] = finalRating / 10;
 
-    playersReport.push({ name: p.name, rating: finalRating });
+    playersReport.push({ name: p.name, rating: finalRating, pos: p.aptitude?.[0] });
     if (finalRating > bestPlayer.rating) {
       bestPlayer = { name: p.name, rating: finalRating };
     }
   });
-
-  playersReport.sort((a, b) => b.rating - a.rating);
 
   const countByName = (arr) =>
     (arr || []).reduce((acc, name) => {
@@ -230,7 +229,7 @@ export const handleMatchPostGame = async ({
   ${scorersHTML}
   <div style="max-height: 350px; overflow-y: auto; text-align: left; background: #1a1a1a; padding: 10px; border-radius: 8px; font-size: 0.9rem;">`;
 
-  playersReport.forEach((p) => {
+  sortByDisplayPosition(playersReport, (r) => r.pos).forEach((p) => {
     reportHTML += `<div style="display: flex; justify-content: space-between; padding: 8px 5px; border-bottom: 1px solid #333;">
       <span>${escapeHtml(p.name)}</span>
       <strong style="color: ${getMatchNoteColor((p.rating || 60) / 10)}">${((p.rating || 60) / 10).toFixed(1).replace(".", ",")}</strong>

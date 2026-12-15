@@ -2,7 +2,6 @@ import {
   squad,
   formations,
   matchInfo,
-  ALL_POSITIONS,
   ensureCaptain,
   applyMatchResults,
   registerMatchResult,
@@ -63,6 +62,8 @@ import {
 import {
   renderPosPill,
   renderOvrBadge,
+  displayPositionIndex,
+  sortByDisplayPosition,
   renderMatchNoteBadge,
   renderStaminaBar,
   topAttributes,
@@ -1097,7 +1098,7 @@ export async function openMatchSimulation(options = {}) {
     const activeSortBtn = document.querySelector("#simBenchSortFilters .sort-btn.active");
     
     const posFilter = activePosBtn ? activePosBtn.dataset.pos : "";
-    const sortBy = activeSortBtn ? activeSortBtn.dataset.sort : "rating";
+    const sortBy = activeSortBtn ? activeSortBtn.dataset.sort : "pos";
 
     let filteredBench = homeBench.map((p, originalIdx) => ({ ...p, originalIdx }));
 
@@ -1120,11 +1121,11 @@ export async function openMatchSimulation(options = {}) {
       if (sortBy === "rating")
         return (Number(b.ovr ?? b.rating) || 0) - (Number(a.ovr ?? a.rating) || 0);
       if (sortBy === "fitness") return (b.currentStamina || 0) - (a.currentStamina || 0);
-      if (sortBy === "pos") {
-        const ai = ALL_POSITIONS.indexOf(a.aptitude?.[0]);
-        const bi = ALL_POSITIONS.indexOf(b.aptitude?.[0]);
-        return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
-      }
+      if (sortBy === "pos")
+        return (
+          displayPositionIndex(a.aptitude?.[0]) - displayPositionIndex(b.aptitude?.[0]) ||
+          (Number(b.ovr ?? b.rating) || 0) - (Number(a.ovr ?? a.rating) || 0)
+        );
       return 0;
     });
 
@@ -1183,10 +1184,12 @@ export async function openMatchSimulation(options = {}) {
 
     if (subOutList) {
       const tacticalPos = getTacticalPositions(currentFormation, formations);
-      subOutList.innerHTML = homeActivePlayers
-        .map((p, slotIdx) => {
+      // Lista na ordem de exibição (GOL primeiro, CA por último) numa cópia;
+      // data-idx continua sendo o índice do slot no array que o motor percorre.
+      const slots = homeActivePlayers.map((p, slotIdx) => ({ p, slotIdx, slot: tacticalPos[slotIdx] || { pos: "MC" } }));
+      subOutList.innerHTML = sortByDisplayPosition(slots, (s) => s.slot.pos)
+        .map(({ p, slotIdx, slot }) => {
           if (!p) return "";
-          const slot = tacticalPos[slotIdx] || { pos: "MC" };
           if (p.isExpelled) {
             return `<div class="sub-list-item expelled-player" data-idx="${slotIdx}" title="Posição vaga (${escapeHtml(slot.pos)})">${renderPosPill(slot.pos, true)}<span class="sub-name">🟥 VAGA ABERTA</span></div>`;
           }
@@ -1298,10 +1301,10 @@ export async function openMatchSimulation(options = {}) {
       btn.onclick = () => {
         posBtns.forEach((b) => {
           b.classList.remove("active");
-          b.style.color = "#aaa";
+          b.style.color = "var(--text-muted)";
         });
         btn.classList.add("active");
-        btn.style.color = "#fff";
+        btn.style.color = "var(--text)";
         renderSubLists(true);
       };
     });
@@ -1311,10 +1314,10 @@ export async function openMatchSimulation(options = {}) {
       btn.onclick = () => {
         sortBtns.forEach((b) => {
           b.classList.remove("active");
-          b.style.color = "#aaa";
+          b.style.color = "var(--text-muted)";
         });
         btn.classList.add("active");
-        btn.style.color = "#fff";
+        btn.style.color = "var(--text)";
         renderSubLists(true);
       };
     });
@@ -1484,9 +1487,9 @@ export async function openMatchSimulation(options = {}) {
   const updateSubListsStamina = () => {
     if (isBuffering()) return;
     if (!subOutList) return;
-    const outItems = subOutList.querySelectorAll(".sub-list-item");
     homeActivePlayers.forEach((p, i) => {
-      if (outItems[i]) {
+      const outItem = subOutList.querySelector(`.sub-list-item[data-idx="${i}"]`);
+      if (outItem) {
         const fit = Math.floor(p.currentStamina);
         const fitColor =
           fit > 70
@@ -1494,8 +1497,8 @@ export async function openMatchSimulation(options = {}) {
             : fit > 40
               ? "var(--warning)"
               : "var(--danger)";
-        const fill = outItems[i].querySelector(".pc-stamina-fill");
-        const text = outItems[i].querySelector(".pc-stamina-pct");
+        const fill = outItem.querySelector(".pc-stamina-fill");
+        const text = outItem.querySelector(".pc-stamina-pct");
         if (fill) {
           fill.style.width = `${fit}%`;
           fill.style.background = fitColor;

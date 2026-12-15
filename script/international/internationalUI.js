@@ -16,7 +16,7 @@ import {
   resignNationalTeamJob,
   saveUserCallUps,
 } from "./internationalEngine.js";
-import { renderPosPill, renderOvrBadge } from "../ui/cardComponents.js";
+import { renderPosPill, renderOvrBadge, sortByDisplayPosition } from "../ui/cardComponents.js";
 import { getTacticalPositions } from "../simulation/simTactics.js";
 import { escapeHtml, parseGameDate, isGoalkeeper } from "../core/appUtils.js";
 
@@ -93,7 +93,7 @@ export async function renderInternationalHub(
           <div style="display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto;">
             ${
               callUps.length > 0
-                ? callUps
+                ? sortByDisplayPosition(callUps, (c) => c.slotPos)
                     .map(
                       (c) => `
                   <div style="display:flex; justify-content:space-between; align-items:center; background:#181818; border:1px solid #262626; border-radius:8px; padding:9px 12px;">
@@ -321,8 +321,8 @@ export async function renderInternationalHub(
                   </tr>
                 </thead>
                 <tbody>
-                  ${natSquad.squad23
-                    .map((p, idx) => {
+                  ${sortByDisplayPosition(natSquad.squad23.map((p, idx) => ({ p, idx })), (x) => x.p.aptitude?.[0])
+                    .map(({ p, idx }) => {
                       const starterBadge = idx < 11 ? '<span style="color:var(--accent);font-size:0.65rem;font-weight:900;">TIT</span>' : '<span style="color:#666;font-size:0.65rem;">RES</span>';
                       return `<tr>
                         <td>${renderPosPill(p.aptitude?.[0] || "?")}</td>

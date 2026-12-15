@@ -2809,3 +2809,18 @@ test("OVR por cor (C5): uma função decide a faixa e o selo usa só tokens", as
   assert.match(badge, /height: var\(--ovr-badge-h\)/);
   assert.doesNotMatch(comp.match(/\n\.pc-ovr-lg \{([^}]*)\}/)[1], /box-shadow/, "selo grande também sem sombra");
 });
+
+test("Posições em ordem de exibição (C4): goleiro primeiro, CA por último, numa cópia", async () => {
+  const Cards = await import(pathToFileURL(path.resolve(__dirname, "../script/ui/cardComponents.js")).href);
+  const Core = await import(pathToFileURL(path.resolve(__dirname, "../script/core/appCore.js")).href);
+  const motor = [...Core.ALL_POSITIONS];
+  const lista = ["CA", "MC", "ZAG", "GL", "PD", "LE", "VOL", "GOL", "XYZ"].map((pos, i) => ({ pos, i }));
+  const antes = lista.map((x) => x.pos).join(",");
+  const exib = Cards.sortByDisplayPosition(lista, (x) => x.pos);
+  assert.notEqual(exib, lista, "devolve uma cópia");
+  assert.equal(lista.map((x) => x.pos).join(","), antes, "a lista original não muda");
+  assert.deepEqual(exib.map((x) => x.pos), ["GL", "GOL", "ZAG", "LE", "VOL", "MC", "PD", "CA", "XYZ"]);
+  assert.equal(Cards.displayPositionIndex("GOL"), 0);
+  assert.equal(Cards.displayPositionIndex("CA"), Cards.DISPLAY_POSITION_ORDER.length - 1);
+  assert.deepEqual(Core.ALL_POSITIONS, motor, "o array do motor não foi tocado");
+});
