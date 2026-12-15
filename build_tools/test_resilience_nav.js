@@ -2784,3 +2784,28 @@ test("Liga (C2): a barra superior segue a sub-aba Liga, Copa ou Continental", ()
     globalThis.document.querySelector = origQs;
   }
 });
+
+test("OVR por cor (C5): uma função decide a faixa e o selo usa só tokens", async () => {
+  const G = await import(pathToFileURL(path.resolve(__dirname, "../script/ui/uiGraphics.js")).href);
+  const Cards = await import(pathToFileURL(path.resolve(__dirname, "../script/ui/cardComponents.js")).href);
+  const bands = [91, 90, 89.5, 89, 87, 85, 84, 82, 80, 79, 76, 40].map((o) => `${o}:${G.getOvrBand(o)}`);
+  assert.deepEqual(bands, [
+    "91:gold", "90:gold", "89.5:gold", "89:blue", "87:blue", "85:blue",
+    "84:green", "82:green", "80:green", "79:silver", "76:silver", "40:silver",
+  ]);
+  for (const [ovr, token] of [[91, "--ovr-gold"], [87, "--ovr-blue"], [82, "--ovr-green"], [76, "--ovr-silver"]]) {
+    assert.match(Cards.renderOvrBadge(ovr), new RegExp(`class="pc-ovr" style="background: var\\(${token}\\);"`));
+  }
+  const base = fs.readFileSync(path.resolve(__dirname, "../css/base.css"), "utf8");
+  assert.match(base, /--ovr-gold: var\(--action\);/);
+  assert.match(base, /--ovr-blue: #5b9dff;/);
+  assert.match(base, /--ovr-green: var\(--accent\);/);
+  assert.match(base, /--ovr-silver: #c3ccd8;/);
+  const comp = fs.readFileSync(path.resolve(__dirname, "../css/components.css"), "utf8");
+  const badge = comp.match(/\n\.pc-ovr \{([^}]*)\}/)[1];
+  assert.match(badge, /border: none/);
+  assert.match(badge, /box-shadow: none/);
+  assert.match(badge, /border-radius: 4px/);
+  assert.match(badge, /height: var\(--ovr-badge-h\)/);
+  assert.doesNotMatch(comp.match(/\n\.pc-ovr-lg \{([^}]*)\}/)[1], /box-shadow/, "selo grande também sem sombra");
+});

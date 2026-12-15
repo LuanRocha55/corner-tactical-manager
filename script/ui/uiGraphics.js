@@ -6,12 +6,18 @@ import {
 import { getLeagueInfo } from "../core/leagueCatalog.js";
 import { formatNationalityPt } from "../core/i18nPtBr.js";
 
+// Faixa do OVR (rodada 2, C5): a única regra de cor de OVR do jogo. Arredonda
+// como formatOvr, para a cor bater com o número exibido.
+export function getOvrBand(ovr) {
+  const n = Math.round(Number(ovr) || 0);
+  if (n >= 90) return "gold";
+  if (n >= 85) return "blue";
+  if (n >= 80) return "green";
+  return "silver";
+}
+
 export function getRatingColor(rating) {
-  if (rating >= 85) return "var(--rating-top)";
-  if (rating >= 75) return "var(--rating-high)";
-  if (rating >= 60) return "var(--rating-mid)";
-  if (rating >= 45) return "var(--rating-low)";
-  return "var(--rating-bad)";
+  return `var(--ovr-${getOvrBand(rating)})`;
 }
 
 /**

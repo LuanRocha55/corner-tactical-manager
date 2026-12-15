@@ -2,6 +2,10 @@
 
 ## Em desenvolvimento
 
+### Rodada 2, C5: OVR por cor
+- A faixa do jogador se lê pela cor do selo, igual em todo o jogo: 90 ou mais amarelo (`--ovr-gold` = `--action`), 85 a 89 azul (`--ovr-blue`, novo, #5b9dff), 80 a 84 verde (`--ovr-green` = `--accent`), 79 ou menos prata (`--ovr-silver`, novo, #c3ccd8). Tons azul e prata são proposta, para aprovação pelos prints.
+- Uma função decide a faixa (`getOvrBand` em `uiGraphics.js`); `getRatingColor` devolve a cor dela, e o selo (`renderOvrBadge`) tem 28x20 px em 1366 e 34x24 px em 1920, cantos de 4 px, número escuro, sem sombra nem borda.
+
 ### Rodada 2, C3: Jogo sem estatísticas duplicadas
 - Sai a barra de posse, chutes e xG embaixo da narração, que repetia o painel Estatísticas ao lado; a narração ganha a altura.
 - `simulation.css` sem hex fora dos tokens.

@@ -564,28 +564,34 @@ option {
   border-color: var(--border);
 }
 
+/* Selo de OVR (C5): fundo na cor da faixa, número escuro, 28x20 em 1366 e
+   34x24 em 1920, cantos de 4 px, sem sombra nem borda (não é botão). */
 .pc-ovr {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   font-family: var(--font-display);
-  font-size: 0.84rem;
+  font-size: calc(var(--ovr-badge-h) * 0.68);
   font-weight: 900;
   color: var(--on-accent);
-  padding: 2px 6px;
-  border-radius: 5px;
-  min-width: 28px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 4px;
+  box-shadow: none;
+  min-width: var(--ovr-badge-w);
+  height: var(--ovr-badge-h);
   text-align: center;
-  line-height: 1.05;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .pc-ovr-lg {
   font-size: 1.4rem;
-  padding: 7px 11px;
-  border-radius: 10px;
+  padding: 0 11px;
   min-width: 48px;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow-color) 45%, transparent);
+  height: 36px;
 }
 
 .pc-stamina {

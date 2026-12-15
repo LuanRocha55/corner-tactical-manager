@@ -43,6 +43,13 @@
   --shadow-card: 0 12px 32px color-mix(in srgb, var(--shadow-color) 45%, transparent);
   --shadow-lg: 0 24px 60px color-mix(in srgb, var(--shadow-color) 72%, transparent);
 
+  /* OVR por faixa (rodada 2, C5): a cor do selo diz a faixa do jogador.
+     90+ amarelo, 85 a 89 azul, 80 a 84 verde, 79 ou menos prata. */
+  --ovr-gold: var(--action);
+  --ovr-blue: #5b9dff;
+  --ovr-green: var(--accent);
+  --ovr-silver: #c3ccd8;
+
   /* Notas: verde é bom, amarelo pede atenção. */
   --rating-top: var(--accent);
   --rating-high: var(--accent);
@@ -71,6 +78,8 @@
   --hdr-tabs-h: clamp(44px, calc(44px + (100vw - 1366px) * 4 / 554), 48px);
   --hdr-h: calc(var(--hdr-identity-h) + var(--hdr-tabs-h));
   --row-h: clamp(40px, calc(40px + (100vw - 1366px) * 4 / 554), 44px);
+  --ovr-badge-w: clamp(28px, calc(28px + (100vw - 1366px) * 6 / 554), 34px);
+  --ovr-badge-h: clamp(20px, calc(20px + (100vw - 1366px) * 4 / 554), 24px);
 
   /* Transitions */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);

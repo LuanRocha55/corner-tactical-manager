@@ -75,7 +75,7 @@ export function renderMatchNoteBadge(note, extraClass = "") {
   const val = Number(note) || 6.0;
   const color = getMatchNoteColor(val);
   const cls = extraClass ? `pc-ovr pc-note ${extraClass}` : "pc-ovr pc-note";
-  return `<span class="${cls}" style="background: ${color}; color: #000;" title="Nota na Partida: ${val.toFixed(1).replace(".", ",")}">${val.toFixed(1).replace(".", ",")}</span>`;
+  return `<span class="${cls}" style="background: ${color};" title="Nota na Partida: ${val.toFixed(1).replace(".", ",")}">${val.toFixed(1).replace(".", ",")}</span>`;
 }
 
 /**
@@ -174,7 +174,7 @@ export function renderPlayerRow(p, { flagHtml = "", extraClass = "" } = {}) {
   return `<div class="player-row${extraClass ? ` ${escapeHtml(extraClass)}` : ""}">
     <span class="pr-pos">${escapeHtml(playerPos(p))}</span>
     <span class="pr-name"><span class="pr-name-text">${escapeHtml(p.name || "--")}</span>${flagHtml}${p.captain ? '<span class="pr-captain" title="Capitão">C</span>' : ""}</span>
-    <span class="pr-ovr">${playerOvr(p)}</span>
+    <span class="pr-ovr">${renderOvrBadge(playerOvr(p))}</span>
     ${energyHtml(p)}
     <span class="pr-strong">${strong}</span>
   </div>`;
@@ -189,7 +189,7 @@ export function renderPlayerCard(p, { flagHtml = "", extraClass = "" } = {}) {
   const age = Number.isFinite(Number(p.age)) ? `${Math.round(Number(p.age))} anos` : "";
   return `<div class="pcard${extraClass ? ` ${escapeHtml(extraClass)}` : ""}">
     <div class="pcard-head">
-      <span class="pcard-ovr">${playerOvr(p)}</span>
+      <span class="pcard-ovr" style="color: ${getRatingColor(playerOvr(p))};">${playerOvr(p)}</span>
       <div class="pcard-id">
         <span class="pcard-name">${escapeHtml(p.name || "--")}</span>
         <span class="pcard-meta">${escapeHtml(playerPos(p))}${age ? ` · ${age}` : ""}${flagHtml}</span>
