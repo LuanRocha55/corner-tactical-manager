@@ -1310,29 +1310,49 @@ export async function openMatchSimulation(options = {}) {
     const v = Number(p.matchRating) || 6;
     return `<span class="sim-mini-note" data-note-idx="${slotIdx}" style="background: ${getMatchNoteColor(v)};" title="Nota ao vivo: ${fmtNote(v)}">${fmtNote(v)}</span>`;
   };
+  // Ícones desenhados (SVG) para dar para ler no campinho: bola de futebol, cartão
+  // com contorno e seta verde de entrada. Cores só dos tokens do tema.
+  const SYM_SVG = {
+    goal: `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.2" fill="var(--text)" stroke="var(--bg)" stroke-width="1.3"/><path d="M8 5.1l2.8 2-1.1 3.3H6.3L5.2 7.1z" fill="var(--bg)"/><path d="M8 5.1V1.4M10.8 7.1l3.5-1.2M9.7 10.4l2.2 3M6.3 10.4l-2.2 3M5.2 7.1L1.7 5.9" stroke="var(--bg)" stroke-width="1.1" fill="none"/></svg>`,
+    yellow: `<svg viewBox="0 0 12 16" aria-hidden="true"><rect x="1.2" y="1" width="9.6" height="14" rx="1.6" fill="var(--warning)" stroke="var(--bg)" stroke-width="1.2" transform="rotate(8 6 8)"/></svg>`,
+    red: `<svg viewBox="0 0 12 16" aria-hidden="true"><rect x="1.2" y="1" width="9.6" height="14" rx="1.6" fill="var(--danger)" stroke="var(--bg)" stroke-width="1.2" transform="rotate(8 6 8)"/></svg>`,
+    sub: `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.2" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.3"/><path d="M8 12V4.6M4.8 7.6L8 4.4l3.2 3.2" stroke="var(--bg)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  };
   const miniSymbolsHtml = (p, slotIdx) => {
     if (!p) return "";
     const syms = [];
-    homeScorersIds.forEach((id, i) => {
-      if (id === p.id) syms.push({ minute: homeGoalMinutes[i], cls: "goal", label: "Gol" });
-    });
+    // Gols do mesmo jogador viram uma bola só, com o número ao lado.
+    const goalMinutes = homeScorersIds
+      .map((id, i) => (id === p.id ? homeGoalMinutes[i] : null))
+      .filter((m, i) => homeScorersIds[i] === p.id);
+    if (goalMinutes.length) {
+      syms.push({
+        minute: goalMinutes[0],
+        cls: "goal",
+        count: goalMinutes.length,
+        label: `${goalMinutes.length > 1 ? "Gols" : "Gol"} ${goalMinutes.map((m) => (m != null ? `${m}'` : "")).filter(Boolean).join(", ")}`.trim(),
+      });
+    }
     homeCards.forEach((c) => {
       if (c.id !== p.id) return;
-      syms.push({ minute: eventMinute.get(c), cls: c.type === "red" ? "red" : "yellow", label: c.type === "red" ? "Cartão vermelho" : "Cartão amarelo" });
+      const m = eventMinute.get(c);
+      const label = c.type === "red" ? "Cartão vermelho" : "Cartão amarelo";
+      syms.push({ minute: m, cls: c.type === "red" ? "red" : "yellow", label: `${label} ${m != null ? `${m}'` : ""}`.trim() });
     });
     // Quem saiu deixou o campo: a seta fica na vaga, no jogador que entrou.
     substitutions.forEach((sub) => {
       if (sub.side === "home" && sub.inId === p.id) {
-        syms.push({ minute: sub.minute, cls: "sub", label: `Saiu ${sub.outName}, entrou ${sub.inName}` });
+        syms.push({ minute: sub.minute, cls: "sub", label: `Saiu ${sub.outName}, entrou ${sub.inName} ${sub.minute}'` });
       }
     });
     syms.sort((a, b) => (a.minute ?? 0) - (b.minute ?? 0));
     const shown = syms.slice(0, 3).map((sym) => {
-      const when = sym.minute != null ? `${sym.minute}'` : "";
-      return `<span class="sim-sym sim-sym-${sym.cls}" title="${escapeHtml(`${sym.label} ${when}`.trim())}" aria-label="${escapeHtml(`${sym.label} ${when}`.trim())}"></span>`;
+      const count = sym.count > 1 ? `<span class="sim-sym-count">${sym.count}</span>` : "";
+      const dataCount = sym.cls === "goal" ? ` data-count="${sym.count}"` : "";
+      return `<span class="sim-sym sim-sym-${sym.cls}" title="${escapeHtml(sym.label)}" aria-label="${escapeHtml(sym.label)}"${dataCount}>${SYM_SVG[sym.cls]}${count}</span>`;
     });
     if (syms.length > 3) {
-      const rest = syms.slice(3).map((sym) => `${sym.label} ${sym.minute ?? ""}'`).join(", ");
+      const rest = syms.slice(3).map((sym) => sym.label).join(", ");
       shown.push(`<span class="sim-sym-more" title="${escapeHtml(rest)}">×${syms.length - 3}</span>`);
     }
     return shown.join("");
@@ -1370,6 +1390,8 @@ export async function openMatchSimulation(options = {}) {
     // Caixa do que aparece (círculo, selo, símbolos, nome), relativa ao centro do nó;
     // a caixa do nó em si é mais larga que o desenho.
     const nodes = [...pitch.querySelectorAll(".sim-mini-node")].map((el) => {
+      if (el.dataset.baseTop == null) el.dataset.baseTop = el.style.top;
+      el.style.top = el.dataset.baseTop;
       const r = el.getBoundingClientRect?.();
       const parts = [...el.querySelectorAll(".sim-mini-circle, .sim-mini-note, .sim-mini-symbols, .sim-mini-name")]
         .map((c) => c.getBoundingClientRect?.())
@@ -1381,7 +1403,8 @@ export async function openMatchSimulation(options = {}) {
         el,
         fixed: miniPitchSpots[Number(el.dataset.idx)] != null,
         x: (parseFloat(el.style.left) / 100) * W,
-        y: (parseFloat(el.style.top) / 100) * H,
+        // Parte sempre da posição desenhada, para poder refazer ao mudar de tamanho.
+        y: (parseFloat(el.dataset.baseTop ?? el.style.top) / 100) * H,
         l: Math.min(...parts.map((c) => c.left)) - cx,
         rr: Math.max(...parts.map((c) => c.right)) - cx,
         t: Math.min(...parts.map((c) => c.top)) - cy,
@@ -1566,6 +1589,12 @@ export async function openMatchSimulation(options = {}) {
         })
         .join("");
       relaxMiniPitch(miniPitch);
+      // Desenhado com a aba Banco escondida (tamanho 0) ou com a janela mudando de
+      // tamanho: refaz o afastamento quando o campinho ganha o tamanho de verdade.
+      if (!miniPitch._relaxObserver && typeof ResizeObserver === "function") {
+        miniPitch._relaxObserver = new ResizeObserver(() => relaxMiniPitch(miniPitch));
+        miniPitch._relaxObserver.observe(miniPitch);
+      }
       if (arrangeBtn) arrangeBtn.title = `Volta todos às posições do ${currentFormation}`;
       // Arrastar move o jogador para qualquer lugar; toque sem arrastar segue
       // sendo o clique dos cards (seleção para troca e troca de posição).

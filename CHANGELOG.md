@@ -2,6 +2,11 @@
 
 ## Em desenvolvimento
 
+### Símbolos do campinho legíveis
+- Gol vira bola de futebol desenhada (antes um círculo branco liso); gols do mesmo jogador ficam numa bola só, com o número ao lado e todos os minutos no hover. Cartões com contorno escuro; troca é uma seta verde de entrada. Cores só dos tokens do tema.
+- Símbolos maiores: 14 px em 1366 e 17 px em 1920 (antes 12 e 14, como na especificação), a pedido do Luan, que não conseguia ler.
+- O afastamento dos nós passa a rodar também quando o campinho aparece (aba Banco aberta) ou muda de tamanho; antes ficava sem efeito se o campinho tivesse sido desenhado escondido.
+
 ### Campinho do Banco sem nós encostados
 - No 4-2-3-1 em 1366x768 o selo de nota do ZE encostava no nome do VOL. Agora, depois de desenhar, os nós que se tocam são afastados na vertical, medindo o que aparece (círculo, selo, símbolos e nome). Só exibição: formação, tática salva e motor não mudam, e uma vaga arrastada pelo usuário fica onde ele pôs. Conferido nas 19 formações em 1366x768 e 1920x1080, sem encosto e sem nada fora do campinho.
 

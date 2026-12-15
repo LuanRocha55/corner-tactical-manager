@@ -1106,8 +1106,10 @@ test("A1: campinho com nota ao vivo e símbolos; substituições no snapshot dos
   for (const s of away) assert.ok(s.minute >= 55 && s.outName && s.inName);
   const pitch = elements.simMiniPitch.innerHTML;
   assert.match(pitch, new RegExp(`data-sym-idx="10">(?:(?!sim-mini-name)[^])*?sim-sym-sub" title="Saiu CA Titular, entrou CA Reserva ${home[0].minute}&#39;"`));
-  const goalSyms = (pitch.match(/sim-sym-goal" title="Gol \d+&#39;"/g) || []).length;
-  assert.equal(goalSyms, Math.min(snap.homeScorers.length, 11), "cada gol do time aparece como bola com minuto");
+  // Cada gol conta: gols do mesmo jogador viram uma bola com o número e todos os minutos.
+  const goalSyms = [...pitch.matchAll(/sim-sym-goal" title="Gols? \d+&#39;(?:, \d+&#39;)*" aria-label="[^"]*" data-count="(\d+)"><svg/g)]
+    .reduce((n, m) => n + Number(m[1]), 0);
+  assert.equal(goalSyms, snap.homeScorers.length, "cada gol do time aparece na bola do autor, com minuto");
   assert.equal((pitch.match(/class="sim-mini-note"/g) || []).length, 11 - (pitch.match(/expelled-player/g) || []).length);
   assert.match(pitch, /class="sim-mini-note"[^>]*style="background: var\(--perf-(blue|green|yellow|orange|red)\);"/);
   sim.stop();
