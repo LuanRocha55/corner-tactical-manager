@@ -414,7 +414,7 @@ export async function openMatchSimulation(options = {}) {
     const legendAway = document.getElementById("simStatsAwayName");
     if (legendHome) legendHome.innerText = `${leftName} (mandante)`;
     if (legendAway) legendAway.innerText = `${rightName} (visitante)`;
-    const [leftColor, rightColor] = byVenue("var(--accent)", "var(--info)");
+    const [leftColor, rightColor] = byVenue("var(--side-user)", "var(--side-opp)");
     legendHome?.style?.setProperty?.("--legend-color", leftColor);
     legendAway?.style?.setProperty?.("--legend-color", rightColor);
     loadBadgesLazy();
@@ -694,7 +694,7 @@ export async function openMatchSimulation(options = {}) {
     if (!revealBuffer) return;
     const buf = revealBuffer;
     revealBuffer = null;
-    for (const entry of buf.logs) pushLogEntry(entry.text, entry.type, entry.minute);
+    for (const entry of buf.logs) pushLogEntry(entry.text, entry.type, entry.minute, entry.meta);
     for (const sound of buf.sounds) playSoundRaw(sound);
     refreshScoreboard();
     writeClockMinute();
@@ -1686,30 +1686,20 @@ export async function openMatchSimulation(options = {}) {
   populateSubSelects();
 
     const fmtXG = (v) => v.toFixed(2).replace(".", ",");
-    // Barra por estatística; "neutral" pinta os dois lados iguais (falta,
-    // cartão e impedimento não são vantagem). Valores já na ordem do mando.
-    const renderStatRow = (id, label, leftVal, rightVal, { pct = false, neutral = false, fmt = String } = {}) => {
+    // Linha de estatística: número, rótulo, número e a barra dividida embaixo, com o
+    // mandante real à esquerda (valores já na ordem do mando). Seu time em verde, o
+    // adversário em prata; com 0 dos dois lados fica só o trilho.
+    const [statLeftSide, statRightSide] = byVenue("user", "opp");
+    const renderStatRow = (id, label, leftVal, rightVal, { pct = false, fmt = String } = {}) => {
       const container = document.getElementById(id);
       if (!container) return;
-      const total = leftVal + rightVal || 1;
-      const leftPct = (leftVal / total) * 100;
-      const [leftColor, rightColor] = neutral
-        ? ["var(--text-dim)", "var(--text-dim)"]
-        : byVenue("var(--accent)", "var(--info)");
-      // Neutra: mesmo cinza e mesma opacidade nos dois lados.
-      container.innerHTML = `
-          <div class="sim-stat-row">
-            <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-muted); font-weight: bold; text-transform: uppercase; margin-bottom: 4px;">
-              <span>${fmt(leftVal)}${pct ? "%" : ""}</span>
-              <span>${label}</span>
-              <span>${fmt(rightVal)}${pct ? "%" : ""}</span>
-            </div>
-            <div style="height: 6px; background: #222; border-radius: 3px; display: flex; overflow: hidden; border: 1px solid #333;">
-              <div style="width: ${leftPct}%; background: ${leftColor}; transition: width 0.5s ease-out; border-right: 1px solid #000;"></div>
-              <div style="width: ${100 - leftPct}%; background: ${rightColor}; transition: width 0.5s ease-out;"></div>
-            </div>
-          </div>
-        `;
+      const total = leftVal + rightVal;
+      const leftPct = total > 0 ? (leftVal / total) * 100 : 0;
+      const bar = total > 0
+        ? `<span class="sim-stat-seg ${statLeftSide}" style="width: ${leftPct.toFixed(1)}%;"></span><span class="sim-stat-seg ${statRightSide}" style="width: ${(100 - leftPct).toFixed(1)}%;"></span>`
+        : "";
+      container.className = "sim-stat-row";
+      container.innerHTML = `<span class="sim-stat-num">${fmt(leftVal)}${pct ? "%" : ""}</span><span class="sim-stat-label">${label}</span><span class="sim-stat-num">${fmt(rightVal)}${pct ? "%" : ""}</span><span class="sim-stat-bar${total > 0 ? "" : " empty"}">${bar}</span>`;
     };
     const setElText = (id, text) => {
       const el = document.getElementById(id);
@@ -1759,10 +1749,10 @@ export async function openMatchSimulation(options = {}) {
       renderStatRow("statXG", '<span class="keep-case">xG</span> (Expectativa)', ...byVenue(homeXG, awayXG), { fmt: fmtXG });
       renderStatRow("statTackles", "Desarmes", ...byVenue(homeTackles, awayTackles));
       renderStatRow("statSaves", "Defesas", ...byVenue(homeSaves, awaySaves));
-      renderStatRow("statFouls", "Faltas", ...byVenue(homeFouls, awayFouls), { neutral: true });
+      renderStatRow("statFouls", "Faltas", ...byVenue(homeFouls, awayFouls));
       renderStatRow("statCorners", "Escanteios", ...byVenue(homeCorners, awayCorners));
-      renderStatRow("statOffsides", "Impedimentos", ...byVenue(homeOffsides, awayOffsides), { neutral: true });
-      renderStatRow("statCards", "Cartões", ...byVenue(homeCards.length, awayCards.length), { neutral: true });
+      renderStatRow("statOffsides", "Impedimentos", ...byVenue(homeOffsides, awayOffsides));
+      renderStatRow("statCards", "Cartões", ...byVenue(homeCards.length, awayCards.length));
 
     };
 
@@ -2123,35 +2113,59 @@ export async function openMatchSimulation(options = {}) {
     return Object.freeze({ type: kind, side, player });
   };
 
-  // Rola até a última linha deixando o topo da janela no início de uma linha:
-  // a folga que faltar vira respiro no rodapé, nunca linha cortada em cima.
-  const scrollFeedToEnd = () => {
-    const feed = logContainer;
-    if (!feed || typeof getComputedStyle !== "function") return feed?.scrollTo?.({ top: feed.scrollHeight });
-    feed.style.paddingBottom = "";
-    const padTop = parseFloat(getComputedStyle(feed).paddingTop) || 0;
-    const basePad = parseFloat(getComputedStyle(feed).paddingBottom) || 0;
-    const max = feed.scrollHeight - feed.clientHeight;
-    if (max <= 0) return;
-    const visible = [...feed.children].filter((e) => e.offsetParent !== null);
-    const first = visible.find((e) => e.offsetTop - padTop >= max);
-    const top = first ? first.offsetTop - padTop : max;
-    if (top > max) feed.style.paddingBottom = `${basePad + (top - max)}px`;
-    feed.scrollTo({ top });
-  };
+  // Mais novo em cima: a janela volta ao topo quando entra um lance.
+  const scrollFeedToTop = () => logContainer?.scrollTo?.({ top: 0 });
 
-  const pushLogEntry = (text, type = "log-neutral", minuteForLabel = minute) => {
-    logEntries.push({ minute: minuteForLabel, minuteLabel: formatMatchMinute(minuteForLabel), type, text });
+  // Caixa da narração: minuto numa coluna fixa, ícone do tipo e o texto. Lance comum
+  // é uma linha simples; gol, expulsão, pênalti e apitos de fim de tempo ganham
+  // destaque com fio na cor do time. Tudo decidido na hora do evento (minuto com
+  // acréscimo do tempo certo), não quando o buffer do lance é revelado.
+  const LOG_ICONS = {
+    gol: "⚽", vermelho: "🟥", amarelo: "🟨", lesao: "✚", defesa: "🧤", trave: "🥅",
+    escanteio: "⚑", var: "📺", "erro-forcado": "🔥", exaustao: "😰", chance: "🎯",
+    "chute-para-fora": "↗", impedimento: "🚩", troca: "🔄", falta: "✋", apito: "📣",
+    narrador: "•",
+  };
+  const logMetaFor = (text, type, minuteForLabel) => {
+    const ev = classifyLanceEvent(text, type);
+    const plain = stripLogTags(text);
+    let kind = ev.type;
+    if (kind === "narrador") {
+      if (/impedimento/i.test(plain)) kind = "impedimento";
+      else if (/^🔄|\bSai\b.*\bentra\b/i.test(plain)) kind = "troca";
+      else if (type === "log-foul") kind = "falta";
+      else if (/apita o árbitro|fim de papo|autoriza o árbitro|rola de novo a bola|bola rolando de novo/i.test(plain)) kind = "apito";
+      else if (/linha de fundo|tiro de meta|pra fora|para fora/i.test(plain)) kind = "chute-para-fora";
+    }
+    const whistle = /fim do primeiro tempo|fim de papo/i.test(plain);
+    const special = kind === "gol" || kind === "vermelho" || /p[êe]nalti/i.test(plain) || whistle;
+    return {
+      label: formatMatchMinute(minuteForLabel),
+      kind,
+      side: whistle ? null : ev.side,
+      special,
+      icon: LOG_ICONS[kind] || "",
+    };
+  };
+  const pushLogEntry = (text, type = "log-neutral", minuteForLabel = minute, meta = logMetaFor(text, type, minuteForLabel)) => {
+    logEntries.push({ minute: minuteForLabel, minuteLabel: meta.label, type, text });
     const el = document.createElement("div");
     const isKey = type !== "log-neutral" || /⚽|📺|🔄/.test(text);
     el.dataset.key = isKey ? "1" : "0";
-    el.className = `log-entry ${type}${logFilterMode === "key" && !isKey ? " sim-log-hidden" : ""}`;
-    el.innerHTML = `<strong style="font-size:0.9rem;">${formatMatchMinute(minuteForLabel)}</strong> &nbsp; ${text}`;
-    logContainer.appendChild(el);
-    updateLiveStrip(`${formatMatchMinute(minuteForLabel)} ${stripLogTags(text)}`);
-
-    setTimeout(scrollFeedToEnd, 10);
-
+    el.dataset.kind = meta.kind;
+    const sideCls = meta.special && meta.side ? ` side-${meta.side}` : "";
+    el.className = `log-entry ${type}${meta.special ? " log-special" : ""}${sideCls}${logFilterMode === "key" && !isKey ? " sim-log-hidden" : ""}`;
+    // O ícone vai na coluna própria; o emoji do começo do texto não se repete.
+    // Lance sem tipo próprio usa o emoji do próprio texto, se houver.
+    const lead = text.match(/^\s*((?:\p{Extended_Pictographic}\uFE0F?)+)\s*/u);
+    const glyph = meta.kind === "narrador" && lead ? lead[1] : meta.icon;
+    const body = lead ? text.slice(lead[0].length) : text;
+    el.innerHTML = `<span class="log-min">${meta.label}</span><span class="log-icon" aria-hidden="true">${glyph}</span><span class="log-text">${body}</span>`;
+    // Mais novo em cima.
+    if (typeof logContainer.prepend === "function") logContainer.prepend(el);
+    else logContainer.appendChild(el);
+    updateLiveStrip(`${meta.label} ${stripLogTags(text)}`);
+    setTimeout(scrollFeedToTop, 10);
     loadBadgesLazy();
   };
 
@@ -2159,7 +2173,7 @@ export async function openMatchSimulation(options = {}) {
     const immediate = Boolean(opts && opts.immediate);
     if (!immediate && lanceCapture) lanceCapture.push(classifyLanceEvent(text, type));
     if (!immediate && revealBuffer) {
-      revealBuffer.logs.push({ text, type, minute });
+      revealBuffer.logs.push({ text, type, minute, meta: logMetaFor(text, type, minute) });
       return;
     }
     pushLogEntry(text, type, immediate && revealBuffer ? clockMinute : minute);
@@ -2500,14 +2514,19 @@ export async function openMatchSimulation(options = {}) {
       );
       const htScore = scoreText();
       const htPrompt = halftimeDecisionPrompt(homeScore, awayScore);
-      onReveal(() => showMatchCard(`Intervalo · ${htScore}`, escapeHtml(htPrompt)));
-      startBtn.innerText = "Rolar a Bola (2º Tempo)";
-      startBtn.disabled = false;
-      startBtn.style.opacity = "1";
-      startBtn.style.display = "block";
-      pauseSimBtn.style.display = "none";
-      setSimControlsDisabled(false);
-      renderSubLists();
+      // O botão do 2º tempo só aparece quando o relógio da tela chega ao intervalo;
+      // antes disso o último lance do 1º tempo ainda está sendo mostrado.
+      onReveal(() => {
+        showMatchCard(`Intervalo · ${htScore}`, escapeHtml(htPrompt));
+        startBtn.innerText = "Rolar a Bola (2º Tempo)";
+        startBtn.disabled = false;
+        startBtn.style.opacity = "1";
+        startBtn.style.display = "block";
+        pauseSimBtn.style.display = "none";
+        setSimControlsDisabled(false);
+        renderSubLists();
+        renderClock(45);
+      });
       logInfo("MATCH", `Intervalo (45'): ${homeScore} x ${awayScore}`);
       return;
     }

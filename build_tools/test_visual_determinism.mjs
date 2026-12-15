@@ -52,6 +52,10 @@ function makeEl(id = "", tagName = "div", dataset = {}, classNames = [], innerTe
     getAttribute(k) {
       return attrs[k] ?? null;
     },
+    prepend(ch) {
+      this._children.unshift(ch);
+      return ch;
+    },
     appendChild(ch) {
       if (ch && ch.tagName === "#DOCUMENT-FRAGMENT") {
         this._children.push(...ch._children);
@@ -1031,11 +1035,12 @@ test("F3: placar pelo mando, artilheiros e cartões com minuto, xG em formato ú
   for (const name of snap.awayScorers) assert.match(scorersLeft, new RegExp(`⚽ ${name} \\d+(\\+\\d+)?'`), "gol do mandante com minuto");
   for (const name of snap.homeScorers) assert.match(scorersRight, new RegExp(`⚽ ${name} \\d+(\\+\\d+)?'`), "gol do visitante com minuto");
   for (const c of snap.homeCards) assert.match(scorersRight, new RegExp(`${c.name} \\d+(\\+\\d+)?'`), "cartão com minuto");
-  assert.match(elements.statXG.innerHTML, /<span>\d+,\d\d<\/span>[\s\S]*<span>\d+,\d\d<\/span>/, "xG com duas casas e vírgula no painel");
-  for (const id of ["statFouls", "statCards", "statOffsides"]) {
-    assert.match(elements[id].innerHTML, /background: var\(--text-dim\)[\s\S]*background: var\(--text-dim\)/, `${id} sem cor de vantagem`);
+  assert.match(elements.statXG.innerHTML, /<span class="sim-stat-num">\d+,\d\d<\/span>[\s\S]*<span class="sim-stat-num">\d+,\d\d<\/span>/, "xG com duas casas e vírgula no painel");
+  // Rodada 2, A3: em toda linha seu time em verde e o adversário em prata; aqui o
+  // usuário é visitante, então o adversário (mandante) fica à esquerda.
+  for (const id of ["statShots", "statFouls", "statCards", "statOffsides"]) {
+    assert.match(elements[id].innerHTML, /sim-stat-bar empty"><\/span>|sim-stat-seg opp[\s\S]*sim-stat-seg user/, `${id}: mandante (adversário) à esquerda em prata`);
   }
-  assert.match(elements.statShots.innerHTML, /var\(--info\)[\s\S]*var\(--accent\)/, "cor do usuário acompanha o lado dele (visitante à direita)");
   assert.equal(elements.simTime.innerText, "Encerrado · 90'");
   sim.stop();
   elements.simOpponentSelect.value = "liverpool.json";
@@ -1204,4 +1209,48 @@ test("Narração do apito: retomada depois de parada não repete a frase do 2º 
   assert.doesNotMatch(log, /etapa complementar/, "no 1º tempo não fala do 2º tempo");
   sim.stop();
   elements.simOpponentSelect.value = "liverpool.json";
+});
+
+
+test("A3: 0x0 só no trilho; narração com o mais novo em cima, acréscimo do 1º tempo abaixo do intervalo e botão do 2º tempo só no intervalo", async () => {
+  const sim = await openLoopSim(424242, { clockMsPerMinute: 2 });
+  elements.startSimBtn.onclick?.();
+  // Antes do primeiro lance tudo está 0x0: nenhuma barra colorida.
+  for (const id of ["statShots", "statCards", "statCorners"]) {
+    if (/>0<\/span>[\s\S]*>0<\/span>/.test(elements[id].innerHTML)) {
+      assert.match(elements[id].innerHTML, /sim-stat-bar empty"><\/span>/, `${id} 0x0 sem barra verde`);
+      assert.doesNotMatch(elements[id].innerHTML, /sim-stat-seg/);
+    }
+  }
+  const htButtonAt = [];
+  const deadline = Date.now() + 25000;
+  while (Date.now() < deadline) {
+    const snap = sim.getSnapshot();
+    const state = sim.getClockState();
+    if (snap.minute >= 90 && state.minute >= 90 && !state.buffering) break;
+    if (elements.startSimBtn.style.display === "block" && /2º Tempo/.test(elements.startSimBtn.innerText)) {
+      htButtonAt.push(`${state.minute}${state.buffering ? " (lance ainda na tela)" : ""}`);
+      elements.startSimBtn.onclick?.();
+    } else if (state.paused) {
+      elements.pauseSimBtn.onclick?.();
+    }
+    await sleepReal(5);
+  }
+  assert.ok(htButtonAt.length >= 1, "chegou ao intervalo");
+  assert.deepEqual([...new Set(htButtonAt)], ["45"], "botão do 2º tempo só com o relógio no intervalo");
+  const logs = sim.getSnapshot().logs;
+  const ht = logs.findIndex((e) => /Fim do primeiro tempo/.test(e.text));
+  assert.ok(ht > 0);
+  const before = logs.slice(0, ht).filter((e) => /^(4[6-9]|[5-9]\d)'/.test(e.minuteLabel));
+  assert.deepEqual(before.map((e) => `${e.minuteLabel} ${e.text}`), [], "lance do 1º tempo não aparece como 46' antes do intervalo");
+  // Mais novo em cima, com minuto, ícone e texto em colunas.
+  const feed = elements.simLog._children;
+  assert.match(feed[0].innerHTML, /Fim de Papo/, "o último lance fica no topo");
+  assert.match(feed[0].innerHTML, /^<span class="log-min">90'<\/span><span class="log-icon" aria-hidden="true">📣<\/span><span class="log-text">/);
+  assert.match(feed[0].className, /log-special/, "apito final destacado");
+  const goal = feed.find((el) => el.dataset.kind === "gol");
+  if (goal) assert.match(goal.className, /log-special side-(user|opp)/, "gol destacado com fio na cor do time");
+  const common = feed.find((el) => el.dataset.kind === "escanteio");
+  if (common) assert.doesNotMatch(common.className, /log-special/, "lance comum em linha simples");
+  stopAndRestore(sim);
 });

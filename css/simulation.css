@@ -445,16 +445,66 @@
   overflow-y: auto;
   scrollbar-gutter: stable;
   position: relative;
-  padding: 10px 14px;
+  padding: 6px 12px;
   font-size: 0.95rem;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
+}
+
+/* Caixas da narração: minuto em coluna fixa, ícone do tipo, texto. Lance comum é
+   uma linha simples com separador; lance especial ganha fundo e fio na cor do time. */
+.sim-log-feed {
+  --log-min-w: clamp(44px, calc(44px + (100vw - 1366px) * 12 / 554), 56px);
 }
 
 .sim-log-feed .log-entry {
+  display: grid;
+  grid-template-columns: var(--log-min-w) 20px 1fr;
+  align-items: baseline;
+  column-gap: 6px;
+  padding: 6px 4px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
   overflow-wrap: anywhere;
   flex-shrink: 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  animation: none;
+}
+
+.sim-log-feed .log-min {
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-log-feed .log-icon {
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.sim-log-feed .log-entry.log-special {
+  padding: 9px 8px 9px 6px;
+  border-bottom: none;
+  border-left: 3px solid var(--text-dim);
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.sim-log-feed .log-entry.log-special.side-user {
+  border-left-color: var(--side-user);
+}
+
+.sim-log-feed .log-entry.log-special.side-opp {
+  border-left-color: var(--side-opp);
 }
 
 .log-entry.sim-log-hidden,
@@ -548,13 +598,73 @@
   color: var(--text-muted);
 }
 
-/* Linhas de estatística espalhadas pela altura do painel, sem vazio embaixo */
+/* Lados da partida: seu time em verde, o adversário em prata (tokens existentes). */
+.sim-shell {
+  --side-user: var(--accent);
+  --side-opp: var(--ovr-silver);
+  --stat-row-h: clamp(34px, calc(34px + (100vh - 768px) * 26 / 312), 60px);
+  --stat-bar-h: clamp(6px, calc(6px + (100vw - 1366px) * 2 / 554), 8px);
+}
+
+/* 11 linhas em uma coluna: número, rótulo, número e a barra dividida embaixo */
 .sim-stats-list {
   display: flex;
   flex-direction: column;
-  justify-content: space-evenly;
-  gap: 6px;
+  justify-content: space-between;
   flex: 1 1 auto;
+  min-height: 0;
+}
+
+.sim-stat-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+  height: var(--stat-row-h);
+  max-height: var(--stat-row-h);
+  padding-bottom: 4px;
+  box-sizing: border-box;
+}
+
+.sim-stat-num {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-stat-label {
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.sim-stat-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 2px;
+  height: var(--stat-bar-h);
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.sim-stat-seg {
+  height: 100%;
+  transition: width 0.5s ease-out;
+}
+
+.sim-stat-seg.user {
+  background: var(--side-user);
+}
+
+.sim-stat-seg.opp {
+  background: var(--side-opp);
 }
 
 .sim-stats-legend {
@@ -1052,8 +1162,11 @@
 
 .sim-tactics-note {
   font-size: 0.76rem;
+  line-height: 1.35;
   color: var(--text-muted);
-  margin-top: 8px;
+  margin: 8px 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
   flex-shrink: 0;
 }
 
@@ -1125,15 +1238,6 @@
   }
 }
 
-/* Janelas baixas (720p): o log cede altura para os controles nunca saírem da tela */
-@media (max-height: 860px) {
-  .sim-stats-list {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-content: space-evenly;
-    column-gap: 18px;
-  }
-}
 
 /* Telas altas: cards com mais respiro em vez de vazio no fim da coluna */
 @media (min-height: 900px) {

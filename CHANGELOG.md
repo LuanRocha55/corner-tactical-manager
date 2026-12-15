@@ -2,6 +2,14 @@
 
 ## Em desenvolvimento
 
+### Rodada 2, A3: barras e caixas da tela Jogo
+- Barras de estatística: mandante real à esquerda (inclusive com o Vasco fora de casa), número, rótulo e número numa linha e a barra dividida embaixo (6 px em 1366, 8 px em 1920). Seu time em verde (`--side-user`, o `--accent`) e o adversário em prata (`--side-opp`, o `--ovr-silver`) em todas as 11 linhas; faltas, cartões e impedimentos deixam o cinza neutro da F3, como pede a especificação. Com 0 dos dois lados fica só o trilho.
+- As 11 linhas em uma coluna, sem rolagem em 1366x768 e 1920x1080.
+- Narração: minuto numa coluna fixa (44 px em 1366, 56 px em 1920), ícone do tipo e texto. Lance comum é uma linha simples com separador; gol, expulsão, pênalti e apitos de fim de tempo ganham fundo `--surface-2`, fio de 3 px na cor do time e texto em 15 px. Mais novo em cima.
+- Corrigido: lance de acréscimo do 1º tempo aparecia como 46' acima do apito do intervalo (o minuto era rotulado quando o lance era revelado, já no 2º tempo). Agora o rótulo sai na hora do evento (45+1').
+- Corrigido: o botão "Rolar a Bola (2º Tempo)" aparecia aos 44', antes de o relógio chegar ao intervalo. Agora aparece junto com o cartão do intervalo, quando o relógio mostra 45'.
+- Corrigido: no Banco, o texto da tática ficava colado no rótulo Estilo de Jogo; ganhou folga e separador.
+
 ### Símbolos do campinho legíveis
 - Gol vira bola de futebol desenhada (antes um círculo branco liso); gols do mesmo jogador ficam numa bola só, com o número ao lado e todos os minutos no hover. Cartões com contorno escuro; troca é uma seta verde de entrada. Cores só dos tokens do tema.
 - Símbolos maiores: 14 px em 1366 e 17 px em 1920 (antes 12 e 14, como na especificação), a pedido do Luan, que não conseguia ler.

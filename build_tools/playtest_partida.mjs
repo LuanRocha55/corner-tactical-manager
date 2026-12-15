@@ -469,7 +469,7 @@ async function playtestFatia3() {
   let guard = 0;
   while (sim.getSnapshot().minute < 90 && guard++ < 80) {
     await sim.stepMinute();
-    if (possSeen.length < 3) possSeen.push(`${elements.simTime.innerText}: posse ${elements.statPossession.innerHTML.match(/<span>(\d+%)<\/span>/g)?.map((x) => x.replace(/<[^>]*>/g, "")).join(" - ")}, passes ${elements.statPasses.innerHTML.match(/<span>(\d+)<\/span>/g)?.map((x) => x.replace(/\D/g, "")).join("-")}`);
+    if (possSeen.length < 3) possSeen.push(`${elements.simTime.innerText}: posse ${elements.statPossession.innerHTML.match(/<span class="sim-stat-num">(\d+%)<\/span>/g)?.map((x) => x.replace(/<[^>]*>/g, "")).join(" - ")}, passes ${elements.statPasses.innerHTML.match(/<span class="sim-stat-num">(\d+)<\/span>/g)?.map((x) => x.replace(/\D/g, "")).join("-")}`);
   }
   const snap = sim.getSnapshot();
   const L = snap.logs;
@@ -485,8 +485,9 @@ async function playtestFatia3() {
     cards.length ? cards.map((c, i) => `${c.name} ${cardLines[i]}' (narrado ${cardLogMin[i]})`).join("; ") : "sem cartões nesta semente");
   see("posse e passes vivos desde o início", /posse \d+% - \d+%, passes [1-9]/.test(possSeen[0]) , possSeen.join(" | "));
   const leg = `${elements.simStatsHomeName.innerText} x ${elements.simStatsAwayName.innerText}`;
-  see("barras com lado/time e sem falta como vantagem", /mandante/.test(leg) && /var\(--text-dim\)[\s\S]*var\(--text-dim\)/.test(elements.statFouls.innerHTML) && /var\(--text-dim\)[\s\S]*var\(--text-dim\)/.test(elements.statCards.innerHTML),
-    `legenda "${leg}"; faltas, cartões e impedimentos em cinza nos dois lados`);
+  const userLeft = (id) => /sim-stat-bar empty"><\/span>|sim-stat-seg user[\s\S]*sim-stat-seg opp/.test(elements[id].innerHTML);
+  see("barras com mandante à esquerda, seu time em verde e o adversário em prata", /mandante/.test(leg) && ["statShots", "statFouls", "statCards"].every(userLeft),
+    `legenda "${leg}"; Vasco mandante em verde à esquerda, Botafogo em prata`);
   see("xG uma vez só, com duas casas", !/simQuickXG/.test(read("index.html")) && /\d+,\d\d<\/span>/.test(elements.statXG.innerHTML), "sem barra rápida; painel com duas casas");
   see("registros táticos fora da transmissão", !L.some((e) => /📋|DECISÃO TÁTICA/.test(e.text)), "nenhum 📋 na transmissão nem em Lances chave");
   const zeros = L.filter((e) => /Narrador:/.test(e.text) && /(^|\D)0 (faltas|desarmes|cruzamentos|impedimentos|finalizações|passes)/.test(e.text));
