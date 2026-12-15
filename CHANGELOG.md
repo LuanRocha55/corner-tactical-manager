@@ -2,6 +2,9 @@
 
 ## Em desenvolvimento
 
+### Rodada 2, C2: barra da Liga acompanha a competição
+- Ao trocar para Copa ou Continental, a barra superior da Liga mostra a competição selecionada, a temporada e a fase (Rodada 1 de 38 na liga; 16 avos, ida na copa; Fase de grupos, jogo 1 de 3 na continental). Antes ficava a liga com a rodada dela.
+
 ### Rodada 2, C1: Jogar de volta ao Painel
 - O JOGAR amarelo volta ao destaque Central do Treinador do Painel, como antes de f079987, agora com o próximo adversário e (C)/(F) ao lado. O cabeçalho fica com identidade, data, abas e o menu ⋯, sem Jogar; o "Ir para o jogo" da barra lateral continua fora.
 - `views.css` sem hex fora dos tokens (botão Jogar e cores da narração).

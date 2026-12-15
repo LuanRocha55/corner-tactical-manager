@@ -2741,3 +2741,45 @@ test("Base: jovem promovido herda o país do clube, não o do aposentado", async
   assert.equal(promoted.length, 3);
   assert.ok(promoted.every((p) => p.nationality === "Brazil"), `nacionalidades: ${promoted.map((p) => p.nationality)}`);
 });
+
+test("Liga (C2): a barra superior segue a sub-aba Liga, Copa ou Continental", () => {
+  const ids = ["leagueTitleDisplay", "leagueRoundBadge", "leaguePhaseBadge"];
+  ids.forEach((id) => mockDom.byId.set(id, createMockElement("span", id)));
+  let active = "subTabLeague";
+  const origQs = globalThis.document.querySelector;
+  globalThis.document.querySelector = (sel) =>
+    sel === "#tournamentSubNav .league-sub-tab-btn.active" ? { id: active } : origQs?.(sel);
+  const data = {
+    seasonName: "2025/26",
+    divisions: [{ name: "Bundesliga", table: [], rounds: [] }],
+    cup: { name: "DFB-Pokal", currentPhaseIndex: 2, phaseNames: ["1ª Fase", "2ª Fase", "Oitavas (Ida)", "Oitavas (Volta)"] },
+    continentalCup: { name: "Liga dos Campeões", currentPhaseIndex: 1, phaseNames: ["Fase de Grupos", "Fase de Grupos", "Fase de Grupos", "Final"] },
+  };
+  const bar = () => ({
+    title: mockDom.byId.get("leagueTitleDisplay").innerHTML.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
+    round: mockDom.byId.get("leagueRoundBadge").style.display,
+    phase: mockDom.byId.get("leaguePhaseBadge").style.display === "none" ? null : mockDom.byId.get("leaguePhaseBadge").textContent,
+  });
+  try {
+    LeagueRendererMod.renderCompetitionBar(data);
+    assert.match(bar().title, /Bundesliga.* Temporada 2025\/26/);
+    assert.equal(bar().phase, null);
+    assert.equal(bar().round, "");
+    active = "subTabCup";
+    LeagueRendererMod.renderCompetitionBar(data);
+    assert.match(bar().title, /DFB-Pokal.* Temporada 2025\/26/);
+    assert.equal(bar().phase, "Oitavas, ida");
+    assert.equal(bar().round, "none", "Rodada X de Y da liga some na Copa");
+    active = "subTabContinental";
+    LeagueRendererMod.renderCompetitionBar(data);
+    assert.match(bar().title, /Temporada 2025\/26/);
+    assert.doesNotMatch(bar().title, /Bundesliga|Pokal/);
+    assert.equal(bar().phase, "Fase de grupos, jogo 2 de 3");
+    active = "subTabLeague";
+    LeagueRendererMod.renderCompetitionBar(data);
+    assert.match(bar().title, /Bundesliga/);
+    assert.equal(bar().phase, null);
+  } finally {
+    globalThis.document.querySelector = origQs;
+  }
+});

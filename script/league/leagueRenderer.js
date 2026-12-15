@@ -450,6 +450,50 @@ export function updateLeagueState(updates) {
   }
 }
 
+// Fase escrita como na barra: "Oitavas (Ida)" vira "Oitavas, ida".
+function phaseLabel(name) {
+  const m = String(name || "").match(/^(.*?)\s*\((Ida|Volta)\)$/i);
+  return m ? `${m[1]}, ${m[2].toLowerCase()}` : String(name || "");
+}
+
+// Barra superior da Liga: competição, temporada e fase da sub-aba ativa
+// (Liga, Copa ou Continental). Antes só a tabela da liga escrevia nela.
+export function renderCompetitionBar(data) {
+  const titleEl = document.getElementById("leagueTitleDisplay");
+  if (!titleEl || !data) return;
+  const active = document.querySelector("#tournamentSubNav .league-sub-tab-btn.active")?.id;
+  let name;
+  let phase = null;
+  if (active === "subTabCup" && data.cup) {
+    name =
+      data.cup.name ||
+      (data.divisions?.[0]?.name ? getNationalCupName(data.divisions[0].name) : "Copa Nacional");
+    phase = data.cup.finished ? "Encerrada" : phaseLabel(data.cup.phaseNames?.[data.cup.currentPhaseIndex ?? 0]);
+  } else if (active === "subTabContinental" && data.continentalCup) {
+    const cont = data.continentalCup;
+    const idx = cont.currentPhaseIndex ?? 0;
+    const groupRounds = (cont.phaseNames || []).filter((n) => n === "Fase de Grupos").length || 3;
+    name = getLeagueDisplayName(normalizeTeamName(cont.name));
+    phase = cont.finished
+      ? "Encerrada"
+      : idx < groupRounds
+        ? `Fase de grupos, jogo ${idx + 1} de ${groupRounds}`
+        : phaseLabel(cont.phaseNames?.[idx]);
+  } else {
+    const div = data.divisions?.[currentViewDivision] || data.divisions?.[0];
+    name = getLeagueDisplayName(normalizeTeamName(div?.name || "Liga Nacional"));
+  }
+  titleEl.innerHTML = `<span class="league-hero-crest">${getCompetitionLogoHTML(name, 28)}</span><span class="league-hero-title-text">${escapeHtml(name)}</span><span class="league-season-pill">Temporada ${escapeHtml(data.seasonName || "2026")}</span>`;
+  const roundBadge = document.getElementById("leagueRoundBadge");
+  const phaseBadge = document.getElementById("leaguePhaseBadge");
+  // style.display e não [hidden]: .league-round-badge define display e venceria o atributo.
+  if (roundBadge) roundBadge.style.display = phase === null ? "" : "none";
+  if (phaseBadge) {
+    phaseBadge.style.display = phase === null ? "none" : "";
+    phaseBadge.textContent = phase || "";
+  }
+}
+
 export async function renderLeagueData() {
   const data = await Storage.getLeagueData();
   await repairNationalCupIfNeeded(data);
@@ -532,11 +576,7 @@ export async function renderLeagueData() {
     totalRoundsEl.innerText = totalRounds;
   }
 
-  const leagueTitleEl = document.getElementById("leagueTitleDisplay");
-  if (leagueTitleEl) {
-    const compLogo = getCompetitionLogoHTML(currentDiv.name, 28);
-    leagueTitleEl.innerHTML = `<span class="league-hero-crest">${compLogo}</span><span class="league-hero-title-text">${escapeHtml(getLeagueDisplayName(normalizeTeamName(currentDiv.name)))}</span><span class="league-season-pill">Temporada ${escapeHtml(data.seasonName || "2026")}</span>`;
-  }
+  renderCompetitionBar(data);
 
   if (!tbody) return;
 
@@ -798,6 +838,7 @@ export async function renderContinental() {
       `<div class="league-empty-state">Crie uma nova Liga para gerar a Copa Continental!</div>`;
     return;
   }
+  renderCompetitionBar(data);
   if (title) {
     title.innerHTML = `${getCompetitionLogoHTML(data.continentalCup.name, 26)}<span>${escapeHtml(getLeagueDisplayName(normalizeTeamName(data.continentalCup.name)))}</span>`;
   }
@@ -987,6 +1028,7 @@ export async function renderCup() {
     (data.divisions?.[0]?.name
       ? getNationalCupName(data.divisions[0].name)
       : "Copa Nacional");
+  renderCompetitionBar(data);
   if (cupTitleEl) {
     cupTitleEl.innerHTML = `${getCompetitionLogoHTML(cupName, 26)}<span>${escapeHtml(cupName)}</span>`;
   }
