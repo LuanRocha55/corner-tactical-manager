@@ -900,6 +900,14 @@ export async function openMatchSimulation(options = {}) {
   const lineupKey = () => homeActivePlayers.map((p) => p?.id).slice().sort().join(",");
   const simFormationSelect = document.getElementById("simFormationSelect");
   if (simFormationSelect) {
+    // Táticas salvas na Prancheta entram como opção, como no seletor dela (syncSaveUIState).
+    new Set([...Object.keys(formations || {}), currentFormation]).forEach((name) => {
+      if (name && ![...(simFormationSelect.options || [])].some((o) => o.value === name)) {
+        const opt = document.createElement("option");
+        opt.value = opt.innerText = name;
+        simFormationSelect.appendChild(opt);
+      }
+    });
     simFormationSelect.value = currentFormation;
     simFormationSelect.onchange = (e) => {
       const prevFormation = currentFormation;

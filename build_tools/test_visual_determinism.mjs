@@ -924,7 +924,7 @@ test("substituição: destaque sobrevive a pausa e filtro; filtro sem reservas m
   elements.simOpponentSelect.value = "liverpool.json";
 });
 
-async function openVascoSubs() {
+async function openVascoSubs(formation = "4-3-3") {
   removeStageCanvas();
   elements.simOpponentSelect.value = "botafogo.json";
   resetTestState("Vasco da Gama");
@@ -932,7 +932,7 @@ async function openVascoSubs() {
     name: "Teste F2", teamName: "Vasco da Gama", playstyle: "possession", specialty: "4-3-3",
     currentDate: "2024-09-10", calendarType: "eu",
   });
-  await Storage.setCurrentFormation("4-3-3");
+  await Storage.setCurrentFormation(formation);
   await Storage.setCurrentTeamFile("vasco.json");
   return openMatchSimulation({ seed: 424242, fastDelays: true });
 }
@@ -1203,6 +1203,23 @@ test("A2: Auto-escalar só reorganiza os 11 sem gastar troca; arrastar reserva s
   assert.equal(elements.simSubsLeft.innerText, 1, "a troca em si segue sendo substituição");
   sim.stop();
   elements.simOpponentSelect.value = "liverpool.json";
+});
+
+test("Banco: tática salva na Prancheta aparece selecionada no seletor Formação", async () => {
+  const name = "Minha Tática";
+  const { getTacticalPositions } = await import("../script/simulation/simTactics.js");
+  appCore.formations[name] = getTacticalPositions("4-3-3", appCore.formations).map((s) => ({ t: s.y, l: s.x }));
+  elements.simFormationSelect._children.length = 0;
+  try {
+    const sim = await openVascoSubs(name);
+    const opts = elements.simFormationSelect._children.filter((o) => o.value === name);
+    assert.equal(opts.length, 1, "uma opção para a tática salva");
+    assert.equal(elements.simFormationSelect.value, name);
+    sim.stop();
+  } finally {
+    delete appCore.formations[name];
+    elements.simOpponentSelect.value = "liverpool.json";
+  }
 });
 
 test("A2: Salvar tática não mexe na partida em curso e grava no formato da Prancheta ao fechar", async () => {
