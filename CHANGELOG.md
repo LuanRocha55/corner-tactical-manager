@@ -2,6 +2,11 @@
 
 ## Em desenvolvimento
 
+### Rodada 2, A1: Banco com nota ao vivo e símbolos no campinho
+- Cada nó do campinho do Banco tem o círculo com a posição, o sobrenome abaixo, o selo da nota ao vivo no canto superior direito (cores de desempenho, uma casa, atualiza a cada lance) e, no canto inferior esquerdo, bola de gol, cartão amarelo, cartão vermelho e seta de troca, com o minuto ao passar o mouse; até 3 símbolos e depois ×N. Medidas: círculo 30/40 px, selo 28x16/34x20 px, símbolos 12/14 px em 1366/1920; nada sai do nó nem do campinho.
+- Expulso fica a 40% no lance do cartão e vira vaga no lance seguinte. A seta de troca fica no nó de quem entrou, com "Saiu X, entrou Y" e o minuto.
+- Substituição vira evento no snapshot (`substitutions`: minuto, lado, quem sai, quem entra), do usuário e do adversário, sem sorteio novo. Impressão digital 424242 idêntica.
+
 ### OVR em metais (EA FC adaptado)
 - OVR: 90+ azul (`--ovr-blue`), 80 a 89 ouro (`--ovr-gold`), 75 a 79 prata (`--ovr-silver`), abaixo de 75 bronze (`--ovr-bronze`). A nota de desempenho segue no esquema do Sofascore.
 - Tons claros o bastante para o número escuro do selo: contraste de 5,9:1 (azul) a 10,5:1 (prata). Mesma função de faixa (`getOvrBand`) em Elenco, Ficha, Banco, Prancheta, Mercado e convocação.

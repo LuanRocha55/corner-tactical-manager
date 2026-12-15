@@ -56,6 +56,7 @@ import {
 } from "../match/visual/matchEventKinds.js";
 import {
   getRatingColor,
+  getMatchNoteColor,
   getTeamLogoHTML,
   getTeamKitColors,
 } from "../ui/uiGraphics.js";
@@ -493,6 +494,18 @@ export async function openMatchSimulation(options = {}) {
   const stampMinute = (card) => {
     eventMinute.set(card, minute);
     return card;
+  };
+  // Substituições como evento (A1): só registro, sem sorteio. Dos dois lados.
+  const substitutions = [];
+  const recordSubstitution = (side, outP, inP) => {
+    substitutions.push({
+      minute,
+      side,
+      outId: outP?.id ?? null,
+      outName: outP?.name || "",
+      inId: inP?.id ?? null,
+      inName: inP?.name || "",
+    });
   };
   let homeInjuriesList = [];
   let homeFitnessTracker = {};
@@ -1090,6 +1103,67 @@ export async function openMatchSimulation(options = {}) {
     };
   }
 
+  // Campinho do Banco (A1): nota ao vivo e símbolos de gol, cartão e troca.
+  // Só lê o que o motor já guardou; nada aqui consome sorteio.
+  const redCardMinute = (id) => {
+    const card = homeCards.find((c) => c.id === id && c.type === "red");
+    return card ? eventMinute.get(card) : undefined;
+  };
+  const fmtNote = (v) => (Number(v) || 6).toFixed(1).replace(".", ",");
+  const miniNoteHtml = (p, slotIdx) => {
+    const v = Number(p.matchRating) || 6;
+    return `<span class="sim-mini-note" data-note-idx="${slotIdx}" style="background: ${getMatchNoteColor(v)};" title="Nota ao vivo: ${fmtNote(v)}">${fmtNote(v)}</span>`;
+  };
+  const miniSymbolsHtml = (p, slotIdx) => {
+    if (!p) return "";
+    const syms = [];
+    homeScorersIds.forEach((id, i) => {
+      if (id === p.id) syms.push({ minute: homeGoalMinutes[i], cls: "goal", label: "Gol" });
+    });
+    homeCards.forEach((c) => {
+      if (c.id !== p.id) return;
+      syms.push({ minute: eventMinute.get(c), cls: c.type === "red" ? "red" : "yellow", label: c.type === "red" ? "Cartão vermelho" : "Cartão amarelo" });
+    });
+    // Quem saiu deixou o campo: a seta fica na vaga, no jogador que entrou.
+    substitutions.forEach((sub) => {
+      if (sub.side === "home" && sub.inId === p.id) {
+        syms.push({ minute: sub.minute, cls: "sub", label: `Saiu ${sub.outName}, entrou ${sub.inName}` });
+      }
+    });
+    syms.sort((a, b) => (a.minute ?? 0) - (b.minute ?? 0));
+    const shown = syms.slice(0, 3).map((sym) => {
+      const when = sym.minute != null ? `${sym.minute}'` : "";
+      return `<span class="sim-sym sim-sym-${sym.cls}" title="${escapeHtml(`${sym.label} ${when}`.trim())}" aria-label="${escapeHtml(`${sym.label} ${when}`.trim())}"></span>`;
+    });
+    if (syms.length > 3) {
+      const rest = syms.slice(3).map((sym) => `${sym.label} ${sym.minute ?? ""}'`).join(", ");
+      shown.push(`<span class="sim-sym-more" title="${escapeHtml(rest)}">×${syms.length - 3}</span>`);
+    }
+    return shown.join("");
+  };
+  const updateMiniPitchLive = () => {
+    const pitchEl = document.getElementById("simMiniPitch");
+    if (!pitchEl?.querySelector) return;
+    homeActivePlayers.forEach((p, i) => {
+      if (!p || p.isExpelled) return;
+      const badge = pitchEl.querySelector(`.sim-mini-note[data-note-idx="${i}"]`);
+      if (badge) {
+        const v = Number(p.matchRating) || 6;
+        const txt = fmtNote(v);
+        if (badge.textContent !== txt) {
+          badge.textContent = txt;
+          badge.title = `Nota ao vivo: ${txt}`;
+          badge.style.background = getMatchNoteColor(v);
+        }
+      }
+      const symEl = pitchEl.querySelector(`.sim-mini-symbols[data-sym-idx="${i}"]`);
+      if (symEl) {
+        const html = miniSymbolsHtml(p, i);
+        if (symEl.innerHTML !== html) symEl.innerHTML = html;
+      }
+    });
+  };
+
   const renderSubLists = (force = false) => {
     if (isBuffering() && !force) return;
     if (!subInList && !subOutList) return;
@@ -1222,12 +1296,17 @@ export async function openMatchSimulation(options = {}) {
           // Vaga arrastada pelo usuário vale no lugar do desenho da formação.
           const spot = miniPitchSpots[slotIdx];
           const left = spot?.left ?? 11 + ((Math.max(12, Math.min(88, Number(slot.y) || 50)) - 12) / 76) * 78;
-          const top = spot?.top ?? 93 - ((Math.max(5, Math.min(92, Number(slot.x) || 50)) - 5) / 87) * 85;
-          const state = p.isExpelled
-            ? "expelled-player"
-            : `${slotIdx === selectedOutIdx ? "selected" : ""} ${slotIdx === swapTargetIdx ? "swap-target" : ""}`;
-          const shortName = p.isExpelled ? "VAGA" : String(p.name).split(" ").slice(-1)[0];
-          return `<div class="sub-list-item ${state}" data-idx="${slotIdx}" tabindex="0" role="button" aria-pressed="${slotIdx === selectedOutIdx}" title="${escapeHtml(p.isExpelled ? `Posição vaga (${slot.pos})` : `${p.name} · ${slot.pos}`)}" style="left: ${left.toFixed(1)}%; top: ${top.toFixed(1)}%;">${renderPosPill(slot.pos, p.isExpelled)}<span class="sim-mini-name">${escapeHtml(shortName)}</span></div>`;
+          const top = spot?.top ?? 88 - ((Math.max(5, Math.min(92, Number(slot.x) || 50)) - 5) / 87) * 76;
+          // Expulso fica a 40% no lance do cartão e vira vaga no lance seguinte.
+          const justExpelled = p.isExpelled && redCardMinute(p.id) === minute;
+          const vacant = p.isExpelled && !justExpelled;
+          const state = (vacant
+            ? ["expelled-player"]
+            : [justExpelled && "sim-mini-leaving", slotIdx === selectedOutIdx && "selected", slotIdx === swapTargetIdx && "swap-target"]
+          ).filter(Boolean).join(" ");
+          const shortName = vacant ? "VAGA" : String(p.name).split(" ").slice(-1)[0];
+          const note = vacant ? "" : miniNoteHtml(p, slotIdx);
+          return `<div class="sub-list-item sim-mini-node${state ? ` ${state}` : ""}" data-idx="${slotIdx}" tabindex="0" role="button" aria-pressed="${slotIdx === selectedOutIdx}" title="${escapeHtml(vacant ? `Posição vaga (${slot.pos})` : `${p.name} · ${slot.pos}`)}" style="left: ${left.toFixed(1)}%; top: ${top.toFixed(1)}%;"><span class="sim-mini-circle">${escapeHtml(slot.pos)}${note}<span class="sim-mini-symbols" data-sym-idx="${slotIdx}">${miniSymbolsHtml(p, slotIdx)}</span></span><span class="sim-mini-name">${escapeHtml(shortName)}</span></div>`;
         })
         .join("") +
         (Object.keys(miniPitchSpots).length
@@ -1238,7 +1317,7 @@ export async function openMatchSimulation(options = {}) {
       const spotFrom = (e) => {
         const r = miniPitch.getBoundingClientRect?.() || { left: 0, top: 0, width: 100, height: 100 };
         const pct = (v, start, size, lo, hi) => Math.round(Math.max(lo, Math.min(hi, ((v - start) / (size || 1)) * 100)) * 10) / 10;
-        return { left: pct(e.clientX, r.left, r.width, 6, 94), top: pct(e.clientY, r.top, r.height, 5, 95) };
+        return { left: pct(e.clientX, r.left, r.width, 11, 89), top: pct(e.clientY, r.top, r.height, 12, 88) };
       };
       miniPitch.onpointerdown = (e) => {
         miniPitchSuppressClick = false;
@@ -1486,6 +1565,7 @@ export async function openMatchSimulation(options = {}) {
 
   const updateSubListsStamina = () => {
     if (isBuffering()) return;
+    updateMiniPitchLive();
     if (!subOutList) return;
     homeActivePlayers.forEach((p, i) => {
       const outItem = subOutList.querySelector(`.sub-list-item[data-idx="${i}"]`);
@@ -1539,6 +1619,7 @@ export async function openMatchSimulation(options = {}) {
       const inPlayer = awayBench.splice(chosen.idx, 1)[0];
       awayActivePlayers.splice(exhaustedIndex, 1, inPlayer);
       awaySubs++;
+      recordSubstitution("away", outPlayer, inPlayer);
       addLog(
         `🔄 SUBSTITUIÇÃO NO ADVERSÁRIO: Sai ${escapeHtml(outPlayer.name)} para a entrada de ${escapeHtml(inPlayer.name)}.`,
         "log-neutral",
@@ -1667,6 +1748,7 @@ export async function openMatchSimulation(options = {}) {
         homeFitnessTracker[inPlayer.id] = inPlayer.currentStamina;
         homePlayedIds.add(inPlayer.id);
         homeSubs++;
+        recordSubstitution("home", outPlayer, inPlayer);
         clearSelection();
         populateSubSelects(true);
         const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
@@ -3349,6 +3431,7 @@ export async function openMatchSimulation(options = {}) {
       homeCards: [...homeCards],
       awayCards: [...awayCards],
       homeInjuries: [...homeInjuriesList],
+      substitutions: substitutions.map((sub) => ({ ...sub })),
       stats: {
         homePossession,
         awayPossession: 100 - homePossession,

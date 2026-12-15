@@ -533,10 +533,10 @@ async function playtestMiniCampo() {
   const n = nodes();
   const fmt = (x) => `${x[5]}(${x[2].split(" · ")[1]}) ${x[3]}%/${x[4]}%`;
   see("11 titulares pela formação", n.length === 11, `4-3-3: ${n.map(fmt).join(", ")}`);
-  const pill = (elements.simMiniPitch.innerHTML.match(/class="pos-pill|pc-pos|pos-/g) || []).length;
-  see("nome e posição legíveis", n.every((x) => x[5].length > 0) && pill >= 11, "sobrenome em 0,64rem e pílula de posição em cada um; nome completo + posição no título");
+  const pill = (elements.simMiniPitch.innerHTML.match(/class="sim-mini-circle"/g) || []).length;
+  see("nome e posição legíveis", n.every((x) => x[5].length > 0) && pill >= 11, "sobrenome abaixo do círculo com a posição em cada um; nome completo + posição no título");
   clickRow(elements.simMiniPitch, 10);
-  const same = /class="sub-list-item selected\s*"[^>]*data-idx="10"/.test(elements.simMiniPitch.innerHTML) && /class="sub-list-item selected[^"]*" data-idx="10"/.test(elements.subOutList.innerHTML);
+  const same = /class="sub-list-item sim-mini-node selected"[^>]*data-idx="10"/.test(elements.simMiniPitch.innerHTML) && /class="sub-list-item selected[^"]*" data-idx="10"/.test(elements.subOutList.innerHTML);
   see("clique seleciona quem sai", same && /Titular escolhido: <strong>CA Titular/.test(elements.simSubPreview.innerHTML), "clicar no CA do campo destaca o nó e o card (mesma classe .selected) e a prévia diz \"Titular escolhido: CA Titular\"");
   clickRow(elements.subInList, benchIdx("CA Reserva"));
   elements.confirmSubBtn.onclick();
@@ -611,10 +611,10 @@ async function playtestAjustes() {
   const othersSame = after.every((s, i) => [1, 10].includes(i) || s.join() === before[i].join());
   see("arrastar para formação torta", after[1].join() === "50,30" && after[10].join() === "20,45" && othersSame && /data-reset-spots/.test(elements.simMiniPitch.innerHTML),
     `${lbName} de ${before[1].join("%/")}% para 50%/30% (lateral no meio-campo) e ${nameOf(10)} de ${before[10].join("%/")}% para 20%/45%; os outros 9 parados; aparece "Arrumar no 4-3-3"`);
-  see("soltar não seleciona", !/class="sub-list-item selected/.test(elements.simMiniPitch.innerHTML) && elements.cancelSubSelBtn.disabled,
+  see("soltar não seleciona", !/class="sub-list-item sim-mini-node selected/.test(elements.simMiniPitch.innerHTML) && elements.cancelSubSelBtn.disabled,
     "o clique que vem junto ao soltar é ignorado: ninguém fica selecionado por engano");
   clickRow(elements.simMiniPitch, 10);
-  const sel = /class="sub-list-item selected[^"]*"[^>]*data-idx="10"/.test(elements.simMiniPitch.innerHTML) && /class="sub-list-item selected[^"]*" data-idx="10"/.test(elements.subOutList.innerHTML);
+  const sel = /class="sub-list-item sim-mini-node selected[^"]*"[^>]*data-idx="10"/.test(elements.simMiniPitch.innerHTML) && /class="sub-list-item selected[^"]*" data-idx="10"/.test(elements.subOutList.innerHTML);
   see("clique ainda seleciona para troca", sel, `tocar sem arrastar no ${nameOf(10)} destaca o nó e o card`);
   clickRow(elements.simMiniPitch, 9);
   elements.confirmSubBtn.onclick();

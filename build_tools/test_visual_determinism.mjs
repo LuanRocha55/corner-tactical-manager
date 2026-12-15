@@ -1049,7 +1049,7 @@ test("mini-campo do Banco: 11 titulares pela formação, clique seleciona com o 
   assert.ok(top("GK Titular") > top("ZE Titular") && top("ZE Titular") > top("CA Titular"), "goleiro embaixo, defesa no meio, ataque em cima");
   assert.match(nodes.find((n) => n[2].startsWith("CA Titular"))[2], /· CA$/, "nome e posição no título");
   tap(elements.simMiniPitch, 10);
-  assert.match(elements.simMiniPitch.innerHTML, /class="sub-list-item selected\s*"[^>]*data-idx="10"/, "destaque no campo");
+  assert.match(elements.simMiniPitch.innerHTML, /class="sub-list-item sim-mini-node selected"[^>]*data-idx="10"/, "destaque no campo");
   assert.match(elements.subOutList.innerHTML, /class="sub-list-item selected[^"]*" data-idx="10"/, "mesma seleção no card");
   elements.simFormationSelect.onchange({ target: { value: "3-5-2" } });
   const after = [...elements.simMiniPitch.innerHTML.matchAll(/data-idx="\d+"/g)].length;
@@ -1079,6 +1079,36 @@ test("mini-campo: arrastar deixa a formação torta sem quebrar clique; formaç�
   elements.simFormationSelect.onchange({ target: { value: "4-3-3" } });
   assert.equal(spot(1), original, "selecionar formação devolve à posição da formação");
   assert.doesNotMatch(elements.simMiniPitch.innerHTML, /data-reset-spots/);
+  sim.stop();
+  elements.simOpponentSelect.value = "liverpool.json";
+});
+
+test("A1: campinho com nota ao vivo e símbolos; substituições no snapshot dos dois lados, com minuto", async () => {
+  const sim = await openVascoSubs();
+  elements.startSimBtn.onclick();
+  await sim.stepMinute();
+  tap(elements.subInList, benchIdxOf("CA Reserva"));
+  tap(elements.subOutList, 10);
+  elements.confirmSubBtn.onclick();
+  for (let i = 0; i < 200 && sim.getSnapshot().minute < 90; i++) {
+    if (sim.getSnapshot().minute === 45) elements.startSimBtn.onclick?.();
+    await sim.stepMinute();
+  }
+  const snap = sim.getSnapshot();
+  const home = snap.substitutions.filter((s) => s.side === "home");
+  const away = snap.substitutions.filter((s) => s.side === "away");
+  assert.equal(home.length, 1);
+  assert.equal(home[0].outName, "CA Titular");
+  assert.equal(home[0].inName, "CA Reserva");
+  assert.ok(Number.isFinite(home[0].minute) && home[0].minute >= 1);
+  assert.ok(away.length >= 1, "o adversário também troca e fica registrado");
+  for (const s of away) assert.ok(s.minute >= 55 && s.outName && s.inName);
+  const pitch = elements.simMiniPitch.innerHTML;
+  assert.match(pitch, new RegExp(`data-sym-idx="10">[^]*?sim-sym-sub" title="Saiu CA Titular, entrou CA Reserva ${home[0].minute}&#39;"`));
+  const goalSyms = (pitch.match(/sim-sym-goal" title="Gol \d+&#39;"/g) || []).length;
+  assert.equal(goalSyms, Math.min(snap.homeScorers.length, 11), "cada gol do time aparece como bola com minuto");
+  assert.equal((pitch.match(/class="sim-mini-note"/g) || []).length, 11 - (pitch.match(/expelled-player/g) || []).length);
+  assert.match(pitch, /class="sim-mini-note"[^>]*style="background: var\(--perf-(blue|green|yellow|orange|red)\);"/);
   sim.stop();
   elements.simOpponentSelect.value = "liverpool.json";
 });

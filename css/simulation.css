@@ -851,23 +851,148 @@
   background-repeat: no-repeat;
 }
 
+/* Nó do campinho (A1): círculo com a posição, sobrenome abaixo, selo da nota no canto
+   superior direito e símbolos no inferior esquerdo, tudo dentro da largura do nó. */
+.sim-mini-pitch {
+  --mini-circle: clamp(30px, calc(30px + (100vw - 1366px) * 10 / 554), 40px);
+  --mini-note-w: clamp(28px, calc(28px + (100vw - 1366px) * 6 / 554), 34px);
+  --mini-note-h: clamp(16px, calc(16px + (100vw - 1366px) * 4 / 554), 20px);
+  --mini-sym: clamp(12px, calc(12px + (100vw - 1366px) * 2 / 554), 14px);
+  --mini-name: clamp(11px, calc(11px + (100vw - 1366px) * 2 / 554), 13px);
+  --mini-node-w: calc(var(--mini-circle) + 2 * var(--mini-note-w) - 4px);
+}
+
 .sim-mini-pitch .sub-list-item {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: auto;
-  min-width: clamp(58px, 14%, 80px);
-  max-width: 104px;
-  padding: 3px 6px;
+  width: var(--mini-node-w);
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  margin: 0;
   cursor: grab;
-  gap: 1px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   align-items: center;
   text-align: center;
-  background: rgba(16, 24, 40, 0.9);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
 }
 
-.sim-mini-pitch .sub-list-item.selected {
-  background: var(--surface-2);
+.sim-mini-circle {
+  position: relative;
+  width: var(--mini-circle);
+  height: var(--mini-circle);
+  margin-top: calc(var(--mini-note-h) / 2);
+  margin-bottom: calc(var(--mini-sym) / 2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--mini-circle) * 0.32);
+  font-weight: 900;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border-strong);
+  flex-shrink: 0;
+}
+
+.sim-mini-pitch .sub-list-item.selected .sim-mini-circle {
+  border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent);
+}
+
+.sim-mini-pitch .sub-list-item.swap-target .sim-mini-circle {
+  border-color: var(--warning);
+}
+
+.sim-mini-pitch .sub-list-item.expelled-player .sim-mini-circle {
+  color: var(--text-muted);
+  border-style: dashed;
+}
+
+.sim-mini-pitch .sub-list-item.sim-mini-leaving {
+  opacity: 0.4;
+}
+
+.sim-mini-pitch .sub-list-item.sim-drop-target .sim-mini-circle {
+  border-color: var(--accent);
+  border-style: dashed;
+}
+
+.sim-mini-note {
+  position: absolute;
+  top: calc(var(--mini-note-h) / -2);
+  left: calc(100% - 6px);
+  width: var(--mini-note-w);
+  height: var(--mini-note-h);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--mini-note-h) * 0.68);
+  font-weight: 900;
+  color: var(--on-accent);
+  line-height: 1;
+}
+
+.sim-mini-symbols {
+  position: absolute;
+  bottom: calc(var(--mini-sym) / -2);
+  right: calc(100% - 6px);
+  display: flex;
+  gap: 1px;
+  align-items: center;
+}
+
+.sim-sym {
+  display: inline-block;
+  width: var(--mini-sym);
+  height: var(--mini-sym);
+  flex-shrink: 0;
+}
+
+.sim-sym-goal {
+  border-radius: 50%;
+  background: var(--text);
+  border: 1px solid var(--surface);
+  box-sizing: border-box;
+}
+
+.sim-sym-yellow,
+.sim-sym-red {
+  width: calc(var(--mini-sym) * 0.7);
+  border-radius: 2px;
+  background: var(--warning);
+}
+
+.sim-sym-red {
+  background: var(--danger);
+}
+
+.sim-sym-sub {
+  border-radius: 50%;
+  background: var(--surface-2);
+  position: relative;
+}
+
+.sim-sym-sub::after {
+  content: "";
+  position: absolute;
+  inset: 25%;
+  border-top: 2px solid var(--text);
+  border-right: 2px solid var(--text);
+  transform: rotate(45deg);
+}
+
+.sim-sym-more {
+  font-size: calc(var(--mini-sym) * 0.8);
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1;
 }
 
 .sim-mini-reset {
@@ -886,7 +1011,7 @@
 }
 
 .sim-mini-name {
-  font-size: 0.72rem;
+  font-size: var(--mini-name);
   font-weight: 700;
   color: var(--text);
   line-height: 1.1;
