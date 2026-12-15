@@ -108,7 +108,7 @@ const neededIds = [
   "penaltiesBtn", "simSubPanel", "simSubsLeft", "simFormationSelect",
   "subOutList", "simSubPreview", "simTabBenchBtn",
   "simTabStatsBtn", "simBenchPanel", "simBenchPosFilters",
-  "simBenchSortFilters", "subInList", "confirmSubBtn",
+  "simBenchSortFilters", "subInList", "confirmSubBtn", "simArrangeBtn", "simAutoPickBtn", "simSaveTacticBtn",
   "simOpponentSelect", "simFormationSelectContainer",
   "pitch", "tableView", "dashboardView", "leagueView", "teamStatsView",
   "transferView", "inboxView", "playerDetailView", "negotiationView",
@@ -609,8 +609,8 @@ async function playtestAjustes() {
   drag(10, before[10], [20, 45]);
   const after = Array.from({ length: 11 }, (_, i) => spotOf(i));
   const othersSame = after.every((s, i) => [1, 10].includes(i) || s.join() === before[i].join());
-  see("arrastar para formação torta", after[1].join() === "50,30" && after[10].join() === "20,45" && othersSame && /data-reset-spots/.test(elements.simMiniPitch.innerHTML),
-    `${lbName} de ${before[1].join("%/")}% para 50%/30% (lateral no meio-campo) e ${nameOf(10)} de ${before[10].join("%/")}% para 20%/45%; os outros 9 parados; aparece "Arrumar no 4-3-3"`);
+  see("arrastar para formação torta", after[1].join() === "50,30" && after[10].join() === "20,45" && othersSame,
+    `${lbName} de ${before[1].join("%/")}% para 50%/30% (lateral no meio-campo) e ${nameOf(10)} de ${before[10].join("%/")}% para 20%/45%; os outros 9 parados`);
   see("soltar não seleciona", !/class="sub-list-item sim-mini-node selected/.test(elements.simMiniPitch.innerHTML) && elements.cancelSubSelBtn.disabled,
     "o clique que vem junto ao soltar é ignorado: ninguém fica selecionado por engano");
   clickRow(elements.simMiniPitch, 10);
@@ -623,11 +623,11 @@ async function playtestAjustes() {
   elements.simFormationSelect.onchange({ target: { value: "4-4-2" } });
   elements.simFormationSelect.onchange({ target: { value: "4-3-3" } });
   const reset = Array.from({ length: 11 }, (_, i) => spotOf(i));
-  see("formação no seletor arruma todos", reset.every((s, i) => s.join() === before[i].join()) && !/data-reset-spots/.test(elements.simMiniPitch.innerHTML),
-    "4-4-2 e de volta ao 4-3-3: os 11 voltam às posições da formação e o botão some");
+  see("formação no seletor arruma todos", reset.every((s, i) => s.join() === before[i].join()),
+    "4-4-2 e de volta ao 4-3-3: os 11 voltam às posições da formação");
   drag(4, spotOf(4), [70, 60]);
-  elements.simMiniPitch.onclick({ target: { dataset: { resetSpots: "1" }, closest: () => null } });
-  see("botão Arrumar (mesma formação)", spotOf(4).join() === before[4].join(), "sem trocar de formação, \"Arrumar no 4-3-3\" devolve o arrastado");
+  elements.simArrangeBtn.onclick();
+  see("botão Arrumar (mesma formação)", spotOf(4).join() === before[4].join(), "sem trocar de formação, \"Arrumar\" na barra do Banco devolve o arrastado");
   sim.stop();
 
   // Arrastar no meio do jogo não sorteia nada: núcleo igual ao da partida sem arrastar.

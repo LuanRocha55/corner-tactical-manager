@@ -110,7 +110,7 @@ const neededIds = [
   "penaltiesBtn", "simSubPanel", "simSubsLeft", "simFormationSelect",
   "subOutList", "simSubPreview", "simTabBenchBtn",
   "simTabStatsBtn", "simBenchPanel", "simBenchPosFilters",
-  "simBenchSortFilters", "subInList", "confirmSubBtn",
+  "simBenchSortFilters", "subInList", "confirmSubBtn", "simArrangeBtn", "simAutoPickBtn", "simSaveTacticBtn",
   "simOpponentSelect", "simFormationSelectContainer",
   "pitch", "tableView", "dashboardView", "leagueView", "teamStatsView",
   "transferView", "inboxView", "playerDetailView", "negotiationView",
@@ -1072,13 +1072,14 @@ test("mini-campo: arrastar deixa a formação torta sem quebrar clique; formaç�
   drag(1, 50, 30);
   assert.equal(spot(1), "50,30", "lateral arrastado para o meio-campo");
   assert.doesNotMatch(elements.simMiniPitch.innerHTML, /class="sub-list-item selected/, "soltar não seleciona");
-  assert.match(elements.simMiniPitch.innerHTML, /data-reset-spots/, "botão para arrumar aparece");
   tap(elements.simMiniPitch, 1);
   assert.match(elements.subOutList.innerHTML, /class="sub-list-item selected[^"]*" data-idx="1"/, "toque sem arrastar seleciona");
   elements.simFormationSelect.onchange({ target: { value: "4-4-2" } });
   elements.simFormationSelect.onchange({ target: { value: "4-3-3" } });
   assert.equal(spot(1), original, "selecionar formação devolve à posição da formação");
-  assert.doesNotMatch(elements.simMiniPitch.innerHTML, /data-reset-spots/);
+  drag(1, 50, 30);
+  elements.simArrangeBtn.onclick();
+  assert.equal(spot(1), original, "Arrumar devolve o arrastado sem trocar de formação");
   sim.stop();
   elements.simOpponentSelect.value = "liverpool.json";
 });
@@ -1104,11 +1105,84 @@ test("A1: campinho com nota ao vivo e símbolos; substituições no snapshot dos
   assert.ok(away.length >= 1, "o adversário também troca e fica registrado");
   for (const s of away) assert.ok(s.minute >= 55 && s.outName && s.inName);
   const pitch = elements.simMiniPitch.innerHTML;
-  assert.match(pitch, new RegExp(`data-sym-idx="10">[^]*?sim-sym-sub" title="Saiu CA Titular, entrou CA Reserva ${home[0].minute}&#39;"`));
+  assert.match(pitch, new RegExp(`data-sym-idx="10">(?:(?!sim-mini-name)[^])*?sim-sym-sub" title="Saiu CA Titular, entrou CA Reserva ${home[0].minute}&#39;"`));
   const goalSyms = (pitch.match(/sim-sym-goal" title="Gol \d+&#39;"/g) || []).length;
   assert.equal(goalSyms, Math.min(snap.homeScorers.length, 11), "cada gol do time aparece como bola com minuto");
   assert.equal((pitch.match(/class="sim-mini-note"/g) || []).length, 11 - (pitch.match(/expelled-player/g) || []).length);
   assert.match(pitch, /class="sim-mini-note"[^>]*style="background: var\(--perf-(blue|green|yellow|orange|red)\);"/);
   sim.stop();
   elements.simOpponentSelect.value = "liverpool.json";
+});
+
+test("A2: Auto-escalar só reorganiza os 11 sem gastar troca; arrastar reserva sobre titular prepara a troca; painel do tocado", async () => {
+  const sim = await openVascoSubs();
+  elements.startSimBtn.onclick();
+  await sim.stepMinute();
+  const titleAt = (i) => elements.simMiniPitch.innerHTML.match(new RegExp(`data-idx="${i}"[^>]*title="([^"]+)"`))?.[1];
+  // Troca de posição CA ↔ PE (não conta substituição) e Auto-escalar devolve cada um.
+  tap(elements.subOutList, 10);
+  tap(elements.subOutList, 8);
+  elements.confirmSubBtn.onclick();
+  assert.match(titleAt(10), /^PE Titular/);
+  elements.simAutoPickBtn.onclick();
+  assert.match(titleAt(10), /^CA Titular · CA$/, "Auto-escalar põe o CA de volta no CA");
+  assert.match(titleAt(8), /^PE Titular · PE$/);
+  assert.equal(elements.simSubsLeft.innerText, 5, "Auto-escalar não gasta substituição");
+  assert.equal(sim.getSnapshot().substitutions.length, 0);
+
+  // Painel do jogador tocado: dois fortes e posição ocupada contra a natural.
+  tap(elements.subOutList, 6);
+  assert.match(elements.simSubPreview.innerHTML, /Titular escolhido: <strong>VOL Titular<\/strong>/);
+  assert.match(elements.simSubPreview.innerHTML, /Fortes: [A-ZÁ-Ú][a-zô]{2} \d+ · [A-ZÁ-Ú][a-zô]{2} \d+/);
+  assert.match(elements.simSubPreview.innerHTML, /Ocupa MC, natural VOL: fora de posição/);
+  elements.cancelSubSelBtn.onclick();
+
+  // Arrastar um reserva sobre um titular do campinho deixa o Confirmar troca pronto.
+  const caRes = benchIdxOf("CA Reserva");
+  const node = (idx) => ({ dataset: { idx: String(idx) }, classList: { contains: () => false, add() {}, remove() {} } });
+  elements.subInList.ondragstart({ target: { closest: () => node(caRes) } });
+  elements.simMiniPitch.ondrop({ target: { closest: () => node(10) }, preventDefault() {} });
+  assert.match(elements.simSubPreview.innerHTML, /Pronto: sai <strong>CA Titular<\/strong>[\s\S]*entra <strong>CA Reserva<\/strong>/);
+  assert.equal(elements.confirmSubBtn.disabled, false, "Confirmar troca habilitado");
+  elements.confirmSubBtn.onclick();
+  assert.equal(elements.simSubsLeft.innerText, 4, "a troca em si segue sendo substituição");
+  sim.stop();
+  elements.simOpponentSelect.value = "liverpool.json";
+});
+
+test("A2: Salvar tática não mexe na partida em curso e grava no formato da Prancheta ao fechar", async () => {
+  try {
+    const sim = await openVascoSubs();
+    elements.startSimBtn.onclick();
+    await sim.stepMinute();
+    const name = (await Storage.getCurrentFormation?.()) || "4-3-3";
+    const before = JSON.stringify(appCore.formations);
+    const lineupIds = appCore.squad.slice(0, 11).map((p) => p.id);
+    ["customModal", "customModalMessage", "customModalInput", "customModalOk", "customModalCancel"].forEach((id) => {
+      elements[id] = makeEl(id, id === "customModalInput" ? "input" : "div");
+    });
+    // Durante um lance a ferramenta fica travada; avança até o lance terminar.
+    let saving = null;
+    for (let i = 0; i < 30 && !elements.customModalOk.onclick; i++) {
+      saving = elements.simSaveTacticBtn.onclick();
+      for (let k = 0; k < 5 && !elements.customModalOk.onclick; k++) await new Promise((r) => setTimeout(r, 0));
+      if (!elements.customModalOk.onclick) await sim.stepMinute();
+    }
+    assert.match(elements.customModalMessage.innerHTML, /Grava ao fim desta partida/);
+    elements.customModalOk.onclick();
+    await saving;
+    assert.equal(JSON.stringify(appCore.formations), before, "durante a partida o motor segue com a tática de antes");
+    assert.deepEqual(appCore.squad.slice(0, 11).map((p) => p.id), lineupIds, "elenco só muda ao fechar");
+    sim.stop();
+    const saved = appCore.formations[name];
+    assert.equal(saved.length, 11, "11 vagas {t, l}");
+    assert.ok(saved.every((slot) => Number.isFinite(slot.t) && Number.isFinite(slot.l)));
+    const stored = await Storage.getTactics();
+    assert.deepEqual(stored[name], saved, "futTactics gravado igual ao da memória");
+    assert.deepEqual(appCore.squad.slice(0, 11).map((p) => p.status), Array(11).fill("titular"));
+    assert.equal(await Storage.getCurrentFormation(), name);
+  } finally {
+    ["customModal", "customModalMessage", "customModalInput", "customModalOk", "customModalCancel"].forEach((id) => delete elements[id]);
+    elements.simOpponentSelect.value = "liverpool.json";
+  }
 });

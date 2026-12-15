@@ -6,6 +6,7 @@ import {
   applyMatchResults,
   registerMatchResult,
   saveToLocal,
+  saveTacticsToLocal,
 } from "../core/appCore.js";
 import { createRNG, careerRNG } from "../core/rng.js";
 import { eligibleBench } from "../core/squadGroups.js";
@@ -75,6 +76,7 @@ import {
   smartAssignToSlots,
   calculateMatchPowers,
 } from "./simTactics.js";
+import { getEfootballPosition } from "../tactics/pitchTactics.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "../ui/teams.js";
 import { getFIFAEvent, advanceAfterFIFAWindow } from "../core/fifaCalendar.js";
 import {
@@ -926,6 +928,170 @@ export async function openMatchSimulation(options = {}) {
     };
   }
 
+  // Poder da Prancheta no Banco (A2). Nada aqui roda sem toque do usuário, então a
+  // partida sem toques segue idêntica; nenhuma ação gasta substituição.
+  const pitchToolsLocked = () => {
+    const locked = controlsLocked || minute >= 90;
+    if (locked && subPreviewEl) {
+      subPreviewEl.classList.remove("ready");
+      subPreviewEl.innerHTML = minute >= 90
+        ? "Partida encerrada: a escalação não muda mais."
+        : "Lance em andamento: espere ele terminar para mexer na escalação.";
+    }
+    return locked;
+  };
+  const arrangeBtn = document.getElementById("simArrangeBtn");
+  if (arrangeBtn) {
+    arrangeBtn.onclick = () => {
+      miniPitchSpots = {};
+      tacticalNote(`📋 Campinho arrumado no <strong>${escapeHtml(currentFormation)}</strong>.`);
+      renderSubLists(true);
+    };
+  }
+  const autoPickBtn = document.getElementById("simAutoPickBtn");
+  if (autoPickBtn) {
+    autoPickBtn.onclick = () => {
+      if (pitchToolsLocked()) return;
+      const slots = getTacticalPositions(currentFormation, formations);
+      const before = new Map(homeActivePlayers.map((p, i) => [p?.id, slots[i]?.pos]));
+      // Só os 11 em campo trocam de vaga entre si; trocar jogador continua sendo substituição.
+      homeActivePlayers = smartAssignToSlots(homeActivePlayers, currentFormation, formations);
+      miniPitchSpots = {};
+      formationNote = "";
+      clearSelection();
+      const moved = homeActivePlayers
+        .map((p, i) => (p && !p.isExpelled && before.get(p.id) !== slots[i]?.pos ? `${p.name} ${before.get(p.id) || "?"}→${slots[i]?.pos || "?"}` : ""))
+        .filter(Boolean);
+      tacticalNote(moved.length
+        ? `📋 Auto-escalar no ${escapeHtml(currentFormation)} (sem gastar substituição): ${escapeHtml(moved.join(", "))}.`
+        : `📋 Auto-escalar: os 11 já estão nas melhores vagas do ${escapeHtml(currentFormation)}.`);
+      refreshTacticsWarning();
+      renderSubLists(true);
+    };
+  }
+  // Salvar tática grava a tática do clube no formato da Prancheta, mas só ao fechar a
+  // partida: o motor lê `formations` e a escalação a cada lance, então mexer nelas agora
+  // mudaria o jogo em curso.
+  let pendingTactic = null;
+  const applyPendingTactic = () => {
+    if (!pendingTactic) return;
+    const { name, slots, ids } = pendingTactic;
+    pendingTactic = null;
+    formations[name] = slots;
+    const byId = new Map(squad.map((p) => [p?.id, p]));
+    const lineup = ids.map((id) => byId.get(id)).filter(Boolean);
+    if (lineup.length === 11) {
+      const rest = squad.filter((p) => !ids.includes(p?.id));
+      lineup.forEach((p) => {
+        p.status = "titular";
+      });
+      rest.forEach((p) => {
+        if (p && p.status === "titular") p.status = "reserva";
+      });
+      squad.splice(0, squad.length, ...lineup, ...rest);
+    }
+    // A Prancheta lê o seletor dela: sincroniza já, sem esperar recarregar o jogo.
+    const boardSelect = document.getElementById("formationSelect");
+    if (boardSelect) {
+      if (![...(boardSelect.options || [])].some((o) => o.value === name)) {
+        const opt = document.createElement("option");
+        opt.value = opt.innerText = name;
+        boardSelect.appendChild(opt);
+      }
+      boardSelect.value = name;
+    }
+    Promise.resolve()
+      .then(() => saveTacticsToLocal())
+      .then(() => Storage.setCurrentFormation(name))
+      .then(() => saveToLocal())
+      .catch((err) => logError?.("Falha ao gravar a tática salva no Banco", err));
+  };
+  const saveTacticBtn = document.getElementById("simSaveTacticBtn");
+  if (saveTacticBtn) {
+    saveTacticBtn.onclick = async () => {
+      if (pitchToolsLocked()) return;
+      const refuse = (msg) => {
+        if (subPreviewEl) {
+          subPreviewEl.classList.remove("ready");
+          subPreviewEl.innerHTML = msg;
+        }
+        tacticalNote(`⚠️ ${msg}`);
+      };
+      const ids = homeActivePlayers.filter((p) => p && !p.isExpelled).map((p) => p.id);
+      if (ids.length !== 11) {
+        refuse("Tática não salva: com expulsão não há 11 em campo. Salve na Prancheta depois da partida.");
+        return;
+      }
+      // Mesmo formato da Prancheta: 11 vagas {t, l}, já com os arrastes do campinho.
+      const base = Array.isArray(formations[currentFormation]) && formations[currentFormation].length === 11
+        ? formations[currentFormation].map((slot) => ({ ...slot }))
+        : getTacticalPositions(currentFormation, formations).map((s) => ({ t: s.y, l: s.x }));
+      Object.entries(miniPitchSpots).forEach(([idx, spot]) => {
+        const slot = base[Number(idx)];
+        if (!slot || !spot) return;
+        slot.t = Math.round((12 + ((spot.left - 11) * 76) / 78) * 10) / 10;
+        slot.l = Math.round((5 + ((88 - spot.top) * 87) / 76) * 10) / 10;
+      });
+      const keepers = base.filter((slot) => getEfootballPosition(Number(slot.t), Number(slot.l)) === "GOL").length;
+      if (keepers !== 1) {
+        refuse(`Tática não salva: o ${escapeHtml(currentFormation)} precisa de exatamente um goleiro (tem ${keepers}). Use Arrumar e tente de novo.`);
+        return;
+      }
+      const ok = await showCustomModal(
+        `Salvar o ${escapeHtml(currentFormation)} e os 11 em campo como tática do clube? Grava ao fim desta partida, vale para as próximas e abre igual na Prancheta.`,
+        "confirm",
+        "btn-primary",
+      );
+      if (!ok) return;
+      pendingTactic = { name: currentFormation, slots: base, ids };
+      tacticalNote(`💾 Tática do clube: <strong>${escapeHtml(currentFormation)}</strong> com os 11 em campo. Grava ao fim da partida e a Prancheta abre igual.`);
+    };
+  }
+
+  // Arrastar um reserva sobre um titular (no campinho ou na lista) prepara a troca
+  // e deixa o Confirmar troca pronto; a troca em si segue as regras de sempre.
+  let benchDragIdx = -1;
+  const clearDropMarks = () => {
+    document.querySelectorAll?.(".sim-drop-target").forEach((el) => el.classList.remove("sim-drop-target"));
+  };
+  const dropBenchOnSlot = (inIdx, outIdx) => {
+    const inP = homeBench[inIdx];
+    const outP = homeActivePlayers[outIdx];
+    if (!inP || inP.substitutedOut || !outP || outP.isExpelled) return false;
+    if (pitchToolsLocked() || (kickedOff && homeSubs >= 5)) return false;
+    selectedInIdx = inIdx;
+    selectedOutIdx = outIdx;
+    swapTargetIdx = -1;
+    renderSubLists(true);
+    checkSubButton();
+    return true;
+  };
+  const wireDropTarget = (el) => {
+    if (!el) return;
+    el.ondragover = (e) => {
+      if (benchDragIdx < 0) return;
+      const node = e.target?.closest?.(".sub-list-item");
+      if (!node || node.classList?.contains("expelled-player") || node.classList?.contains("sim-mini-leaving")) return;
+      e.preventDefault?.();
+      if (!node.classList.contains("sim-drop-target")) {
+        clearDropMarks();
+        node.classList.add("sim-drop-target");
+      }
+    };
+    el.ondragleave = (e) => {
+      if (!el.contains?.(e.relatedTarget)) clearDropMarks();
+    };
+    el.ondrop = (e) => {
+      const node = e.target?.closest?.(".sub-list-item");
+      const inIdx = benchDragIdx;
+      benchDragIdx = -1;
+      clearDropMarks();
+      if (!node || inIdx < 0) return;
+      e.preventDefault?.();
+      dropBenchOnSlot(inIdx, Number(node.dataset.idx));
+    };
+  };
+
   const subPreviewEl = document.getElementById("simSubPreview");
   if (subPreviewEl) {
     subPreviewEl.onclick = (e) => {
@@ -986,7 +1152,15 @@ export async function openMatchSimulation(options = {}) {
       const capBtn = outP.captain
         ? ""
         : ` <button type="button" class="sim-sub-cancel" data-make-captain="1">Passar a braçadeira</button>`;
-      preview.innerHTML = `Titular escolhido: <strong>${escapeHtml(outP.name)}</strong> (${Math.floor(outP.currentStamina ?? 100)}%). Escolha um reserva ou outro titular para trocar de posição.${capBtn}`;
+      // Painel do jogador tocado (A2): dois fortes e posição ocupada contra a natural.
+      const slotPos = slots[selectedOutIdx]?.pos || "?";
+      const natural = outP.aptitude?.[0] || "?";
+      const move = describePositionMove(outP, slotPos);
+      const fortes = topAttributes(outP, 2).map((a) => `${a.label} ${a.val}`).join(" · ");
+      const posLine = move.outOfPosition
+        ? `<span class="sim-warn">⚠ Ocupa ${escapeHtml(slotPos)}, natural ${escapeHtml(natural)}: fora de posição, OVR ${move.ovr} → ~${move.estOvr}</span>`
+        : `Ocupa ${escapeHtml(slotPos)}, natural ${escapeHtml(natural)}`;
+      preview.innerHTML = `Titular escolhido: <strong>${escapeHtml(outP.name)}</strong> (${Math.floor(outP.currentStamina ?? 100)}%)${fortes ? ` · Fortes: ${escapeHtml(fortes)}` : ""}<br>${posLine}<br>Escolha um reserva (ou arraste um sobre ele) ou outro titular para trocar de posição.${capBtn}`;
     } else if (inP) {
       preview.classList.remove("ready");
       preview.innerHTML = `Reserva escolhido: <strong>${escapeHtml(inP.name)}</strong> (${escapeHtml(inP.aptitude?.[0] || "?")}). Toque no titular que vai sair.`;
@@ -1032,6 +1206,8 @@ export async function openMatchSimulation(options = {}) {
       const slotIdx = parseInt(item.dataset.idx, 10);
       if (Number.isNaN(slotIdx)) return;
       const preview = subPreviewEl;
+      // Expulso no lance do cartão ainda aparece, mas já não pode ser escolhido.
+      if (item.classList.contains("sim-mini-leaving")) return;
       if (item.classList.contains("expelled-player")) {
         const slotPos = getTacticalPositions(currentFormation, formations)[slotIdx]?.pos || "?";
         if (
@@ -1092,6 +1268,26 @@ export async function openMatchSimulation(options = {}) {
       }
     };
   }
+
+  if (subInList) {
+    subInList.ondragstart = (e) => {
+      const item = e.target?.closest?.(".sub-list-item");
+      if (!item || item.classList.contains("disabled-sub")) {
+        e.preventDefault?.();
+        return;
+      }
+      benchDragIdx = Number(item.dataset.idx);
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", String(benchDragIdx));
+      }
+    };
+    subInList.ondragend = () => {
+      benchDragIdx = -1;
+      clearDropMarks();
+    };
+  }
+  wireDropTarget(subOutList);
 
   // Teclado: Enter/Espaço no cartão focado age como clique (reatribuído a cada partida).
   for (const list of [subOutList, subInList]) {
@@ -1239,7 +1435,10 @@ export async function openMatchSimulation(options = {}) {
       });
     };
 
-    if (subInList) {
+    // Reserva sendo arrastado: o banco não se redesenha no meio do arraste (o item
+    // arrastado sumiria e o índice ficaria velho); redesenho forçado cancela o arraste.
+    if (benchDragIdx >= 0 && force) benchDragIdx = -1;
+    if (subInList && benchDragIdx < 0) {
       let benchHtml = "";
       if (selectedInIdx !== -1 && !filteredBench.some((p) => p.originalIdx === selectedInIdx)) {
         benchHtml += benchRowHtml(
@@ -1254,6 +1453,7 @@ export async function openMatchSimulation(options = {}) {
         benchHtml += `<div class="sub-list-empty">Nenhum reserva em ${filterLabel}.</div>`;
       }
       subInList.innerHTML = benchHtml;
+      subInList.querySelectorAll?.(".sub-list-item:not(.disabled-sub)").forEach((el) => el.setAttribute("draggable", "true"));
     }
 
     if (subOutList) {
@@ -1308,10 +1508,8 @@ export async function openMatchSimulation(options = {}) {
           const note = vacant ? "" : miniNoteHtml(p, slotIdx);
           return `<div class="sub-list-item sim-mini-node${state ? ` ${state}` : ""}" data-idx="${slotIdx}" tabindex="0" role="button" aria-pressed="${slotIdx === selectedOutIdx}" title="${escapeHtml(vacant ? `Posição vaga (${slot.pos})` : `${p.name} · ${slot.pos}`)}" style="left: ${left.toFixed(1)}%; top: ${top.toFixed(1)}%;"><span class="sim-mini-circle">${escapeHtml(slot.pos)}${note}<span class="sim-mini-symbols" data-sym-idx="${slotIdx}">${miniSymbolsHtml(p, slotIdx)}</span></span><span class="sim-mini-name">${escapeHtml(shortName)}</span></div>`;
         })
-        .join("") +
-        (Object.keys(miniPitchSpots).length
-          ? `<button type="button" class="sim-mini-reset" data-reset-spots="1" title="Volta todos às posições da formação ${escapeHtml(currentFormation)}">Arrumar no ${escapeHtml(currentFormation)}</button>`
-          : "");
+        .join("");
+      if (arrangeBtn) arrangeBtn.title = `Volta todos às posições do ${currentFormation}`;
       // Arrastar move o jogador para qualquer lugar; toque sem arrastar segue
       // sendo o clique dos cards (seleção para troca e troca de posição).
       const spotFrom = (e) => {
@@ -1354,14 +1552,10 @@ export async function openMatchSimulation(options = {}) {
           miniPitchSuppressClick = false;
           return;
         }
-        if (e.target?.dataset?.resetSpots) {
-          miniPitchSpots = {};
-          renderSubLists(true);
-          return;
-        }
         subOutList?.onclick?.(e);
       };
       miniPitch.onkeydown = (e) => subOutList?.onkeydown?.(e);
+      wireDropTarget(miniPitch);
     }
 
     if (document.getElementById("simSubsLeft")) {
@@ -2015,6 +2209,7 @@ export async function openMatchSimulation(options = {}) {
   }
 
   const closeSimulationView = () => {
+    applyPendingTactic();
     isSimulationActive = false;
     clockGeneration++;
     resolveClockGate();

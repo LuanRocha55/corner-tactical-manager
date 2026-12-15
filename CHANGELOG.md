@@ -2,6 +2,14 @@
 
 ## Em desenvolvimento
 
+### Rodada 2, A2: poder da Prancheta no Banco
+- Barra Arrumar, Auto-escalar e Salvar tática acima do campinho, visível sem rolagem em 1366x768. PNG e JSON ficam só na Prancheta.
+- Auto-escalar reorganiza só os 11 em campo nas melhores vagas da formação e não gasta substituição.
+- Arrastar um reserva sobre um titular (no campinho ou na lista) marca o alvo e deixa o Confirmar troca pronto; a troca em si segue as regras de sempre.
+- Tocar um titular mostra os dois atributos mais fortes e a posição ocupada contra a natural, com o OVR estimado quando está fora de posição.
+- Salvar tática pede confirmação e grava ao fim da partida, no formato da Prancheta (11 vagas `{t, l}` em `futTactics`, formação atual e os 11 como titulares). Durante a partida o motor segue com a tática de antes. Recusa com aviso se houver expulso ou se a formação não tiver exatamente um goleiro.
+- Durante um lance especial as ferramentas avisam e esperam; o expulso no lance do cartão já não pode ser escolhido. Impressão digital 424242 idêntica numa partida sem toques.
+
 ### Rodada 2, A1: Banco com nota ao vivo e símbolos no campinho
 - Cada nó do campinho do Banco tem o círculo com a posição, o sobrenome abaixo, o selo da nota ao vivo no canto superior direito (cores de desempenho, uma casa, atualiza a cada lance) e, no canto inferior esquerdo, bola de gol, cartão amarelo, cartão vermelho e seta de troca, com o minuto ao passar o mouse; até 3 símbolos e depois ×N. Medidas: círculo 30/40 px, selo 28x16/34x20 px, símbolos 12/14 px em 1366/1920; nada sai do nó nem do campinho.
 - Expulso fica a 40% no lance do cartão e vira vaga no lance seguinte. A seta de troca fica no nó de quem entrou, com "Saiu X, entrou Y" e o minuto.

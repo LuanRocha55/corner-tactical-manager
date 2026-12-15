@@ -995,6 +995,40 @@
   line-height: 1;
 }
 
+.sim-pitch-tools {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+
+.sim-pitch-tool {
+  flex: 1;
+  width: auto;
+  margin: 0;
+  padding: 6px 4px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.sim-pitch-tool:hover {
+  background: var(--surface-3);
+}
+
+.sim-sub-in-list .sub-list-item[draggable="true"] {
+  cursor: grab;
+}
+
+.sim-sub-out-list .sub-list-item.sim-drop-target {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
 .sim-mini-reset {
   position: absolute;
   top: 6px;

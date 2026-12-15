@@ -101,7 +101,7 @@ const neededIds = [
   "penaltiesBtn", "simSubPanel", "simSubsLeft", "simFormationSelect",
   "simMiniPitch", "miniPitchPlayers", "simSubPreview", "simTabBenchBtn",
   "simTabStatsBtn", "simBenchPanel", "simBenchPosFilters",
-  "simBenchSortFilters", "subInList", "confirmSubBtn",
+  "simBenchSortFilters", "subInList", "confirmSubBtn", "simArrangeBtn", "simAutoPickBtn", "simSaveTacticBtn",
   "simOpponentSelect", "simFormationSelectContainer",
   "pitch", "tableView", "dashboardView", "leagueView", "teamStatsView",
   "transferView", "inboxView", "playerDetailView", "negotiationView",
