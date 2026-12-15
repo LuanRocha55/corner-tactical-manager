@@ -502,7 +502,8 @@ export async function openMatchSimulation(options = {}) {
   const substitutions = [];
   const recordSubstitution = (side, outP, inP) => {
     substitutions.push({
-      minute,
+      // Troca do usuário é narrada na hora com o relógio exibido; a do rival segue o lance.
+      minute: side === "home" && revealBuffer ? clockMinute : minute,
       side,
       outId: outP?.id ?? null,
       outName: outP?.name || "",
@@ -2023,6 +2024,7 @@ export async function openMatchSimulation(options = {}) {
         homePlayedIds.add(inPlayer.id);
         homeSubs++;
         recordSubstitution("home", outPlayer, inPlayer);
+        renderFlowChart();
         clearSelection();
         populateSubSelects(true);
         const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
@@ -2114,7 +2116,7 @@ export async function openMatchSimulation(options = {}) {
       mk.minute = Math.min(90, Math.max(1, mk.minute));
     });
     substitutions.forEach((sub) => {
-      if (sub.minute <= shown) marks.push({ minute: sub.minute, type: "troca", side: sub.side === "home" ? "user" : "opp", label: `${sub.outName} ↔ ${sub.inName}` });
+      if (sub.side === "home" || sub.minute <= shown) marks.push({ minute: Math.min(90, Math.max(1, sub.minute)), type: "troca", side: sub.side === "home" ? "user" : "opp", label: `${sub.outName} ↔ ${sub.inName}` });
     });
     const stack = new Map();
     for (const mk of marks) {

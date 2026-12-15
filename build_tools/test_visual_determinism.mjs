@@ -677,6 +677,36 @@ test("F3: loop visita 1..90 em ordem e snapshot/registros/sorteios igualam o ste
   assert.deepEqual(history, Array.from({ length: 90 }, (_, i) => i + 1));
 });
 
+test("Troca ao vivo: fluxo marca no minuto exibido e na hora, mesmo com o motor à frente", async () => {
+  const sim = await openLoopSim(424242, { clockMsPerMinute: 60 });
+  elements.startSimBtn.onclick?.();
+  let shownAt = null;
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    const state = sim.getClockState();
+    if (state.minute >= 1 && state.minute < sim.getSnapshot().minute && elements.subInList.innerHTML.includes('data-idx="0"')) {
+      tap(elements.subInList, 0);
+      tap(elements.subOutList, 10);
+      if (elements.confirmSubBtn.disabled === false) {
+        shownAt = state.minute;
+        elements.confirmSubBtn.onclick();
+        break;
+      }
+      elements.cancelSubSelBtn.onclick?.();
+    }
+    await sleepReal(3);
+  }
+  const subs = sim.getSnapshot().substitutions;
+  const svg = elements.simFlow.innerHTML;
+  const engineMinute = sim.getSnapshot().minute;
+  stopAndRestore(sim);
+  assert.ok(shownAt !== null, "não achou janela com o relógio atrás do motor");
+  assert.ok(engineMinute > shownAt, `motor ${engineMinute}' à frente do relógio ${shownAt}'`);
+  assert.equal(subs.length, 1);
+  assert.equal(subs[0].minute, shownAt, "troca gravada com o minuto exibido");
+  assert.match(svg, new RegExp(`sim-flow-sub" data-minute="${shownAt}" data-side="user"`), "marca no fluxo na hora, no minuto exibido");
+});
+
 test("F3: nada do lance aparece antes de b; decisão entra na hora e vale do próximo lance", async () => {
   const sim = await openLoopSim(424242, { clockMsPerMinute: 60 });
   elements.startSimBtn.onclick?.();
