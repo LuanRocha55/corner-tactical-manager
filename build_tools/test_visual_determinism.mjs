@@ -1384,3 +1384,59 @@ test("A4: fluxo da partida bate com flowForRegisters, mandante em cima, marcas n
   assert.deepEqual(marks("sub"), subs, "seta dupla de cada substituição, no minuto dela");
   assert.ok(subs.length >= 1, "o adversário troca nesta semente");
 });
+
+// Playtest Vasco x Mirassol: troca feita durante a contagem tira de campo um
+// jogador que o lance já calculado (à frente do relógio) vai expulsar.
+async function findUserRedLance() {
+  // Semente 73: vermelho direto no goleiro no lance 41-44 (achada varrendo 1..600).
+  for (const seed of [73]) {
+    const { snap, registers } = await runBotafogo(seed);
+    const red = snap.homeCards.find((c) => c.type === "red");
+    if (!red) continue;
+    const log = snap.logs.find((e) => e.type === "log-card-red" && e.text.includes(red.name));
+    const lance = log && registers.find((r) => r.to === log.minute);
+    // Fora do último lance de cada tempo (cortes param o relógio no apito).
+    if (!lance || lance.to === 45 || lance.to === 90 || lance.to - lance.from < 2) continue;
+    return { seed, name: red.name, lance };
+  }
+  return null;
+}
+
+test("Troca na contagem: jogador substituído não é expulso pelo lance já calculado nem deixa o time com um a menos", async () => {
+  const found = await findUserRedLance();
+  assert.ok(found, "nenhuma semente com vermelho do usuário fora de corte");
+  const { seed, name, lance } = found;
+  const sim = await openLoopSim(seed, { clockMsPerMinute: 40 });
+  elements.startSimBtn.onclick?.();
+  let subbedAt = null;
+  const deadline = Date.now() + 30000;
+  while (Date.now() < deadline) {
+    const snap = sim.getSnapshot();
+    const state = sim.getClockState();
+    if (subbedAt === null && snap.minute === lance.to && state.buffering && state.minute < lance.to) {
+      const out = elements.subOutList.innerHTML.match(new RegExp(`data-idx="(\\d+)"[^>]*title="${name}[^"]*"`));
+      const inIdx = benchIdxOf(name.startsWith("GK") ? "GK Reserva" : "MC Reserva");
+      assert.ok(out, `${name} não está na lista de titulares`);
+      tap(elements.subInList, inIdx);
+      tap(elements.subOutList, Number(out[1]));
+      assert.equal(elements.confirmSubBtn.disabled, false);
+      subbedAt = state.minute;
+      elements.confirmSubBtn.onclick();
+    }
+    if (subbedAt !== null && !state.buffering && state.minute >= lance.to) break;
+    if (snap.minute === 45 && elements.startSimBtn.style.display === "block") elements.startSimBtn.onclick?.();
+    else if (state.paused && subbedAt === null) elements.pauseSimBtn.onclick?.();
+    await sleepReal(3);
+  }
+  await sleepReal(50);
+  const snap = sim.getSnapshot();
+  const subOut = elements.subOutList.innerHTML;
+  stopAndRestore(sim);
+  assert.ok(subbedAt !== null, `não achou a janela do lance ${lance.from}-${lance.to} (semente ${seed})`);
+  const sub = snap.substitutions.find((s) => s.side === "home");
+  assert.equal(sub?.outName, name, "troca registrada");
+  const after = snap.logs.filter((e) => e.minute >= subbedAt).map((e) => e.text).join("\n");
+  assert.ok(!snap.homeCards.some((c) => c.type === "red" && c.name === name), `${name} saiu aos ${subbedAt}' e levou vermelho no lance ${lance.from}-${lance.to}\n${after}`);
+  assert.doesNotMatch(after, /um a menos/, "narração de um a menos com 11 em campo");
+  assert.doesNotMatch(subOut, /expuls/i, "lista de titulares mostra expulso");
+});

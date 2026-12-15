@@ -3305,6 +3305,12 @@ export async function openMatchSimulation(options = {}) {
           let p = onPitch[idx];
           homeFouls++;
           let cardRand = matchRng.next();
+          // O lance é sorteado antes do relógio chegar nele: se o treinador tirou o jogador
+          // durante a contagem, não há cartão para quem já saiu (sem sorteio a mais).
+          if (cardRand < 0.30) {
+            await waitForClockB();
+            if (p.substitutedOut) cardRand = 1;
+          }
           const hasYellow = homeCards.some((c) => c.id === p.id && c.type === "yellow");
           if (cardRand >= 0.025 && cardRand < 0.30 && hasYellow) {
             await presentSpecial(
