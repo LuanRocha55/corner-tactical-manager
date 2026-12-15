@@ -3676,7 +3676,13 @@ export async function openMatchSimulation(options = {}) {
           if (p.currentStamina < 30) riskFactor = 4;
           if (p.currentStamina < 15) riskFactor = 6;
 
-          if (minute >= 5 && matchRng.next() * 10 < riskFactor) {
+          const injuryRoll = minute >= 5 && matchRng.next() * 10 < riskFactor;
+          // O lance é sorteado antes do relógio chegar nele: quem o treinador tirou durante
+          // a contagem já está no banco, sem lesão nem cansaço em campo (sem sorteio a mais).
+          if (isHome) await waitForClockB();
+          if (isHome && p.substitutedOut) {
+            // nada a narrar
+          } else if (injuryRoll) {
             if (isGoalkeeper(p)) return;
 
             p.currentStamina = Math.max(5, p.currentStamina - 10);

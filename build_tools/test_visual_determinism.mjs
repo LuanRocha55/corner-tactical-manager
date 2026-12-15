@@ -1490,3 +1490,49 @@ test("Troca na contagem: gol do lance já sorteado continua, mas é de quem entr
   assert.ok(snap.homeScorers.includes(inName), `gol do lance ${lance.from}-${lance.to} passa para ${inName}`);
   assert.ok(after.some((e) => e.type === "log-goal" && e.text.includes(inName)), "narração do gol com quem entrou");
 });
+
+test("Troca na contagem: quem saiu não se machuca no lance já sorteado", async () => {
+  let found = null;
+  // Semente achada varrendo: lesão do Vasco num lance com contagem (fora do apito).
+  for (const seed of [5]) {
+    const { snap, registers } = await runBotafogo(seed);
+    for (const e of snap.logs) {
+      if (e.type !== "log-injury") continue;
+      const name = snap.homeInjuries.map((x) => x.name).find((n) => e.text.includes(n));
+      const lance = name && registers.find((r) => r.to === e.minute);
+      if (!lance || lance.to === 45 || lance.to === 90 || lance.to - lance.from < 2) continue;
+      found = { seed, name, lance };
+      break;
+    }
+    if (found) break;
+  }
+  assert.ok(found, "nenhuma semente com lesão do usuário fora de corte");
+  const { seed, name, lance } = found;
+  const sim = await openLoopSim(seed, { clockMsPerMinute: 40 });
+  elements.startSimBtn.onclick?.();
+  let subbedAt = null;
+  const deadline = Date.now() + 30000;
+  while (Date.now() < deadline) {
+    const snap = sim.getSnapshot();
+    const state = sim.getClockState();
+    if (subbedAt === null && snap.minute === lance.to && state.buffering && state.minute < lance.to) {
+      const out = elements.subOutList.innerHTML.match(new RegExp(`data-idx="(\\d+)"[^>]*title="${name}[^"]*"`));
+      tap(elements.subInList, benchIdxOf("MC Reserva"));
+      tap(elements.subOutList, Number(out[1]));
+      assert.equal(elements.confirmSubBtn.disabled, false);
+      subbedAt = state.minute;
+      elements.confirmSubBtn.onclick();
+    }
+    if (subbedAt !== null && !state.buffering && state.minute >= lance.to) break;
+    if (snap.minute === 45 && elements.startSimBtn.style.display === "block") elements.startSimBtn.onclick?.();
+    else if (state.paused) elements.pauseSimBtn.onclick?.();
+    await sleepReal(3);
+  }
+  await sleepReal(50);
+  const snap = sim.getSnapshot();
+  stopAndRestore(sim);
+  assert.ok(subbedAt !== null, `não achou a janela do lance ${lance.from}-${lance.to} (semente ${seed})`);
+  const after = snap.logs.filter((e) => e.minute >= subbedAt && !/^🔄 Sai/.test(e.text));
+  assert.ok(!after.some((e) => e.text.includes(name)), `${name} saiu aos ${subbedAt}' e ainda aparece no lance`);
+  assert.ok(!snap.homeInjuries.some((x) => x.name === name), `${name} saiu e ficou lesionado`);
+});
