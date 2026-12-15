@@ -2,6 +2,10 @@
 
 ## Em desenvolvimento
 
+### Rodada 2, fatia 0: impressão digital da semente 424242
+- `build_tools/fixtures/fingerprint_424242.json`, gravada a partir de f079987: Vasco x Botafogo com semente 424242 (2x1, 1217 sorteios, autores e minutos dos gols) e 10 jogos de carreira do Vasco no Brasileirão com a mesma semente (placar, eventos e sorteios de cada jogo, tabela, placares da liga, lesões e extrato).
+- `npm run test:rng` compara contra a referência: qualquer mudança de resultado fica vermelha. Regenerar só para regra nova sob bandeira: `node build_tools/fingerprint_424242.mjs --write`, declarando a segunda impressão aqui.
+
 ### Estrutura das telas: fundação e cabeçalho (fatias 0 e 1)
 - Paleta por papel em `css/base.css`: azul bem escuro (fundos, bordas, texto), verde claro (ativo, seleção, valor bom), amarelo (uma ação principal por tela e atenção) e vermelho só como sinal (cartão vermelho, rebaixamento, Rescindir, Sair da partida). Ciano, laranja e roxo saem de `base.css` e `components.css`, que passam a usar só tokens.
 - Medidas por resolução com `clamp()` entre 1366 e 1920: cabeçalho de 92/104 px, margens, gutter e linha de tabela; grade de 12 colunas (`.grid-12`).
