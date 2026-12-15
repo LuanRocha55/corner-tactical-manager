@@ -122,7 +122,7 @@ const neededIds = [
   "simStageLegend", "simStageSeal", "simStageSkip", "simStageCaption",
   "simStageTerritory", "simStageMomentum", "simTacticsTab",
   "simPostureSelect", "simPressureSelect", "simRhythmSelect", "simMarkingSelect",
-  "cancelSubSelBtn", "simTacticsWarning", "simMatchCard", "simMiniPitch",
+  "cancelSubSelBtn", "simTacticsWarning", "simMatchCard", "simMiniPitch", "simTabBenchSubs",
 ];
 neededIds.forEach((id) => {
   elements[id] = makeEl(id, "div");
@@ -924,7 +924,7 @@ test("F2: troca antes do apito é livre — não consome, não queima e permite 
   assert.match(elements.simSubPreview.innerHTML, /Ajuste antes do apito/);
   assert.match(elements.simSubPreview.innerHTML, /é o capitão/);
   elements.confirmSubBtn.onclick();
-  assert.equal(elements.simSubsLeft.innerText, 5, "antes do apito não consome substituição");
+  assert.equal(elements.simSubsLeft.innerText, 0, "antes do apito não consome substituição");
   assert.doesNotMatch(elements.subInList.innerHTML, /disabled-sub|substituído/, "quem saiu não fica marcado como substituído");
   assert.doesNotMatch(elements.subOutList.innerHTML, /title="Capitão"/, "braçadeira não passa sozinha");
   assert.match(elements.simSubPreview.innerHTML, /Sem capitão em campo/);
@@ -936,13 +936,31 @@ test("F2: troca antes do apito é livre — não consome, não queima e permite 
   tap(elements.subOutList, 7);
   elements.confirmSubBtn.onclick();
   assert.match(elements.subOutList.innerHTML, /MEI Cap/, "MEI Cap volta ao time");
-  assert.equal(elements.simSubsLeft.innerText, 5);
+  assert.equal(elements.simSubsLeft.innerText, 0);
 
   // Capitão por escolha: titular + Passar a braçadeira.
   tap(elements.subOutList, 10);
   assert.match(elements.simSubPreview.innerHTML, /data-make-captain/);
   elements.simSubPreview.onclick({ target: { dataset: { makeCaptain: "1" } } });
   assert.match(elements.subOutList.innerHTML, /data-idx="10"[\s\S]*?title="Capitão"/, "capitão escolhido pelo treinador");
+  sim.stop();
+  elements.simOpponentSelect.value = "liverpool.json";
+});
+
+test("Contador de trocas conta as usadas: sem toques chega ao intervalo 0/5, uma troca vira 1/5", async () => {
+  const sim = await openVascoSubs();
+  elements.startSimBtn.onclick();
+  let guard = 0;
+  while (sim.getSnapshot().minute < 45 && guard++ < 60) await sim.stepMinute();
+  assert.equal(sim.getSnapshot().minute, 45);
+  assert.equal(elements.simSubsLeft.innerText, 0);
+  assert.equal(elements.simTabBenchSubs.innerText, "0/5 substituições");
+  assert.doesNotMatch(elements.simSubPreview.innerHTML, /Limite/);
+  tap(elements.subInList, benchIdxOf("CA Reserva"));
+  tap(elements.subOutList, 10);
+  elements.confirmSubBtn.onclick();
+  assert.equal(elements.simTabBenchSubs.innerText, "1/5 substituições");
+  assert.equal(sim.getSnapshot().substitutions.length, 1);
   sim.stop();
   elements.simOpponentSelect.value = "liverpool.json";
 });
@@ -955,7 +973,7 @@ test("F2: depois do apito a troca consome, queima quem sai e explica ao clicar n
   tap(elements.subInList, caIdx);
   tap(elements.subOutList, 10);
   elements.confirmSubBtn.onclick();
-  assert.equal(elements.simSubsLeft.innerText, 4, "troca ao vivo consome");
+  assert.equal(elements.simSubsLeft.innerText, 1, "troca ao vivo consome");
   const outIdx = benchIdxOf("CA Titular");
   assert.ok(outIdx >= 0);
   tap(elements.subInList, outIdx, ["disabled-sub"]);
@@ -1134,7 +1152,7 @@ test("A2: Auto-escalar só reorganiza os 11 sem gastar troca; arrastar reserva s
   elements.simAutoPickBtn.onclick();
   assert.match(titleAt(10), /^CA Titular · CA$/, "Auto-escalar põe o CA de volta no CA");
   assert.match(titleAt(8), /^PE Titular · PE$/);
-  assert.equal(elements.simSubsLeft.innerText, 5, "Auto-escalar não gasta substituição");
+  assert.equal(elements.simSubsLeft.innerText, 0, "Auto-escalar não gasta substituição");
   assert.equal(sim.getSnapshot().substitutions.length, 0);
 
   // Painel do jogador tocado: dois fortes e posição ocupada contra a natural.
@@ -1152,7 +1170,7 @@ test("A2: Auto-escalar só reorganiza os 11 sem gastar troca; arrastar reserva s
   assert.match(elements.simSubPreview.innerHTML, /Pronto: sai <strong>CA Titular<\/strong>[\s\S]*entra <strong>CA Reserva<\/strong>/);
   assert.equal(elements.confirmSubBtn.disabled, false, "Confirmar troca habilitado");
   elements.confirmSubBtn.onclick();
-  assert.equal(elements.simSubsLeft.innerText, 4, "a troca em si segue sendo substituição");
+  assert.equal(elements.simSubsLeft.innerText, 1, "a troca em si segue sendo substituição");
   sim.stop();
   elements.simOpponentSelect.value = "liverpool.json";
 });

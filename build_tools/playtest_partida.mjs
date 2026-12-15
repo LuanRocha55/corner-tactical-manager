@@ -407,14 +407,14 @@ async function playtestFatia2() {
   clickRow(elements.subOutList, 7);
   const prev = txt(elements.simSubPreview.innerHTML);
   elements.confirmSubBtn.onclick();
-  see("troca antes do apito é livre", elements.simSubsLeft.innerText === 5 && !/substituído/.test(elements.subInList.innerHTML),
-    `prévia "${prev.slice(0, 80)}…"; trocas restantes ${elements.simSubsLeft.innerText}/5; MEI Cap sem marca de substituído`);
+  see("troca antes do apito é livre", elements.simSubsLeft.innerText === 0 && !/substituído/.test(elements.subInList.innerHTML),
+    `prévia "${prev.slice(0, 80)}…"; trocas usadas ${elements.simSubsLeft.innerText}/5; MEI Cap sem marca de substituído`);
   see("capitão não muda sozinho", !/title="Capitão"/.test(elements.subOutList.innerHTML) && /Sem capitão em campo/.test(elements.simSubPreview.innerHTML),
     "o capitão saiu e ninguém recebeu a braçadeira; o Banco avisa \"Sem capitão em campo\"");
   clickRow(elements.subInList, benchIdx("MEI Cap"));
   clickRow(elements.subOutList, 7);
   elements.confirmSubBtn.onclick();
-  see("quem saiu antes do apito volta", /MEI Cap/.test(elements.subOutList.innerHTML) && elements.simSubsLeft.innerText === 5, "MEI Cap voltou ao time sem gastar troca");
+  see("quem saiu antes do apito volta", /MEI Cap/.test(elements.subOutList.innerHTML) && elements.simSubsLeft.innerText === 0, "MEI Cap voltou ao time sem gastar troca");
   clickRow(elements.subOutList, 7);
   elements.simSubPreview.onclick({ target: { dataset: { makeCaptain: "1" } } });
   see("capitão por escolha", /data-idx="7"[\s\S]*?title="Capitão"/.test(elements.subOutList.innerHTML), "\"Passar a braçadeira\" devolveu o capitão a MEI Cap");
@@ -441,8 +441,8 @@ async function playtestFatia2() {
   clickRow(elements.subOutList, 10);
   elements.confirmSubBtn.onclick();
   clickRow(elements.subInList, benchIdx("CA Titular"), ["disabled-sub"]);
-  see("clicar em substituído explica", /já foi substituído nesta partida: pela regra, quem sai não volta/.test(elements.simSubPreview.innerHTML) && elements.simSubsLeft.innerText === 4,
-    `"${txt(elements.simSubPreview.innerHTML)}" (trocas 4/5 após a troca ao vivo)`);
+  see("clicar em substituído explica", /já foi substituído nesta partida: pela regra, quem sai não volta/.test(elements.simSubPreview.innerHTML) && elements.simSubsLeft.innerText === 1,
+    `"${txt(elements.simSubPreview.innerHTML)}" (trocas 1/5 após a troca ao vivo)`);
 
   const order = () => [...elements.subOutList.innerHTML.matchAll(/data-idx="(\d+)"[^>]*title="([^"]+)"/g)].map((m) => m[2]).join("|");
   const before = order();

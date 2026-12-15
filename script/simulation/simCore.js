@@ -1649,10 +1649,10 @@ export async function openMatchSimulation(options = {}) {
     }
 
     if (document.getElementById("simSubsLeft")) {
-      document.getElementById("simSubsLeft").innerText = 5 - homeSubs;
+      document.getElementById("simSubsLeft").innerText = homeSubs;
     }
     const benchTabHint = document.getElementById("simTabBenchSubs");
-    if (benchTabHint) benchTabHint.innerText = `${5 - homeSubs}/5 substituições`;
+    if (benchTabHint) benchTabHint.innerText = `${homeSubs}/5 substituições`;
 
     checkSubButton();
   };
