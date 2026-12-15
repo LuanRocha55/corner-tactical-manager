@@ -2,6 +2,10 @@
 
 ## Em desenvolvimento
 
+### OVR em metais (EA FC adaptado)
+- OVR: 90+ azul (`--ovr-blue`), 80 a 89 ouro (`--ovr-gold`), 75 a 79 prata (`--ovr-silver`), abaixo de 75 bronze (`--ovr-bronze`). A nota de desempenho segue no esquema do Sofascore.
+- Tons claros o bastante para o número escuro do selo: contraste de 5,9:1 (azul) a 10,5:1 (prata). Mesma função de faixa (`getOvrBand`) em Elenco, Ficha, Banco, Prancheta, Mercado e convocação.
+
 ### PNG da Prancheta volta a exportar
 - O html2canvas abortava ao ler as cores de `color-mix` (que o navegador devolve como `color(srgb …)`). Agora a cópia que ele desenha recebe essas cores em `rgba()` (`script/ui/pngExport.js`); a página não muda. Exportação JSON sem mudança.
 

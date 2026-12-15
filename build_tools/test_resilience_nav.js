@@ -2785,15 +2785,15 @@ test("Liga (C2): a barra superior segue a sub-aba Liga, Copa ou Continental", ()
   }
 });
 
-test("OVR e nota por cor no esquema do Sofascore: uma função para cada faixa, só tokens", async () => {
+test("OVR em metais e nota no esquema do Sofascore: uma função para cada faixa, só tokens", async () => {
   const G = await import(pathToFileURL(path.resolve(__dirname, "../script/ui/uiGraphics.js")).href);
   const Cards = await import(pathToFileURL(path.resolve(__dirname, "../script/ui/cardComponents.js")).href);
-  const bands = [91, 90, 89.5, 89, 85, 84, 80, 79, 75, 74.4, 40].map((o) => `${o}:${G.getOvrBand(o)}`);
+  const bands = [91, 90, 89.5, 89, 85, 80, 79.6, 79, 75, 74.4, 40].map((o) => `${o}:${G.getOvrBand(o)}`);
   assert.deepEqual(bands, [
-    "91:blue", "90:blue", "89.5:blue", "89:green", "85:green", "84:yellow",
-    "80:yellow", "79:orange", "75:orange", "74.4:red", "40:red",
+    "91:blue", "90:blue", "89.5:blue", "89:gold", "85:gold", "80:gold",
+    "79.6:gold", "79:silver", "75:silver", "74.4:bronze", "40:bronze",
   ]);
-  for (const [ovr, token] of [[91, "--ovr-blue"], [87, "--ovr-green"], [82, "--ovr-yellow"], [77, "--ovr-orange"], [70, "--ovr-red"]]) {
+  for (const [ovr, token] of [[91, "--ovr-blue"], [84, "--ovr-gold"], [77, "--ovr-silver"], [70, "--ovr-bronze"]]) {
     assert.match(Cards.renderOvrBadge(ovr), new RegExp(`class="pc-ovr" style="background: var\\(${token}\\);"`));
   }
   const notes = [10, 9.96, 9.9, 7, 6.96, 6.9, 6.5, 6.44, 6, 5.9, 3].map((n) => `${n}:${G.getNoteBand(n)}`);
@@ -2806,9 +2806,11 @@ test("OVR e nota por cor no esquema do Sofascore: uma função para cada faixa, 
   const base = fs.readFileSync(path.resolve(__dirname, "../css/base.css"), "utf8");
   for (const c of ["blue", "green", "yellow", "orange", "red"]) {
     assert.match(base, new RegExp(`--perf-${c}: #[0-9a-f]{6};`));
-    assert.match(base, new RegExp(`--ovr-${c}: var\\(--perf-${c}\\);`));
   }
-  assert.doesNotMatch(base, /--ovr-(gold|silver)/, "prata e ouro saem");
+  for (const c of ["blue", "gold", "silver", "bronze"]) {
+    assert.match(base, new RegExp(`--ovr-${c}: #[0-9a-f]{6};`));
+  }
+  assert.doesNotMatch(base, /--ovr-(green|yellow|orange|red)/, "OVR sai do esquema da nota");
   // Nenhuma tela escolhe cor de nota por conta própria.
   for (const rel of ["script/ui/render.js", "script/league/leagueRenderer.js", "script/match/matchPostGame.js", "script/ui/uiTableView.js"]) {
     const src = fs.readFileSync(path.resolve(__dirname, "..", rel), "utf8");

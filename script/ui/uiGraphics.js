@@ -6,15 +6,15 @@ import {
 import { getLeagueInfo } from "../core/leagueCatalog.js";
 import { formatNationalityPt } from "../core/i18nPtBr.js";
 
-// Faixa do OVR: a única regra de cor de OVR do jogo, no mesmo esquema de cores da nota.
-// Arredonda como formatOvr, para a cor bater com o número exibido.
+// Faixa do OVR: a única regra de cor de OVR do jogo, em metais (EA FC adaptado):
+// 90+ azul, 80-89 ouro, 75-79 prata, abaixo de 75 bronze. A nota de desempenho
+// tem escala própria (getNoteBand). Arredonda como formatOvr, para a cor bater com o número.
 export function getOvrBand(ovr) {
   const n = Math.round(Number(ovr) || 0);
   if (n >= 90) return "blue";
-  if (n >= 85) return "green";
-  if (n >= 80) return "yellow";
-  if (n >= 75) return "orange";
-  return "red";
+  if (n >= 80) return "gold";
+  if (n >= 75) return "silver";
+  return "bronze";
 }
 
 // Faixa da nota de desempenho (0 a 10), como no Sofascore: a única regra de cor de nota.

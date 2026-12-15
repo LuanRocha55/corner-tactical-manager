@@ -52,11 +52,12 @@
   --perf-yellow: #d9af00;
   --perf-orange: #ed7e07;
   --perf-red: #f04438;
-  --ovr-blue: var(--perf-blue);
-  --ovr-green: var(--perf-green);
-  --ovr-yellow: var(--perf-yellow);
-  --ovr-orange: var(--perf-orange);
-  --ovr-red: var(--perf-red);
+  /* OVR em metais, no espírito do EA FC: tons claros o bastante para o número escuro
+     (--on-accent) ter contraste, e legíveis também como cor de texto no fundo escuro. */
+  --ovr-blue: #4c8dff;
+  --ovr-gold: #d9b13b;
+  --ovr-silver: #b9c3cf;
+  --ovr-bronze: #c4834a;
 
   /* Notas: verde é bom, amarelo pede atenção. */
   --rating-top: var(--accent);
