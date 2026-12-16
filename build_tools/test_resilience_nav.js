@@ -1988,6 +1988,19 @@ test("Pós-jogo: o que mudou na tabela mostra posição antes/depois e os vizinh
   assert.equal(MatchPostGameMod.leagueChangeHtml({ updatedLeague: { divisions: [{ table: [t("B", 0, 0)] }] } }), "", "sem o time do usuário, nada");
 });
 
+test("Pós-jogo: rival que saiu aparece nas notas, com sorteio isolado e estável", () => {
+  const subs = [
+    { side: "away", outName: "Saiu Um", outPos: "MC", inName: "Entrou Um", label: "60'" },
+    { side: "home", outName: "Nosso", outPos: "CA", inName: "Nosso Reserva", label: "70'" },
+    { side: "away", outName: "Já Listado", outPos: "CA", inName: "Entrou Dois", label: "75'" },
+  ];
+  const args = { substitutions: subs, present: [{ name: "Já Listado" }], awayScorers: ["Saiu Um"], isWin: false, isDraw: false, matchSeed: 424242 };
+  const a = MatchPostGameMod.opponentLeaversReport(args);
+  assert.deepEqual(a.map((p) => [p.name, p.pos]), [["Saiu Um", "MC"]], "só rival, sem repetir quem já está na lista");
+  assert.ok(a[0].rating >= 72 && a[0].rating <= 88, `gol conta na nota (${a[0].rating})`);
+  assert.deepEqual(MatchPostGameMod.opponentLeaversReport(args), a, "mesma semente, mesma nota");
+});
+
 test("Pós-jogo: mensagem da inbox mostra xG com vírgula decimal", async () => {
   mockIdb.setFail(false);
   await StorageMod.clearAll();

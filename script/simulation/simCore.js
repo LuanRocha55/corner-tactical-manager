@@ -549,6 +549,7 @@ export async function openMatchSimulation(options = {}) {
       side,
       outId: outP?.id ?? null,
       outName: outP?.name || "",
+      outPos: outP?.aptitude?.[0] || "",
       inId: inP?.id ?? null,
       inName: inP?.name || "",
     });
@@ -2160,7 +2161,7 @@ export async function openMatchSimulation(options = {}) {
       awayGoals: goals(awayScorers, awayGoalMinutes, awayGoalAssists, "ag"),
       homeCards: cards(homeCards, "hc"),
       awayCards: cards(awayCards, "ac"),
-      substitutions: substitutions.map((sub) => ({ side: sub.side, outName: sub.outName, inName: sub.inName, label: timelineMinute(sub.minute, sub.minute < 45) })),
+      substitutions: substitutions.map((sub) => ({ side: sub.side, outName: sub.outName, outPos: sub.outPos, inName: sub.inName, label: timelineMinute(sub.minute, sub.minute < 45) })),
       flowSvg: document.getElementById("simFlow")?.innerHTML || "",
     };
   };

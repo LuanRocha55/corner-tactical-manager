@@ -101,6 +101,20 @@ const PM_ICON = {
   sub: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#fff"/><path d="M9 17V7M6 10l3-3 3 3" stroke="#2ee59d" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7v10M12 14l3 3 3-3" stroke="#e5484d" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
+// Rivais que saíram não estão mais em awayActivePlayers: nota pela mesma fórmula
+// do adversário, com sorteio isolado da semente (não toca no sorteio da partida).
+// Só exibição: não entram nas notas da liga.
+export function opponentLeaversReport({ substitutions = [], present = [], awayScorers = [], isWin, isDraw, matchSeed }) {
+  const have = new Set(present.map((p) => p.name));
+  const rng = createRNG(((matchSeed ?? 0) ^ 0x0ff5ab1e) >>> 0);
+  return substitutions
+    .filter((sub) => sub.side !== "home" && sub.outName && !have.has(sub.outName))
+    .map((sub) => {
+      const r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0) + awayScorers.filter((n) => n === sub.outName).length * 15;
+      return { name: sub.outName, pos: sub.outPos || "MC", rating: Math.max(30, Math.min(100, Math.round(r + (rng.next() * 15 - 7.5)))) };
+    });
+}
+
 // Coluna de notas: titulares na ordem de posição e, embaixo, quem entrou.
 // ev = { goals: {nome: n}, assists: {nome: n}, cards: {nome: tipo}, outAt: {nome: "70'"}, inAt: {nome: "64'"} }
 function renderRatingsColumn(teamName, players, ev) {
@@ -524,6 +538,10 @@ export const handleMatchPostGame = async ({
   });
 
   const renderDedicatedPostMatch = async ({ awayPlayers = [], updatedLeague = null } = {}) => {
+    awayPlayers = [
+      ...awayPlayers,
+      ...opponentLeaversReport({ substitutions: matchEvents?.substitutions || [], present: awayPlayers, awayScorers: awayScorers || [], isWin, isDraw, matchSeed }),
+    ];
     const postMatchView = document.getElementById("postMatchView");
     const postMatchBand = document.getElementById("postMatchBand");
     const postMatchBody = document.getElementById("postMatchBody");
