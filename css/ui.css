@@ -736,69 +736,6 @@
   width: 100%;
 }
 
-/* Header do Dashboard Principal */
-.dash-container {
-  max-width: 1000px;
-  margin: 0 auto;
-}
-.dash-top-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: var(--surface);
-  padding: 20px 30px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  box-shadow: var(--specular), var(--shadow-card);
-  margin-bottom: 25px;
-}
-.dash-top-title {
-  font-family: var(--font-display);
-  color: var(--text);
-  margin: 0;
-  font-size: 2.3rem;
-  letter-spacing: 0.5px;
-}
-.dash-top-subtitle {
-  margin-top: 5px;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-.dash-coach-badge {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 15px;
-  background: var(--accent-soft);
-  padding: 8px 15px;
-  border-radius: 999px;
-  border: 1px solid rgba(16, 229, 140, 0.28);
-  width: fit-content;
-}
-.dash-coach-icon {
-  width: 1rem;
-  height: 1rem;
-  color: var(--accent);
-}
-.dash-coach-name {
-  color: var(--text);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-.dash-coach-sep {
-  color: var(--text-dim);
-}
-.dash-coach-style {
-  color: var(--accent);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  font-weight: 800;
-}
-.dash-header-right {
-  display: flex;
-  gap: 15px;
-  align-items: center;
-}
 .btn-leave-career {
   width: auto;
   padding: 10px 15px;

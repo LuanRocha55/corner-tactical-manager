@@ -241,8 +241,7 @@ button {
   margin-top: 12px;
 }
 
-.button-grid button,
-.dash-btn {
+.button-grid button {
   width: 100%;
   margin-top: 0;
 }
