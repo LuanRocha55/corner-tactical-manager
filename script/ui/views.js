@@ -20,13 +20,14 @@ const KNOWN_VIEWS = new Set([
   "teamStats",
   "inbox",
   "simulation",
+  "prematch",
   "playerDetail",
   "negotiation",
 ]);
 
 let currentMainView = "dashboard";
 let previousMainView = "dashboard";
-const NON_RETURNABLE_VIEWS = new Set(["playerDetail", "negotiation", "simulation"]);
+const NON_RETURNABLE_VIEWS = new Set(["playerDetail", "negotiation", "simulation", "prematch"]);
 
 export function getCurrentView() {
   return currentMainView;
@@ -82,6 +83,7 @@ export function switchMainView(viewName, options = {}) {
   const pitch = document.getElementById("pitch");
   const table = document.getElementById("tableView");
   const sim = document.getElementById("simulationView");
+  const preMatch = document.getElementById("preMatchView");
   const dashboard = document.getElementById("dashboardView");
   const league = document.getElementById("leagueView");
   const international = document.getElementById("internationalView");
@@ -100,6 +102,7 @@ export function switchMainView(viewName, options = {}) {
   if (pitch) pitch.style.display = "none";
   if (table) table.style.display = "none";
   if (sim) sim.style.display = "none";
+  if (preMatch) preMatch.style.display = "none";
   if (dashboard) dashboard.style.display = "none";
   if (league) league.style.display = "none";
   if (international) international.style.display = "none";
@@ -138,6 +141,15 @@ export function switchMainView(viewName, options = {}) {
   if (resolvedView === "simulation") {
     if (sidebar) sidebar.style.display = "none";
     if (sim) sim.style.display = "block";
+    if (bench) bench.style.display = "none";
+    if (globalHeader) globalHeader.style.display = "none";
+    if (mainContent) {
+      mainContent.style.overflowY = "hidden";
+      mainContent.style.padding = "0";
+    }
+  } else if (resolvedView === "prematch") {
+    if (sidebar) sidebar.style.display = "none";
+    if (preMatch) preMatch.style.display = "grid";
     if (bench) bench.style.display = "none";
     if (globalHeader) globalHeader.style.display = "none";
     if (mainContent) {

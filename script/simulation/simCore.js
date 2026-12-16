@@ -75,6 +75,7 @@ import { playSound as playSoundRaw, soundGoal, soundMiss, soundWhistle } from ".
 import {
   getTacticalPositions,
   smartAssignToSlots,
+  startingElevenFor,
   calculateMatchPowers,
 } from "./simTactics.js";
 import { getEfootballPosition } from "../tactics/pitchTactics.js";
@@ -380,7 +381,11 @@ export async function openMatchSimulation(options = {}) {
   }
 
   // Carrega os dados baseados no arquivo selecionado
-  let currentOpponent = await loadOpponentData(currentOpponentId, leagueData);
+  // Vindo do pré-jogo: o mesmo adversário que ele mostrou (loadOpponentData não sorteia).
+  let currentOpponent =
+    simOptions.opponent && simOptions.opponentId === currentOpponentId
+      ? simOptions.opponent
+      : await loadOpponentData(currentOpponentId, leagueData);
 
   // Nome do clube do usuário (antes aparecia "Seu Time" no placar)
   if (!matchInfo.home && coachInfo?.teamName) matchInfo.home = coachInfo.teamName;
@@ -537,9 +542,7 @@ export async function openMatchSimulation(options = {}) {
     formations &&
     Array.isArray(formations[currentFormation]) &&
     formations[currentFormation].length === 11;
-  let homeActivePlayers = hasPranchetaSlots
-    ? [...titularesBase]
-    : smartAssignToSlots(titularesBase, currentFormation, formations);
+  let homeActivePlayers = startingElevenFor(titularesBase, currentFormation, formations);
   ensureCaptain(homeActivePlayers);
 
   const slotsDiag = getTacticalPositions(currentFormation, formations);

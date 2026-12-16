@@ -1125,3 +1125,190 @@
   margin-left: 4px;
   box-shadow: 0 0 10px rgba(16, 229, 140, 0.45);
 }
+
+/* Pré-jogo (rodada 2, A5): faixa, coluna do mandante, campo 105:68, coluna do visitante e ações.
+   Medidas de 1366 a 1920 interpoladas pela largura, como os tokens de base.css. */
+.prematch-view {
+  --pm-gap: 16px;
+  --pm-band-h: clamp(56px, calc(56px + (100vw - 1366px) * 8 / 554), 64px);
+  --pm-actions-h: clamp(56px, calc(56px + (100vw - 1366px) * 16 / 554), 72px);
+  --pm-side-w: clamp(209px, calc(209px + (100vw - 1366px) * 83 / 554), 292px);
+  --pm-node: clamp(30px, calc(30px + (100vw - 1366px) * 10 / 554), 40px);
+  --side-user: var(--accent);
+  --side-opp: var(--ovr-silver);
+  position: absolute;
+  inset: 0;
+  padding: var(--pm-gap);
+  grid-template-rows: var(--pm-band-h) minmax(0, 1fr) var(--pm-actions-h);
+  gap: var(--pm-gap);
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.prematch-band {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: var(--fs-base);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.prematch-comp {
+  font-family: var(--font-display);
+  font-size: calc(var(--fs-base) * 1.5);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.prematch-band-item {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.prematch-band-item::before {
+  content: "·";
+  margin-right: 20px;
+  opacity: 0.6;
+}
+
+.prematch-body {
+  display: grid;
+  grid-template-columns: var(--pm-side-w) minmax(0, 1fr) var(--pm-side-w);
+  gap: var(--pm-gap);
+  min-height: 0;
+}
+
+.prematch-team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  text-align: center;
+  min-width: 0;
+}
+
+.prematch-team-name {
+  font-family: var(--font-display);
+  font-size: calc(var(--fs-base) * 1.45);
+  font-weight: 800;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.prematch-team-role {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.prematch-team-formation {
+  font-family: var(--font-display);
+  font-size: calc(var(--fs-base) * 1.3);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.prematch-pitch-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.prematch-pitch {
+  position: relative;
+  aspect-ratio: 105 / 68;
+  width: min(100cqw, 100cqh * 105 / 68);
+  border-radius: 8px;
+  background: repeating-linear-gradient(90deg, var(--pitch) 0 10%, var(--pitch-stripe) 10% 20%);
+  overflow: hidden;
+}
+
+.prematch-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 30%, transparent);
+  stroke-width: 0.3;
+  vector-effect: non-scaling-stroke;
+}
+
+.prematch-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: auto;
+}
+
+.prematch-pos {
+  width: var(--pm-node);
+  height: var(--pm-node);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--pm-node) * 0.32);
+  font-weight: 900;
+  color: var(--on-accent);
+  background: var(--side-user);
+  border: 2px solid var(--bg);
+}
+
+.prematch-node.opp .prematch-pos {
+  background: var(--side-opp);
+}
+
+.prematch-name {
+  max-width: 9ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(var(--fs-base) * 0.78);
+  font-weight: 700;
+  color: var(--text);
+  text-shadow: 0 1px 2px var(--shadow-color);
+}
+
+.prematch-node .prematch-ovr {
+  position: absolute;
+  top: calc(var(--pm-node) * -0.25);
+  left: calc(50% + var(--pm-node) * 0.42);
+  font-size: calc(var(--pm-node) * 0.3);
+  padding: 1px 4px;
+}
+
+.prematch-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.prematch-actions button {
+  height: 100%;
+  padding: 0 32px;
+  border-radius: 12px;
+  font-size: calc(var(--fs-base) * 1.1);
+}

@@ -63,6 +63,7 @@
             "./script/match/matchTactics.js": "./script/match/matchTactics.js?v=3.11.0",
             "./script/match/narrator.js": "./script/match/narrator.js?v=3.11.0",
             "./script/match/penalties.js": "./script/match/penalties.js?v=3.11.0",
+            "./script/match/preMatch.js": "./script/match/preMatch.js?v=3.11.0",
             "./script/match/visual/flow.js": "./script/match/visual/flow.js?v=3.11.0",
             "./script/match/visual/matchEventKinds.js": "./script/match/visual/matchEventKinds.js?v=3.11.0",
             "./script/match/visual/presenter.js": "./script/match/visual/presenter.js?v=3.11.0",
@@ -742,6 +743,22 @@
                         <div class="grid-cell" data-pos="PD" style="grid-column: 6 / span 2; grid-row: 3;">PD</div>
                     </div>
                     <!-- Jogadores injetados via script.js -->
+                </div>
+
+                <!-- Pré-jogo (rodada 2, A5): abre no JOGAR, antes da partida existir -->
+                <div id="preMatchView" class="prematch-view" style="display: none;">
+                    <header id="preMatchBand" class="prematch-band"></header>
+                    <div class="prematch-body">
+                        <aside id="preMatchHomeCol" class="prematch-team"></aside>
+                        <div class="prematch-pitch-wrap">
+                            <div id="preMatchPitch" class="prematch-pitch"></div>
+                        </div>
+                        <aside id="preMatchAwayCol" class="prematch-team"></aside>
+                    </div>
+                    <footer class="prematch-actions">
+                        <button type="button" id="preMatchBackBtn" class="btn-secondary">Voltar ao Painel</button>
+                        <button type="button" id="preMatchStartBtn" class="btn-warning">Começar partida</button>
+                    </footer>
                 </div>
 
                 <!-- Modo Simulação (Broadcast 3 Zonas) -->

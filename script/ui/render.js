@@ -1279,7 +1279,7 @@ export async function getNewsList(info, includeArchived = false) {
         actionView: "simulation",
         savedDate: gameDateStr,
         secondaryAction: () =>
-          import("../simulation/simMain.js").then((m) => m.openMatchSimulation()),
+          import("../match/preMatch.js").then((m) => m.openPreMatch()),
       });
     } else if (nextContMatch && nextKind === "continental") {
       const oppId = nextContMatch.home === info.teamFile ? nextContMatch.away : nextContMatch.home;
@@ -1297,7 +1297,7 @@ export async function getNewsList(info, includeArchived = false) {
         actionView: "simulation",
         savedDate: gameDateStr,
         secondaryAction: () =>
-          import("../simulation/simMain.js").then((m) => m.openMatchSimulation()),
+          import("../match/preMatch.js").then((m) => m.openPreMatch()),
       });
     } else if (userMatch && nextKind === "league") {
       const opponent =
@@ -1320,7 +1320,7 @@ export async function getNewsList(info, includeArchived = false) {
         actionView: "simulation",
         savedDate: gameDateStr,
         secondaryAction: () =>
-          import("../simulation/simMain.js").then((m) => m.openMatchSimulation()),
+          import("../match/preMatch.js").then((m) => m.openPreMatch()),
       });
     }
   }

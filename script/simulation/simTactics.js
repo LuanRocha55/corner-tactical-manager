@@ -1,7 +1,7 @@
 import { getEfootballPosition } from "../tactics/pitchTactics.js";
 import { getFormMatchFactor } from "../core/appUtils.js";
 
-export function getTacticalPositions(formation, customFormations = null) {
+export function getTacticalPositions(formation, customFormations = null, strict = false) {
   if (
     customFormations &&
     Array.isArray(customFormations[formation]) &&
@@ -263,7 +263,15 @@ export function getTacticalPositions(formation, customFormations = null) {
       { x: 80, y: 62, pos: "CA" },
     ],
   };
-  return positions[formation] || positions["4-4-2"];
+  return positions[formation] || (strict ? null : positions["4-4-2"]);
+}
+
+export const isBuiltInFormation = (name) => getTacticalPositions(name, null, true) !== null;
+
+/** XI na ordem dos slots: tática da Prancheta fica como está; senão, encaixe automático. */
+export function startingElevenFor(players, formation, customFormations = null) {
+  const preserved = Array.isArray(customFormations?.[formation]) && customFormations[formation].length === 11;
+  return preserved ? [...players] : smartAssignToSlots(players, formation, customFormations);
 }
 
 function normalizePos(pos) {

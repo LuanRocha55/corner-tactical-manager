@@ -26,7 +26,7 @@ import {
 import {
   autoFillTeam,
 } from "../tactics/pitchTactics.js";
-import { openMatchSimulation } from "../simulation/simMain.js";
+import { openPreMatch } from "../match/preMatch.js";
 import { showCustomModal } from "./uiModal.js";
 import { backButtonInner, setBackButton } from "./backNav.js";
 
@@ -629,7 +629,7 @@ export async function setupEventListeners() {
 
   document
     .getElementById("simulateMatchBtn")
-    ?.addEventListener("click", openMatchSimulation);
+    ?.addEventListener("click", () => openPreMatch());
 
   const syncBtn = document.getElementById("syncSquadBtn");
   syncBtn?.addEventListener("click", async () => {
