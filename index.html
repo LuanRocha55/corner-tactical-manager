@@ -779,15 +779,18 @@
                     <div class="sim-shell">
                         <div class="sim-top-header">
                             <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
-                                <h3 style="color: var(--warning); margin: 0; font-size: 1.25rem;" id="simMatchTitle">
+                                <h3 style="color: var(--warning); margin: 0; font-size: 1.15rem;" id="simMatchTitle">
                                     Simulação de Partida</h3>
                                 <span class="sim-referee-label">Árbitro: <span id="simRefereeName"></span></span>
                             </div>
+                        </div>
+
+                        <!-- Barra de ação próxima ao campo/placar (visível em Jogo e Banco) -->
+                        <div class="sim-action-bar">
                             <div class="sim-view-tabs" role="tablist" aria-label="Telas da partida">
                                 <button type="button" id="simTabGameBtn" class="sim-view-tab active" data-view="game" role="tab" aria-selected="true">Jogo</button>
                                 <button type="button" id="simTabBenchBtn" class="sim-view-tab" data-view="bench" role="tab" aria-selected="false">Banco <span id="simTabBenchSubs" class="sim-view-tab-hint">0/5 substituições</span></button>
                             </div>
-                            <!-- Controles da partida na barra do topo (valem no Jogo e no Banco) -->
                             <div class="sim-controls-bar">
                                 <div id="simSpeedControls" class="sim-speed-controls" title="Velocidade da Simulação">
                                     <button type="button" class="sim-speed-btn active" data-speed="1">1x</button>
@@ -797,16 +800,16 @@
 
                                 <div style="display: flex; gap: 8px; flex: 1; justify-content: flex-end;">
                                     <button id="pauseSimBtn"
-                                        style="display: none; padding: 9px 14px; background: var(--warning); color: #000; border: none; font-weight: bold; border-radius: 6px; cursor: pointer; transition: 0.2s;"><svg
+                                        style="display: none; padding: 8px 14px; background: var(--warning); color: #000; border: none; font-weight: bold; border-radius: 6px; cursor: pointer; transition: 0.2s;"><svg
                                             viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor"
                                             style="vertical-align: text-bottom; margin-right: 4px;">
                                             <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
                                         </svg> Pausar</button>
                                     <button id="startSimBtn" class="btn-primary"
-                                        style="width: auto; padding: 9px 18px; margin-top: 0; font-size: 0.95rem;">Apito
+                                        style="width: auto; padding: 8px 18px; margin-top: 0; font-size: 0.92rem;">Apito
                                         Inicial</button>
                                     <button id="penaltiesBtn" class="btn-warning"
-                                        style="display: none; width: auto; padding: 9px 18px; margin-top: 0; font-size: 0.95rem; color: #000; font-weight: bold;"><i data-lucide="target" class="btn-inline-icon" aria-hidden="true"></i> Disputa
+                                        style="display: none; width: auto; padding: 8px 18px; margin-top: 0; font-size: 0.92rem; color: #000; font-weight: bold;"><i data-lucide="target" class="btn-inline-icon" aria-hidden="true"></i> Disputa
                                         de Pênaltis</button>
                                 </div>
                             </div>
