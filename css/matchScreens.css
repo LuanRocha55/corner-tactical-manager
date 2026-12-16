@@ -1751,3 +1751,286 @@
   font-size: calc(12 * var(--k));
   padding: calc(6 * var(--k));
 }
+
+/* ===================== PÓS-JOGO ===================== */
+.mx-post {
+  grid-template-rows: calc(48 * var(--k)) minmax(0, 1fr);
+}
+.mx-post .mx-theme b {
+  font-size: calc(18 * var(--k));
+}
+.mx-endtag {
+  margin-left: auto;
+  font-style: normal;
+  font-size: calc(12 * var(--k));
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #fff;
+  background: #070d1acc;
+  border-radius: 20px;
+  padding: calc(5 * var(--k)) calc(12 * var(--k));
+}
+.mx-post-body {
+  display: grid;
+  grid-template-rows: calc(118 * var(--k)) minmax(0, 1fr);
+  gap: calc(12 * var(--k));
+  min-height: 0;
+}
+/* Placar */
+.mx-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  flex-direction: row;
+  align-items: center;
+  gap: calc(28 * var(--k));
+  padding: calc(10 * var(--k)) calc(24 * var(--k));
+}
+.mx-hs {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--k));
+  min-width: 0;
+}
+.mx-hs.l {
+  align-items: flex-end;
+  text-align: right;
+}
+.mx-hid {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--k));
+}
+.mx-hid b {
+  display: block;
+  font-size: calc(20 * var(--k));
+  font-weight: 800;
+}
+.mx-hid small {
+  display: block;
+  font-size: calc(11.5 * var(--k));
+  color: var(--mx-m);
+}
+.mx-hcrest {
+  width: calc(44 * var(--k));
+  height: calc(44 * var(--k));
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.mx-hcrest > div {
+  width: 100% !important;
+  height: 100% !important;
+}
+.mx-hcrest img {
+  width: 100% !important;
+  height: 100% !important;
+}
+.mx-gchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6 * var(--k));
+  justify-content: inherit;
+}
+.mx-hs.l .mx-gchips {
+  justify-content: flex-end;
+}
+.mx-gchip {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5 * var(--k));
+  background: var(--mx-p2);
+  border-radius: 20px;
+  padding: calc(3 * var(--k)) calc(10 * var(--k)) calc(3 * var(--k)) calc(4 * var(--k));
+  font-size: calc(12 * var(--k));
+  color: var(--mx-m);
+  white-space: nowrap;
+}
+.mx-gchip b {
+  color: var(--mx-t);
+}
+.mx-gchip svg,
+.mx-pi svg {
+  width: calc(16 * var(--k));
+  height: calc(16 * var(--k));
+  flex: none;
+}
+.mx-hc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(6 * var(--k));
+}
+.mx-hscore {
+  font-size: calc(52 * var(--k));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+.mx-pens {
+  font-size: calc(12 * var(--k));
+  color: var(--mx-m);
+}
+.mx-mvp {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8 * var(--k));
+  border: 1px solid #f5c51866;
+  background: #f5c51814;
+  border-radius: 20px;
+  padding: calc(3 * var(--k)) calc(4 * var(--k)) calc(3 * var(--k)) calc(12 * var(--k));
+  font-size: calc(12.5 * var(--k));
+  white-space: nowrap;
+}
+.mx-mvp > span:first-child {
+  color: var(--mx-y);
+  font-weight: 800;
+}
+.mx-post .mx-note {
+  display: inline-block;
+  min-width: calc(34 * var(--k));
+  text-align: center;
+  border-radius: calc(5 * var(--k));
+  padding: calc(2 * var(--k)) calc(5 * var(--k));
+  font-weight: 800;
+  font-size: calc(12.5 * var(--k));
+  color: #0b1220;
+}
+.mx-pgrid {
+  min-height: 0;
+}
+/* Notas */
+.mx-notes .mx-h4,
+.mx-pc .mx-h4 {
+  font-size: calc(12.5 * var(--k));
+  margin-bottom: calc(8 * var(--k));
+}
+.mx-plist {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+}
+.mx-pr {
+  display: grid;
+  grid-template-columns: calc(34 * var(--k)) minmax(0, 1fr) auto calc(36 * var(--k));
+  align-items: center;
+  gap: calc(6 * var(--k));
+  padding: calc(4 * var(--k)) calc(6 * var(--k));
+  border-radius: calc(6 * var(--k));
+  font-size: calc(13 * var(--k));
+}
+.mx-pr:nth-child(even) {
+  background: #ffffff06;
+}
+.mx-pp {
+  font-size: calc(10.5 * var(--k));
+  font-weight: 700;
+  color: var(--mx-m);
+  text-align: center;
+}
+.mx-pn {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mx-pn small {
+  font-size: calc(10.5 * var(--k));
+  color: var(--mx-m);
+}
+.mx-pi {
+  display: flex;
+  gap: calc(4 * var(--k));
+  align-items: center;
+}
+.mx-pin {
+  font-size: calc(11.5 * var(--k));
+  color: var(--mx-m);
+  margin: calc(10 * var(--k)) 0 calc(4 * var(--k));
+}
+/* Centro: estatísticas, fluxo, tabela e confirmar */
+.mx-pc {
+  overflow-y: auto;
+}
+.mx-pstats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(16 * var(--k));
+  margin-bottom: calc(6 * var(--k));
+}
+.mx-pflow {
+  height: calc(62 * var(--k));
+  margin-bottom: calc(10 * var(--k));
+  min-height: 0;
+}
+.mx-pflow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.mx-chg-row {
+  display: grid;
+  grid-template-columns: calc(80 * var(--k)) minmax(0, 1fr);
+  gap: calc(10 * var(--k));
+  align-items: center;
+}
+.mx-chg-pos {
+  display: flex;
+  flex-direction: column;
+}
+.mx-chg-pos b {
+  font-size: calc(30 * var(--k));
+  font-weight: 800;
+  line-height: 1;
+}
+.mx-chg-pos span {
+  font-size: calc(11.5 * var(--k));
+  color: var(--mx-m);
+  white-space: nowrap;
+}
+.mx-chg-pos small {
+  font-size: calc(10.5 * var(--k));
+  color: var(--mx-m);
+}
+.mx-chg-pos.up b,
+.mx-chg-pos.up span {
+  color: var(--mx-g);
+}
+.mx-chg-pos.down b {
+  color: #ff7a7a;
+}
+.mx-chg-tb {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: calc(12.5 * var(--k));
+}
+.mx-chg-tb th {
+  text-align: left;
+  font-size: calc(11 * var(--k));
+  color: var(--mx-m);
+  font-weight: 600;
+  padding: 0 calc(8 * var(--k)) calc(4 * var(--k));
+}
+.mx-chg-tb td {
+  padding: calc(4 * var(--k)) calc(8 * var(--k));
+}
+.mx-chg-tb .n {
+  text-align: right;
+}
+.mx-chg-tb tr.me td {
+  background: #16382c;
+  font-weight: 800;
+}
+.mx-pc .postmatch-impact-card {
+  margin-top: 0;
+}
+.mx-pact {
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  padding-top: calc(10 * var(--k));
+}
+.mx-pact .mx-btn {
+  padding: calc(12 * var(--k)) calc(28 * var(--k));
+  font-size: calc(14 * var(--k));
+}

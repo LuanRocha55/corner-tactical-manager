@@ -56,75 +56,100 @@ function sortStandingRows(table = []) {
   });
 }
 
-function formatStatRowsHtml(matchStats, isUserHome) {
+// Estatísticas em 3 grupos, como na tela do jogo: mandante à esquerda, seu time em verde.
+function formatStatGroupsHtml(matchStats, isUserHome, cards = [0, 0]) {
   if (!matchStats) {
-    return `<div class="postmatch-empty">Estatísticas detalhadas indisponíveis para esta partida.</div>`;
+    return `<div class="mx-empty">Estatísticas detalhadas indisponíveis para esta partida.</div>`;
   }
   const pair = (userVal, oppVal) => (isUserHome ? [userVal, oppVal] : [oppVal, userVal]);
   const userPoss = Number(matchStats.homePossession) || 0;
-  const rows = [
-    { label: "Posse de Bola", pair: pair(userPoss, 100 - userPoss), suffix: "%", isDec: false },
-    { label: "Chutes", pair: pair(matchStats.homeShots || 0, matchStats.awayShots || 0), suffix: "", isDec: false },
-    { label: "Chutes no Alvo", pair: pair(matchStats.homeShotsOnTarget || 0, matchStats.awayShotsOnTarget || 0), suffix: "", isDec: false },
-    { label: "xG (Gols Esperados)", pair: pair(Number(matchStats.homeXG || 0), Number(matchStats.awayXG || 0)), suffix: "", isDec: true },
-    { label: "Defesas", pair: pair(matchStats.homeSaves || 0, matchStats.awaySaves || 0), suffix: "", isDec: false },
-    { label: "Escanteios", pair: pair(matchStats.homeCorners || 0, matchStats.awayCorners || 0), suffix: "", isDec: false },
-  ];
-  if (matchStats.homePasses !== undefined || matchStats.awayPasses !== undefined) {
-    rows.push({ label: "Passes", pair: pair(matchStats.homePasses || 0, matchStats.awayPasses || 0), suffix: "", isDec: false });
-  }
-  if (matchStats.homeFouls !== undefined || matchStats.awayFouls !== undefined) {
-    rows.push({ label: "Faltas", pair: pair(matchStats.homeFouls || 0, matchStats.awayFouls || 0), suffix: "", isDec: false });
-  }
-
-  return rows
-    .map((row) => {
-      const [lRaw, rRaw] = row.pair;
-      const total = Math.max(0.01, Number(lRaw) + Number(rRaw));
-      const lPct = row.label === "Posse de Bola" ? Number(lRaw) : (Number(lRaw) / total) * 100;
-      const rPct = 100 - lPct;
-      const fmt = (val) =>
-        row.isDec ? Number(val).toFixed(2).replace(".", ",") : `${val}${row.suffix}`;
-      const leftCls = isUserHome ? "user" : "opp";
-      const rightCls = isUserHome ? "opp" : "user";
-      return `<div class="sim-stat-row postmatch-stat-row">
-        <span class="sim-stat-num">${escapeHtml(fmt(lRaw))}</span>
-        <span class="sim-stat-label">${escapeHtml(row.label)}</span>
-        <span class="sim-stat-num">${escapeHtml(fmt(rRaw))}</span>
-        <div class="sim-stat-bar">
-          <div class="sim-stat-seg ${leftCls}" style="width: ${lPct.toFixed(1)}%"></div>
-          <div class="sim-stat-seg ${rightCls}" style="width: ${rPct.toFixed(1)}%"></div>
-        </div>
-      </div>`;
-    })
-    .join("");
+  const n = (v) => Number(v) || 0;
+  const row = (label, [l, r], { pct = false, dec = false, lowGood = false } = {}) => {
+    const fmt = (v) => (dec ? Number(v).toFixed(2).replace(".", ",") : `${v}${pct ? "%" : ""}`);
+    const total = l + r;
+    const lPct = pct ? l : total > 0 ? (l / total) * 100 : 50;
+    const better = l === r ? 0 : (l > r) !== lowGood ? -1 : 1;
+    const [lCls, rCls] = isUserHome ? ["user", "opp"] : ["opp", "user"];
+    const bar = total > 0
+      ? `<span class="sim-stat-bar"><span class="sim-stat-seg ${lCls}" style="width: ${lPct.toFixed(1)}%"></span><span class="sim-stat-seg ${rCls}" style="width: ${(100 - lPct).toFixed(1)}%"></span></span>`
+      : `<span class="sim-stat-bar empty"></span>`;
+    return `<div class="mx-st"><span class="mx-v${better < 0 ? " w" : ""}">${escapeHtml(fmt(l))}</span><span class="mx-l"><span class="sim-stat-label">${label}</span>${bar}</span><span class="mx-v${better > 0 ? " w" : ""}">${escapeHtml(fmt(r))}</span></div>`;
+  };
+  const group = (title, rows) => `<div class="mx-grp"><h4>${title}</h4>${rows.join("")}</div>`;
+  return [
+    group("Ataque", [
+      row("Posse de bola", pair(userPoss, 100 - userPoss), { pct: true }),
+      row("Finalizações", pair(n(matchStats.homeShots), n(matchStats.awayShots))),
+      row("No alvo", pair(n(matchStats.homeShotsOnTarget), n(matchStats.awayShotsOnTarget))),
+      row('<span class="keep-case">xG</span>', pair(n(matchStats.homeXG), n(matchStats.awayXG)), { dec: true }),
+    ]),
+    group("Construção e defesa", [
+      row("Passes", pair(n(matchStats.homePasses), n(matchStats.awayPasses))),
+      row("Defesas", pair(n(matchStats.homeSaves), n(matchStats.awaySaves))),
+      row("Escanteios", pair(n(matchStats.homeCorners), n(matchStats.awayCorners))),
+    ]),
+    group("Disciplina", [
+      row("Faltas", pair(n(matchStats.homeFouls), n(matchStats.awayFouls)), { lowGood: true }),
+      row("Cartões", pair(cards[0], cards[1]), { lowGood: true }),
+    ]),
+  ].join("");
 }
 
-function renderRatingsColumn(teamName, players, compName) {
-  const sorted = sortByDisplayPosition([...(players || [])], (r) => r.pos).sort(
-    (a, b) => (b.rating || 0) - (a.rating || 0),
-  );
-  const rowsHtml = sorted.length
-    ? sorted
-        .map((p) => {
-          const val = (p.rating || 60) / 10;
-          const noteColor = getMatchNoteColor(val);
-          return `<div class="postmatch-player-row">
-            <span class="postmatch-player-pos">${escapeHtml(p.pos || "JOG")}</span>
-            <span class="postmatch-player-name">${escapeHtml(p.name)}</span>
-            <span class="postmatch-player-note" style="background: ${noteColor};">${val.toFixed(1).replace(".", ",")}</span>
-          </div>`;
-        })
-        .join("")
-    : `<div class="postmatch-empty">Sem notas registradas.</div>`;
+const PM_ICON = {
+  gol: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M12 7.5l3.4 2.5-1.3 4h-4.2l-1.3-4z" fill="#0b1220"/><path d="M12 2.5v5M21 9.6l-5.6.4M17.8 20l-3.7-6M6.2 20l3.7-6M3 9.6l5.6.4" stroke="#0b1220" stroke-width="1.4"/></svg>',
+  ast: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5c3 0 5-1 6.5-4l1.5-3 5 3.5c1.5 1 4 1.3 5 2.7.6.8.5 2.3-.5 2.3H3.5A1.5 1.5 0 0 1 3 15.5z" fill="#fff"/><path d="M3 19h18" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+  sub: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#fff"/><path d="M9 17V7M6 10l3-3 3 3" stroke="#2ee59d" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7v10M12 14l3 3 3-3" stroke="#e5484d" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
 
-  return `<section class="postmatch-panel postmatch-ratings-panel">
-    <div class="postmatch-panel-head">
-      ${getTeamLogoHTML(teamName, compName, 22)}
-      <span>${escapeHtml(teamName)}</span>
-    </div>
-    <div class="postmatch-ratings-list">${rowsHtml}</div>
-  </section>`;
+// Coluna de notas: titulares na ordem de posição e, embaixo, quem entrou.
+// ev = { goals: {nome: n}, assists: {nome: n}, cards: {nome: tipo}, outAt: {nome: "70'"}, inAt: {nome: "64'"} }
+function renderRatingsColumn(teamName, players, ev) {
+  const sorted = sortByDisplayPosition([...(players || [])], (r) => r.pos);
+  const starters = sorted.filter((p) => !ev.inAt[p.name]);
+  const entered = sorted.filter((p) => ev.inAt[p.name]);
+  const icons = (name) =>
+    [
+      ev.outAt[name] || ev.inAt[name] ? PM_ICON.sub : "",
+      ev.cards[name] ? `<span class="mx-yc${ev.cards[name] === "red" ? " red" : ""}"></span>` : "",
+      ...Array(ev.assists[name] || 0).fill(PM_ICON.ast),
+      ...Array(ev.goals[name] || 0).fill(PM_ICON.gol),
+    ].join("");
+  const rowHtml = (p) => {
+    const val = (p.rating || 60) / 10;
+    const when = ev.inAt[p.name] ? ` <small>entrou ${ev.inAt[p.name]}</small>` : ev.outAt[p.name] ? ` <small>saiu ${ev.outAt[p.name]}</small>` : "";
+    return `<div class="mx-pr"><span class="mx-pp">${escapeHtml(p.pos || "JOG")}</span><span class="mx-pn">${escapeHtml(p.name)}${when}</span><span class="mx-pi">${icons(p.name)}</span><span class="mx-note" style="background: ${getMatchNoteColor(val)};">${val.toFixed(1).replace(".", ",")}</span></div>`;
+  };
+  const body = sorted.length
+    ? starters.map(rowHtml).join("") + (entered.length ? `<div class="mx-pin">Entraram</div>${entered.map(rowHtml).join("")}` : "")
+    : `<div class="mx-empty">Sem notas registradas.</div>`;
+  return `<section class="mx-box mx-notes"><h4 class="mx-h4">Notas · ${escapeHtml(teamName)}</h4><div class="mx-plist">${body}</div></section>`;
+}
+
+// Liga: posição antes e depois e a vizinhança na tabela, como na maquete.
+export function leagueChangeHtml({ competitionName, leagueBefore, updatedLeague }) {
+  const div =
+    (updatedLeague?.divisions || []).find((d) => (d.table || []).some((t) => t.isUser)) ||
+    (updatedLeague?.divisions || [])[0] ||
+    updatedLeague;
+  const sorted = sortStandingRows(div?.table || []);
+  const idx = sorted.findIndex((t) => t.isUser);
+  if (idx < 0) return "";
+  const pos = idx + 1;
+  const delta = (leagueBefore?.pos || pos) - pos;
+  const cls = delta > 0 ? "up" : delta < 0 ? "down" : "flat";
+  const deltaText = delta > 0
+    ? `▲ ${delta} ${delta === 1 ? "posição" : "posições"}`
+    : delta < 0
+      ? `▼ ${-delta} ${delta === -1 ? "posição" : "posições"}`
+      : `= era ${pos}º`;
+  const from = Math.max(0, Math.min(idx - 1, sorted.length - 3));
+  const rows = sorted.slice(from, from + 3).map((t, k) => {
+    const gd = t.gd > 0 ? `+${t.gd}` : `${t.gd ?? 0}`;
+    return `<tr class="${t.isUser ? "me" : ""}"><td>${from + k + 1}º</td><td>${escapeHtml(t.name)}</td><td class="n">${t.pts ?? 0}</td><td class="n">${gd}</td></tr>`;
+  });
+  return `<div class="mx-chg"><h4 class="mx-h4">O que mudou na tabela · ${escapeHtml(competitionName || div?.name || "Liga")}</h4>
+    <div class="mx-chg-row"><div class="mx-chg-pos ${cls}"><b>${pos}º</b><span>${deltaText}</span>${leagueBefore ? `<small>antes ${leagueBefore.pos}º</small>` : ""}</div>
+    <table class="mx-chg-tb"><thead><tr><th>#</th><th>Time</th><th class="n">Pts</th><th class="n">Saldo</th></tr></thead><tbody>${rows.join("")}</tbody></table></div></div>`;
 }
 
 function buildCompetitionImpactHtml({
@@ -274,6 +299,7 @@ export const handleMatchPostGame = async ({
   ratingsFinalized = false,
   penaltiesResult = null,
   matchStats = null,
+  matchEvents = {},
   rng = null,
   matchSeed = null,
 }) => {
@@ -501,9 +527,7 @@ export const handleMatchPostGame = async ({
     const postMatchView = document.getElementById("postMatchView");
     const postMatchBand = document.getElementById("postMatchBand");
     const postMatchBody = document.getElementById("postMatchBody");
-    const postMatchConfirmBtn = document.getElementById("postMatchConfirmBtn");
-
-    if (!postMatchView || !postMatchBand || !postMatchBody || !postMatchConfirmBtn) {
+    if (!postMatchView || !postMatchBand || !postMatchBody) {
       closeSimulationView();
       renderApp();
       return;
@@ -535,16 +559,35 @@ export const handleMatchPostGame = async ({
       delete postMatchBand.dataset.compTheme;
     }
 
-    const bandDate = matchDayISO ? formatGameDate(matchDayISO) : matchDateISO ? formatGameDate(matchDateISO) : "";
-    const bandItems = [phaseLabel, aggregateText && `Agregado ${aggregateText}`, bandDate, `Estádio do ${leftName}`].filter(Boolean);
-    postMatchBand.innerHTML = `<span class="postmatch-comp">${escapeHtml(displayCompTitle)}</span>${bandItems.map((t) => `<span class="postmatch-band-item">${escapeHtml(t)}</span>`).join("")}`;
+    // Faixa: competição · rodada/fase · estádio, e a tag de fim à direita (maquete).
+    const bandItems = [phaseLabel, aggregateText && `Agregado ${aggregateText}`, `Estádio do ${leftName}`].filter(Boolean);
+    postMatchBand.innerHTML = `<b>${escapeHtml(displayCompTitle)}</b>${bandItems.map((t) => `<i>·</i><span>${escapeHtml(t)}</span>`).join("")}<em class="mx-endtag">Fim de partida</em>`;
 
-    const formatSideEvents = (scorersObj, assistsObj) => {
-      const gList = Object.entries(scorersObj || {}).map(([name, c]) => `<span class="postmatch-event-pill">⚽ ${escapeHtml(name)}${c > 1 ? ` (${c})` : ""}</span>`);
-      const aList = Object.entries(assistsObj || {}).map(([name, c]) => `<span class="postmatch-event-pill assist">👟 ${escapeHtml(name)}${c > 1 ? ` (${c})` : ""}</span>`);
-      const all = [...gList, ...aList];
-      return all.length ? all.join("") : `<span class="postmatch-event-empty">Sem participações diretas</span>`;
+    // Eventos por lado na ordem do placar; "home" do motor é sempre o usuário.
+    const evs = matchEvents || {};
+    const sideEvents = (userSide) => {
+      const goalsList = (userSide ? evs.homeGoals : evs.awayGoals) || [];
+      const cardsList = (userSide ? evs.homeCards : evs.awayCards) || [];
+      const subs = (evs.substitutions || []).filter((sub) => (sub.side === "home") === userSide);
+      const count = (arr) => arr.reduce((acc, k) => (k ? ((acc[k] = (acc[k] || 0) + 1), acc) : acc), {});
+      return {
+        goalsList,
+        goals: count(goalsList.map((g) => g.name)),
+        assists: count(goalsList.map((g) => g.assist)),
+        cards: Object.fromEntries(cardsList.map((c) => [c.name, c.type])),
+        outAt: Object.fromEntries(subs.map((sub) => [sub.outName, sub.label])),
+        inAt: Object.fromEntries(subs.map((sub) => [sub.inName, sub.label])),
+        cardCount: cardsList.length,
+      };
     };
+    const [leftEv, rightEv] = isUserHome ? [sideEvents(true), sideEvents(false)] : [sideEvents(false), sideEvents(true)];
+    const chips = (ev, scorersObj) => {
+      const list = ev.goalsList.length
+        ? ev.goalsList.map((g) => `<span class="mx-gchip">${PM_ICON.gol}<b>${escapeHtml(g.name)}</b> ${escapeHtml(g.label)}${g.assist ? ` <small>· ast. ${escapeHtml(g.assist)}</small>` : ""}</span>`)
+        : Object.entries(scorersObj || {}).map(([name, c]) => `<span class="mx-gchip">${PM_ICON.gol}<b>${escapeHtml(name)}</b>${c > 1 ? ` (${c})` : ""}</span>`);
+      return list.join("");
+    };
+    const userTag = (name) => (name === userTeamName ? " · seu time" : "");
 
     const mvpVal = (overallBest.rating || 60) / 10;
     const mvpColor = getMatchNoteColor(mvpVal);
@@ -552,68 +595,59 @@ export const handleMatchPostGame = async ({
       ? [playersReport, awayPlayers]
       : [awayPlayers, playersReport];
 
-    const impactHtml = buildCompetitionImpactHtml({
-      compType,
-      competitionName: displayCompTitle,
-      phaseLabel,
-      aggregateText,
-      leagueBefore,
-      updatedLeague,
-      leagueData,
-      homeScore,
-      awayScore,
-      userTeamName,
-      oppTeamName: currentOpponent.name,
-    });
+    const impactHtml =
+      compType === "league" && updatedLeague
+        ? leagueChangeHtml({ competitionName: displayCompTitle, leagueBefore, updatedLeague })
+        : "";
+    const otherImpact = impactHtml
+      ? ""
+      : buildCompetitionImpactHtml({
+          compType,
+          competitionName: displayCompTitle,
+          phaseLabel,
+          aggregateText,
+          leagueBefore,
+          updatedLeague,
+          leagueData,
+          homeScore,
+          awayScore,
+          userTeamName,
+          oppTeamName: currentOpponent.name,
+        });
+    const penLine = leftPen !== null && rightPen !== null ? `<small class="mx-pens">pên. ${leftPen} × ${rightPen}</small>` : "";
 
     postMatchBody.innerHTML = `
-      <section class="postmatch-hero">
-        <div class="postmatch-team-side home">
-          <div class="postmatch-team-head">
-            <div class="postmatch-team-meta">
-              <div class="postmatch-team-name">${escapeHtml(leftName)}</div>
-              <div class="postmatch-team-role">Mandante</div>
-            </div>
-            ${getTeamLogoHTML(leftName, displayCompTitle, 52)}
-          </div>
-          <div class="postmatch-events-list home">${formatSideEvents(leftScorers, leftAssists)}</div>
+      <section class="mx-box mx-hero">
+        <div class="mx-hs l">
+          <div class="mx-hid"><div><b>${escapeHtml(leftName)}</b><small>Mandante${userTag(leftName)}</small></div><span class="mx-hcrest">${getTeamLogoHTML(leftName, displayCompTitle, 52)}</span></div>
+          <div class="mx-gchips">${chips(leftEv, leftScorers)}</div>
         </div>
-
-        <div class="postmatch-score-center">
-          <div class="postmatch-score-pill">${escapeHtml(scoreDisplay)}</div>
-          <div class="postmatch-mvp-badge" title="Melhor em Campo">
-            <span class="postmatch-mvp-star">★ MVP</span>
-            <span class="postmatch-mvp-name">${escapeHtml(overallBest.name)}</span>
-            <span class="postmatch-mvp-note" style="background: ${mvpColor};">${mvpVal.toFixed(1).replace(".", ",")}</span>
-          </div>
+        <div class="mx-hc">
+          <div class="mx-hscore">${leftScore} × ${rightScore}</div>${penLine}
+          <div class="mx-mvp" title="Melhor em campo"><span>★ MVP</span><b>${escapeHtml(overallBest.name)}</b><span class="mx-note" style="background: ${mvpColor};">${mvpVal.toFixed(1).replace(".", ",")}</span></div>
         </div>
-
-        <div class="postmatch-team-side away">
-          <div class="postmatch-team-head">
-            ${getTeamLogoHTML(rightName, displayCompTitle, 52)}
-            <div class="postmatch-team-meta">
-              <div class="postmatch-team-name">${escapeHtml(rightName)}</div>
-              <div class="postmatch-team-role">Visitante</div>
-            </div>
-          </div>
-          <div class="postmatch-events-list away">${formatSideEvents(rightScorers, rightAssists)}</div>
+        <div class="mx-hs r">
+          <div class="mx-hid"><span class="mx-hcrest">${getTeamLogoHTML(rightName, displayCompTitle, 52)}</span><div><b>${escapeHtml(rightName)}</b><small>Visitante${userTag(rightName)}</small></div></div>
+          <div class="mx-gchips">${chips(rightEv, rightScorers)}</div>
         </div>
       </section>
-
-      <div class="postmatch-grid">
-        ${renderRatingsColumn(leftName, leftPlayersReport, displayCompTitle)}
-        <section class="postmatch-panel postmatch-center-panel">
-          <div class="postmatch-panel-head">Estatísticas da Partida</div>
-          <div class="postmatch-stats-list">${formatStatRowsHtml(matchStats, isUserHome)}</div>
-          ${impactHtml}
+      <div class="mx-main3 mx-pgrid">
+        ${renderRatingsColumn(leftName, leftPlayersReport, leftEv)}
+        <section class="mx-box mx-pc">
+          <h4 class="mx-h4">Estatísticas da partida</h4>
+          <div class="mx-pstats">${formatStatGroupsHtml(matchStats, isUserHome, [leftEv.cardCount, rightEv.cardCount])}</div>
+          ${evs.flowSvg ? `<h4 class="mx-h4">Fluxo da partida</h4><div class="mx-pflow">${evs.flowSvg}</div>` : ""}
+          ${impactHtml || otherImpact}
+          <div class="mx-pact"><button type="button" id="postMatchConfirmBtn" class="mx-btn mx-btn-green">Confirmar e voltar ao Painel</button></div>
         </section>
-        ${renderRatingsColumn(rightName, rightPlayersReport, displayCompTitle)}
+        ${renderRatingsColumn(rightName, rightPlayersReport, rightEv)}
       </div>
     `;
 
     switchMainView("postmatch");
     import("../ui/teams.js").then((m) => m.loadBadgesLazy?.()).catch(() => {});
 
+    const postMatchConfirmBtn = document.getElementById("postMatchConfirmBtn");
     await new Promise((resolve) => {
       postMatchConfirmBtn.onclick = () => {
         closeSimulationView();

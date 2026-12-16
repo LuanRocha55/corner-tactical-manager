@@ -1976,6 +1976,18 @@ test("Calendário do Painel: próximo jogo no dia de hoje tem um único ponto la
   assert.match(todayCell.style.cssText, /border: 2px solid var\(--warning\)/);
 });
 
+test("Pós-jogo: o que mudou na tabela mostra posição antes/depois e os vizinhos", () => {
+  const t = (name, pts, gd, extra = {}) => ({ name, pts, gd, w: 0, gf: 0, ...extra });
+  const updatedLeague = { divisions: [{ name: "Série A", table: [t("A", 9, 5), t("B", 7, 3), t("Vasco", 6, 2, { isUser: true }), t("D", 4, 0), t("E", 1, -4)] }] };
+  const html = MatchPostGameMod.leagueChangeHtml({ competitionName: "Série A", leagueBefore: { pos: 5 }, updatedLeague });
+  assert.match(html, /mx-chg-pos up"><b>3º<\/b><span>▲ 2 posições<\/span><small>antes 5º<\/small>/);
+  const rows = [...html.matchAll(/<tr class="(me)?"><td>(\d+)º<\/td><td>([^<]+)<\/td><td class="n">(\d+)<\/td><td class="n">([+-]?\d+)<\/td>/g)].map((m) => `${m[2]} ${m[3]} ${m[4]} ${m[5]}${m[1] ? " *" : ""}`);
+  assert.deepEqual(rows, ["2 B 7 +3", "3 Vasco 6 +2 *", "4 D 4 0"]);
+  const top = MatchPostGameMod.leagueChangeHtml({ leagueBefore: { pos: 1 }, updatedLeague: { divisions: [{ table: [t("Vasco", 3, 1, { isUser: true }), t("B", 0, -1)] }] } });
+  assert.match(top, /mx-chg-pos flat"><b>1º<\/b><span>= era 1º<\/span>/);
+  assert.equal(MatchPostGameMod.leagueChangeHtml({ updatedLeague: { divisions: [{ table: [t("B", 0, 0)] }] } }), "", "sem o time do usuário, nada");
+});
+
 test("Pós-jogo: mensagem da inbox mostra xG com vírgula decimal", async () => {
   mockIdb.setFail(false);
   await StorageMod.clearAll();

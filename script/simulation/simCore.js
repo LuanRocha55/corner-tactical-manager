@@ -530,6 +530,9 @@ export async function openMatchSimulation(options = {}) {
   // Minuto de cada gol/cartão só para exibir (fora do snapshot do motor).
   const homeGoalMinutes = [];
   const awayGoalMinutes = [];
+  // Assistência de cada gol (nome ou ""), na ordem dos gols: só para o pós-jogo.
+  const homeGoalAssists = [];
+  const awayGoalAssists = [];
   const eventMinute = new WeakMap();
   const stampMinute = (card) => {
     eventMinute.set(card, minute);
@@ -1803,6 +1806,7 @@ export async function openMatchSimulation(options = {}) {
 
     // Linha do tempo do Jogo: desenhada mais abaixo, onde o estado do intervalo existe.
     let renderTimeline = () => {};
+  let postMatchEvents = () => ({});
     const updateStatsUI = () => {
       if (isBuffering()) return;
       flowShown = { minute, poss: homePossession, hp: homePasses, ap: awayPasses };
@@ -2139,6 +2143,25 @@ export async function openMatchSimulation(options = {}) {
   // Linha do tempo (gols, cartões e trocas, mais novo em cima): só lê as listas do
   // placar já reveladas, nada aqui sorteia. Mandante à esquerda, visitante à direita.
   const timelineMinute = (m, first) => (first && m > 45 ? `45+${m - 45}'` : !first && m > 90 ? `90+${m - 90}'` : `${m}'`);
+  // Eventos do jogo para o pós-jogo, lados do motor (home = usuário). Só leitura.
+  postMatchEvents = () => {
+    const firstOf = (i, key, m) => (firstHalfCounts ? i < firstHalfCounts[key] : m <= 45);
+    const goals = (names, mins, assists, key) =>
+      names.map((name, i) => ({ name, assist: assists[i] || "", label: timelineMinute(mins[i] ?? 0, firstOf(i, key, mins[i] ?? 0)) }));
+    const cards = (list, key) =>
+      list.map((c, i) => {
+        const m = eventMinute.get(c) ?? 0;
+        return { name: c.name, type: c.type, label: timelineMinute(m, firstOf(i, key, m)) };
+      });
+    return {
+      homeGoals: goals(homeScorers, homeGoalMinutes, homeGoalAssists, "hg"),
+      awayGoals: goals(awayScorers, awayGoalMinutes, awayGoalAssists, "ag"),
+      homeCards: cards(homeCards, "hc"),
+      awayCards: cards(awayCards, "ac"),
+      substitutions: substitutions.map((sub) => ({ side: sub.side, outName: sub.outName, inName: sub.inName, label: timelineMinute(sub.minute, sub.minute < 45) })),
+      flowSvg: document.getElementById("simFlow")?.innerHTML || "",
+    };
+  };
   const timelineNowText = () => {
     if (!kickedOff) return "";
     if (minute >= 90 && clockMinute >= 90) return `Fim de jogo · ${scoreText().replace(" x ", " × ")}`;
@@ -2639,10 +2662,12 @@ export async function openMatchSimulation(options = {}) {
     const possibleAssisters = homeActivePlayers.filter(
       (p) => p && !p.isExpelled && p.id !== jogador.id && !isGoalkeeper(p),
     );
+    homeGoalAssists.push("");
     if (matchRng.next() < 0.7 && possibleAssisters.length > 0) {
       const assister = matchRng.pick(possibleAssisters);
       homeAssists.push(assister.name);
       homeAssistsIds.push(assister.id);
+      homeGoalAssists[homeGoalAssists.length - 1] = assister.name;
       assister.matchRating = Math.min(10.0, (assister.matchRating || 6.0) + 0.8);
     }
     if (!isBuffering()) scoreEl.innerText = scoreText();
@@ -2657,9 +2682,11 @@ export async function openMatchSimulation(options = {}) {
     const possibleAssisters = awayActivePlayers.filter(
       (p) => p && !p.isExpelled && p.name !== oppAttackerName && !isGoalkeeper(p),
     );
+    awayGoalAssists.push("");
     if (matchRng.next() < 0.7 && possibleAssisters.length > 0) {
       const assister = matchRng.pick(possibleAssisters);
       awayAssists.push(assister.name);
+      awayGoalAssists[awayGoalAssists.length - 1] = assister.name;
     }
     if (!isBuffering()) scoreEl.innerText = scoreText();
     updateStatsUI();
@@ -2921,6 +2948,7 @@ export async function openMatchSimulation(options = {}) {
               penaltiesResult: matchPenalties,
               rng: matchRng,
               matchSeed,
+              matchEvents: postMatchEvents(),
               matchStats: {
                 homeXG: Number(homeXG.toFixed(2)),
                 awayXG: Number(awayXG.toFixed(2)),

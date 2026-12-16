@@ -1,38 +1,5 @@
 /* Simulation specific styles — Broadcast Stadium Dark v3.0 */
 
-.sim-scorer-entry {
-  font-size: 0.85rem;
-  margin: 2px 0;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.sim-scorer-entry.home {
-  justify-content: flex-end;
-}
-
-.sim-scorer-entry.away {
-  justify-content: flex-start;
-}
-
-.sim-scorer-icon {
-  width: 14px;
-  height: 14px;
-}
-
-.sim-event-log-item {
-  padding: 7px 12px;
-  margin-bottom: 4px;
-  border-radius: 8px;
-  font-size: 0.84rem;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  animation: fadeIn 0.25s ease;
-  border-left: 3px solid transparent;
-}
-
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -42,106 +9,6 @@
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.sim-event-goal {
-  background: rgba(16, 229, 140, 0.12);
-  color: var(--accent);
-  border-left-color: var(--accent);
-  font-weight: 800;
-  font-size: 0.92rem;
-}
-
-.sim-event-yellow {
-  background: rgba(245, 158, 11, 0.12);
-  color: var(--action);
-  border-left-color: var(--warning);
-}
-
-.sim-event-red {
-  background: rgba(244, 63, 94, 0.12);
-  color: color-mix(in srgb, var(--danger) 75%, var(--text));
-  border-left-color: var(--danger);
-  font-weight: 800;
-}
-
-.sim-event-injury {
-  background: rgba(251, 146, 60, 0.12);
-  color: color-mix(in srgb, var(--action) 55%, var(--text));
-  border-left-color: var(--action);
-}
-
-.sim-event-sub {
-  background: rgba(56, 189, 248, 0.12);
-  color: color-mix(in srgb, var(--info) 45%, var(--text));
-  border-left-color: var(--info);
-}
-
-.sim-event-half {
-  background: rgba(148, 163, 184, 0.08);
-  color: var(--text);
-  font-weight: 800;
-  text-align: center;
-  justify-content: center;
-  border: 1px dashed var(--border-strong);
-  margin: 10px 0;
-}
-
-.sim-event-normal {
-  background: transparent;
-  color: var(--text-muted);
-  padding: 4px 12px;
-}
-
-.sim-event-minute {
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  opacity: 0.85;
-  min-width: 36px;
-  font-variant-numeric: tabular-nums;
-}
-
-.sim-pitch-player {
-  position: absolute;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.6rem;
-  font-weight: 800;
-  color: var(--on-accent);
-  transition: all 0.5s ease-in-out;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.65);
-  z-index: 2;
-}
-
-.sim-pitch-player.home {
-  background: var(--accent);
-  border: 1.5px solid var(--text);
-}
-
-.sim-pitch-player.away {
-  background: var(--danger);
-  color: var(--text);
-  border: 1.5px solid var(--text);
-}
-
-.sim-pitch-ball {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  background: var(--text);
-  border-radius: 50%;
-  box-shadow:
-    inset -2px -2px 4px rgba(0, 0, 0, 0.35),
-    0 2px 6px rgba(2, 6, 23, 0.65);
-  transition: all 0.3s ease-out;
-  transform: translate(-50%, -50%);
-  z-index: 3;
 }
 
 .filter-btn.active,
@@ -160,187 +27,10 @@
 /* ========================================================= */
 /* Layout Responsivo da Tela de Simulação (Broadcast Shell)  */
 /* ========================================================= */
-.sim-shell {
-  width: calc(100% - 40px);
-  max-width: 1760px;
-  height: calc(100vh - 32px);
-  display: flex;
-  flex-direction: column;
-  margin: 16px auto;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 18px 24px;
-  box-shadow: var(--specular), var(--shadow-lg);
-  overflow: hidden;
-}
-
-.sim-top-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 14px;
-  flex-shrink: 0;
-}
-
-.sim-scoreboard {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 1.35rem;
-  font-weight: 900;
-  min-height: 72px;
-  background:
-    radial-gradient(ellipse 60% 120% at 50% 50%, rgba(16, 229, 140, 0.08), transparent 70%),
-    var(--bg);
-  padding: 10px 20px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  box-shadow: var(--specular);
-  flex-shrink: 0;
-}
-
-.sim-score-pill {
-  font-family: var(--font-display);
-  color: var(--accent);
-  font-size: 2.2rem;
-  line-height: 1;
-  margin: 0 22px;
-  background: var(--surface);
-  padding: 6px 22px;
-  border-radius: 10px;
-  border: 1px solid rgba(16, 229, 140, 0.35);
-  box-shadow: 0 0 20px rgba(16, 229, 140, 0.14);
-  min-width: 112px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.sim-progress-track {
-  position: relative;
-  width: 100%;
-  height: 6px;
-  background: var(--surface-2);
-  border-radius: 999px;
-  margin-bottom: 10px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.sim-progress-fill {
-  height: 100%;
-  width: 0%;
-  background: linear-gradient(90deg, var(--accent), var(--info));
-  border-radius: 999px;
-  transition: width 0.25s ease;
-}
-
-.sim-progress-ht {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: rgba(241, 245, 249, 0.38);
-  pointer-events: none;
-}
 
 /* Abas Jogo | Banco no cabeçalho */
-.sim-view-tabs {
-  display: inline-flex;
-  gap: 4px;
-  background: var(--bg);
-  padding: 4px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-}
-
-.sim-view-tab {
-  padding: 11px 28px;
-  border: none;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 1rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.sim-view-tab.active {
-  background: var(--accent-soft);
-  color: var(--accent);
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-
-.sim-view-tab-hint {
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--text-muted);
-  margin-left: 4px;
-}
-
-.sim-referee-label {
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.4px;
-}
 
 /* Tela do jogo */
-.sim-game-view,
-.sim-bench-view {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  flex: 1;
-  min-height: 0;
-}
-
-.sim-score-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-.sim-scorers {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  padding: 0 15px;
-  max-height: 64px;
-  flex-shrink: 0;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-}
-
-.sim-scorers:empty,
-.sim-scorers:has(.sim-scorers-side:empty + .sim-scorers-side:empty) {
-  display: none;
-}
-
-.sim-scorers-side {
-  flex: 1;
-  line-height: 1.4;
-}
-
-.sim-scorers-side.home {
-  text-align: right;
-  padding-right: 20px;
-}
-
-.sim-scorers-side.away {
-  text-align: left;
-  padding-left: 20px;
-}
 
 .sim-match-card {
   background: var(--surface);
@@ -382,41 +72,7 @@
   cursor: pointer;
 }
 
-.sim-log-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  min-height: 0;
-}
-
 /* Narração (com filtro Lances / Lances chave) ao lado das estatísticas */
-.sim-feed-split {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
-  gap: 14px;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.sim-feed-col {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-  min-width: 0;
-}
-
-.sim-log-filter-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  flex-shrink: 0;
-}
 
 .sim-log-filter-btn {
   padding: 6px 12px;
@@ -436,108 +92,12 @@
   color: var(--accent);
 }
 
-.sim-log-feed {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  flex: 1 1 auto;
-  min-height: 160px;
-  border-radius: 12px;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  position: relative;
-  padding: 6px 12px;
-  font-size: 0.95rem;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 /* Caixas da narração: minuto em coluna fixa, ícone do tipo, texto. Lance comum é
    uma linha simples com separador; lance especial ganha fundo e fio na cor do time. */
-.sim-log-feed {
-  --log-min-w: clamp(44px, calc(44px + (100vw - 1366px) * 12 / 554), 56px);
-}
-
-.sim-log-feed .log-entry {
-  display: grid;
-  grid-template-columns: var(--log-min-w) 20px 1fr;
-  align-items: baseline;
-  column-gap: 6px;
-  padding: 6px 4px;
-  border: none;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  background: transparent;
-  overflow-wrap: anywhere;
-  flex-shrink: 0;
-  font-size: 0.88rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  animation: none;
-}
-
-.sim-log-feed .log-min {
-  font-family: var(--font-display);
-  font-weight: 800;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.sim-log-feed .log-icon {
-  text-align: center;
-  font-size: 0.85rem;
-}
-
-.sim-log-feed .log-entry.log-special {
-  padding: 9px 8px 9px 6px;
-  border-bottom: none;
-  border-left: 3px solid var(--text-dim);
-  border-radius: 6px;
-  background: var(--surface-2);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.sim-log-feed .log-entry.log-special.side-user {
-  border-left-color: var(--side-user);
-}
-
-.sim-log-feed .log-entry.log-special.side-opp {
-  border-left-color: var(--side-opp);
-}
 
 .log-entry.sim-log-hidden,
 .sim-log-hidden {
   display: none !important;
-}
-
-.sim-controls-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  background: var(--surface);
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  box-shadow: var(--specular);
-  flex-shrink: 0;
-  flex-wrap: wrap;
-  min-height: 62px;
-}
-
-.sim-clock {
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  font-size: 1rem;
-  color: var(--text);
-  white-space: nowrap;
-}
-
-.sim-clock.paused {
-  color: var(--warning);
 }
 
 #simHomeTeamContainer,
@@ -551,15 +111,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
-}
-
-.sim-speed-controls {
-  display: inline-flex;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 2px;
-  gap: 2px;
 }
 
 .sim-speed-btn {
@@ -583,51 +134,9 @@
   color: var(--on-accent);
 }
 
-.sim-stats-panel {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 160px;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  background: var(--surface-2);
-  padding: 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  font-size: 0.9rem;
-  color: var(--text-muted);
-}
-
 /* Lados da partida: seu time em verde, o adversário em prata (tokens existentes). */
-.sim-shell {
-  --side-user: var(--accent);
-  --side-opp: var(--ovr-silver);
-  --stat-row-h: clamp(34px, calc(34px + (100vh - 768px) * 26 / 312), 60px);
-  --stat-bar-h: clamp(6px, calc(6px + (100vw - 1366px) * 2 / 554), 8px);
-}
 
 /* 11 linhas em uma coluna: número, rótulo, número e a barra dividida embaixo */
-.sim-stats-list {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.sim-stat-row {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-rows: 1fr auto;
-  align-items: center;
-  column-gap: 8px;
-  /* As 11 linhas dividem a altura do painel: 40 px em 1366, 60 px em 1920. */
-  flex: 1 1 0;
-  min-height: 28px;
-  max-height: 60px;
-  padding-bottom: 4px;
-  box-sizing: border-box;
-}
 
 .sim-stat-num {
   font-family: var(--font-display);
@@ -669,130 +178,10 @@
   background: var(--side-opp);
 }
 
-.sim-stats-legend {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.74rem;
-  font-weight: 800;
-  margin-bottom: 8px;
-  color: var(--text);
-}
-
-.sim-stats-legend span:first-child::before,
-.sim-stats-legend span:last-child::after {
-  content: "";
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  margin: 0 6px;
-  vertical-align: -1px;
-  background: var(--legend-color, var(--text-dim));
-}
-
 /* Tela do treinador (Banco) */
-.sim-live-strip {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 8px 12px;
-  flex-shrink: 0;
-  min-width: 0;
-}
-
-.sim-live-badge {
-  font-size: 0.66rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: var(--danger);
-  border: 1px solid rgba(244, 63, 94, 0.45);
-  border-radius: 999px;
-  padding: 2px 8px;
-  flex-shrink: 0;
-}
-
-.sim-live-score {
-  font-family: var(--font-display);
-  color: var(--accent);
-  font-size: 1.1rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.sim-live-clock {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  color: var(--text);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.sim-live-last {
-  flex: 1;
-  min-width: 0;
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sim-live-back {
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-2);
-  color: var(--text);
-  font-weight: 800;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.sim-bench-grid {
-  display: grid;
-  grid-template-columns: minmax(340px, 1.12fr) minmax(300px, 1fr) minmax(300px, 1fr);
-  gap: 14px;
-  flex: 1;
-  min-height: 0;
-}
-
-.sim-tactics-panel,
-.sim-bench-col,
-.sim-bench-panel {
-  background: var(--surface);
-  padding: 12px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  box-shadow: var(--specular);
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  min-width: 0;
-}
-
-.sim-tactics-panel {
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-}
-
-.sim-bench-col-title {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  margin-bottom: 6px;
-  flex-shrink: 0;
-}
 
 /* Listas de titulares e reservas: cartões inteiros, rolagem com barra visível */
-.sim-sub-out-list,
-.sim-sub-in-list {
+.sim-sub-out-list{
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -810,9 +199,6 @@
 }
 
 /* Estilo de jogo: rótulo numa linha para o campo não perder altura */
-.sim-tactics-panel .tactic-btn {
-  white-space: nowrap;
-}
 
 /* Titulares dividem a altura da coluna; conteúdo centrado no card */
 .sim-sub-out-list .sub-list-item {
@@ -820,31 +206,23 @@
   justify-content: center;
 }
 
-.sim-sub-in-list {
-  flex: 0 1 auto;
-}
-
-.sim-sub-out-list::-webkit-scrollbar,
-.sim-sub-in-list::-webkit-scrollbar {
+.sim-sub-out-list::-webkit-scrollbar{
   width: 8px;
 }
 
-.sim-sub-out-list::-webkit-scrollbar-thumb,
-.sim-sub-in-list::-webkit-scrollbar-thumb {
+.sim-sub-out-list::-webkit-scrollbar-thumb{
   background: var(--border-strong);
   border-radius: 999px;
 }
 
-.sim-sub-out-list .sub-list-item,
-.sim-sub-in-list .sub-list-item {
+.sim-sub-out-list .sub-list-item{
   flex-shrink: 0;
   scroll-snap-align: start;
   padding: 4px 8px;
   gap: 2px;
 }
 
-.sim-sub-out-list .sub-name,
-.sim-sub-in-list .sub-name {
+.sim-sub-out-list .sub-name{
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
@@ -911,25 +289,6 @@
   color: var(--text-muted);
 }
 
-.sim-sub-preview {
-  font-size: 0.76rem;
-  color: var(--text-muted);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 10px;
-  line-height: 1.35;
-  flex-shrink: 0;
-  margin-top: 8px;
-}
-
-.sim-sub-preview.ready {
-  color: var(--text);
-  border-color: rgba(16, 229, 140, 0.5);
-  background: var(--accent-soft);
-}
-
-.sim-sub-preview .sim-warn,
 .sim-tactics-warning {
   color: var(--warning);
 }
@@ -944,55 +303,8 @@
   flex-shrink: 0;
 }
 
-.sim-mini-pitch {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 270px;
-  max-height: 560px;
-  margin-bottom: 10px;
-  touch-action: none;
-  background-color: var(--pitch);
-  border: 2px solid rgba(255, 255, 255, 0.22);
-  border-radius: 10px;
-  overflow: hidden;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.2)),
-    radial-gradient(circle, transparent 30px, rgba(255, 255, 255, 0.2) 31px, transparent 32px);
-  background-size: 100% 1px, 64px 64px;
-  background-position: center, center;
-  background-repeat: no-repeat;
-}
-
 /* Nó do campinho (A1): círculo com a posição, sobrenome abaixo, selo da nota no canto
    superior direito e símbolos no inferior esquerdo, tudo dentro da largura do nó. */
-.sim-mini-pitch {
-  --mini-circle: clamp(30px, calc(30px + (100vw - 1366px) * 10 / 554), 40px);
-  --mini-note-w: clamp(28px, calc(28px + (100vw - 1366px) * 6 / 554), 34px);
-  --mini-note-h: clamp(16px, calc(16px + (100vw - 1366px) * 4 / 554), 20px);
-  --mini-sym: clamp(14px, calc(14px + (100vw - 1366px) * 3 / 554), 17px);
-  --mini-name: clamp(11px, calc(11px + (100vw - 1366px) * 2 / 554), 13px);
-  --mini-node-w: calc(var(--mini-circle) + 2 * var(--mini-note-w) - 4px);
-}
-
-.sim-mini-pitch .sub-list-item {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: var(--mini-node-w);
-  min-width: 0;
-  max-width: none;
-  padding: 0;
-  margin: 0;
-  cursor: grab;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  align-items: center;
-  text-align: center;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  overflow: visible;
-}
 
 .sim-mini-circle {
   position: relative;
@@ -1010,29 +322,6 @@
   background: var(--surface);
   border: 2px solid var(--border-strong);
   flex-shrink: 0;
-}
-
-.sim-mini-pitch .sub-list-item.selected .sim-mini-circle {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent);
-}
-
-.sim-mini-pitch .sub-list-item.swap-target .sim-mini-circle {
-  border-color: var(--warning);
-}
-
-.sim-mini-pitch .sub-list-item.expelled-player .sim-mini-circle {
-  color: var(--text-muted);
-  border-style: dashed;
-}
-
-.sim-mini-pitch .sub-list-item.sim-mini-leaving {
-  opacity: 0.4;
-}
-
-.sim-mini-pitch .sub-list-item.sim-drop-target .sim-mini-circle {
-  border-color: var(--accent);
-  border-style: dashed;
 }
 
 .sim-mini-note {
@@ -1102,53 +391,8 @@
   line-height: 1;
 }
 
-.sim-pitch-tools {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 8px;
-  flex-shrink: 0;
-}
-
-.sim-pitch-tool {
-  flex: 1;
-  width: auto;
-  margin: 0;
-  padding: 6px 4px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  border-radius: 6px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-2);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.sim-pitch-tool:hover {
-  background: var(--surface-3);
-}
-
-.sim-sub-in-list .sub-list-item[draggable="true"] {
-  cursor: grab;
-}
-
 .sim-sub-out-list .sub-list-item.sim-drop-target {
   box-shadow: 0 0 0 2px var(--accent);
-}
-
-.sim-mini-reset {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  z-index: 2;
-  padding: 4px 8px;
-  font-size: 0.7rem;
-  font-weight: 800;
-  border-radius: 6px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-2);
-  color: var(--text);
-  cursor: pointer;
 }
 
 .sim-mini-name {
@@ -1177,15 +421,7 @@
   flex-shrink: 0;
 }
 
-.sim-sub-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-  flex-shrink: 0;
-}
-
-.sim-sub-cancel,
-.sim-sub-confirm {
+.sim-sub-cancel{
   padding: 10px;
   border-radius: 6px;
   font-weight: bold;
@@ -1199,15 +435,7 @@
   border: 1px solid var(--border-strong);
 }
 
-.sim-sub-confirm {
-  flex: 1;
-  background: var(--accent);
-  color: var(--on-accent);
-  border: none;
-}
-
-.sim-sub-cancel:disabled,
-.sim-sub-confirm:disabled {
+.sim-sub-cancel:disabled{
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -1217,93 +445,26 @@
   white-space: nowrap;
 }
 
-@media (max-width: 1180px) {
-  .sim-shell {
-    overflow-y: auto;
-    padding: 12px 14px;
-  }
-  .sim-bench-grid {
-    grid-template-columns: minmax(260px, 1fr) minmax(260px, 1fr);
-    overflow-y: auto;
-  }
-  .sim-bench-grid .sim-tactics-panel {
-    grid-column: 1 / -1;
-  }
-  .sim-scoreboard {
-    font-size: 1.15rem;
-    padding: 8px 12px;
-  }
-  .sim-score-pill {
-    font-size: 1.75rem;
-    margin: 0 14px;
-    padding: 4px 14px;
-  }
-}
-
-
 /* Telas altas: cards com mais respiro em vez de vazio no fim da coluna */
 @media (min-height: 900px) {
-  .sim-sub-out-list .sub-list-item,
-  .sim-sub-in-list .sub-list-item {
+  .sim-sub-out-list .sub-list-item{
     padding: 8px 10px;
   }
-  .sim-sub-out-list,
-  .sim-sub-in-list {
+  .sim-sub-out-list{
     gap: 6px;
   }
 }
 
-@media (max-height: 760px) {
-  .sim-log-feed,
-  .sim-stats-panel {
-    min-height: 100px;
-  }
-  .sim-game-view {
-    overflow-y: auto;
-  }
-}
-
 @media (max-width: 860px) {
-  .sim-bench-grid {
-    grid-template-columns: 1fr;
-  }
-  .sim-feed-split {
-    grid-template-columns: 1fr;
-  }
-  .sim-sub-out-list,
-  .sim-sub-in-list {
+  
+  
+  .sim-sub-out-list{
     max-height: 420px;
   }
-  .sim-log-feed {
-    min-height: 220px;
-  }
+  
 }
 
 /* Fluxo da partida achatado (metade ou menos): mais respiro entre narração e estatísticas */
-.sim-flow-panel {
-  position: relative;
-  flex-shrink: 0;
-  height: clamp(58px, calc(58px + (100vh - 768px) * 26 / 312), 84px);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 2px 6px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-}
-
-.sim-flow-title {
-  position: absolute;
-  top: 6px;
-  left: 12px;
-  font-size: 0.66rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text-dim);
-  pointer-events: none;
-}
 
 .sim-flow {
   flex: 1 1 auto;
@@ -1344,495 +505,15 @@
 
 /* Rodada 2, tela Jogo em 1366x768: barra da partida 52, placar 80, narração e
    estatísticas ~456, fluxo 132. Controles da partida sobem para a barra do topo. */
-.sim-shell {
-  padding: 10px 16px;
-}
-
-.sim-top-header {
-  min-height: 40px;
-  gap: 12px;
-  margin-bottom: 6px;
-}
-
-.sim-action-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 10px;
-  margin-bottom: 8px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-}
-
-.sim-action-bar .sim-controls-bar {
-  margin-left: auto;
-  min-height: 0;
-  padding: 0;
-  background: none;
-  border: none;
-  box-shadow: none;
-  flex-wrap: nowrap;
-}
-
-.sim-action-bar .sim-view-tab {
-  padding: 7px 18px;
-  font-size: 0.88rem;
-}
-
-.sim-game-view,
-.sim-bench-view {
-  gap: 10px;
-}
-
-.sim-scoreboard {
-  position: relative;
-  min-height: 0;
-  height: clamp(78px, calc(78px + (100vh - 768px) * 22 / 312), 100px);
-  padding: 4px 20px 18px;
-  box-sizing: border-box;
-}
-
-.sim-score-center .sim-clock {
-  font-family: var(--font-display);
-  font-size: clamp(0.95rem, calc(0.95rem + (100vh - 768px) * 0.22 / 312 * 16), 1.15rem);
-  font-weight: 900;
-  color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  padding: 1px 12px;
-  line-height: 1.25;
-}
-
-.sim-score-center .sim-clock.paused {
-  color: var(--warning);
-  border-color: rgba(245, 158, 11, 0.45);
-}
-
-.sim-feed-split {
-  gap: clamp(14px, calc(14px + (100vw - 1366px) * 6 / 554), 20px);
-}
-
-.sim-log-feed {
-  padding: 8px 14px;
-  gap: 5px;
-}
 
 /* Artilheiros e cartões numa linha dentro do placar, embaixo de cada time */
-.sim-scoreboard .sim-scorers {
-  position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 5px;
-  max-height: none;
-  padding: 0;
-  overflow: visible;
-  font-size: 0.7rem;
-  font-weight: 600;
-}
-
-.sim-scoreboard .sim-scorers-side {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.2;
-}
-
-.sim-scoreboard .sim-scorers-side.home {
-  padding-right: 90px;
-}
-
-.sim-scoreboard .sim-scorers-side.away {
-  padding-left: 90px;
-}
-
-.sim-scoreboard .sim-scorers-side br {
-  display: none;
-}
-
-.sim-scoreboard .sim-scorer-item + .sim-scorer-item::before,
-.sim-scoreboard .sim-scorers-side br + .sim-scorer-item::before {
-  content: "· ";
-  color: var(--text-dim);
-}
-
-.sim-stats-panel {
-  padding: 10px 16px;
-}
-
-.sim-stats-panel .sim-bench-col-title {
-  margin-bottom: 2px;
-}
-
-.sim-stats-legend {
-  margin-bottom: 4px;
-}
-
-.sim-score-pill {
-  font-size: clamp(1.8rem, calc(1.8rem + (100vh - 768px) * 0.6 / 312 * 16), 2.4rem);
-  padding: 2px 20px;
-}
-
-.sim-score-center {
-  gap: 2px;
-}
-
-.sim-shell {
-  height: calc(100vh - 16px);
-  margin: 8px auto;
-}
 
 /* Título e legenda numa linha só: mais altura para as 11 linhas */
-.sim-stats-panel {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto 1fr;
-  column-gap: 12px;
-}
-
-.sim-stats-panel .sim-bench-col-title {
-  margin: 0;
-  align-self: center;
-}
-
-.sim-stats-panel .sim-stats-legend {
-  margin: 0;
-  align-self: center;
-}
-
-.sim-stats-panel .sim-stats-list {
-  grid-column: 1 / -1;
-  margin-top: 4px;
-}
 
 /* Tema da competição na partida (rodada 2, A9): barra da partida com a imagem e o véu,
    placar só com a borda no tom do tema. Estatísticas e fluxo seguem nas cores dos times. */
-.sim-top-header.comp-themed {
-  padding: 6px 16px;
-  border: 1px solid;
-  border-radius: 12px;
-}
 
 /* O título tem cor inline (amarelo); no tema, a cor do texto vem do tema (contraste testado). */
-.sim-top-header.comp-themed #simMatchTitle,
-.sim-top-header.comp-themed .sim-referee-label {
-  color: var(--comp-2) !important;
-}
-
-.sim-shell[data-comp-theme] .sim-scoreboard {
-  border: 1px solid var(--border);
-}
-
-.postmatch-result.comp-themed {
-  padding: 12px 16px;
-  border: 1px solid;
-  border-radius: 10px;
-}
-
-/* Tela dedicada de Pós-jogo (Frente 1): mesma linguagem do Pré-jogo, sem rolagem de página */
-.postmatch-view {
-  --pm-gap: clamp(10px, calc(10px + (100vh - 768px) * 6 / 312), 16px);
-  --pm-band-h: clamp(48px, calc(48px + (100vh - 768px) * 12 / 312), 60px);
-  --pm-actions-h: clamp(50px, calc(50px + (100vh - 768px) * 14 / 312), 64px);
-  --side-user: var(--accent);
-  --side-opp: var(--ovr-silver);
-  position: absolute;
-  inset: 0;
-  padding: var(--pm-gap);
-  grid-template-rows: var(--pm-band-h) minmax(0, 1fr) var(--pm-actions-h);
-  gap: var(--pm-gap);
-  background: var(--bg);
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-.postmatch-band {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 0 20px;
-  border-radius: 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--text);
-  font-size: var(--fs-base);
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.postmatch-comp {
-  font-family: var(--font-display);
-  font-size: calc(var(--fs-base) * 1.45);
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-
-.postmatch-band-item {
-  color: var(--text-muted);
-  font-weight: 600;
-}
-
-.postmatch-band.comp-themed .postmatch-band-item {
-  color: var(--comp-2);
-}
-
-.postmatch-band-item::before {
-  content: "·";
-  margin-right: 18px;
-  opacity: 0.6;
-}
-
-.postmatch-body {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--pm-gap);
-  min-height: 0;
-  min-width: 0;
-}
-
-.postmatch-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 18px;
-  padding: clamp(10px, calc(10px + (100vh - 768px) * 6 / 312), 16px) 22px;
-  border-radius: 14px;
-  background:
-    radial-gradient(ellipse 55% 130% at 50% 50%, rgba(16, 229, 140, 0.08), transparent 70%),
-    var(--surface);
-  border: 1px solid var(--border);
-  min-width: 0;
-}
-
-.postmatch-team-side {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.postmatch-team-side.home {
-  align-items: flex-end;
-  text-align: right;
-}
-
-.postmatch-team-side.away {
-  align-items: flex-start;
-  text-align: left;
-}
-
-.postmatch-team-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.postmatch-team-name {
-  font-family: var(--font-display);
-  font-size: clamp(1.1rem, calc(1.1rem + (100vw - 1366px) * 0.35 / 554 * 16), 1.45rem);
-  font-weight: 800;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.postmatch-team-role {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-}
-
-.postmatch-events-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.postmatch-events-list.home {
-  justify-content: flex-end;
-}
-
-.postmatch-events-list.away {
-  justify-content: flex-start;
-}
-
-.postmatch-event-pill {
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 2px 8px;
-}
-
-.postmatch-event-pill.assist {
-  color: var(--text-muted);
-}
-
-.postmatch-event-empty {
-  font-size: 0.74rem;
-  color: var(--text-dim);
-}
-
-.postmatch-score-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.postmatch-score-pill {
-  font-family: var(--font-display);
-  font-size: clamp(2rem, calc(2rem + (100vh - 768px) * 0.7 / 312 * 16), 2.7rem);
-  font-weight: 900;
-  line-height: 1;
-  color: var(--accent);
-  background: var(--bg);
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  padding: 8px 26px;
-  font-variant-numeric: tabular-nums;
-}
-
-.postmatch-mvp-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--bg);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  font-size: 0.78rem;
-}
-
-.postmatch-mvp-star {
-  color: var(--warning);
-  font-weight: 900;
-  letter-spacing: 0.04em;
-}
-
-.postmatch-mvp-name {
-  color: var(--text);
-  font-weight: 700;
-}
-
-.postmatch-mvp-note {
-  color: #020617;
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 0.78rem;
-  padding: 1px 6px;
-  border-radius: 5px;
-  font-variant-numeric: tabular-nums;
-}
-
-.postmatch-grid {
-  display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(340px, 1.35fr) minmax(220px, 1fr);
-  gap: var(--pm-gap);
-  min-height: 0;
-  min-width: 0;
-}
-
-.postmatch-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px 14px;
-  min-height: 0;
-  min-width: 0;
-}
-
-.postmatch-panel-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.postmatch-ratings-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
-.postmatch-player-row {
-  display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
-  border-radius: 6px;
-  background: var(--surface-2);
-  font-size: 0.82rem;
-}
-
-.postmatch-player-pos {
-  font-size: 0.68rem;
-  font-weight: 800;
-  color: var(--text-dim);
-  text-align: center;
-}
-
-.postmatch-player-name {
-  color: var(--text);
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.postmatch-player-note {
-  color: #020617;
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 0.76rem;
-  padding: 2px 7px;
-  border-radius: 5px;
-  font-variant-numeric: tabular-nums;
-}
-
-.postmatch-stats-list {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: 2px;
-}
-
-.postmatch-stat-row {
-  min-height: 24px;
-  padding-bottom: 2px;
-}
 
 .postmatch-impact-card {
   flex-shrink: 0;
@@ -1885,22 +566,3 @@
 .postmatch-impact-delta.down { color: var(--danger); font-weight: 700; }
 .postmatch-impact-delta.flat { color: var(--text-muted); font-weight: 700; }
 
-.postmatch-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.postmatch-actions .btn-primary {
-  width: auto;
-  margin-top: 0;
-  padding: 11px 28px;
-  font-size: 0.95rem;
-}
-
-.postmatch-empty {
-  font-size: 0.8rem;
-  color: var(--text-dim);
-  text-align: center;
-  padding: 16px 8px;
-}
