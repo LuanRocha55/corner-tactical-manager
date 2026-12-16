@@ -3,14 +3,14 @@
 // mesmo objeto é entregue à partida em "Começar partida".
 import { squad, formations, matchInfo } from "../core/appCore.js";
 import { Storage } from "../core/appStorage.js";
-import { getNextUserFixture, getNationalCupName } from "../league/leagueMain.js";
+import { getNextUserFixture, getNationalCupName, buildUserSeasonSchedule } from "../league/leagueMain.js";
 import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 import { loadOpponentData } from "./matchEngine.js";
 import { getTacticalPositions, startingElevenFor, smartAssignToSlots, isBuiltInFormation } from "../simulation/simTactics.js";
 import { getFIFAEvent } from "../core/fifaCalendar.js";
 import { getTeamLogoHTML } from "../ui/uiGraphics.js";
 import { renderOvrBadge } from "../ui/cardComponents.js";
-import { escapeHtml, formatGameDate } from "../core/appUtils.js";
+import { escapeHtml, formatGameDate, normalizeStr } from "../core/appUtils.js";
 import { switchMainView } from "../ui/uiMain.js";
 import { getCompetitionTheme } from "../ui/competitionTheme.js";
 
@@ -118,8 +118,53 @@ function nodesHtml(players, slots, side, isLeftSide) {
     .join("");
 }
 
-function teamColHtml(name, formation, role) {
-  return `<div class="prematch-crest">${getTeamLogoHTML(name, "", 64)}</div><div class="prematch-team-name">${escapeHtml(name)}</div><div class="prematch-team-role">${role}</div><div class="prematch-team-formation">${escapeHtml(formation)}</div>`;
+function teamNameById(leagueData, id) {
+  const pools = [
+    ...(leagueData?.divisions || [leagueData]).map((d) => d?.table || []),
+    leagueData?.cup?.teams || [],
+    leagueData?.continentalCup?.teams || [],
+  ];
+  for (const pool of pools) {
+    const t = pool.find((x) => x.id === id);
+    if (t?.name) return t.name;
+  }
+  return String(id || "").replace(/\.json$/, "");
+}
+
+const abbr = (name) => normalizeStr(name).replace(/[^a-z]/g, "").slice(0, 3).toUpperCase();
+
+/**
+ * Últimos jogos já disputados do time (A6), do mais recente ao mais antigo, pela
+ * agenda de fonte única. Adversário de outra divisão: a agenda dele usa a divisão dele.
+ */
+export function lastResults(leagueData, teamId, n = 5) {
+  if (!leagueData || !teamId) return [];
+  const div = leagueData.divisions?.find((d) => d.table?.some((t) => t.id === teamId));
+  const data = div ? { ...leagueData, divisions: [div] } : leagueData;
+  return buildUserSeasonSchedule(data, teamId)
+    .filter((it) => it.match?.played && Number.isFinite(it.match.homeScore) && Number.isFinite(it.match.awayScore))
+    .sort((a, b) => b.dateNum - a.dateNum)
+    .slice(0, n)
+    .map(({ match: m, type }) => {
+      const isHome = m.home === teamId;
+      const gf = isHome ? m.homeScore : m.awayScore;
+      const ga = isHome ? m.awayScore : m.homeScore;
+      const oppName = teamNameById(leagueData, isHome ? m.away : m.home);
+      return { result: gf > ga ? "V" : gf < ga ? "D" : "E", score: `${gf}x${ga}`, opp: abbr(oppName), oppName, type };
+    });
+}
+
+const COMP_LABEL = { league: "Liga", cup: "Copa", continental: "Continental" };
+
+function formHtml(results) {
+  if (!results.length) return `<div class="prematch-form-empty">Sem jogos na temporada</div>`;
+  return `<div class="prematch-form-title">Últimos ${results.length}</div><ol class="prematch-form">${results
+    .map((r) => `<li class="prematch-form-row comp-${r.type}" title="${escapeHtml(`${COMP_LABEL[r.type] || ""} · ${r.score} contra ${r.oppName}`)}"><span class="prematch-form-badge res-${r.result}">${r.result}</span><span class="prematch-form-score">${r.score}</span><span class="prematch-form-opp">${escapeHtml(r.opp)}</span></li>`)
+    .join("")}</ol>`;
+}
+
+function teamColHtml(name, formation, role, results) {
+  return `<div class="prematch-crest">${getTeamLogoHTML(name, "", 64)}</div><div class="prematch-team-name">${escapeHtml(name)}</div><div class="prematch-team-role">${role}</div><div class="prematch-team-formation">${escapeHtml(formation)}</div>${formHtml(results)}`;
 }
 
 const PITCH_LINES = `<svg class="prematch-lines" viewBox="0 0 105 68" preserveAspectRatio="none" aria-hidden="true"><rect x="0.5" y="0.5" width="104" height="67"/><line x1="52.5" y1="0.5" x2="52.5" y2="67.5"/><circle cx="52.5" cy="34" r="9.15"/><rect x="0.5" y="13.85" width="16.5" height="40.3"/><rect x="88" y="13.85" width="16.5" height="40.3"/><rect x="0.5" y="24.85" width="5.5" height="18.3"/><rect x="99" y="24.85" width="5.5" height="18.3"/></svg>`;
@@ -168,8 +213,8 @@ export async function openPreMatch() {
     }
     const homeCol = document.getElementById("preMatchHomeCol");
     const awayCol = document.getElementById("preMatchAwayCol");
-    const userCol = teamColHtml(userName, formation, left ? "Mandante" : "Visitante");
-    const oppCol = teamColHtml(opponent.name, oppFormation, left ? "Visitante" : "Mandante");
+    const userCol = teamColHtml(userName, formation, left ? "Mandante" : "Visitante", lastResults(leagueData, myTeamId));
+    const oppCol = teamColHtml(opponent.name, oppFormation, left ? "Visitante" : "Mandante", lastResults(leagueData, fixture.opponentId));
     if (homeCol) homeCol.innerHTML = left ? userCol : oppCol;
     if (awayCol) awayCol.innerHTML = left ? oppCol : userCol;
     const pitch = document.getElementById("preMatchPitch");

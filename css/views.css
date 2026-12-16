@@ -1320,3 +1320,75 @@
   border-radius: 12px;
   font-size: calc(var(--fs-base) * 1.1);
 }
+
+/* Últimos 5 (rodada 2, A6): selo V/E/D, placar, adversário em 3 letras e a competição
+   num fio de 3 px à esquerda (Liga verde, Copa azul, Continental amarelo). */
+.prematch-team {
+  --pm-form-row: clamp(32px, calc(32px + (100vw - 1366px) * 12 / 554), 44px);
+}
+
+.prematch-form-title,
+.prematch-form-empty {
+  margin-top: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.prematch-form {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.prematch-form-row {
+  height: var(--pm-form-row);
+  display: grid;
+  grid-template-columns: calc(var(--pm-form-row) * 0.7) 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border-left: 3px solid var(--ovr-silver);
+  background: var(--surface-2);
+  font-size: var(--fs-base);
+}
+
+.prematch-form-row.comp-league { border-left-color: var(--accent); }
+.prematch-form-row.comp-cup { border-left-color: var(--ovr-blue); }
+.prematch-form-row.comp-continental { border-left-color: var(--action); }
+
+.prematch-form-badge {
+  width: calc(var(--pm-form-row) * 0.7);
+  height: calc(var(--pm-form-row) * 0.7);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--pm-form-row) * 0.34);
+  font-weight: 900;
+  box-sizing: border-box;
+}
+
+.prematch-form-badge.res-V { background: var(--accent); color: var(--on-accent); }
+.prematch-form-badge.res-E { background: var(--ovr-silver); color: var(--on-accent); }
+.prematch-form-badge.res-D { background: var(--surface-3); color: var(--text); border: 1.5px solid var(--text-muted); }
+
+.prematch-form-score {
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--text);
+  text-align: left;
+}
+
+.prematch-form-opp {
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}

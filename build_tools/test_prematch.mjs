@@ -106,3 +106,31 @@ test("Pré-jogo: agregado da volta na ordem do jogo de volta", async () => {
   assert.equal(aggregateOf([{ home: "a", away: "b" }], { home: "b", away: "a" }), null, "ida sem placar");
   assert.equal(aggregateOf(undefined, { home: "b", away: "a" }), null);
 });
+
+test("Pré-jogo: últimos 5 batem com os jogos guardados, do mais recente ao mais antigo", async () => {
+  const { lastResults } = await import("../script/match/preMatch.js");
+  const t = (id, name, extra = {}) => ({ id, name, ...extra });
+  const m = (home, away, hs, as) => ({ home, away, homeScore: hs, awayScore: as, played: hs != null });
+  const leagueData = {
+    startMonth: 0, baseYear: 2026, currentRound: 8,
+    divisions: [
+      {
+        name: "Brasileirão Série A",
+        table: [t("vasco", "Vasco da Gama", { isUser: true }), t("fla", "Flamengo"), t("bot", "Botafogo"), t("pal", "Palmeiras")],
+        rounds: [
+          [m("vasco", "fla", 1, 0)], [m("bot", "vasco", 2, 2)], [m("vasco", "pal", 0, 3)], [m("fla", "vasco", 1, 4)],
+          [m("vasco", "bot", 1, 1)], [m("pal", "vasco", 0, 1)], [m("vasco", "fla", 2, 0)], [m("bot", "vasco", null, null)],
+        ],
+      },
+      { name: "Brasileirão Série B", table: [t("spt", "Sport"), t("cea", "Ceará")], rounds: [[m("spt", "cea", 3, 1)], [m("cea", "spt", 0, 0)]] },
+    ],
+  };
+  const vasco = lastResults(leagueData, "vasco");
+  assert.deepEqual(vasco.map((r) => `${r.result} ${r.score} ${r.opp}`), [
+    "V 2x0 FLA", "V 1x0 PAL", "E 1x1 BOT", "V 4x1 FLA", "D 0x3 PAL",
+  ]);
+  assert.ok(vasco.every((r) => r.type === "league"));
+  // Adversário de outra divisão (jogo de copa): agenda da divisão dele.
+  assert.deepEqual(lastResults(leagueData, "spt").map((r) => `${r.result} ${r.score} ${r.opp}`), ["E 0x0 CEA", "V 3x1 CEA"]);
+  assert.deepEqual(lastResults(leagueData, "ninguem"), []);
+});
