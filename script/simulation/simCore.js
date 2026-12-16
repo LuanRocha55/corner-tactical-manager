@@ -639,6 +639,10 @@ export async function openMatchSimulation(options = {}) {
   let userPaused = false;
   let simSpeed = 1;
   let controlsLocked = false;
+  // Lance em andamento trava a escalação, mas com a partida pausada (banco ou pausa)
+  // o motor fica parado no lance até o relógio andar: sem esta folga, o Confirmar
+  // nunca acendia. Troca no meio do lance já é tratada (onFieldFor).
+  const lineupLocked = () => controlsLocked && !isPaused;
   let logFilterMode = "all";
 
   let selectedOutIdx = -1;
@@ -986,7 +990,7 @@ export async function openMatchSimulation(options = {}) {
   // Poder da Prancheta no Banco (A2). Nada aqui roda sem toque do usuário, então a
   // partida sem toques segue idêntica; nenhuma ação gasta substituição.
   const pitchToolsLocked = () => {
-    const locked = controlsLocked || minute >= 90;
+    const locked = lineupLocked() || minute >= 90;
     if (locked && subPreviewEl) {
       subPreviewEl.classList.remove("ready");
       subPreviewEl.innerHTML = minute >= 90
@@ -1150,7 +1154,7 @@ export async function openMatchSimulation(options = {}) {
   const subPreviewEl = document.getElementById("simSubPreview");
   if (subPreviewEl) {
     subPreviewEl.onclick = (e) => {
-      if (!e.target?.dataset?.makeCaptain || controlsLocked || minute >= 90) return;
+      if (!e.target?.dataset?.makeCaptain || lineupLocked() || minute >= 90) return;
       const chosen = homeActivePlayers[selectedOutIdx];
       if (!chosen || chosen.isExpelled) return;
       homeActivePlayers.forEach((p) => {
@@ -1286,7 +1290,7 @@ export async function openMatchSimulation(options = {}) {
       const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
       const canSub = selectedOutIdx !== -1 && selectedInIdx !== -1 && hasAvailableSubs && (!kickedOff || homeSubs < 5);
       const canSwap = selectedOutIdx !== -1 && swapTargetIdx !== -1;
-      const enabled = !controlsLocked && minute < 90 && (canSub || canSwap);
+      const enabled = !lineupLocked() && minute < 90 && (canSub || canSwap);
       confirmSubBtn.disabled = !enabled;
       confirmSubBtn.style.opacity = enabled ? "1" : "0.5";
       confirmSubBtn.innerText = canSwap ? "Confirmar troca de posição" : "Confirmar troca";
@@ -1359,7 +1363,7 @@ export async function openMatchSimulation(options = {}) {
         return;
       }
       const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
-      if (!controlsLocked && minute < 90 && (!kickedOff || homeSubs < 5) && hasAvailableSubs) {
+      if (!lineupLocked() && minute < 90 && (!kickedOff || homeSubs < 5) && hasAvailableSubs) {
         selectedInIdx = selectedInIdx === clickedIdx ? -1 : clickedIdx;
         swapTargetIdx = -1;
         renderSubLists(true);
@@ -2001,7 +2005,7 @@ export async function openMatchSimulation(options = {}) {
 
   if (confirmSubBtn) {
     confirmSubBtn.onclick = () => {
-      if (controlsLocked || minute >= 90) return;
+      if (lineupLocked() || minute >= 90) return;
       if (selectedOutIdx !== -1 && swapTargetIdx !== -1) {
         const a = homeActivePlayers[selectedOutIdx];
         const b = homeActivePlayers[swapTargetIdx];
@@ -2649,7 +2653,7 @@ export async function openMatchSimulation(options = {}) {
       pauseSimBtn.style.opacity = "1";
       pauseSimBtn.style.cursor = "pointer";
     }
-    if (disabled) {
+    if (disabled && !isPaused) {
       clearSelection();
       renderSubLists(true);
       checkSubButton();

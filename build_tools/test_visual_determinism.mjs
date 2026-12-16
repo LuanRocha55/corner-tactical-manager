@@ -838,6 +838,42 @@ test("F3: especial segura o relógio em b e Pular libera o próximo lance", asyn
   removeStageCanvas();
 });
 
+test("Banco: pausado no meio de um lance, a troca entre titulares confirma", async () => {
+  // O motor anda à frente do relógio e para dentro do lance (escanteio, VAR) com a
+  // escalação travada; com a partida pausada o lance não termina, e o Confirmar
+  // ficava apagado para sempre.
+  const sim = await openLoopSim(424242, { fastDelays: false, clockMsPerMinute: 40 });
+  speedBtns[2].onclick?.();
+  elements.startSimBtn.onclick?.();
+  const titleAt = (i) => elements.simMiniPitch.innerHTML.match(new RegExp(`data-idx="${i}"[^>]*title="([^"]+)"`))?.[1] || "";
+  let tries = 0;
+  let blocked = 0;
+  let swapped = false;
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline && sim.getSnapshot().minute < 44) {
+    const state = sim.getClockState();
+    if (state.paused) elements.pauseSimBtn.onclick?.();
+    await sleepReal(15);
+    if (sim.getClockState().paused) continue;
+    elements.pauseSimBtn.onclick?.();
+    tries++;
+    tap(elements.subOutList, 10);
+    tap(elements.subOutList, 8);
+    if (elements.confirmSubBtn.disabled) blocked++;
+    else if (!swapped) {
+      const [a, b] = [titleAt(10).split(" · ")[0], titleAt(8).split(" · ")[0]];
+      elements.confirmSubBtn.onclick();
+      swapped = titleAt(10).startsWith(b) && titleAt(8).startsWith(a);
+    }
+    elements.cancelSubSelBtn.onclick?.();
+    elements.pauseSimBtn.onclick?.();
+  }
+  stopAndRestore(sim);
+  assert.ok(tries >= 10, `poucas pausas no 1º tempo (${tries})`);
+  assert.equal(blocked, 0, `Confirmar apagado em ${blocked} de ${tries} pausas`);
+  assert.ok(swapped, "a troca de posição não foi aplicada");
+});
+
 test("F4: snapshot e contagem de sorteios idênticos com e sem o campo de território (Vasco x Botafogo 424242)", async () => {
   const semCampo = countingRng(424242);
   const sem = await runBotafogo(424242, { rng: semCampo.rng });
