@@ -1,21 +1,13 @@
-// Temas das competições (rodada 2, A8). Mapa fixo pelo nome exibido da competição;
-// as cores ficam em base.css (--theme-<id>-1/2) e o padrão em components.css.
-// Sem tema: Outras, amistosos e pré-temporada usam os tokens de base.
-const THEME_BY_COMPETITION = {
-  "Champions League": "ucl",
-  "UEFA Champions League": "ucl",
-  "LaLiga (Espanha)": "laliga",
-  "Bundesliga (Alemanha)": "bundesliga",
-  "Premier League (Inglaterra)": "premier",
-  "Ligue 1 (França)": "ligue1",
-  "Serie A (Itália)": "seriea",
-  "Brasileirão Série A": "brasileirao",
-  "Copa do Brasil": "copabr",
-};
+// Temas das competições (rodada 2, A8). Todas as ligas, copas e continentais têm tema:
+// cores e imagem vêm de build_tools/competition_themes.json (gerados em
+// css/competitionThemes.css, assets/competitions e competitionThemeMap.js).
+import { COMPETITION_THEME_BY_NAME } from "./competitionThemeMap.js";
+import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 
-export const COMPETITION_THEMES = Object.freeze([...new Set(Object.values(THEME_BY_COMPETITION))]);
+export const COMPETITION_THEMES = Object.freeze([...new Set(Object.values(COMPETITION_THEME_BY_NAME))]);
 
-/** Id do tema da competição, ou "" quando ela não tem tema próprio. */
+/** Id do tema pelo nome exibido ou cru; competição desconhecida usa o tema "nacional". */
 export function getCompetitionTheme(competitionName) {
-  return THEME_BY_COMPETITION[String(competitionName || "").trim()] || "";
+  const name = String(competitionName || "").trim();
+  return COMPETITION_THEME_BY_NAME[name] || COMPETITION_THEME_BY_NAME[getLeagueDisplayName(name)] || "nacional";
 }

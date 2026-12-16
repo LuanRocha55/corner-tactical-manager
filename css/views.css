@@ -1173,18 +1173,11 @@
   font-weight: 600;
 }
 
-/* Com tema: cada texto sobre a cor 1 lisa, o padrão aparece em volta. */
-.prematch-band.comp-themed .comp-solid {
-  padding: 4px 10px;
-  border-radius: 6px;
-}
-
 .prematch-band.comp-themed .prematch-band-item {
   color: var(--comp-2);
 }
 
-/* As pílulas já separam os itens; o "·" sobraria dentro delas. */
-.prematch-band.comp-themed .prematch-band-item::before {
+.prematch-band-item::before {
   content: none;
 }
 

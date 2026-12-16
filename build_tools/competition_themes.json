@@ -1,0 +1,102 @@
+{
+  "_doc": "Temas das competições (rodada 2, A8). Fonte única: gen_competition_themes.py gera assets/competitions/<id>.webp, css/competitionThemes.css e script/ui/competitionThemeMap.js. c1 = tom da competição (imagem e véu), c2 = texto claro. names = nomes como o jogo exibe (catálogo, copas e reservas).",
+  "themes": [
+    { "id": "ucl", "motif": "stars", "c1": "#0b1b4d", "c2": "#c9d3e6", "names": ["UEFA Champions League", "Champions League"] },
+    { "id": "libertadores", "motif": "rays", "c1": "#16130a", "c2": "#f2c230", "names": ["Copa Libertadores", "Copa Libertadores (América do Sul)", "Libertadores"] },
+    { "id": "sulamericana", "motif": "rays", "c1": "#0a3d62", "c2": "#7fe3ff", "names": ["Copa Sul-Americana", "Copa Sul-Americana (América do Sul)", "Sudamericana"] },
+    { "id": "continental", "motif": "circles", "c1": "#2b2b6b", "c2": "#e0e7ff", "names": ["Copa Continental", "Torneio Continental"] },
+
+    { "id": "premier", "motif": "arcs", "c1": "#3d0a4f", "c2": "#00e0a4", "names": ["Premier League (Inglaterra)", "Premier League"] },
+    { "id": "championship", "motif": "chevrons", "c1": "#0d2a5c", "c2": "#ffd84d", "names": ["Championship (Inglaterra 2ª Div.)", "EFL Championship"] },
+    { "id": "leagueone", "motif": "chevrons", "c1": "#3a0d1f", "c2": "#ffb3c7", "names": ["League One (Inglaterra 3ª Div.)", "EFL League One"] },
+    { "id": "leaguetwo", "motif": "chevrons", "c1": "#0f3b2e", "c2": "#9dffcf", "names": ["League Two (Inglaterra 4ª Div.)", "EFL League Two"] },
+    { "id": "wsl", "motif": "arcs", "c1": "#1d1046", "c2": "#ffb3e6", "names": ["WSL Feminina (Inglaterra)", "Barclays WSL"] },
+    { "id": "facup", "motif": "bracket", "c1": "#6b0f1a", "c2": "#f5d7a1", "names": ["FA Cup"] },
+
+    { "id": "laliga", "motif": "stripes", "c1": "#ff6a3d", "c2": "#ffffff", "names": ["LaLiga (Espanha)", "LALIGA EA SPORTS"] },
+    { "id": "laliga2", "motif": "stripes", "c1": "#1b3a8a", "c2": "#ffc8a8", "names": ["LaLiga 2 (Espanha 2ª Div.)", "LALIGA HYPERMOTION"] },
+    { "id": "ligaf", "motif": "stripes", "c1": "#6b1d5c", "c2": "#ffd1f0", "names": ["Liga F Feminina (Espanha)", "Liga F", "Liga F Moeve"] },
+    { "id": "copadelrey", "motif": "bracket", "c1": "#8a1538", "c2": "#ffd84d", "names": ["Copa del Rey"] },
+
+    { "id": "bundesliga", "motif": "vlines", "c1": "#d3122a", "c2": "#f5f5f5", "names": ["Bundesliga (Alemanha)", "Bundesliga"] },
+    { "id": "bundesliga2", "motif": "vlines", "c1": "#22304a", "c2": "#f5f5f5", "names": ["Bundesliga 2 (Alemanha 2ª Div.)", "Bundesliga 2"] },
+    { "id": "liga3de", "motif": "vlines", "c1": "#3b3b3b", "c2": "#ffd84d", "names": ["3. Liga (Alemanha 3ª Div.)", "3. Liga"] },
+    { "id": "gpfbl", "motif": "vlines", "c1": "#7a1030", "c2": "#ffd6e0", "names": ["Bundesliga Feminina (Alemanha)", "GPFBL"] },
+    { "id": "dfbpokal", "motif": "hexagons", "c1": "#1f1f1f", "c2": "#e8c547", "names": ["DFB-Pokal"] },
+
+    { "id": "seriea", "motif": "diamonds", "c1": "#0a2a66", "c2": "#8fdcff", "names": ["Serie A (Itália)", "Serie A Enilive"] },
+    { "id": "serieb", "motif": "diamonds", "c1": "#0e4d3a", "c2": "#7dffc4", "names": ["Serie B (Itália 2ª Div.)", "Serie BKT"] },
+    { "id": "serieafem", "motif": "diamonds", "c1": "#2a1f6b", "c2": "#ddd3ff", "names": ["Serie A Feminina (Itália)", "Calcio A Femminile"] },
+    { "id": "coppaitalia", "motif": "bracket", "c1": "#00703c", "c2": "#f5f5f5", "names": ["Coppa Italia"] },
+
+    { "id": "ligue1", "motif": "dots", "c1": "#0e1a2b", "c2": "#d4ff3a", "names": ["Ligue 1 (França)", "Ligue 1 McDonald's"] },
+    { "id": "ligue2", "motif": "dots", "c1": "#1d2b5e", "c2": "#ffcbb8", "names": ["Ligue 2 (França 2ª Div.)", "Ligue 2 BKT"] },
+    { "id": "arkema", "motif": "dots", "c1": "#3b0f4f", "c2": "#ffb3d9", "names": ["Liga Francesa Feminina (Arkema)", "Arkema PL"] },
+    { "id": "coupedefrance", "motif": "bracket", "c1": "#002395", "c2": "#f5f5f5", "names": ["Coupe de France"] },
+
+    { "id": "brasileirao", "motif": "waves", "c1": "#0b5d3b", "c2": "#ffd95e", "names": ["Brasileirão Série A"] },
+    { "id": "brasileiraob", "motif": "waves", "c1": "#123c8c", "c2": "#9fe8c0", "names": ["Brasileirão Série B (2ª Div.)", "Brasileirão Série B"] },
+    { "id": "copabr", "motif": "bracket", "c1": "#123c8c", "c2": "#ffd86b", "names": ["Copa do Brasil"] },
+
+    { "id": "ligaportugal", "motif": "tiles", "c1": "#0b3d91", "c2": "#f2f2f2", "names": ["Liga Portugal (Primeira Liga)", "Liga Portugal"] },
+    { "id": "ligaportugalfem", "motif": "tiles", "c1": "#5a1450", "c2": "#ffd1ec", "names": ["Liga Portuguesa Feminina", "Liga Portugal Feminino"] },
+    { "id": "tacaportugal", "motif": "tiles", "c1": "#006600", "c2": "#ffd84d", "names": ["Taça de Portugal"] },
+
+    { "id": "eredivisie", "motif": "triangles", "c1": "#e85d04", "c2": "#fff3e0", "names": ["Eredivisie (Holanda)", "Eredivisie"] },
+    { "id": "vrouwen", "motif": "triangles", "c1": "#c2410c", "c2": "#ffe8d6", "names": ["Liga Holandesa Feminina", "Nederland Vrouwen Liga"] },
+    { "id": "knvb", "motif": "triangles", "c1": "#21468b", "c2": "#ffcf99", "names": ["KNVB Beker"] },
+
+    { "id": "belgica", "motif": "bands", "c1": "#1a1a1a", "c2": "#ffd84d", "names": ["Liga Belga (Pro League)", "1A Pro League"] },
+    { "id": "belgiancup", "motif": "bracket", "c1": "#2b2b2b", "c2": "#ffcf99", "names": ["Belgian Cup"] },
+    { "id": "turquia", "motif": "rays", "c1": "#b3001b", "c2": "#f5f5f5", "names": ["Super Liga Turca", "Trendyol Süper Lig"] },
+    { "id": "turkiyecup", "motif": "hexagons", "c1": "#8a0015", "c2": "#f5f5f5", "names": ["Türkiye Kupası"] },
+    { "id": "escocia", "motif": "crosshatch", "c1": "#1b2a5e", "c2": "#b8d4ff", "names": ["Liga Escocesa (Premiership)", "Scottish Prem"] },
+    { "id": "escociafem", "motif": "crosshatch", "c1": "#4b1c5e", "c2": "#e3c8ff", "names": ["Liga Escocesa Feminina", "Scottish Women's League"] },
+    { "id": "scottishcup", "motif": "crosshatch", "c1": "#0b3d2e", "c2": "#ffd95e", "names": ["Scottish Cup"] },
+
+    { "id": "saudita", "motif": "rays", "c1": "#005c3c", "c2": "#d9f99d", "names": ["Liga Saudita (Saudi Pro League)", "ROSHN Saudi League"] },
+    { "id": "emirados", "motif": "zigzag", "c1": "#00732f", "c2": "#f5f5f5", "names": ["Liga dos Emirados Árabes", "United Emirates League"] },
+    { "id": "mls", "motif": "grid", "c1": "#0b1f3a", "c2": "#9fd3ff", "names": ["MLS (EUA / Canadá)", "MLS"] },
+    { "id": "nwsl", "motif": "grid", "c1": "#13294b", "c2": "#ffc2d1", "names": ["NWSL Feminina (EUA)", "NWSL"] },
+    { "id": "usopencup", "motif": "bracket", "c1": "#0a3161", "c2": "#f5f5f5", "names": ["US Open Cup"] },
+
+    { "id": "argentina", "motif": "circles", "c1": "#1f5fa8", "c2": "#f5f5f5", "names": ["Campeonato Argentino", "Campeonato Argentino (LPF)", "Primera División", "LPF"] },
+    { "id": "copaargentina", "motif": "bracket", "c1": "#0f3d7a", "c2": "#bfe3ff", "names": ["Copa Argentina"] },
+    { "id": "colombia", "motif": "bands", "c1": "#003893", "c2": "#ffd84d", "names": ["Liga Colombiana", "Liga Colombia"] },
+    { "id": "chile", "motif": "bands", "c1": "#0039a6", "c2": "#f5f5f5", "names": ["Campeonato Chileno", "Liga Chile"] },
+    { "id": "uruguai", "motif": "rays", "c1": "#2b6cb0", "c2": "#f5f5f5", "names": ["Campeonato Uruguaio", "Liga Uruguay"] },
+    { "id": "peru", "motif": "bands", "c1": "#b3001b", "c2": "#f5f5f5", "names": ["Campeonato Peruano", "Liga Peru"] },
+    { "id": "equador", "motif": "bands", "c1": "#034ea2", "c2": "#ffdd00", "names": ["Campeonato Equatoriano", "Liga Ecuador"] },
+    { "id": "paraguai", "motif": "circles", "c1": "#d52b1e", "c2": "#f5f5f5", "names": ["Campeonato Paraguaio", "Liga Paraguay"] },
+    { "id": "bolivia", "motif": "mountains", "c1": "#007a3d", "c2": "#ffe066", "names": ["Campeonato Boliviano", "Liga Bolivia"] },
+    { "id": "venezuela", "motif": "stars", "c1": "#8a1538", "c2": "#ffd84d", "names": ["Campeonato Venezuelano", "Liga Venezuela"] },
+
+    { "id": "polonia", "motif": "crosshatch", "c1": "#a3001b", "c2": "#f5f5f5", "names": ["Liga Polonesa (Ekstraklasa)", "PKO BP Ekstraklasa"] },
+    { "id": "dinamarca", "motif": "crosshatch", "c1": "#c8102e", "c2": "#f5f5f5", "names": ["Superliga Dinamarquesa", "3F Superliga"] },
+    { "id": "austria", "motif": "mountains", "c1": "#c8102e", "c2": "#f5f5f5", "names": ["Bundesliga Austríaca", "Ö. Bundesliga"] },
+    { "id": "suica", "motif": "mountains", "c1": "#d52b1e", "c2": "#f5f5f5", "names": ["Super Liga Suíça", "CSSL", "Brack Super League"] },
+    { "id": "suicafem", "motif": "mountains", "c1": "#7a1f3d", "c2": "#ffd6e7", "names": ["Liga Suíça Feminina", "Schweizer Damen Liga"] },
+    { "id": "suecia", "motif": "aurora", "c1": "#004b87", "c2": "#ffd84d", "names": ["Liga Sueca (Allsvenskan)", "Allsvenskan"] },
+    { "id": "sueciafem", "motif": "aurora", "c1": "#2d3a8c", "c2": "#ffe680", "names": ["Liga Sueca Feminina", "Sverige Liga"] },
+    { "id": "noruega", "motif": "aurora", "c1": "#0b2545", "c2": "#9fffe0", "names": ["Liga Norueguesa (Eliteserien)", "Eliteserien"] },
+    { "id": "finlandia", "motif": "aurora", "c1": "#002f6c", "c2": "#cfe8ff", "names": ["Liga Finlandesa (Veikkausliiga)", "Finnliiga"] },
+    { "id": "irlanda", "motif": "waves", "c1": "#0b5d3b", "c2": "#ffdca6", "names": ["Liga Irlandesa (Premier Division)", "SSE Airtricity PD"] },
+    { "id": "romenia", "motif": "bands", "c1": "#002b7f", "c2": "#fcd116", "names": ["Liga Romena (SuperLiga)", "SUPERLIGA"] },
+    { "id": "grecia", "motif": "zigzag", "c1": "#0d5eaf", "c2": "#f5f5f5", "names": ["Super Liga Grega", "Hellas Liga"] },
+    { "id": "tcheca", "motif": "triangles", "c1": "#11457e", "c2": "#f5f5f5", "names": ["Liga Tcheca", "Česká Liga"] },
+    { "id": "tchecafem", "motif": "triangles", "c1": "#5b2a86", "c2": "#f0d9ff", "names": ["Liga Tcheca Feminina", "Ceska Liga Žen"] },
+    { "id": "croacia", "motif": "checks", "c1": "#171796", "c2": "#f5f5f5", "names": ["Liga Croata (HNL)", "Liga Hrvatska"] },
+    { "id": "ucrania", "motif": "bands", "c1": "#0057b7", "c2": "#ffd700", "names": ["Liga Ucraniana", "Ukrayina Liha"] },
+    { "id": "hungria", "motif": "bands", "c1": "#436f4d", "c2": "#f5f5f5", "names": ["Liga Húngara (NB I)", "Magyar Liga"] },
+    { "id": "chipre", "motif": "waves", "c1": "#8a4b14", "c2": "#ffe3c2", "names": ["Liga Cipriota", "Liga Cyprus"] },
+    { "id": "azerbaijao", "motif": "stars", "c1": "#00509e", "c2": "#b8ffc8", "names": ["Liga do Azerbaijão", "Liga Azerbaijan"] },
+
+    { "id": "china", "motif": "rays", "c1": "#a3001b", "c2": "#ffd84d", "names": ["Super Liga Chinesa", "CSL"] },
+    { "id": "coreia", "motif": "circles", "c1": "#003478", "c2": "#f5f5f5", "names": ["Liga Sul-Coreana (K League 1)", "K League 1"] },
+    { "id": "australia", "motif": "stars", "c1": "#00205b", "c2": "#ffd84d", "names": ["Liga Australiana (A-League)", "A-League"] },
+    { "id": "india", "motif": "rays", "c1": "#1d2d6b", "c2": "#ffcf99", "names": ["Super Liga Indiana (ISL)", "ISL"] },
+
+    { "id": "copanacional", "motif": "bracket", "c1": "#2a2a4a", "c2": "#e0d4ff", "names": ["Copa Nacional"] },
+    { "id": "nacional", "motif": "bands", "c1": "#1e3a5f", "c2": "#cfe3ff", "names": ["Campeonato Nacional", "Outros"] }
+  ]
+}

@@ -162,10 +162,9 @@ export async function openPreMatch() {
         `Estádio do ${homeName}`,
       ].filter(Boolean);
       const theme = getCompetitionTheme(fixture.competition);
-      band.classList.toggle("comp-themed", !!theme);
-      if (theme) band.dataset.compTheme = theme;
-      else delete band.dataset.compTheme;
-      band.innerHTML = `<span class="prematch-comp comp-solid">${escapeHtml(fixture.competition)}</span>${parts.map((t) => `<span class="prematch-band-item comp-solid">${escapeHtml(t)}</span>`).join("")}`;
+      band.classList.add("comp-themed");
+      band.dataset.compTheme = theme;
+      band.innerHTML = `<span class="prematch-comp">${escapeHtml(fixture.competition)}</span>${parts.map((t) => `<span class="prematch-band-item">${escapeHtml(t)}</span>`).join("")}`;
     }
     const homeCol = document.getElementById("preMatchHomeCol");
     const awayCol = document.getElementById("preMatchAwayCol");

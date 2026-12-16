@@ -59,29 +59,43 @@ test("Pré-jogo: 22 nós sem sobreposição em 1366 e 1920, mandante à esquerda
   }
 });
 
-test("Temas das competições: 8 temas, contraste 4,5:1 e copa/continental com tema próprio", async () => {
+test("Temas das competições: todas têm tema e imagem local, texto com 4,5:1 sob o véu", async () => {
   const fs = await import("node:fs");
-  const { COMPETITION_THEMES, getCompetitionTheme } = await import("../script/ui/competitionTheme.js");
-  const base = fs.readFileSync("css/base.css", "utf8");
-  const comps = fs.readFileSync("css/components.css", "utf8");
-  const lum = (hex) => {
-    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const { COMPETITION_THEME_BY_NAME } = await import("../script/ui/competitionThemeMap.js");
+  const { getCompetitionTheme } = await import("../script/ui/competitionTheme.js");
+  const { LEAGUE_CATALOG } = await import("../script/core/leagueCatalog.js");
+  const css = fs.readFileSync("css/competitionThemes.css", "utf8");
+  const core = fs.readFileSync("script/league/leagueCore.js", "utf8");
+  // Todas as competições do jogo: catálogo (nome cru e exibido), copas nacionais e reservas.
+  const cups = [...core.slice(core.indexOf("const CUP_NAMES_BY_COUNTRY")).split("};")[0].matchAll(/: "([^"]+)"/g)].map((m) => m[1]);
+  const all = new Set([
+    ...Object.keys(LEAGUE_CATALOG), ...Object.values(LEAGUE_CATALOG).map((l) => l.displayName),
+    ...cups, "Copa Nacional", "Campeonato Nacional", "Torneio Continental", "Champions League", "Copa Libertadores",
+  ]);
+  for (const name of all) assert.ok(COMPETITION_THEME_BY_NAME[name], `sem tema: ${name}`);
+  assert.notEqual(getCompetitionTheme("DFB-Pokal"), getCompetitionTheme("Bundesliga (Alemanha)"));
+  assert.notEqual(getCompetitionTheme("Champions League"), getCompetitionTheme("Premier League (Inglaterra)"));
+  assert.equal(getCompetitionTheme("Copa do Brasil"), "copabr");
+
+  // Véu de components.css: mistura sRGB de 40% de --comp-1 com preto, a 72% sobre a imagem.
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lum = (c) => {
+    const v = c.map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
   };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  assert.equal(COMPETITION_THEMES.length, 8);
-  for (const id of COMPETITION_THEMES) {
-    const c1 = base.match(new RegExp(`--theme-${id}-1:\\s*(#[0-9a-f]{6})`, "i"))?.[1];
-    const c2 = base.match(new RegExp(`--theme-${id}-2:\\s*(#[0-9a-f]{6})`, "i"))?.[1];
-    assert.ok(c1 && c2, `cores do tema ${id} em base.css`);
-    assert.ok(ratio(c1, c2) >= 4.5, `${id}: contraste ${ratio(c1, c2).toFixed(2)}`);
-    assert.ok(comps.includes(`[data-comp-theme="${id}"]`), `CSS do tema ${id}`);
+  const over = (veil, px) => veil.map((v, i) => v * 0.72 + px[i] * 0.28);
+  for (const id of new Set(Object.values(COMPETITION_THEME_BY_NAME))) {
+    const m = css.match(new RegExp(`\\[data-comp-theme="${id}"\\] \\{ --comp-1: (#[0-9a-f]{6}); --comp-2: (#[0-9a-f]{6}); --comp-img: url\\("\\.\\./(assets/competitions/${id}\\.webp)"\\)`, "i"));
+    assert.ok(m, `CSS do tema ${id}`);
+    const veil = hex(m[1]).map((v) => v * 0.4);
+    const text = hex(m[2]);
+    const worst = Math.min(ratio(text, over(veil, [255, 255, 255])), ratio(text, over(veil, [0, 0, 0])));
+    assert.ok(worst >= 4.5, `${id}: contraste ${worst.toFixed(2)} no pior pixel`);
+    const buf = fs.readFileSync(m[3]);
+    assert.ok(buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP", `${id}: WebP`);
+    assert.ok(buf.length <= 60 * 1024, `${id}: ${buf.length} bytes`);
   }
-  assert.equal(getCompetitionTheme("Bundesliga (Alemanha)"), "bundesliga");
-  assert.equal(getCompetitionTheme("DFB-Pokal"), "");
-  assert.equal(getCompetitionTheme("Champions League"), "ucl");
-  assert.equal(getCompetitionTheme("Amistoso Internacional"), "");
 });
 
 test("Pré-jogo: agregado da volta na ordem do jogo de volta", async () => {
