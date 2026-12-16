@@ -12,6 +12,7 @@ import { getTeamLogoHTML } from "../ui/uiGraphics.js";
 import { renderOvrBadge } from "../ui/cardComponents.js";
 import { escapeHtml, formatGameDate } from "../core/appUtils.js";
 import { switchMainView } from "../ui/uiMain.js";
+import { getCompetitionTheme } from "../ui/competitionTheme.js";
 
 const LINE_OF = {
   GOL: 0, GL: 0,
@@ -41,16 +42,26 @@ export function describeFixture(leagueData, myTeamId, coachInfo) {
   const userDiv = leagueData.divisions?.find((d) => d.table?.some((t) => t.isUser)) || leagueData;
   let competition;
   let phase;
+  let aggregate = null;
   if (type === "league") {
     competition = userDiv?.name ? getLeagueDisplayName(userDiv.name) : "Campeonato Nacional";
     const total = userDiv?.rounds?.length || 0;
     phase = total ? `Rodada ${leagueData.currentRound} de ${total}` : `Rodada ${leagueData.currentRound}`;
   } else if (type === "cup") {
-    competition = leagueData.cup?.name || (userDiv?.name ? getNationalCupName(userDiv.name) : "") || "Copa Nacional";
-    phase = phaseLabel(leagueData.cup?.phaseNames?.[leagueData.cup.currentPhaseIndex]);
+    const cup = leagueData.cup;
+    competition = cup?.name || (userDiv?.name ? getNationalCupName(userDiv.name) : "") || "Copa Nacional";
+    phase = phaseLabel(cup?.phaseNames?.[cup.currentPhaseIndex]);
+    // Volta: mesma regra do motor (fase ímpar que não é a final).
+    const idx = cup?.currentPhaseIndex ?? 0;
+    const isFinal = idx === (cup?.phaseNames?.length || 9) - 1;
+    if (!isFinal && idx % 2 === 1) aggregate = aggregateOf(cup.phases?.[idx - 1], match);
   } else {
-    competition = leagueData.continentalCup?.name || "Torneio Continental";
-    phase = phaseLabel(leagueData.continentalCup?.phaseNames?.[leagueData.continentalCup.currentPhaseIndex]);
+    const cont = leagueData.continentalCup;
+    competition = cont?.name || "Torneio Continental";
+    phase = phaseLabel(cont?.phaseNames?.[cont.currentPhaseIndex]);
+    const idx = cont?.currentPhaseIndex ?? 0;
+    const isFinal = idx === (cont?.phaseNames?.length || 10) - 1;
+    if (idx >= 3 && !isFinal && (idx - 3) % 2 === 1) aggregate = aggregateOf(cont.phases?.[idx - 4], match);
   }
   return {
     type,
@@ -59,7 +70,17 @@ export function describeFixture(leagueData, myTeamId, coachInfo) {
     opponentId: isUserHome ? match.away : match.home,
     competition,
     phase,
+    aggregate,
   };
+}
+
+// Placar da ida na ordem do jogo de volta (mandante da volta primeiro).
+export function aggregateOf(idaPhase, match) {
+  const ida = (idaPhase || []).find(
+    (m) => (m.home === match.home && m.away === match.away) || (m.home === match.away && m.away === match.home),
+  );
+  if (!ida || !Number.isFinite(ida.homeScore) || !Number.isFinite(ida.awayScore)) return null;
+  return ida.home === match.home ? `${ida.homeScore}x${ida.awayScore}` : `${ida.awayScore}x${ida.homeScore}`;
 }
 
 // "Oitavas (Ida)" vira "Oitavas, ida", como na barra da Liga.
@@ -134,8 +155,17 @@ export async function openPreMatch() {
     const [homeName, awayName] = left ? [userName, opponent.name] : [opponent.name, userName];
     const band = document.getElementById("preMatchBand");
     if (band) {
-      const parts = [fixture.phase, formatGameDate(coachInfo?.currentDate), `Estádio do ${homeName}`].filter(Boolean);
-      band.innerHTML = `<span class="prematch-comp">${escapeHtml(fixture.competition)}</span>${parts.map((t) => `<span class="prematch-band-item">${escapeHtml(t)}</span>`).join("")}`;
+      const parts = [
+        fixture.phase,
+        fixture.aggregate && `Agregado ${fixture.aggregate}`,
+        formatGameDate(coachInfo?.currentDate),
+        `Estádio do ${homeName}`,
+      ].filter(Boolean);
+      const theme = getCompetitionTheme(fixture.competition);
+      band.classList.toggle("comp-themed", !!theme);
+      if (theme) band.dataset.compTheme = theme;
+      else delete band.dataset.compTheme;
+      band.innerHTML = `<span class="prematch-comp comp-solid">${escapeHtml(fixture.competition)}</span>${parts.map((t) => `<span class="prematch-band-item comp-solid">${escapeHtml(t)}</span>`).join("")}`;
     }
     const homeCol = document.getElementById("preMatchHomeCol");
     const awayCol = document.getElementById("preMatchAwayCol");

@@ -1288,3 +1288,91 @@ svg.empty-state-icon {
 .pcard-attr.is-strong b {
   color: var(--accent);
 }
+
+/* Tema da competição (rodada 2, A8): cor 1 de fundo, cor 2 no texto e no padrão.
+   O padrão é máscara (só forma, sem cor própria) pintada na cor 2 com pouca opacidade;
+   texto que precisa de contraste fica sobre a cor 1 lisa (.comp-solid). */
+[data-comp-theme="ucl"] {
+  --comp-1: var(--theme-ucl-1);
+  --comp-2: var(--theme-ucl-2);
+  /* Estrelas pequenas espalhadas, sem formar bola. */
+  --comp-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='36'%3E%3Cg fill='black'%3E%3Cpolygon transform='translate(5 4)' points='3,0 3.9,2 6,2.2 4.4,3.6 4.9,5.8 3,4.7 1.1,5.8 1.6,3.6 0,2.2 2.1,2'/%3E%3Cpolygon transform='translate(33 13)' points='3,0 3.9,2 6,2.2 4.4,3.6 4.9,5.8 3,4.7 1.1,5.8 1.6,3.6 0,2.2 2.1,2'/%3E%3Cpolygon transform='translate(17 26)' points='3,0 3.9,2 6,2.2 4.4,3.6 4.9,5.8 3,4.7 1.1,5.8 1.6,3.6 0,2.2 2.1,2'/%3E%3C/g%3E%3C/svg%3E");
+  --comp-pattern-size: 56px 36px;
+}
+[data-comp-theme="laliga"] {
+  --comp-1: var(--theme-laliga-1);
+  --comp-2: var(--theme-laliga-2);
+  /* Listras diagonais finas. */
+  --comp-pattern: repeating-linear-gradient(135deg, black 0 1.5px, transparent 1.5px 12px);
+  --comp-pattern-size: auto;
+}
+[data-comp-theme="bundesliga"] {
+  --comp-1: var(--theme-bundesliga-1);
+  --comp-2: var(--theme-bundesliga-2);
+  /* Linhas verticais finas. */
+  --comp-pattern: repeating-linear-gradient(90deg, black 0 1px, transparent 1px 12px);
+  --comp-pattern-size: auto;
+}
+[data-comp-theme="premier"] {
+  --comp-1: var(--theme-premier-1);
+  --comp-2: var(--theme-premier-2);
+  /* Curvas concêntricas. */
+  --comp-pattern: repeating-radial-gradient(circle at 100% 100%, black 0 1.5px, transparent 1.5px 14px);
+  --comp-pattern-size: auto;
+}
+[data-comp-theme="ligue1"] {
+  --comp-1: var(--theme-ligue1-1);
+  --comp-2: var(--theme-ligue1-2);
+  /* Grade de pontos. */
+  --comp-pattern: radial-gradient(circle, black 1.5px, transparent 2px);
+  --comp-pattern-size: 12px 12px;
+}
+[data-comp-theme="seriea"] {
+  --comp-1: var(--theme-seriea-1);
+  --comp-2: var(--theme-seriea-2);
+  /* Losangos vazados. */
+  --comp-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M11 3 L19 11 L11 19 L3 11 Z' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E");
+  --comp-pattern-size: 22px 22px;
+}
+[data-comp-theme="brasileirao"] {
+  --comp-1: var(--theme-brasileirao-1);
+  --comp-2: var(--theme-brasileirao-2);
+  /* Ondas horizontais. */
+  --comp-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='14'%3E%3Cpath d='M0 7 Q10 1 20 7 T40 7' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E");
+  --comp-pattern-size: 40px 14px;
+}
+[data-comp-theme="copabr"] {
+  --comp-1: var(--theme-copabr-1);
+  --comp-2: var(--theme-copabr-2);
+  /* Linhas de chaveamento. */
+  --comp-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='36'%3E%3Cpath d='M2 6 H14 V24 H2 M14 15 H28 M28 15 V33 M28 33 H40' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E");
+  --comp-pattern-size: 48px 36px;
+}
+
+.comp-themed {
+  position: relative;
+  isolation: isolate;
+  background: var(--comp-1);
+  color: var(--comp-2);
+  border-color: color-mix(in srgb, var(--comp-2) 35%, transparent);
+}
+
+.comp-themed::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--comp-2);
+  opacity: 0.2;
+  pointer-events: none;
+  -webkit-mask-image: var(--comp-pattern);
+  mask-image: var(--comp-pattern);
+  -webkit-mask-size: var(--comp-pattern-size);
+  mask-size: var(--comp-pattern-size);
+}
+
+.comp-themed .comp-solid {
+  background: var(--comp-1);
+  color: var(--comp-2);
+}

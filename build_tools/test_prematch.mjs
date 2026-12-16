@@ -58,3 +58,37 @@ test("Pré-jogo: 22 nós sem sobreposição em 1366 e 1920, mandante à esquerda
     }
   }
 });
+
+test("Temas das competições: 8 temas, contraste 4,5:1 e copa/continental com tema próprio", async () => {
+  const fs = await import("node:fs");
+  const { COMPETITION_THEMES, getCompetitionTheme } = await import("../script/ui/competitionTheme.js");
+  const base = fs.readFileSync("css/base.css", "utf8");
+  const comps = fs.readFileSync("css/components.css", "utf8");
+  const lum = (hex) => {
+    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  assert.equal(COMPETITION_THEMES.length, 8);
+  for (const id of COMPETITION_THEMES) {
+    const c1 = base.match(new RegExp(`--theme-${id}-1:\\s*(#[0-9a-f]{6})`, "i"))?.[1];
+    const c2 = base.match(new RegExp(`--theme-${id}-2:\\s*(#[0-9a-f]{6})`, "i"))?.[1];
+    assert.ok(c1 && c2, `cores do tema ${id} em base.css`);
+    assert.ok(ratio(c1, c2) >= 4.5, `${id}: contraste ${ratio(c1, c2).toFixed(2)}`);
+    assert.ok(comps.includes(`[data-comp-theme="${id}"]`), `CSS do tema ${id}`);
+  }
+  assert.equal(getCompetitionTheme("Bundesliga (Alemanha)"), "bundesliga");
+  assert.equal(getCompetitionTheme("DFB-Pokal"), "");
+  assert.equal(getCompetitionTheme("Champions League"), "ucl");
+  assert.equal(getCompetitionTheme("Amistoso Internacional"), "");
+});
+
+test("Pré-jogo: agregado da volta na ordem do jogo de volta", async () => {
+  const { aggregateOf } = await import("../script/match/preMatch.js");
+  const ida = [{ home: "a", away: "b", homeScore: 2, awayScore: 1 }, { home: "c", away: "d", homeScore: 0, awayScore: 0 }];
+  assert.equal(aggregateOf(ida, { home: "b", away: "a" }), "1x2");
+  assert.equal(aggregateOf(ida, { home: "a", away: "b" }), "2x1");
+  assert.equal(aggregateOf([{ home: "a", away: "b" }], { home: "b", away: "a" }), null, "ida sem placar");
+  assert.equal(aggregateOf(undefined, { home: "b", away: "a" }), null);
+});

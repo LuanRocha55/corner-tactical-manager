@@ -66,6 +66,25 @@
   --rating-low: var(--action);
   --rating-bad: var(--action);
 
+  /* Temas das competições (rodada 2, A8): duas cores por competição, só nas telas da partida.
+     Texto na cor 2 sobre a cor 1 com contraste de 4,5:1 ou mais. */
+  --theme-ucl-1: #0b1b4d;
+  --theme-ucl-2: #c9d3e6;
+  --theme-laliga-1: #ff6a3d;
+  --theme-laliga-2: #1b1b2b;
+  --theme-bundesliga-1: #d3122a;
+  --theme-bundesliga-2: #f5f5f5;
+  --theme-premier-1: #3d0a4f;
+  --theme-premier-2: #00e0a4;
+  --theme-ligue1-1: #0e1a2b;
+  --theme-ligue1-2: #d4ff3a;
+  --theme-seriea-1: #0a2a66;
+  --theme-seriea-2: #39c0ff;
+  --theme-brasileirao-1: #0b5d3b;
+  --theme-brasileirao-2: #f2c230;
+  --theme-copabr-1: #123c8c;
+  --theme-copabr-2: #e5b93b;
+
   /* Gramado */
   --pitch: #0c291b;
   --pitch-stripe: #0f3222;
