@@ -18,6 +18,8 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 * **Base ampla de clubes:** 739 clubes reais em `data/teams/`, organizados em 82 ligas e competições com nomes em português, país, bandeira e escudos reais (`leagueCatalog.js`, `teamBadgeMap.js`, `badgeService.js`).
 * **Elenco atualizado ao criar a carreira:** um save novo sincroniza o elenco do clube escolhido (veja *Sincronização de elencos* abaixo).
 * **Caixa de entrada:** resultados de partidas, vendas e reforços e avisos da seleção (guarda até 120 mensagens, sem duplicatas). As datas vêm sempre da carreira (`coachInfo.currentDate`), nunca do relógio do sistema.
+* **Painel:** cartão do próximo jogo (posição, OVR médio, forma e favoritismo), listas *Antes da partida* (último jogo, lesões, pendurados, energia dos titulares) e *Depois da partida* (próximo jogo, seleção/Data FIFA, janela de transferências), notícias agrupadas por dia com as não lidas ligadas à caixa de entrada (*Ver todas no Inbox*), confiança da diretoria e da torcida com a variação desde o último jogo, finanças (renda do último jogo em casa, saldo e folha, em €) e calendário do mês ligado à agenda da liga. Propostas recebidas ficam no Mercado e na caixa de entrada.
+* **Botão Jogar:** um único botão amarelo no canto direito do cabeçalho (ex.: "▶ Jogar · Vasco × Remo · casa"), visível em todas as abas fora da partida.
 * **Interface em pt-BR:** valores com vírgula decimal (ex.: €80,0M), competições com artigo ("pelo Brasileirão", "pela Premier League") e botão *Voltar ao Painel*.
 
 ### Gerenciamento de Elenco
@@ -34,7 +36,7 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 ### Finanças
 * **Folha salarial e receitas:** salário mensal proporcional ao valor de mercado, patrocínio e direitos de TV conforme o OVR do clube e renda de bilheteria por jogo em casa (`financeEngine.js`).
 * **Extrato:** cada entrada e saída fica registrada, com fechamento automático na virada do mês.
-* **Caixa x verba:** o cabeçalho mostra o **Caixa** (todo o dinheiro do clube); o tooltip informa a verba de transferências, a parte do caixa liberada pela diretoria para reforços (o restante fica reservado para folha e operação).
+* **Caixa x verba:** a tela de Finanças mostra o **Saldo em Caixa** (todo o dinheiro do clube) e a **Verba de Transferências**, a parte do caixa liberada pela diretoria para reforços (o restante fica reservado para folha e operação). O caixa não aparece no cabeçalho.
 
 ### Seleções (Hub Internacional)
 * **Convites de seleções:** propostas para treinar seleções, com aceitar ou pedir demissão (`script/international/`).
@@ -49,6 +51,11 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 * **Exportação:** salvamento da prancheta em imagem PNG (`html2canvas`) ou configuração JSON.
 
 ### Motor de Simulação e Temporada
+* **Fluxo da partida em telas próprias:** Pré-jogo → Jogo → Banco → Pós-jogo, no layout das maquetes, sem rolagem de página em 1366x768 e 1920x1080, com a faixa da imagem do tema da competição.
+  * **Pré-jogo** (abre ao clicar em Jogar): escalações em campo, OVR médio, destaque, técnico, posição na tabela, últimos 5 jogos e desfalques; favoritismo calculado pela força dos elencos e pelo mando, sem consumir sorteio do RNG; último confronto do histórico real ou aviso de que não há confronto anterior. Botões *Ajustar time* e *Começar partida*; sair só é possível antes de começar.
+  * **Jogo:** placar, relógio, velocidades 1x, 2x, 4x e 6x, Espaço pausa, árbitro no cabeçalho, linha do tempo, narração (*Todos* / *Lances chave*), estatísticas e gráfico de fluxo da partida com a sigla do time na legenda (ex.: "Pressão do VAS"). *Finalizar* só aparece no apito final.
+  * **Banco:** abrir pausa a partida e *Voltar ao jogo* retoma (se já estava pausada à mão, continua pausada). Tática, campo com notas, reservas com filtros e cartões SAI/ENTRA; o quadro abaixo mostra só avisos (setor ou lado trocado, improvisado, capitão). Troca ou substituição confirmada durante um lance (escanteio, VAR, cartão) fica marcada como "entra quando o lance terminar" e é aplicada quando o lance termina: já conta no limite de 5, é cancelada com aviso se quem sairia for expulso no lance e não entra se a partida acabar antes.
+  * **Pós-jogo** (tela própria, não mais modal): placar, gols com assistências, MVP, notas no estilo SofaScore dos dois times (as do adversário incluem quem saiu, com o minuto, e contam nas notas da liga), estatísticas, fluxo e "o que mudou na tabela" com a posição antes e depois. *Confirmar* volta ao Painel.
 * **Simulação dinâmica:** narração e log de eventos com gols, cartões, substituições, pênaltis, VAR e sons de estádio sintetizados com Web Audio. A narração não repete a mesma frase em seguida (sorteio pelo RNG com semente).
 * **Simulação unificada dos jogos da IA:** liga, copa nacional e fases continentais usam o mesmo modelo de jogos automáticos. A quantidade esperada de gols depende da diferença de OVR dos elencos e do mando de campo (fator de casa, fator visitante ou campo neutro); a distribuição de gols usa Poisson limitada a 7 gols por equipe. Em finais ou decisões empatadas, a disputa de pênaltis tem conversão baseada no OVR de cada lado. Jogos controlados pelo usuário continuam no motor interativo próprio e não são substituídos por esta simulação.
 * **Semente da carreira:** cada save guarda uma semente; com a mesma semente e a mesma sequência de ações, os resultados sorteados são reproduzíveis. Ela determina jogos simulados pela IA, copas e sorteios, lesões, propostas e convites, treinos e evolução de temporada. Cada partida simulada também registra sua própria semente no histórico.
@@ -63,7 +70,7 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 * **Ligas sul-americanas:** clubes separados por país (Argentina, Chile, Colômbia etc.), com Brasileirão Série A sincronizado pela ESPN.
 
 ### Confiança, Objetivos e Eventos de Carreira
-* **Confiança da diretoria e da torcida:** escala 0 a 100, inteira, começando em 50 em cada carreira nova. Exibida no Painel com medidores, a causa da última variação em uma frase e limite aplicado (clamp 0–100) depois de cada variação.
+* **Confiança da diretoria e da torcida:** escala 0 a 100, inteira, começando em 50 em cada carreira nova. Exibida no Painel com medidores, a variação desde o último jogo (em saves antigos, a partir da primeira partida jogada na versão nova), a causa da última variação em uma frase e limite aplicado (clamp 0–100) depois de cada variação.
 * **Objetivos de temporada:** três objetivos por temporada (Liga, Copa — só de competição disputada — e Gestão), com avaliação no meio e no fim pela caixa de entrada.
 * **Ultimato:** dispara abaixo de 20 de confiança da diretoria, uma vez por queda, e reativa a partir de 30. Sem demissão nesta versão.
 * **Eventos com decisão:** no máximo 1 evento por mês, 4 a 6 por temporada, sem repetir. Cada evento tem escolhas com consequências exatas (caixa, orçamento de transferências e confiança) e probabilidade quando há chance, prazo com escolha padrão aplicada automaticamente se não houver decisão, cancelamento se o alvo mudou e bloqueio se quebrar caixa ou elenco. O evento pendente sobrevive a salvar e recarregar, e a escolha é idempotente.
@@ -90,7 +97,7 @@ corner/
 │   │   └── lucide/         # Bundle local dos ícones Lucide 0.344.0
 │   └── sounds/             # Efeitos sonoros de estádio e arbitragem (.ogg)
 ├── .github/workflows/
-│   ├── tests.yml           # CI: roda as três suítes de teste a cada push e PR
+│   ├── tests.yml           # CI: roda test:app, test:tools e test:rng a cada push e PR
 │   └── update-players.yml  # Atualização automática da base de jogadores
 ├── build_tools/
 │   ├── update_all.js       # Pipeline completo: CSV → times JSON → SQLite
@@ -102,7 +109,12 @@ corner/
 │   ├── sync_version.js     # Repassa APP_VERSION para o index.html (`npm run version:sync`)
 │   ├── test_pipeline.js    # Testes do pipeline de dados
 │   ├── test_rng_determinism.mjs   # Testes de determinismo do RNG
+│   ├── test_fingerprint_424242.mjs # Impressão digital da partida com semente 424242
 │   ├── test_ai_match_sim.js       # Testes da simulação unificada dos jogos da IA
+│   ├── test_selecoes_convocacao.mjs # Testes de convocação das seleções
+│   ├── test_career_events.mjs     # Testes de confiança, objetivos e eventos de carreira
+│   ├── test_squad_groups.mjs      # Testes dos grupos do elenco (principal e banco)
+│   ├── test_visual_stage.mjs, test_visual_determinism.mjs, test_prematch.mjs # Testes das telas e do determinismo visual
 │   └── test_resilience_nav.js     # Testes de storage, navegação, ligas, sync e regressões
 ├── css/                    # Folhas de estilo modularizadas (base, pitch, sidebar, simulation, views)
 ├── data/
@@ -227,9 +239,11 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 
 ```bash
 npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
-npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, Lucide e regressões — 60 testes
-npm run test:rng     # determinismo do RNG de partidas e da carreira — 11 testes
-npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 17 testes
+npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 78 testes
+npm run test:rng     # determinismo do RNG de partidas e da carreira, impressão digital 424242 — 13 testes
+npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 80 testes
+npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 26 testes
+npm run test:squad-groups   # grupos do elenco (principal e banco) — 12 testes
 ```
 O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado. O `test:app` falha se o `index.html` estiver desatualizado em relação a `APP_VERSION` (falta rodar `npm run version:sync`).
 

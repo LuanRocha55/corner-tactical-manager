@@ -2,6 +2,16 @@
 
 ## Em desenvolvimento
 
+### Telas da partida e Painel no layout da referência de 16/12
+- Pré-jogo, Jogo, Banco, Pós-jogo e Painel refeitos a partir das maquetes, responsivos em 1366x768 e 1920x1080 sem rolagem de página, com a faixa usando a imagem do tema da competição.
+- Pré-jogo: favoritismo pela força dos elencos e pelo mando (sem gastar sorteio), último confronto do histórico real ou aviso de que não há, sem árbitro; Sair só antes de começar.
+- Jogo: velocidades 1x 2x 4x 6x, Espaço pausa, Finalizar só no apito final, legenda do fluxo com a sigla do time.
+- Banco: abrir pausa a partida e Voltar ao jogo retoma (se já estava pausada na mão, continua pausada). Quadro da troca mostra só avisos. Troca ou substituição confirmada durante um lance (escanteio, VAR, cartão) fica marcada e vale quando o lance termina; conta no limite de 5, é cancelada se quem sairia for expulso e não entra se a partida acabar antes.
+- Pós-jogo em tela dedicada: MVP, notas dos dois times (o adversário inclui quem saiu, com o minuto, e essas notas contam na liga), estatísticas, fluxo e o que mudou na tabela.
+- Painel: cartão do próximo jogo, listas Antes/Depois da partida, notícias por dia ligadas ao Inbox, confiança com variação desde o último jogo, finanças e calendário do mês. Propostas saem do Painel (seguem no Mercado e no Inbox).
+- Botão Jogar único, amarelo, no canto direito do cabeçalho, em todas as abas fora da partida.
+- Mais respiro nas 4 telas da partida; CSS do Painel antigo removido. Impressão digital 424242 sem mudança.
+
 ### Rodada 2, A4: fluxo da partida
 - Gráfico estilo SofaScore abaixo de narração e estatísticas, na largura toda (132 px em 1366, 188 px em 1920): uma barra por minuto com o valor de `flowForRegisters` (sem alterar os registros), mandante para cima e visitante para baixo, cada lado na cor do time (verde o seu, prata o adversário). Linha tracejada no intervalo, eixo de 0' a 90' com marcas a cada 15', minutos futuros só no trilho.
 - Marcas no minuto do evento: bolinha de gol e retângulo de cartão do lado de quem fez, cruz de lesão e seta dupla de substituição (dos dois times, do registro da A1) sobre o eixo; minuto e jogadores no hover.
