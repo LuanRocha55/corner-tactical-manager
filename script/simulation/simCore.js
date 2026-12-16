@@ -89,6 +89,7 @@ import {
   formatGameDateShort,
   escapeHtml,
   isGoalkeeper,
+  normalizeStr,
 } from "../core/appUtils.js";
 import {
   CONFEDERATIONS,
@@ -126,8 +127,18 @@ function shotGoalChance(finishing, keeperReflex, stamina = 100) {
 }
 
 let _openingMatch = false;
+// Barra de espaço pausa e retoma o jogo; o ouvinte é um só e chama a partida aberta.
+let spaceHandler = null;
+if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "Space" && e.key !== " ") return;
+    if (e.repeat || e.target?.closest?.("input, textarea, select, button, [contenteditable]")) return;
+    if (document.getElementById("simulationView")?.style.display === "none") return;
+    if (spaceHandler?.()) e.preventDefault();
+  });
+}
 
-export const SIM_CLOCK_MS_PER_MINUTE = Object.freeze({ 1: 2400, 2: 1200, 4: 600 });
+export const SIM_CLOCK_MS_PER_MINUTE = Object.freeze({ 1: 2400, 2: 1200, 4: 600, 6: 400 });
 
 export async function openMatchSimulation(options = {}) {
   if (_openingMatch) return;
@@ -420,11 +431,20 @@ export async function openMatchSimulation(options = {}) {
     document.getElementById("simAwayLogo").innerHTML = getTeamLogoHTML(rightName, "", 36);
     const legendHome = document.getElementById("simStatsHomeName");
     const legendAway = document.getElementById("simStatsAwayName");
-    if (legendHome) legendHome.innerText = `${leftName} (mandante)`;
-    if (legendAway) legendAway.innerText = `${rightName} (visitante)`;
-    const [leftColor, rightColor] = byVenue("var(--side-user)", "var(--side-opp)");
+    const code = (n) => normalizeStr(n).replace(/[^a-z]/g, "").slice(0, 3).toUpperCase();
+    if (legendHome) legendHome.innerText = code(leftName);
+    if (legendAway) legendAway.innerText = code(rightName);
+    legendHome?.setAttribute?.("title", `${leftName} (mandante)`);
+    legendAway?.setAttribute?.("title", `${rightName} (visitante)`);
+    const flowHome = document.getElementById("simFlowHomeLabel");
+    const flowAway = document.getElementById("simFlowAwayLabel");
+    if (flowHome) flowHome.innerText = `Pressão do ${leftName}`;
+    if (flowAway) flowAway.innerText = `Pressão do ${rightName}`;
+    const [leftColor, rightColor] = byVenue("var(--mx-g)", "var(--mx-vis)");
     legendHome?.style?.setProperty?.("--legend-color", leftColor);
     legendAway?.style?.setProperty?.("--legend-color", rightColor);
+    flowHome?.previousElementSibling?.style?.setProperty?.("background", leftColor);
+    flowAway?.previousElementSibling?.style?.setProperty?.("background", rightColor);
     loadBadgesLazy();
 
     const matchTitleEl = document.getElementById("simMatchTitle");
@@ -468,8 +488,8 @@ export async function openMatchSimulation(options = {}) {
   const officialFixture =
     isLeagueMatch || isCupMatch || isContinentalMatch ? describeFixture(leagueData, myTeamId, coachInfo) : null;
   const compTheme = officialFixture ? getCompetitionTheme(officialFixture.competition) : "";
-  const simShellEl = document.querySelector?.(".sim-shell");
-  const simTopHeaderEl = document.querySelector?.(".sim-top-header");
+  const simShellEl = document.querySelector?.(".mx-match");
+  const simTopHeaderEl = document.querySelector?.(".mx-top");
   if (compTheme) simShellEl?.setAttribute?.("data-comp-theme", compTheme);
   else simShellEl?.removeAttribute?.("data-comp-theme");
   simTopHeaderEl?.classList?.toggle?.("comp-themed", !!compTheme);
@@ -670,8 +690,10 @@ export async function openMatchSimulation(options = {}) {
     const period = ended ? "Encerrado" : htBreak ? "Intervalo" : secondHalfStarted ? "2º tempo" : "1º tempo";
     const enginePauseAhead = isHalfTime && !secondHalfStarted;
     const paused = kickedOff && !htBreak && !ended && (userPaused || (isPaused && !enginePauseAhead));
-    timeEl.innerText = `${period} · ${formatMatchMinute(m)}${paused ? " · pausado" : ""}`;
+    timeEl.innerText = paused ? `Pausado · ${formatMatchMinute(m)}` : `${period} · ${formatMatchMinute(m)}`;
     timeEl.classList?.toggle("paused", paused);
+    const nowEl = document.getElementById("simTimelineNow");
+    if (nowEl) nowEl.textContent = timelineNowText();
     updateLiveStrip();
   };
   // Faixa ao vivo do Banco: espelha placar, relógio e último lance da tela do jogo.
@@ -856,23 +878,22 @@ export async function openMatchSimulation(options = {}) {
 
   // Duas telas na partida: Jogo (placar, narração ao lado das estatísticas) e
   // Banco (gestão do treinador). Trocar de tela não pausa o jogo.
-  const tabGameBtn = document.getElementById("simTabGameBtn");
   const tabBenchBtn = document.getElementById("simTabBenchBtn");
   const gameViewEl = document.getElementById("simGameView");
   const benchViewEl = document.getElementById("simBenchView");
+  let currentMatchView = "game";
   const setMatchView = (view) => {
-    if (tabGameBtn) tabGameBtn.classList.toggle("active", view === "game");
-    if (tabBenchBtn) tabBenchBtn.classList.toggle("active", view === "bench");
-    tabGameBtn?.setAttribute?.("aria-selected", String(view === "game"));
-    tabBenchBtn?.setAttribute?.("aria-selected", String(view === "bench"));
-    if (gameViewEl) gameViewEl.style.display = view === "game" ? "flex" : "none";
-    if (benchViewEl) benchViewEl.style.display = view === "bench" ? "flex" : "none";
+    currentMatchView = view;
+    simShellEl?.setAttribute?.("data-view", view);
+    if (gameViewEl) gameViewEl.style.display = view === "game" ? "" : "none";
+    if (benchViewEl) benchViewEl.style.display = view === "bench" ? "" : "none";
   };
   setMatchView("game");
-  if (tabGameBtn) tabGameBtn.onclick = () => setMatchView("game");
   if (tabBenchBtn) tabBenchBtn.onclick = () => setMatchView("bench");
   const backToGameBtn = document.getElementById("simBackToGameBtn");
   if (backToGameBtn) backToGameBtn.onclick = () => setMatchView("game");
+  const benchPlayBtn = document.getElementById("simBenchPlayBtn");
+  if (benchPlayBtn) benchPlayBtn.onclick = () => setMatchView("game");
 
   // Cartão na tela do jogo (intervalo e alertas): informa, nunca abre o Banco sozinho.
   const matchCardEl = document.getElementById("simMatchCard");
@@ -1677,7 +1698,7 @@ export async function openMatchSimulation(options = {}) {
       document.getElementById("simSubsLeft").innerText = homeSubs;
     }
     const benchTabHint = document.getElementById("simTabBenchSubs");
-    if (benchTabHint) benchTabHint.innerText = `${homeSubs}/5 substituições`;
+    if (benchTabHint) benchTabHint.innerText = `${homeSubs}/5 trocas`;
 
     checkSubButton();
   };
@@ -1727,8 +1748,11 @@ export async function openMatchSimulation(options = {}) {
       const bar = total > 0
         ? `<span class="sim-stat-seg ${statLeftSide}" style="width: ${leftPct.toFixed(1)}%;"></span><span class="sim-stat-seg ${statRightSide}" style="width: ${(100 - leftPct).toFixed(1)}%;"></span>`
         : "";
-      container.className = "sim-stat-row";
-      container.innerHTML = `<span class="sim-stat-num">${fmt(leftVal)}${pct ? "%" : ""}</span><span class="sim-stat-label">${label}</span><span class="sim-stat-num">${fmt(rightVal)}${pct ? "%" : ""}</span><span class="sim-stat-bar${total > 0 ? "" : " empty"}">${bar}</span>`;
+      // Quem leva a melhor fica em destaque; em faltas, impedimentos e cartões, menos é melhor.
+      const lowGood = id === "statFouls" || id === "statOffsides" || id === "statCards";
+      const [winL, winR] = lowGood ? [leftVal < rightVal, rightVal < leftVal] : [leftVal > rightVal, rightVal > leftVal];
+      container.className = "mx-st";
+      container.innerHTML = `<span class="mx-v${winL ? " w" : ""}"><span class="sim-stat-num">${fmt(leftVal)}${pct ? "%" : ""}</span></span><span class="mx-l"><span class="sim-stat-label">${label}</span><span class="sim-stat-bar${total > 0 ? "" : " empty"}">${bar}</span></span><span class="mx-v${winR ? " w" : ""}"><span class="sim-stat-num">${fmt(rightVal)}${pct ? "%" : ""}</span></span>`;
     };
     const setElText = (id, text) => {
       const el = document.getElementById(id);
@@ -1738,7 +1762,7 @@ export async function openMatchSimulation(options = {}) {
     // último lance revelado e o lance em curso, sem antecipar evento.
     let flowShown = { minute: 0, poss: 50, hp: 0, ap: 0 };
     const renderFlowStats = (poss, hp, ap) => {
-      renderStatRow("statPossession", "Posse de Bola", ...byVenue(poss, 100 - poss), { pct: true });
+      renderStatRow("statPossession", "Posse de bola", ...byVenue(poss, 100 - poss), { pct: true });
       renderStatRow("statPasses", "Passes", ...byVenue(hp, ap));
     };
     const renderLiveFlow = () => {
@@ -1748,34 +1772,33 @@ export async function openMatchSimulation(options = {}) {
       renderFlowStats(lerp(flowShown.poss, homePossession), lerp(flowShown.hp, homePasses), lerp(flowShown.ap, awayPasses));
     };
 
+    // Linha do tempo do Jogo: desenhada mais abaixo, onde o estado do intervalo existe.
+    let renderTimeline = () => {};
     const updateStatsUI = () => {
       if (isBuffering()) return;
       flowShown = { minute, poss: homePossession, hp: homePasses, ap: awayPasses };
-      const formatScorers = (names, goalMinutes, cardsArr) => {
+      // Autores dos gols sob o placar; cartões ficam na linha do tempo.
+      const formatScorers = (names, goalMinutes) => {
         const byName = new Map();
         names.forEach((n, i) => byName.set(n, [...(byName.get(n) || []), goalMinutes[i]]));
-        let html = [...byName.entries()]
-          .map(([n, mins]) => `<span class="sim-scorer-item">⚽ ${escapeHtml(n)} ${mins.map((m) => formatMatchMinute(m ?? 0)).join(", ")}</span>`)
-          .join(" ");
-        if (cardsArr.length > 0) {
-          if (html) html += "<br>";
-          html += cardsArr
-            .map((c) => `<span class="sim-scorer-item">${c.type === "red" ? "🟥" : "🟨"} ${escapeHtml(c.name)} ${formatMatchMinute(eventMinute.get(c) ?? 0)}</span>`)
-            .join(" ");
-        }
-        return html;
+        return [...byName.entries()]
+          .map(([n, mins]) => `<span class="sim-scorer-item">${escapeHtml(n)} ${mins.map((m) => formatMatchMinute(m ?? 0)).join(", ")}</span>`)
+          .join(" · ");
       };
       const [leftScorers, rightScorers] = byVenue(
-        formatScorers(homeScorers, homeGoalMinutes, homeCards),
-        formatScorers(awayScorers, awayGoalMinutes, awayCards),
+        formatScorers(homeScorers, homeGoalMinutes),
+        formatScorers(awayScorers, awayGoalMinutes),
       );
+      const ballEl = document.getElementById("simScorersBall");
+      if (ballEl) ballEl.innerText = homeScorers.length + awayScorers.length ? "⚽" : "";
+      renderTimeline();
       if (homeScorersDiv) homeScorersDiv.innerHTML = leftScorers;
       if (awayScorersDiv) awayScorersDiv.innerHTML = rightScorers;
 
       renderFlowStats(homePossession, homePasses, awayPasses);
       renderStatRow("statShots", "Finalizações", ...byVenue(homeShots, awayShots));
-      renderStatRow("statShotsOnTarget", "No Alvo", ...byVenue(homeShotsOnTarget, awayShotsOnTarget));
-      renderStatRow("statXG", '<span class="keep-case">xG</span> (Expectativa)', ...byVenue(homeXG, awayXG), { fmt: fmtXG });
+      renderStatRow("statShotsOnTarget", "No alvo", ...byVenue(homeShotsOnTarget, awayShotsOnTarget));
+      renderStatRow("statXG", 'xG', ...byVenue(homeXG, awayXG), { fmt: fmtXG });
       renderStatRow("statTackles", "Desarmes", ...byVenue(homeTackles, awayTackles));
       renderStatRow("statSaves", "Defesas", ...byVenue(homeSaves, awaySaves));
       renderStatRow("statFouls", "Faltas", ...byVenue(homeFouls, awayFouls));
@@ -1827,6 +1850,11 @@ export async function openMatchSimulation(options = {}) {
   };
 
   pauseSimBtn.onclick = togglePause;
+  spaceHandler = () => {
+    if (!isSimulationActive || currentMatchView !== "game" || pauseSimBtn.style.display === "none") return false;
+    togglePause();
+    return true;
+  };
 
   const applyMatchAlertPause = (bannerHtml, autoSelectSlotIdx = -1) => {
     if (!isSimulationActive || minute >= 90 || startBtn?.style?.display !== "none") return;
@@ -2072,14 +2100,75 @@ export async function openMatchSimulation(options = {}) {
   };
   const logEntries = [];
   const lanceRegisters = [];
-  // Fluxo da partida, estilo SofaScore: uma barra por minuto com o valor de
+  // Fluxo da partida, estilo SofaScore: área contínua com um ponto por minuto, valor de
   // flowForRegisters (função pura sobre os registros, sem alterá-los), mandante para
-  // cima e visitante para baixo. Só os lances já revelados entram; o resto é trilho.
-  const FLOW_TICKS = [0, 15, 30, 45, 60, 75, 90];
+  // cima e visitante para baixo. Só os lances já revelados entram; o resto fica apagado.
   const FLOW_MIN_VALUE = 0.05;
   // Último minuto já revelado: com um lance no buffer, nada dele entra no gráfico.
   let flowRevealedMinute = 0;
   let firstHalfCounts = null;
+  // Linha do tempo (gols, cartões e trocas, mais novo em cima): só lê as listas do
+  // placar já reveladas, nada aqui sorteia. Mandante à esquerda, visitante à direita.
+  const timelineMinute = (m, first) => (first && m > 45 ? `45+${m - 45}'` : !first && m > 90 ? `90+${m - 90}'` : `${m}'`);
+  const timelineNowText = () => {
+    if (!kickedOff) return "";
+    if (minute >= 90 && clockMinute >= 90) return `Fim de jogo · ${scoreText().replace(" x ", " × ")}`;
+    return `Agora · ${formatMatchMinute(revealBuffer ? clockMinute : minute)}`;
+  };
+  renderTimeline = () => {
+    const host = document.getElementById("simTimeline");
+    if (!host) return;
+    const inFirst = (i, key, m) => (!isHalfTime ? true : firstHalfCounts ? i < firstHalfCounts[key] : m <= 45);
+    const goals = [
+      ...homeScorers.map((name, i) => ({ side: "user", name, m: homeGoalMinutes[i] ?? 0, first: inFirst(i, "hg", homeGoalMinutes[i]), seq: i })),
+      ...awayScorers.map((name, i) => ({ side: "opp", name, m: awayGoalMinutes[i] ?? 0, first: inFirst(i, "ag", awayGoalMinutes[i]), seq: 100 + i })),
+    ];
+    const order = (a, b) => (a.first === b.first ? 0 : a.first ? -1 : 1) || a.m - b.m || a.seq - b.seq;
+    let us = 0;
+    let them = 0;
+    const events = goals.sort(order).map((g) => {
+      if (g.side === "user") us += 1;
+      else them += 1;
+      return { ...g, type: "g", score: byVenue(us, them).join(" × ") };
+    });
+    [[homeCards, "user", "hc"], [awayCards, "opp", "ac"]].forEach(([cards, side, key]) =>
+      cards.forEach((c, i) => {
+        const m = eventMinute.get(c) ?? 0;
+        events.push({ side, type: c.type === "red" ? "r" : "y", name: c.name, m, first: inFirst(i, key, m), seq: 200 + i });
+      }),
+    );
+    substitutions.forEach((sub, i) =>
+      events.push({ side: sub.side === "home" ? "user" : "opp", type: "sw", name: sub.inName, out: sub.outName, m: sub.minute, first: sub.minute < 45, seq: 300 + i }),
+    );
+    if (!events.length) {
+      host.innerHTML = kickedOff ? `<div class="mx-div" id="simTimelineNow">${escapeHtml(timelineNowText())}</div><div class="mx-tl-empty">Sem gols, cartões ou trocas ainda.</div>` : `<div class="mx-tl-empty">Gols, cartões e trocas aparecem aqui.</div>`;
+      return;
+    }
+    const icon = { g: "⚽", y: '<span class="mx-yc"></span>', r: '<span class="mx-yc red"></span>', sw: '<span class="mx-sw">⇄</span>' };
+    const label = (e) =>
+      e.type === "g"
+        ? `<span class="mx-gl">${e.score}</span> ${escapeHtml(e.name)}`
+        : e.type === "sw"
+          ? `${escapeHtml(e.name)} <span class="mx-sb">${escapeHtml(e.out)}</span>`
+          : escapeHtml(e.name);
+    const row = (e) => {
+      const left = (e.side === "user") === isUserHome;
+      const min = `<span class="mx-m${left ? "" : " r"}">${timelineMinute(e.m, e.first)}</span>`;
+      const name = `<span class="${left ? "" : "a"}">${label(e)}</span>`;
+      const ic = `<span class="mx-ic2">${icon[e.type]}</span>`;
+      return `<div class="mx-tlr">${left ? `${min}${name}${ic}<span></span><span></span>` : `<span></span><span></span>${ic}${name}${min}`}</div>`;
+    };
+    const desc = (a, b) => order(b, a);
+    const first = events.filter((e) => e.first).sort(desc);
+    const second = events.filter((e) => !e.first).sort(desc);
+    const ht = isHalfTime && firstHalfCounts ? byVenue(firstHalfCounts.hg, firstHalfCounts.ag).join(" × ") : null;
+    host.innerHTML = [
+      `<div class="mx-div" id="simTimelineNow">${escapeHtml(timelineNowText())}</div>`,
+      ...second.map(row),
+      ht !== null ? `<div class="mx-div">Intervalo ${ht}</div>` : "",
+      ...first.map(row),
+    ].join("");
+  };
   renderFlowChart = () => {
     const host = document.getElementById("simFlow");
     if (!host) return;
@@ -2088,36 +2177,44 @@ export async function openMatchSimulation(options = {}) {
     const regs = lanceRegisters.filter((r) => r.to <= shown);
     const flow = flowForRegisters(regs);
     const W = Math.max(300, Math.round(host.clientWidth || 900));
-    const H = Math.max(80, Math.round(host.clientHeight || 132));
-    const padX = 14;
-    const labelH = 14;
-    const mid = (H - labelH) / 2;
-    const amp = mid - 8;
+    const H = Math.max(60, Math.round(host.clientHeight || 100));
+    const padX = 4;
+    const labelH = 11;
+    const mid = (H - labelH) / 2 + 3;
+    const amp = mid - 9;
     const innerW = W - padX * 2;
     const xAt = (m) => padX + (m / 90) * innerW;
-    const colW = innerW / 90;
     const homeSign = isUserHome ? 1 : -1;
     // Lado na tela: mandante em cima. "user"/"opp" são os lados do motor.
     const upFor = (side) => (side === "user") === isUserHome;
-    const color = (side) => (side === "user" ? "var(--side-user)" : "var(--side-opp)");
+    const color = (side) => (side === "user" ? "var(--mx-g, var(--side-user))" : "var(--mx-vis, var(--side-opp))");
+    const [upColor, downColor] = isUserHome ? [color("user"), color("opp")] : [color("opp"), color("user")];
     const parts = [];
-    parts.push(`<rect class="sim-flow-track" x="${padX}" y="${(mid - amp).toFixed(1)}" width="${innerW.toFixed(1)}" height="${(amp * 2).toFixed(1)}" rx="4"/>`);
-    for (const e of flow.minutes) {
-      if (e.minute > shown) continue;
-      const v = e.value * homeSign; // > 0: mandante pressiona
-      if (Math.abs(v) < FLOW_MIN_VALUE) continue; // quase zero fica só no trilho
-      const h = Math.max(1, (Math.min(4, Math.abs(v)) / 4) * amp);
-      const side = (v > 0) === isUserHome ? "user" : "opp";
-      const x = xAt(e.minute - 1) + colW * 0.12;
-      const y = v > 0 ? mid - h : mid;
-      parts.push(`<rect class="sim-flow-bar" data-minute="${e.minute}" data-value="${e.value.toFixed(4)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(colW * 0.76).toFixed(1)}" height="${h.toFixed(1)}" fill="${color(side)}"/>`);
+    parts.push(`<rect class="sim-flow-track up" x="${padX}" y="${(mid - amp).toFixed(1)}" width="${innerW.toFixed(1)}" height="${amp.toFixed(1)}" style="fill:${upColor}" opacity=".10"/>`);
+    parts.push(`<rect class="sim-flow-track down" x="${padX}" y="${mid.toFixed(1)}" width="${innerW.toFixed(1)}" height="${amp.toFixed(1)}" style="fill:${downColor}" opacity=".08"/>`);
+    // Área contínua: um ponto por minuto já revelado; abaixo de FLOW_MIN_VALUE fica no eixo.
+    const hOf = (v) => (v < FLOW_MIN_VALUE ? 0 : (Math.min(4, v) / 4) * amp);
+    const byMinute = new Map(flow.minutes.filter((e) => e.minute <= shown).map((e) => [e.minute, e.value * homeSign]));
+    if (shown > 0) {
+      const up = [`${xAt(0).toFixed(1)},${mid.toFixed(1)}`];
+      const down = [`${xAt(0).toFixed(1)},${mid.toFixed(1)}`];
+      for (let m = 1; m <= Math.min(90, shown); m++) {
+        const v = byMinute.get(m) || 0; // > 0: mandante pressiona
+        const x = xAt(m - 0.5).toFixed(1);
+        up.push(`${x},${(mid - hOf(v)).toFixed(1)}`);
+        down.push(`${x},${(mid + hOf(-v)).toFixed(1)}`);
+      }
+      const xEnd = xAt(Math.min(90, shown)).toFixed(1);
+      up.push(`${xEnd},${mid.toFixed(1)}`);
+      down.push(`${xEnd},${mid.toFixed(1)}`);
+      parts.push(`<polygon class="sim-flow-area up" points="${up.join(" ")}" fill="${upColor}" opacity=".85"/>`);
+      parts.push(`<polygon class="sim-flow-area down" points="${down.join(" ")}" fill="${downColor}" opacity=".7"/>`);
     }
-    parts.push(`<line class="sim-flow-axis" x1="${padX}" y1="${mid}" x2="${W - padX}" y2="${mid}"/>`);
-    parts.push(`<line class="sim-flow-ht" x1="${xAt(45).toFixed(1)}" y1="${(mid - amp).toFixed(1)}" x2="${xAt(45).toFixed(1)}" y2="${(mid + amp).toFixed(1)}"/>`);
-    FLOW_TICKS.forEach((t) => {
-      const anchor = t === 0 ? "start" : t === 90 ? "end" : "middle";
-      parts.push(`<text class="sim-flow-tick" x="${xAt(t).toFixed(1)}" y="${H - 3}" text-anchor="${anchor}">${t}'</text>`);
-    });
+    parts.push(`<line class="sim-flow-axis" x1="${padX}" y1="${mid.toFixed(1)}" x2="${W - padX}" y2="${mid.toFixed(1)}"/>`);
+    parts.push(`<line class="sim-flow-ht" x1="${xAt(45).toFixed(1)}" y1="${(mid - amp - 4).toFixed(1)}" x2="${xAt(45).toFixed(1)}" y2="${(mid + amp).toFixed(1)}"/>`);
+    parts.push(`<text class="sim-flow-tick" x="${(xAt(45) + 4).toFixed(1)}" y="${H - 1}">Intervalo</text>`);
+    // O que ainda não foi jogado fica apagado.
+    if (shown > 0 && shown < 90) parts.push(`<rect class="sim-flow-future" x="${xAt(shown).toFixed(1)}" y="${(mid - amp).toFixed(1)}" width="${(W - padX - xAt(shown)).toFixed(1)}" height="${(amp * 2).toFixed(1)}"/>`);
     // Marcas: gol (bolinha) e cartão (retângulo) do lado de quem fez; troca (seta dupla) sobre o eixo.
     // Gols e cartões vêm das mesmas listas do placar (o registro do último lance de
     // cada tempo é gravado sem eventos); lesão e gol anulado vêm do fluxo.
@@ -2257,8 +2354,17 @@ export async function openMatchSimulation(options = {}) {
   // é uma linha simples; gol, expulsão, pênalti e apitos de fim de tempo ganham
   // destaque com fio na cor do time. Tudo decidido na hora do evento (minuto com
   // acréscimo do tempo certo), não quando o buffer do lance é revelado.
+  // Selos desenhados da narração (gol, cartões, chance, defesa e lesão); o resto segue emoji.
+  const LOG_SVG = {
+    gol: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#fff" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5l3.4 2.5-1.3 4h-4.2l-1.3-4z" fill="currentColor"/><path d="M12 3v4.5M20.5 9.5l-5.1.5M17.5 19l-3.4-5M6.5 19l3.4-5M3.5 9.5l5.1.5" stroke="currentColor" stroke-width="1.3"/></svg>',
+    amarelo: '<svg viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="15" rx="1.8" transform="rotate(12 12 11)" fill="#f5c518"/></svg>',
+    vermelho: '<svg viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="15" rx="1.8" transform="rotate(12 12 11)" fill="#e5484d"/></svg>',
+    chance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke-linecap="round"/></svg>',
+    defesa: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10h.5V4a1.5 1.5 0 0 1 3 0v6h.5V5a1.5 1.5 0 0 1 3 0v7l1.3-2.2a1.5 1.5 0 0 1 2.6 1.5L17.5 17a5.5 5.5 0 0 1-4.8 3H11a5 5 0 0 1-5-5v-2.5A1.5 1.5 0 0 1 7 11z"/></svg>',
+    lesao: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5z"/></svg>',
+  };
   const LOG_ICONS = {
-    gol: "⚽", vermelho: "🟥", amarelo: "🟨", lesao: "✚", defesa: "🧤", trave: "🥅",
+    ...LOG_SVG, trave: "🥅",
     escanteio: "⚑", var: "📺", "erro-forcado": "🔥", exaustao: "😰", chance: "🎯",
     "chute-para-fora": "↗", impedimento: "🚩", troca: "🔄", falta: "✋", apito: "📣",
     narrador: "•",
@@ -3843,6 +3949,8 @@ export async function openMatchSimulation(options = {}) {
     if (isHalfTime) secondHalfStarted = true;
     clearSelection();
     startBtn.style.display = "none";
+    const exitBtn = document.getElementById("closeSimBtn");
+    if (exitBtn) exitBtn.style.display = "none";
     pauseSimBtn.style.display = "block";
     setIconLabel(pauseSimBtn, "pause", "Pausar");
     pauseSimBtn.style.background = "var(--warning)";

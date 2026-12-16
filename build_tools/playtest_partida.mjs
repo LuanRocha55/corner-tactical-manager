@@ -369,7 +369,7 @@ async function playtestFatia1() {
   elements.simBackToGameBtn.onclick();
   see("Voltar ao jogo", shown("simGameView"), "botão da faixa devolve à tela do jogo");
 
-  see("Estatísticas ao lado dos Lances", shown("simMatchStats") && shown("simLog") && /class="sim-feed-split"/.test(game),
+  see("Estatísticas ao lado dos Lances", shown("simMatchStats") && shown("simLog") && /class="mx-main3"/.test(game),
     "narração e estatísticas visíveis juntas, lado a lado");
 
   let guard = 0;
@@ -511,11 +511,11 @@ async function playtestFatia3() {
   const frozen = live.getClockMinute();
   const label = elements.simTime.innerText;
   await sleep(250);
-  see("pausa imediata com indicador", live.getClockMinute() === frozen && /^1º tempo · \d+' · pausado$/.test(label),
+  see("pausa imediata com indicador", live.getClockMinute() === frozen && /^Pausado · \d+'$/.test(label),
     `relógio parado em ${frozen}' por 250ms; rótulo "${label}"`);
   elements.pauseSimBtn.onclick();
   await sleep(120);
-  see("retoma", live.getClockMinute() > frozen && !/pausado/.test(elements.simTime.innerText), `seguiu para ${live.getClockMinute()}' ("${elements.simTime.innerText}")`);
+  see("retoma", live.getClockMinute() > frozen && !/Pausado/.test(elements.simTime.innerText), `seguiu para ${live.getClockMinute()}' ("${elements.simTime.innerText}")`);
   live.stop();
 
   const terr = read("script/match/visual/territory.js");
@@ -552,7 +552,7 @@ async function playtestAjustes() {
   const html = read("index.html");
   const css = read("css/simulation.css");
   const game = html.slice(html.indexOf('id="simGameView"'), html.indexOf('id="simBenchView"'));
-  const header = html.slice(html.indexOf('class="sim-top-header"'), html.indexOf('id="simGameView"'));
+  const header = html.slice(html.indexOf('class="mx-top"'), html.indexOf('id="simGameView"'));
   const rule = (sel) => css.match(new RegExp(`\\n${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`))?.[1] || "";
   const sim = await openVasco();
   elements.startSimBtn.onclick();
@@ -561,14 +561,13 @@ async function playtestAjustes() {
   // Tela do jogo: narração e estatísticas juntas.
   const keyBtn = globalThis.document.querySelectorAll("#simLogFilterBar .sim-log-filter-btn").find((b) => b.dataset.filter === "key");
   keyBtn.onclick();
-  see("narração + estatísticas lado a lado", /class="sim-feed-split"/.test(game) && shown("simLog") && shown("simMatchStats") && !/simTabStatsBtn/.test(game),
-    `grade ${rule(".sim-feed-split").match(/grid-template-columns:\s*([^;]+)/)?.[1]}; Lances chave ligado e as estatísticas seguem na tela`);
+  see("narração + estatísticas lado a lado", /class="mx-main3"/.test(game) && shown("simLog") && shown("simMatchStats") && !/simTabStatsBtn/.test(game),
+    "linha do tempo, narração e estatísticas em 3 colunas; Lances chave ligado e as estatísticas seguem na tela");
   globalThis.document.querySelectorAll("#simLogFilterBar .sim-log-filter-btn").find((b) => b.dataset.filter === "all").onclick();
 
   // Abas Jogo/Banco: maiores e no cabeçalho comum às duas telas.
-  const tab = rule(".sim-view-tab");
-  see("abas Jogo/Banco maiores e fixas", /id="simTabGameBtn"/.test(header) && /id="simTabBenchBtn"/.test(header) && /font-size:\s*1rem/.test(tab) && /padding:\s*11px 28px/.test(tab),
-    "no cabeçalho fora das duas telas (mesmo ponto no Jogo e no Banco), fonte 1rem e padding 11px 28px (antes 0,82rem e 8px 16px)");
+  see("Ver o banco / Voltar ao jogo no cabeçalho", /id="simTabBenchBtn"/.test(header) && /id="simBackToGameBtn"/.test(header),
+    "botão verde no canto do cabeçalho comum às duas telas, como na maquete");
   elements.simTabBenchBtn.onclick();
 
   // Banco: cards compactos e Gestão de Campo mais larga.

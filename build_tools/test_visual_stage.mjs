@@ -241,20 +241,20 @@ test("layout da partida: sem campo de território, transmissão com mínimo de ~
   const gameView = html.slice(html.indexOf('id="simGameView"'), html.indexOf('id="simBenchView"'));
   const benchView = html.slice(html.indexOf('id="simBenchView"'), html.indexOf("Modo Liga"));
   assert.match(gameView, /id="simLog"/);
-  assert.match(gameView, /class="sim-feed-split">[\s\S]*id="simLog"[\s\S]*id="simMatchStats" class="sim-stats-panel">/, "narração e estatísticas lado a lado, sem aba");
+  assert.match(gameView, /class="mx-main3">[\s\S]*id="simTimeline"[\s\S]*id="simLog"[\s\S]*id="simMatchStats"/, "linha do tempo, narração e estatísticas lado a lado, sem aba");
   assert.doesNotMatch(gameView, /simTabStatsBtn/, "sem aba que esconde a narração");
   assert.match(gameView, /data-filter="key">Lances chave/, "Lances chave segue acessível");
-  assert.match(gameView, /class="sim-score-center">\s*<span id="simScore"[^>]*>[^<]*<\/span>\s*<span id="simTime"/, "relógio junto do placar");
+  assert.match(html, /class="mx-score-mid">\s*<span id="simScore"[^>]*>[^<]*<\/span>\s*<span id="simTime"/, "relógio junto do placar");
   for (const id of ["subOutList", "subInList", "simFormationSelect", "confirmSubBtn", "simLiveScore", "simLiveClock", "simLiveLast"]) {
     assert.match(benchView, new RegExp(`id="${id}"`), `${id} no Banco`);
     assert.doesNotMatch(gameView, new RegExp(`id="${id}"`), `${id} fora da tela do jogo`);
   }
-  const feedBlock = css.match(/\.sim-log-feed\s*\{([^}]*)\}/)?.[1] || "";
-  const feedMin = parseFloat(feedBlock.match(/min-height:\s*(\d+)px/)?.[1] || "0");
-  assert.ok(feedMin >= 155, `transmissão mínimo ${feedMin}px < 155px (~6 linhas)`);
+  const mx = readFileSync(new URL("../css/matchScreens.css", import.meta.url), "utf8");
+  assert.match(mx, /\.mx-log\s*\{[^}]*overflow-y:\s*auto/, "narração com rolagem interna");
+  assert.match(mx, /\.mx-game\s*\{[^}]*grid-template-rows:\s*minmax\(0, 1fr\)/, "narração ocupa a altura que sobra, sem rolar a página");
   const tacticsBlock = css.match(/\.sim-tactics-panel\s*\{([^}]*)\}/)?.[1] || "";
   assert.match(tacticsBlock, /overflow-y:\s*auto/, "prancheta/seletores com rolagem interna");
-  assert.match(css, /\.sim-log-feed \.log-entry\s*\{[^}]*overflow-wrap:\s*anywhere/, "linhas longas quebram sem truncar");
+  assert.match(mx, /\.mx-log \.log-text\s*\{[^}]*overflow-wrap:\s*anywhere/, "linhas longas quebram sem truncar");
 });
 
 test("separação mínima: pontos coincidentes se afastam de forma determinística", () => {

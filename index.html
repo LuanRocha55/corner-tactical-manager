@@ -782,108 +782,77 @@
                 <!-- Modo Simulação (Broadcast 3 Zonas) -->
                 <div id="simulationView"
                     style="display: none; background: transparent; border: none; padding: 0; height: 100vh; width: 100%; overflow: hidden; position: absolute; top: 0; left: 0;">
-                    <div class="sim-shell">
-                        <div class="sim-top-header">
-                            <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
-                                <h3 style="color: var(--warning); margin: 0; font-size: 1.15rem;" id="simMatchTitle">
-                                    Simulação de Partida</h3>
-                                <span class="sim-referee-label">Árbitro: <span id="simRefereeName"></span></span>
+                    <div class="mx-screen mx-match" data-view="game">
+                        <!-- Cabeçalho único do Jogo e do Banco: imagem do tema, placar, controles e contexto -->
+                        <header class="mx-top">
+                            <div class="mx-top-left">
+                                <button type="button" id="simTabBenchBtn" class="mx-bank mx-go-bench"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16h16M6 16v3M18 16v3M5 12h14a1 1 0 0 1 1 1v3H4v-3a1 1 0 0 1 1-1zM8 12V7a4 4 0 0 1 8 0v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ver o banco<small id="simTabBenchSubs">0/5 trocas</small></button>
+                                <button type="button" id="simBackToGameBtn" class="mx-bank mx-go-game"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#05211a"/><path d="M10 8l6 4-6 4z" fill="#2ee59d"/></svg>Voltar ao jogo</button>
                             </div>
-                        </div>
-
-                        <!-- Barra de ação próxima ao campo/placar (visível em Jogo e Banco) -->
-                        <div class="sim-action-bar">
-                            <div class="sim-view-tabs" role="tablist" aria-label="Telas da partida">
-                                <button type="button" id="simTabGameBtn" class="sim-view-tab active" data-view="game" role="tab" aria-selected="true">Jogo</button>
-                                <button type="button" id="simTabBenchBtn" class="sim-view-tab" data-view="bench" role="tab" aria-selected="false">Banco <span id="simTabBenchSubs" class="sim-view-tab-hint">0/5 substituições</span></button>
-                            </div>
-                            <div class="sim-controls-bar">
-                                <div id="simSpeedControls" class="sim-speed-controls" title="Velocidade da Simulação">
-                                    <button type="button" class="sim-speed-btn active" data-speed="1">1x</button>
-                                    <button type="button" class="sim-speed-btn" data-speed="2">2x</button>
-                                    <button type="button" class="sim-speed-btn" data-speed="4">4x</button>
+                            <div class="mx-top-center">
+                                <div class="mx-sc">
+                                    <div id="simHomeTeamContainer" class="mx-tm h"><span id="simHomeTeam">Carregando...</span><div id="simHomeLogo" class="mx-crest-sm"></div></div>
+                                    <div class="mx-score-mid"><span id="simScore" class="mx-score">0 x 0</span><span id="simTime" class="mx-clock">00'</span></div>
+                                    <div id="simAwayTeamContainer" class="mx-tm"><div id="simAwayLogo" class="mx-crest-sm"></div><span id="simAwayTeam"></span></div>
                                 </div>
-
-                                <div style="display: flex; gap: 8px; flex: 1; justify-content: flex-end;">
-                                    <button id="pauseSimBtn"
-                                        style="display: none; padding: 8px 14px; background: var(--warning); color: #000; border: none; font-weight: bold; border-radius: 6px; cursor: pointer; transition: 0.2s;"><svg
-                                            viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor"
-                                            style="vertical-align: text-bottom; margin-right: 4px;">
-                                            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-                                        </svg> Pausar</button>
-                                    <button id="startSimBtn" class="btn-primary"
-                                        style="width: auto; padding: 8px 18px; margin-top: 0; font-size: 0.92rem;">Apito
-                                        Inicial</button>
-                                    <button id="penaltiesBtn" class="btn-warning"
-                                        style="display: none; width: auto; padding: 8px 18px; margin-top: 0; font-size: 0.92rem; color: #000; font-weight: bold;"><i data-lucide="target" class="btn-inline-icon" aria-hidden="true"></i> Disputa
-                                        de Pênaltis</button>
+                                <div id="simScorers" class="mx-sco">
+                                    <div id="simHomeScorers"></div>
+                                    <div id="simScorersBall" class="b" aria-hidden="true"></div>
+                                    <div id="simAwayScorers"></div>
                                 </div>
                             </div>
-                            <button id="closeSimBtn" class="btn-danger"
-                                style="width: auto; padding: 8px 15px; margin-top: 0;">Sair da Partida</button>
-                        </div>
-
-                        <!-- Tela do jogo: placar com relógio, narração e estatísticas -->
-                        <div id="simGameView" class="sim-game-view">
-                            <div class="sim-scoreboard">
-                                <div id="simHomeTeamContainer"
-                                    style="flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 12px;">
-                                    <span id="simHomeTeam">Carregando...</span>
-                                    <div id="simHomeLogo"></div>
-                                </div>
-                                <div class="sim-score-center">
-                                    <span id="simScore" class="sim-score-pill">0 x 0</span>
-                                    <span id="simTime" class="sim-clock">00'</span>
-                                </div>
-                                <div id="simAwayTeamContainer"
-                                    style="flex: 1; display: flex; align-items: center; justify-content: flex-start; gap: 12px;">
-                                    <div id="simAwayLogo"></div>
-                                    <span id="simAwayTeam"></span>
-                                </div>
-                                <div id="simScorers" class="sim-scorers">
-                                    <div id="simHomeScorers" class="sim-scorers-side home"></div>
-                                    <div id="simAwayScorers" class="sim-scorers-side away"></div>
-                                </div>
-                            </div>
-
-                            <div id="simMatchCard" class="sim-match-card" style="display: none;" role="status"></div>
-
-                            <!-- Narração e estatísticas lado a lado, sem troca de aba -->
-                            <div class="sim-feed-split">
-                            <div class="sim-feed-col">
-                            <div id="simLogFilterBar" class="sim-log-filter-bar">
-                                <button type="button" class="sim-log-filter-btn active" data-filter="all">Lances</button>
-                                <button type="button" class="sim-log-filter-btn" data-filter="key">Lances chave</button>
-                            </div>
-
-                            <div id="simLog" class="sim-log-feed"></div>
-                            </div>
-
-                            <div id="simMatchStats" class="sim-stats-panel">
-                                <div class="sim-bench-col-title">Estatísticas</div>
-                                <div class="sim-stats-legend"><span id="simStatsHomeName">Mandante</span><span id="simStatsAwayName">Visitante</span></div>
-                                    <div id="simStatsList" class="sim-stats-list">
-                                        <div id="statPossession"></div>
-                                        <div id="statShots"></div>
-                                        <div id="statShotsOnTarget"></div>
-                                        <div id="statXG"></div>
-                                        <div id="statPasses"></div>
-                                        <div id="statTackles"></div>
-                                        <div id="statSaves"></div>
-                                        <div id="statFouls"></div>
-                                        <div id="statCorners"></div>
-                                        <div id="statOffsides"></div>
-                                        <div id="statCards"></div>
+                            <div class="mx-ctl">
+                                <div class="mx-ctl2">
+                                    <button id="closeSimBtn" type="button" class="mx-btn mx-btn-dark mx-exit">Sair da partida</button>
+                                    <div id="simSpeedControls" class="mx-spd" title="Velocidade da Simulação">
+                                        <button type="button" class="sim-speed-btn active" data-speed="1">1x</button>
+                                        <button type="button" class="sim-speed-btn" data-speed="2">2x</button>
+                                        <button type="button" class="sim-speed-btn" data-speed="4">4x</button>
+                                        <button type="button" class="sim-speed-btn" data-speed="6">6x</button>
                                     </div>
+                                    <button id="pauseSimBtn" type="button" class="mx-pause" title="Pausar (barra de espaço)" style="display: none;">Pausar</button>
+                                    <button id="startSimBtn" type="button" class="mx-btn mx-btn-go mx-start">Apito Inicial</button>
+                                    <button id="penaltiesBtn" type="button" class="mx-btn mx-btn-go mx-start" style="display: none;">Disputa de Pênaltis</button>
+                                    <button id="simBenchPlayBtn" type="button" class="mx-pause mx-play" title="Voltar a jogar" aria-label="Voltar a jogar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg></button>
+                                </div>
+                                <div class="mx-hint"><span class="on-game">Espaço pausa · o banco pausa sozinho e volta jogando</span><span class="on-bench">Voltar ao jogo retoma a partida</span></div>
                             </div>
-                            </div>
+                            <div class="mx-ctx"><b id="simMatchTitle">Simulação de Partida</b><span class="mx-ref"> · Árbitro: <span id="simRefereeName"></span></span></div>
+                        </header>
 
-                            <!-- Fluxo da partida: uma barra por minuto, mandante em cima -->
-                            <div class="sim-flow-panel">
-                                <div class="sim-flow-title">Fluxo da partida</div>
-                                <div id="simFlow" class="sim-flow" aria-label="Fluxo da partida"></div>
+                        <!-- Tela do jogo: linha do tempo, narração e estatísticas; fluxo embaixo -->
+                        <div id="simGameView" class="mx-game">
+                            <div class="mx-main3">
+                                <section class="mx-box">
+                                    <div class="mx-bh"><h3>Linha do tempo</h3></div>
+                                    <div id="simTimeline" class="mx-tl"></div>
+                                </section>
+                                <section class="mx-box">
+                                    <div class="mx-bh"><h3>Narração</h3>
+                                        <div id="simLogFilterBar" class="mx-flt">
+                                            <button type="button" class="sim-log-filter-btn active" data-filter="all">Todos</button>
+                                            <button type="button" class="sim-log-filter-btn" data-filter="key">Lances chave</button>
+                                        </div>
+                                    </div>
+                                    <div id="simMatchCard" class="mx-card" style="display: none;" role="status"></div>
+                                    <div id="simLog" class="mx-log"></div>
+                                </section>
+                                <section id="simMatchStats" class="mx-box">
+                                    <div class="mx-bh"><h3>Estatísticas</h3><div class="mx-legend"><span id="simStatsHomeName">Mandante</span><span id="simStatsAwayName">Visitante</span></div></div>
+                                    <div id="simStatsList" class="mx-sts">
+                                        <div class="mx-grp"><h4>Ataque</h4><div id="statPossession"></div><div id="statShots"></div><div id="statShotsOnTarget"></div><div id="statXG"></div></div>
+                                        <div class="mx-grp"><h4>Construção e defesa</h4><div id="statPasses"></div><div id="statTackles"></div><div id="statSaves"></div><div id="statCorners"></div></div>
+                                        <div class="mx-grp"><h4>Disciplina</h4><div id="statFouls"></div><div id="statOffsides"></div><div id="statCards"></div></div>
+                                    </div>
+                                </section>
                             </div>
-
+                            <div class="mx-flow">
+                                <div class="mx-fl">
+                                    <h3>Fluxo da partida <span title="Pressão de cada time minuto a minuto: o mandante para cima, o visitante para baixo">i</span></h3>
+                                    <div class="mx-lg"><div><i class="up"></i><span id="simFlowHomeLabel">Pressão do mandante</span></div><div><i class="down"></i><span id="simFlowAwayLabel">Pressão do visitante</span></div><div class="mut">Finalizar aparece só no apito final</div></div>
+                                </div>
+                                <div id="simFlow" class="mx-flow-chart" aria-label="Fluxo da partida"></div>
+                            </div>
                         </div>
 
                         <!-- Tela do treinador (Banco): o jogo segue rolando, com faixa ao vivo -->
