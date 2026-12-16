@@ -1463,3 +1463,27 @@
   grid-column: 1 / -1;
   margin-top: 4px;
 }
+
+/* Tema da competição na partida (rodada 2, A9): barra da partida com a imagem e o véu,
+   placar só com a borda no tom do tema. Estatísticas e fluxo seguem nas cores dos times. */
+.sim-top-header.comp-themed {
+  padding: 6px 16px;
+  border: 1px solid;
+  border-radius: 12px;
+}
+
+/* O título tem cor inline (amarelo); no tema, a cor do texto vem do tema (contraste testado). */
+.sim-top-header.comp-themed #simMatchTitle,
+.sim-top-header.comp-themed .sim-referee-label {
+  color: var(--comp-2) !important;
+}
+
+.sim-shell[data-comp-theme] .sim-scoreboard {
+  border: 2px solid var(--comp-2);
+}
+
+.postmatch-result.comp-themed {
+  padding: 12px 16px;
+  border: 1px solid;
+  border-radius: 10px;
+}

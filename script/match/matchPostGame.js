@@ -40,6 +40,7 @@ export function formatPostGameStats(matchStats, isUserHome) {
 }
 
 export const handleMatchPostGame = async ({
+  compTheme = "",
   homeScore,
   awayScore,
   matchInfo,
@@ -219,8 +220,10 @@ export const handleMatchPostGame = async ({
   scorersHTML += formatColList(rightAssists, "👟", "Nenhuma");
   scorersHTML += "</div></div>";
 
-  let reportHTML = `<div style="text-align: center; margin-bottom: 15px;">
-    <h3 style="color: var(--accent); margin: 0 0 5px 0;">Fim de Partida!</h3>
+  // Faixa do resultado no tema da competição (rodada 2, A9); amistoso sem tema.
+  const themeAttrs = compTheme ? ` class="postmatch-result comp-themed" data-comp-theme="${escapeHtml(compTheme)}"` : ` class="postmatch-result"`;
+  let reportHTML = `<div${themeAttrs} style="text-align: center; margin-bottom: 15px;">
+    <h3 style="color: ${compTheme ? "inherit" : "var(--accent)"}; margin: 0 0 5px 0;">Fim de Partida!</h3>
     <p style="font-size: 1.2rem; font-weight: bold; margin: 0;">${escapeHtml(leftName)} ${scoreDisplay} ${escapeHtml(rightName)}</p>
   </div>
   <div style="text-align: center; margin-bottom: 15px; color: var(--warning); font-weight: bold;">

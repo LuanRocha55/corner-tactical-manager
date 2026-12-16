@@ -44,6 +44,8 @@ import {
   tacticsConflicts,
 } from "../match/matchTactics.js";
 import { createStagePresenter } from "../match/visual/presenter.js";
+import { describeFixture } from "../match/preMatch.js";
+import { getCompetitionTheme } from "../ui/competitionTheme.js";
 import {
   mountMatchStage,
   buildTerritoryByMinute,
@@ -460,6 +462,17 @@ export async function openMatchSimulation(options = {}) {
   updateUI();
   loadBadgesLazy();
   loadLeagueLogosLazy();
+
+  // Tema da competição (rodada 2, A9) na barra da partida e na borda do placar;
+  // mesmo nome de competição do pré-jogo. Amistoso fica com a paleta do jogo.
+  const officialFixture =
+    isLeagueMatch || isCupMatch || isContinentalMatch ? describeFixture(leagueData, myTeamId, coachInfo) : null;
+  const compTheme = officialFixture ? getCompetitionTheme(officialFixture.competition) : "";
+  const simShellEl = document.querySelector?.(".sim-shell");
+  const simTopHeaderEl = document.querySelector?.(".sim-top-header");
+  if (compTheme) simShellEl?.setAttribute?.("data-comp-theme", compTheme);
+  else simShellEl?.removeAttribute?.("data-comp-theme");
+  simTopHeaderEl?.classList?.toggle?.("comp-themed", !!compTheme);
 
   if (opponentSelect) {
     opponentSelect.onchange = async (e) => {
@@ -2733,6 +2746,7 @@ export async function openMatchSimulation(options = {}) {
               }
             });
             await handleMatchPostGame({
+              compTheme,
               homeScore,
               awayScore,
               matchInfo,
