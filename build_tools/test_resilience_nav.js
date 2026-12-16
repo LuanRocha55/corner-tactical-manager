@@ -2400,7 +2400,7 @@ test("Contratos: zerado sai de graça respeitando 11 atletas e goleiro; renovaç
   assert.match(render, /id="detailRenewBtn"/);
 });
 
-test("Cabeçalho sem Jogar, Jogar no Painel e caixa em Finanças", () => {
+test("Jogar único no cabeçalho e caixa em Finanças", () => {
   const render = fs.readFileSync(path.resolve(__dirname, "../script/ui/render.js"), "utf8");
   const html = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
   const header = html.slice(html.indexOf('<header class="app-header">'), html.indexOf("</header>"));
@@ -2409,12 +2409,12 @@ test("Cabeçalho sem Jogar, Jogar no Painel e caixa em Finanças", () => {
   assert.doesNotMatch(header, /id="dashCoachStyle"/);
   assert.match(header, /id="headerMenu"[^>]*>[\s\S]*id="dashCoachName"/);
   assert.ok(html.indexOf('id="dashCoachStyle"') > html.indexOf('id="sidebar"'), "DNA vai para a Prancheta");
-  // Painel de 16/12: o único Jogar, amarelo, fica no cartão do próximo jogo (nunca no cabeçalho).
-  assert.doesNotMatch(header, /simulateMatchBtn|Jogar/);
+  // Pedido de 16/12 (maquete do Painel): o único Jogar, amarelo, fica no canto direito do cabeçalho.
+  assert.match(header, /<div class="app-header-actions">\s*<!--[^>]*-->\s*<button id="simulateMatchBtn" type="button" class="app-play-btn">[\s\S]*Jogar[\s\S]*id="headerPlayMatch"/);
   const card = html.slice(html.indexOf('class="pn-nx"'), html.indexOf('class="pn-row2"'));
-  assert.match(card, /<button id="simulateMatchBtn" type="button" class="mx-btn mx-btn-go pn-play">[\s\S]*Jogar<\/button>/);
+  assert.doesNotMatch(card, /simulateMatchBtn/, "o cartão do próximo jogo não repete o Jogar");
   assert.match(card, /id="dashNextBand" class="mx-theme pn-th"/, "faixa do próximo jogo com o tema da competição");
-  assert.equal((html.match(/id="simulateMatchBtn"/g) || []).length, 1, "um Jogar só, no Painel");
+  assert.equal((html.match(/id="simulateMatchBtn"/g) || []).length, 1, "um Jogar só, no cabeçalho");
   assert.doesNotMatch(html, /sidebarSimulateMatchBtn/, "Ir para o jogo da barra lateral continua fora");
   const step = render.slice(render.indexOf("// 8. Atualiza o cabeçalho fixo"), render.indexOf("function handleClickSwap"));
   assert.match(step, /getElementById\("dashGameDate"\)/);

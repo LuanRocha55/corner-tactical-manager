@@ -2315,14 +2315,6 @@
   font-size: calc(11 * var(--k));
   font-weight: 600;
 }
-.mx-btn.pn-play {
-  padding: calc(8 * var(--k)) calc(18 * var(--k));
-  font-size: calc(13 * var(--k));
-}
-.mx-btn.pn-play svg {
-  width: calc(14 * var(--k));
-  height: calc(14 * var(--k));
-}
 .pn-fav {
   padding: 0 calc(16 * var(--k)) calc(12 * var(--k));
 }

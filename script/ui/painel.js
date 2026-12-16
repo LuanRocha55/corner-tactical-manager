@@ -259,6 +259,16 @@ export async function renderPainel(info) {
   }
   nextMatchHtml({ fixture, next, info, userT, oppT, fifaToday, myTeam });
 
+  // Jogar do cabeçalho: "· Vitória × Vasco · fora", como na maquete.
+  const playMatch = document.getElementById("headerPlayMatch");
+  if (playMatch) {
+    const short = (n) => esc(String(n || "").split(/\s+/)[0]);
+    playMatch.innerHTML = fifaToday
+      ? ` · ${esc(shortEvent(fifaToday.name))}`
+      : fixture
+        ? ` · ${short(fixture.isUserHome ? userT.name : oppT.name)} × ${short(fixture.isUserHome ? oppT.name : userT.name)} <em>· ${fixture.isUserHome ? "casa" : "fora"}</em>`
+        : "";
+  }
   const playBtn = document.getElementById("simulateMatchBtn");
   if (playBtn) {
     const spoken = fifaToday
