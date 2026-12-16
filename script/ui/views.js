@@ -259,8 +259,13 @@ export function switchMainView(viewName, options = {}) {
     renderFinances();
   } else {
     if (sidebar) sidebar.style.display = "none";
-    if (dashboard) dashboard.style.display = "block";
+    // Painel sem rolagem: ocupa a área abaixo do cabeçalho, como as telas da partida.
+    if (dashboard) dashboard.style.display = "grid";
     if (bench) bench.style.display = "none";
+    if (mainContent) {
+      mainContent.style.overflowY = "hidden";
+      mainContent.style.padding = "0";
+    }
     renderApp();
   }
   if (typeof window !== "undefined" && window.lucide) window.lucide.createIcons();

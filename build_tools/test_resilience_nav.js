@@ -548,7 +548,8 @@ test("Navigation: switchMainView alterna corretamente todas as 13 telas, header/
     assert.equal(mockDom.mainContent.scrollTop, 0);
 
     for (const [otherView, otherElId] of Object.entries(viewToElementId)) {
-      const expectedDisplay = otherView === view ? "block" : "none";
+      // O Painel de 16/12 é uma grade sem rolagem, como as telas da partida.
+      const expectedDisplay = otherView === view ? (view === "dashboard" ? "grid" : "block") : "none";
       assert.equal(
         mockDom.byId.get(otherElId).style.display,
         expectedDisplay,
@@ -574,7 +575,7 @@ test("Navigation: switchMainView alterna corretamente todas as 13 telas, header/
   // View desconhecida deve resolver para dashboard E mostrar #dashboardView
   ViewsMod.switchMainView("tela_inexistente");
   assert.equal(ViewsMod.getCurrentView(), "dashboard");
-  assert.equal(mockDom.byId.get("dashboardView").style.display, "block");
+  assert.equal(mockDom.byId.get("dashboardView").style.display, "grid");
   const dashNavBtn = mockDom.navButtons.find((b) => b.dataset.nav === "dashboard");
   assert.equal(dashNavBtn.classList.contains("active"), true);
 });
@@ -1922,7 +1923,7 @@ test("Baixos: artigo da competição e vírgula decimal", async () => {
   assert.equal(formatMoney(-1500), "-€2K");
 });
 
-test("Calendário do Painel: próximo jogo no dia de hoje tem um único ponto laranja (legenda PRÓXIMO JOGO)", async () => {
+test("Calendário do Painel: jogo de hoje marcado com o anel de hoje e o adversário na dica", async () => {
   mockIdb.setFail(false);
   await StorageMod.clearAll();
   const vasco = realTeamsList.find(
@@ -1964,16 +1965,18 @@ test("Calendário do Painel: próximo jogo no dia de hoje tem um único ponto la
     mockDom.byId.set("newsFeed", newsFeed);
   }
 
+  // Painel novo (referência de 16/12): hoje tem o anel amarelo, e o jogo de hoje
+  // vem da agenda única, com o adversário na dica da célula.
   const today = Number(info.currentDate.slice(8, 10));
-  const dayCells = grid.children.filter((c) => c.innerText !== "" && Number.isFinite(c.innerText));
-  const todayCell = dayCells.find((c) => c.innerText === today);
-  assert.ok(todayCell, "célula de hoje não renderizada");
-
-  const dotsOf = (c) => (c.children || []).filter((ch) => /border-radius: 50%/.test(ch.style.cssText || ""));
-  const warningDots = dayCells.flatMap(dotsOf).filter((dot) => /background: var\(--warning\)/.test(dot.style.cssText));
-  assert.equal(warningDots.length, 1, "deve haver exatamente um ponto de PRÓXIMO JOGO no mês");
-  assert.ok(dotsOf(todayCell).includes(warningDots[0]), "o ponto laranja deve estar no dia de hoje");
-  assert.match(todayCell.style.cssText, /border: 2px solid var\(--warning\)/);
+  const cells = [...String(grid.innerHTML).matchAll(/<div class="(pn-cd[^"]*)"(?: data-t="([^"]*)")?><span class="bg[^"]*"[^>]*><\/span><span class="dd">(\d+)<\/span>|<div class="(pn-cd[^"]*)"(?: data-t="([^"]*)")?><span class="dd">(\d+)<\/span>/g)]
+    .map((m) => ({ cls: m[1] || m[4], tip: m[2] || m[5] || "", day: Number(m[3] || m[6]) }));
+  const hj = cells.filter((c) => /\bhj\b/.test(c.cls));
+  assert.equal(hj.length, 1, "um único dia marcado como hoje");
+  assert.equal(hj[0].day, today, "o anel de hoje fica no dia da carreira");
+  assert.match(hj[0].cls, /\bg\b/, "hoje tem jogo: célula com a cor da competição");
+  assert.match(hj[0].tip, /· hoje$/);
+  assert.ok(hj[0].tip.includes(LeagueCoreMod.getNextUserFixture(ld, vasco.file, info).opponentName.split(" ")[0]), hj[0].tip);
+  assert.equal(cells.filter((c) => /próximo jogo/.test(c.tip)).length, 0, "o próximo jogo é o de hoje");
 });
 
 test("Pós-jogo: o que mudou na tabela mostra posição antes/depois e os vizinhos", () => {
@@ -2406,11 +2409,11 @@ test("Cabeçalho sem Jogar, Jogar no Painel e caixa em Finanças", () => {
   assert.doesNotMatch(header, /id="dashCoachStyle"/);
   assert.match(header, /id="headerMenu"[^>]*>[\s\S]*id="dashCoachName"/);
   assert.ok(html.indexOf('id="dashCoachStyle"') > html.indexOf('id="sidebar"'), "DNA vai para a Prancheta");
-  // Rodada 2, C1: o Jogar volta ao destaque Central do Treinador do Painel, com o próximo adversário.
+  // Painel de 16/12: o único Jogar, amarelo, fica no cartão do próximo jogo (nunca no cabeçalho).
   assert.doesNotMatch(header, /simulateMatchBtn|Jogar/);
-  const hero = html.slice(html.indexOf('class="dash-hero-bar"'), html.indexOf("Layout Principal Redistribuído"));
-  assert.match(hero, /<button id="simulateMatchBtn" class="dash-btn dash-btn-play dash-hero-play-btn">[\s\S]*JOGAR[\s\S]*id="dashPlayOpponent"/);
-  assert.match(hero, /Acompanhe as notícias e o calendário ou avance para a próxima partida/);
+  const card = html.slice(html.indexOf('class="pn-nx"'), html.indexOf('class="pn-row2"'));
+  assert.match(card, /<button id="simulateMatchBtn" type="button" class="mx-btn mx-btn-go pn-play">[\s\S]*Jogar<\/button>/);
+  assert.match(card, /id="dashNextBand" class="mx-theme pn-th"/, "faixa do próximo jogo com o tema da competição");
   assert.equal((html.match(/id="simulateMatchBtn"/g) || []).length, 1, "um Jogar só, no Painel");
   assert.doesNotMatch(html, /sidebarSimulateMatchBtn/, "Ir para o jogo da barra lateral continua fora");
   const step = render.slice(render.indexOf("// 8. Atualiza o cabeçalho fixo"), render.indexOf("function handleClickSwap"));

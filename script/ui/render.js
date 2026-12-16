@@ -42,11 +42,7 @@ import { showCustomModal } from "./uiModal.js";
 import { backButtonHtml } from "./backNav.js";
 import { careerRNG } from "../core/rng.js";
 import { groupForNewSigning, eligibleStarters } from "../core/squadGroups.js";
-import {
-  getConfidence,
-  applyConfidenceChange,
-  isUltimatoActive,
-} from "../core/careerEvents.js";
+import { applyConfidenceChange } from "../core/careerEvents.js";
 import {
   getPendingEvent,
   findEvent,
@@ -87,10 +83,7 @@ import {
   normalizeStr,
 } from "../core/appUtils.js";
 import { getFIFAEvent, getSeasonWeek } from "../core/fifaCalendar.js";
-import {
-  buildUserSeasonSchedule,
-  getNextUserFixture,
-} from "../league/leagueCore.js";
+import { getNextUserFixture } from "../league/leagueCore.js";
 import {
   formatTacticalStylePt,
   formatNationalityPt,
@@ -1095,55 +1088,9 @@ export async function updateDashboardCoach(info) {
     }
   }
 
-  // Jogar do Painel: próximo adversário pela fonte única do calendário.
-  const playOppEl = document.getElementById("dashPlayOpponent");
-  if (playOppEl) {
-    let label = "";
-    let spoken = "Jogar a próxima partida";
-    const fifaEvent = getFIFAEvent(info.currentDate, info.calendarType || "europe");
-    const leagueData = fifaEvent ? null : await Storage.getLeagueData();
-    if (fifaEvent) {
-      label = fifaEvent.name;
-      spoken = `Jogar: ${fifaEvent.name}`;
-    } else if (leagueData && !leagueData.finished && info.teamFile) {
-      const next = getNextUserFixture(leagueData, info.teamFile, info);
-      if (next && next.opponentName) {
-        const opp = normalizeTeamName(next.opponentName);
-        label = `${opp} (${next.isHome ? "C" : "F"})`;
-        spoken = `Jogar contra ${opp}, ${next.isHome ? "em casa" : "fora de casa"}`;
-      }
-    }
-    playOppEl.textContent = label;
-    const playBtn = document.getElementById("simulateMatchBtn");
-    if (playBtn) {
-      playBtn.setAttribute("aria-label", spoken);
-      playBtn.title = spoken;
-    }
-  }
-
-  renderProposals(info);
-  await renderCalendar(info);
+  // Painel (referência de 16/12): próximo jogo, avisos, confiança, finanças e calendário.
   renderNewsFeed(info);
-
-  // Confiança da diretoria e da torcida no Painel.
-  const confidence = getConfidence(info);
-  if (confidence) {
-    const boardEl = document.getElementById("dashBoardConfidence");
-    const crowdEl = document.getElementById("dashCrowdConfidence");
-    const boardFill = document.getElementById("dashBoardBarFill");
-    const crowdFill = document.getElementById("dashCrowdBarFill");
-    const causeEl = document.getElementById("dashConfidenceCause");
-    const ultEl = document.getElementById("dashConfidenceUltimato");
-    if (boardEl) boardEl.innerText = String(confidence.board);
-    if (crowdEl) crowdEl.innerText = String(confidence.crowd);
-    if (boardFill) boardFill.style.width = `${confidence.board}%`;
-    if (crowdFill) crowdFill.style.width = `${confidence.crowd}%`;
-    if (causeEl) causeEl.innerText = confidence.last?.message || "";
-    if (ultEl) {
-      const active = isUltimatoActive(info);
-      ultEl.style.display = active ? "block" : "none";
-    }
-  }
+  await (await import("./painel.js")).renderPainel(info);
 }
 
 export async function getNewsList(info, includeArchived = false) {
@@ -1456,7 +1403,6 @@ function updateInboxUnreadBadges(unreadCount) {
   if (typeof document === "undefined") return;
   const targets = [
     document.querySelector('#globalNavBar .global-nav-btn[data-nav="inbox"]'),
-    document.getElementById("dashToInboxBtn"),
   ].filter(Boolean);
 
   targets.forEach((el) => {
@@ -1511,65 +1457,62 @@ async function renderNewsFeed(info) {
       .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)),
   ];
   const visibleItems = feedItems.slice(0, FEED_LIMIT);
-  const hiddenUnread = feedItems.slice(FEED_LIMIT).filter(isUnreadItem).length;
 
-  feed.innerHTML = "";
+  const countEl = document.getElementById("dashUnreadCount");
+  if (countEl) countEl.textContent = unreadTotal ? `${unreadTotal} não lida${unreadTotal > 1 ? "s" : ""}` : "";
 
   if (visibleItems.length === 0) {
-    feed.innerHTML = `<div class="inbox-empty" style="padding: 36px 20px;">Sem novas mensagens no momento.</div>`;
+    feed.innerHTML = `<div class="pn-empty">Sem novas mensagens no momento.</div>`;
     return;
   }
 
+  // Agrupa por dia da carreira, como a maquete do Painel ("HOJE · 8 JAN", "1 JAN").
+  const MO = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+  const dayKey = (raw) => {
+    const s = String(raw || "");
+    const br = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (br) return `${br[3]}-${br[2].padStart(2, "0")}-${br[1].padStart(2, "0")}`;
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return iso ? iso[0] : "";
+  };
+  const todayKey = dayKey(info?.currentDate);
+  const groups = [];
   visibleItems.forEach((item) => {
-    const title = fixEncoding(item.title);
-    const desc = fixEncoding(item.desc);
-    const isUnread = !readIds.has(item.id) && !item.read;
-    const itemColor = item.color || "var(--accent)";
-    const dateLabel =
-      formatInboxGameDate(item.savedDate || item.gameDate) ||
-      formatInboxGameDate(info?.currentDate);
-
-    const msg = document.createElement("div");
-    msg.className = `news-feed-item${isUnread ? " unread" : ""}`;
-    msg.style.setProperty("--item-accent", itemColor);
-
-    msg.innerHTML = `
-      <div class="news-feed-icon" style="background: color-mix(in srgb, ${itemColor} 16%, transparent); border: 1px solid color-mix(in srgb, ${itemColor} 32%, transparent);">
-        <i data-lucide="${item.icon || "mail"}" style="width: 1.15rem; height: 1.15rem; color: ${itemColor};"></i>
-      </div>
-      <div class="news-feed-body">
-        <div class="news-feed-title">
-          ${isUnread ? `<span class="inbox-unread-dot" title="Não lida"></span>` : ""}
-          <span>${title}</span>
-        </div>
-        <div class="news-feed-desc">${desc}</div>
-        ${dateLabel ? `<div class="news-feed-meta">${escapeHtml(dateLabel)}</div>` : ""}
-      </div>
-      <i data-lucide="chevron-right" class="news-feed-arrow" style="width: 1rem; height: 1rem;"></i>
-    `;
-
-    msg.onclick = () => {
-      import("./views.js").then((m) => {
-        m.switchMainView("inbox", { selectedId: item.id });
-      });
-    };
-
-    feed.appendChild(msg);
+    const key = dayKey(item.savedDate || item.gameDate) || todayKey;
+    let g = groups.find((x) => x.key === key);
+    if (!g) groups.push((g = { key, items: [] }));
+    g.items.push(item);
   });
+  const dayLabel = (key) => {
+    if (!key) return "ANTERIORES";
+    const label = `${Number(key.slice(8, 10))} ${MO[Number(key.slice(5, 7)) - 1]}`;
+    return key === todayKey ? `HOJE · ${label}` : label;
+  };
 
-  if (hiddenUnread > 0) {
-    const more = document.createElement("div");
-    more.className = "news-feed-more";
-    more.setAttribute("role", "button");
-    more.tabIndex = 0;
-    more.style.cssText =
-      "padding: 10px 14px; font-size: 0.75rem; font-weight: 700; color: var(--accent); cursor: pointer; text-align: center;";
-    more.textContent = `+${hiddenUnread} não lida${hiddenUnread > 1 ? "s" : ""} na caixa de entrada`;
-    more.onclick = () => {
-      import("./views.js").then((m) => m.switchMainView("inbox"));
-    };
-    feed.appendChild(more);
-  }
+  feed.innerHTML = "";
+  groups.forEach((g) => {
+    const head = document.createElement("div");
+    head.className = "pn-day";
+    head.textContent = dayLabel(g.key);
+    feed.appendChild(head);
+    g.items.forEach((item) => {
+      const isUnread = !readIds.has(item.id) && !item.read;
+      const msg = document.createElement("div");
+      msg.className = `pn-nw${isUnread ? "" : " read"}`;
+      msg.setAttribute("role", "button");
+      msg.tabIndex = 0;
+      msg.innerHTML = `<span class="i" style="color:${item.color || "var(--mx-g)"}"><i data-lucide="${escapeHtml(item.icon || "mail")}"></i></span><div><b>${fixEncoding(item.title)}</b><span>${fixEncoding(item.desc)}</span></div><i class="u"${isUnread ? ' title="Não lida"' : ""}></i>`;
+      const open = () => import("./views.js").then((m) => m.switchMainView("inbox", { selectedId: item.id }));
+      msg.onclick = open;
+      msg.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          open();
+        }
+      };
+      feed.appendChild(msg);
+    });
+  });
 
   if (window.lucide) window.lucide.createIcons();
 }
@@ -1967,224 +1910,6 @@ export async function renderInbox(
   }
 
   if (window.lucide) window.lucide.createIcons();
-}
-
-async function renderCalendar(info) {
-  const grid = document.getElementById("calendarGrid");
-  const title = document.getElementById("calendarMonthTitle");
-  if (!grid || !title || !info.currentDate) return;
-
-  const date = parseGameDate(info.currentDate);
-  const year = date.getFullYear();
-  const month = date.getMonth(); // 0-11
-  const today = date.getDate();
-
-  // --- BUSCAR JOGOS PARA O CALENDÁRIO ---
-  const leagueData = await Storage.getLeagueData();
-  const matchHistory = (await Storage.getMatchHistory()) || [];
-  const matchEvents = {};
-
-  // 1. Marcar Histórico (Passado)
-  matchHistory.forEach((m) => {
-    const parts = m.date ? m.date.split("/") : [];
-    if (parts.length === 3) {
-      const d = parseInt(parts[0]);
-      const mIdx = parseInt(parts[1]) - 1;
-      const y = parseInt(parts[2]);
-      if (mIdx === month && y === year) {
-        matchEvents[d] = {
-          opponent: m.oppTeam || (m.home === info.teamName ? m.away : m.home),
-          isFifa: m.result === "FIFA",
-          result: m.result,
-          isPast: true,
-        };
-      }
-    }
-  });
-
-  // 2. Marcar Futuro: mesma fonte de datas da aba Liga (leagueCore), que
-  // projeta Liga + Copa + Continental a partir da data interna da carreira.
-  // Antes só a liga era projetada (+7 dias por rodada) e as datas divergiam.
-  if (leagueData && !leagueData.finished && info.teamFile) {
-    const schedule = buildUserSeasonSchedule(leagueData, info.teamFile, info);
-    const next = getNextUserFixture(leagueData, info.teamFile, info);
-    schedule
-      .filter(
-        (item) => !item.played && item.month === month && item.year === year,
-      )
-      .forEach((item) => {
-        if (matchEvents[item.day]) return;
-        matchEvents[item.day] = {
-          opponent: normalizeTeamName(item.opponentName),
-          compType: item.type,
-          isFuture: true,
-          isNext: Boolean(next && next.key === item.key),
-        };
-      });
-  }
-
-  const months = [
-    "JANEIRO",
-    "FEVEREIRO",
-    "MARÇO",
-    "ABRIL",
-    "MAIO",
-    "JUNHO",
-    "JULHO",
-    "AGOSTO",
-    "SETEMBRO",
-    "OUTUBRO",
-    "NOVEMBRO",
-    "DEZEMBRO",
-  ];
-  title.innerText = `${months[month]} ${year}`;
-
-  const firstDay = new Date(year, month, 1).getDay(); // 0 (Dom) a 6 (Sáb)
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  grid.innerHTML = "";
-
-  // Headers de Dias da Semana
-  const weekDays = ["D", "S", "T", "Q", "Q", "S", "S"];
-  weekDays.forEach((d) => {
-    const dayHead = document.createElement("div");
-    dayHead.style.cssText =
-      "font-size: 0.55rem; color: #8a8a8a; font-weight: 900; padding: 2px 0;";
-    dayHead.innerText = d;
-    grid.appendChild(dayHead);
-  });
-
-  // Espaços vazios para o primeiro dia
-  for (let i = 0; i < firstDay; i++) {
-    grid.appendChild(document.createElement("div"));
-  }
-
-  const isWindowOpen = isTransferWindowOpen(
-    info.currentDate,
-    info.calendarType || "eu",
-  );
-
-  for (let d = 1; d <= daysInMonth; d++) {
-    const dayEl = document.createElement("div");
-    const isToday = d === today;
-    const match = matchEvents[d];
-
-    // Estilo Base
-    let bgColor = "rgba(255,255,255,0.02)";
-    let border = "1px solid rgba(255,255,255,0.04)";
-    let color = "#444";
-    let transform = "none";
-    let boxShadow = "none";
-
-    const cellDateStr = `${year}-${(month + 1).toString().padStart(2, "0")}-${d.toString().padStart(2, "0")}`;
-    const cellFifaEvent = getFIFAEvent(
-      cellDateStr,
-      info.calendarType || "europe",
-    );
-
-    if (isWindowOpen) {
-      bgColor = "rgba(0, 255, 136, 0.05)";
-      border = "1px solid rgba(0, 255, 136, 0.1)";
-      color = "#888";
-    }
-
-    if (cellFifaEvent) {
-      if (cellFifaEvent.type === "tournament") {
-        bgColor = "rgba(255, 170, 0, 0.12)";
-        border = "1px solid var(--warning)";
-        color = "var(--warning)";
-      } else {
-        bgColor = "rgba(0, 170, 255, 0.12)";
-        border = "1px dashed #00aaff";
-        color = "#00aaff";
-      }
-    }
-
-    if (match) {
-      if (match.isNext) {
-        border = "1px solid var(--warning)";
-        bgColor = "rgba(255, 170, 0, 0.12)";
-        color = "#fff";
-      } else if (match.isFuture) {
-        border = "1px solid var(--accent)";
-        bgColor = "rgba(0, 255, 136, 0.1)";
-        color = "#fff";
-      } else if (match.isPast) {
-        const resColor =
-          match.result === "V"
-            ? "var(--rating-high)"
-            : match.result === "D"
-              ? "#ff4444"
-              : "var(--warning)";
-        border = `1px solid ${resColor}`;
-        bgColor = `${resColor}22`;
-        color = "#888";
-      }
-    }
-
-    if (isToday) {
-      bgColor = "var(--accent)";
-      color = "#000";
-      border = "1px solid var(--accent)";
-      boxShadow = "0 0 15px rgba(0,255,136,0.4)";
-      transform = "scale(1.1)";
-      // Jogo hoje: mantém o destaque de "hoje", mas com a borda do próximo jogo
-      // (antes o estilo de hoje apagava a marcação e a legenda ficava sem dia).
-      if (match?.isNext) border = "2px solid var(--warning)";
-    }
-
-    const isWeekend =
-      (firstDay + d - 1) % 7 === 0 || (firstDay + d - 1) % 7 === 6;
-    if (isWeekend && !isToday && !isWindowOpen && !match) {
-      color = "#444";
-    }
-
-    dayEl.style.cssText = `
-      aspect-ratio: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.75rem;
-      font-weight: 800;
-      border-radius: 6px;
-      background: ${bgColor};
-      border: ${border};
-      color: ${color};
-      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
-      transform: ${transform};
-      box-shadow: ${boxShadow};
-      position: relative;
-      cursor: ${match ? "pointer" : "default"};
-    `;
-
-    dayEl.innerText = d;
-    if (match) {
-      dayEl.title = `${match.isFuture ? "Jogo contra: " : "Resultado vs: "}${match.opponent}${match.result ? ` (${match.result})` : ""}`;
-    }
-
-    // Marcador de ponto
-    if (isToday || match) {
-      const dot = document.createElement("div");
-      let dotColor = "#000";
-      if (match?.isNext) {
-        dotColor = "var(--warning)";
-      } else if (!isToday && match) {
-        dotColor = match.isNext
-          ? "var(--warning)"
-          : match.isFuture
-          ? "var(--accent)"
-          : match.result === "V"
-            ? "var(--rating-high)"
-            : "#ff4444";
-      }
-      const dotSize = match?.isNext ? 6 : 4;
-      const dotRing = match?.isNext && isToday ? " box-shadow: 0 0 0 1px #000;" : "";
-      dot.style.cssText = `position: absolute; bottom: 2px; width: ${dotSize}px; height: ${dotSize}px; background: ${dotColor}; border-radius: 50%;${dotRing}`;
-      dayEl.appendChild(dot);
-    }
-
-    grid.appendChild(dayEl);
-  }
 }
 
 /**

@@ -85,6 +85,7 @@
             "./script/ui/competitionThemeMap.js": "./script/ui/competitionThemeMap.js?v=3.11.0",
             "./script/ui/dragDrop.js": "./script/ui/dragDrop.js?v=3.11.0",
             "./script/ui/init.js": "./script/ui/init.js?v=3.11.0",
+            "./script/ui/painel.js": "./script/ui/painel.js?v=3.11.0",
             "./script/ui/pngExport.js": "./script/ui/pngExport.js?v=3.11.0",
             "./script/ui/render.js": "./script/ui/render.js?v=3.11.0",
             "./script/ui/state.js": "./script/ui/state.js?v=3.11.0",
@@ -456,131 +457,49 @@
             <main class="main-content"
                 style="flex: 1; overflow-y: auto; padding: 25px; position: relative; background: var(--bg);">
 
-                <!-- Modo Dashboard (Visão Geral) -->
-                <div id="dashboardView" class="table-view"
-                    style="display: none; background: transparent; border: none; padding: 0;">
-                    <div style="max-width: 1200px; margin: 0 auto;">
-                        <!-- O Header anterior foi removido daqui e unificado acima -->
-
-                        <!-- Central de Propostas -->
-                        <div id="transferProposalsCard"
-                            style="display: none; background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--accent); margin-bottom: 25px; box-shadow: 0 0 20px rgba(0,255,136,0.15);">
-                            <div
-                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                                <h3
-                                    style="color: var(--accent); margin: 0; display: flex; align-items: center; gap: 10px; font-size: 1.1rem; letter-spacing: 0.5px;">
-                                    <i data-lucide="bell-ring" style="width: 1.2rem; height: 1.2rem;"></i> NOVAS
-                                    PROPOSTAS RECEBIDAS!
-                                </h3>
-                                <span id="proposalCountBadge"
-                                    style="background: var(--accent); color: #000; padding: 4px 12px; border-radius: 20px; font-weight: 900; font-size: 0.75rem;">0
-                                    Pendentes</span>
-                            </div>
-                            <div id="proposalsList"
-                                style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px;">
-                                <!-- Gerado via JS -->
-                            </div>
-                        </div>
-
-                        <!-- Seção: Ação Principal do Treinador -->
-                        <div class="dash-hero-bar">
-                            <div class="dash-hero-copy">
-                                <div class="dash-hero-eyebrow">Central do Treinador</div>
-                                <p class="dash-hero-subtitle">Acompanhe as notícias e o calendário ou avance para a próxima partida</p>
-                            </div>
-                            <button id="simulateMatchBtn" class="dash-btn dash-btn-play dash-hero-play-btn">
-                                <i data-lucide="play-circle" aria-hidden="true" class="dash-play-icon"></i>
-                                <strong>JOGAR</strong><span id="dashPlayOpponent" class="dash-play-opponent"></span>
-                            </button>
-                        </div>
-
-
-                        <!-- Layout Principal Redistribuído (Inbox + Calendário) -->
-                        <div class="dash-main-grid">
-
-                            <!-- Coluna Esquerda: Notícias -->
-                            <div
-                                style="background: var(--surface); padding: 25px; border-radius: 12px; border: 1px solid var(--border); height: 100%;">
-                                <h4 id="dashToInboxBtn" class="dash-section-link" role="button" tabindex="0"
-                                    style="color: #888; margin: 0 0 20px 0; text-transform: uppercase; font-size: 0.85rem; display: flex; align-items: center; gap: 10px; font-weight: 800;">
-                                    <i data-lucide="mail"
-                                        style="width: 1.2rem; height: 1.2rem; color: var(--accent);"></i>
-                                    CENTRAL DE
-                                    NOTÍCIAS
-                                </h4>
-                                <div id="newsFeed"
-                                    style="display: flex; flex-direction: column; gap: 12px; max-height: 550px; overflow-y: auto; scrollbar-gutter: stable; padding-right: 8px;">
-                                    <!-- Injetado via JS -->
+                <!-- Painel (referência de 16/12): notícias, próximo jogo, confiança, finanças e calendário -->
+                <div id="dashboardView" class="mx-screen mx-dash" style="display: none;">
+                    <div class="pn-main">
+                        <section class="mx-box pn-news" aria-label="Notícias">
+                            <h3 class="pn-h3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>NOTÍCIAS<span id="dashUnreadCount" class="n"></span></h3>
+                            <div id="newsFeed" class="pn-feed"></div>
+                            <button id="dashToInboxBtn" type="button" class="pn-more">Ver todas no Inbox</button>
+                        </section>
+                        <div class="pn-col">
+                            <section class="pn-nx" aria-label="Próximo jogo">
+                                <header id="dashNextBand" class="mx-theme pn-th"></header>
+                                <div class="pn-vs">
+                                    <div id="dashNextHome"></div>
+                                    <div class="pn-x">
+                                        <div id="dashNextVenue"></div>
+                                        <button id="simulateMatchBtn" type="button" class="mx-btn mx-btn-go pn-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>Jogar</button>
+                                    </div>
+                                    <div id="dashNextAway"></div>
                                 </div>
-                            </div>
-
-                            <!-- Coluna Direita: Calendário e Histórico -->
-                            <div style="display: flex; flex-direction: column; gap: 20px;">
-                                <!-- Confiança da Diretoria e da Torcida -->
-                                <div
-                                    style="background: var(--surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border);">
-                                    <h4
-                                        style="color: #888; margin: 0 0 14px 0; text-transform: uppercase; font-size: 0.85rem; display: flex; align-items: center; gap: 10px; font-weight: 800;">
-                                        <i data-lucide="shield"
-                                            style="width: 1.2rem; height: 1.2rem; color: var(--accent);"></i>
-                                        CONFIANÇA
-                                    </h4>
-                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px;">
-                                        <div>
-                                            <div style="font-size: 0.72rem; color: #888; text-transform: uppercase; letter-spacing: 0.5px;">Diretoria</div>
-                                            <div id="dashBoardConfidence" style="font-size: 1.35rem; font-weight: 900; color: var(--text);">50</div>
-                                            <div id="dashBoardBar" style="height: 6px; background: #222; border-radius: 3px; margin-top: 6px; overflow: hidden;">
-                                                <div id="dashBoardBarFill" style="height: 100%; background: var(--accent); width: 50%;"></div>
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <div style="font-size: 0.72rem; color: #888; text-transform: uppercase; letter-spacing: 0.5px;">Torcida</div>
-                                            <div id="dashCrowdConfidence" style="font-size: 1.35rem; font-weight: 900; color: var(--text);">50</div>
-                                            <div id="dashCrowdBar" style="height: 6px; background: #222; border-radius: 3px; margin-top: 6px; overflow: hidden;">
-                                                <div id="dashCrowdBarFill" style="height: 100%; background: var(--warning); width: 50%;"></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div id="dashConfidenceCause"
-                                        style="margin-top: 12px; font-size: 0.8rem; color: #aaa; border-top: 1px solid var(--border); padding-top: 10px;">
-                                        Carreira iniciada: confiança da diretoria e da torcida em 50.
-                                    </div>
-                                    <div id="dashConfidenceUltimato" style="margin-top: 8px; font-size: 0.78rem; color: #ff4444; display: none;">
-                                        ⚠️ Ultimato da diretoria ativo (confiança abaixo de 20). Sem demissão nesta versão.
-                                    </div>
+                                <div id="dashNextFav" class="mx-fav pn-fav"></div>
+                                <div class="pn-cons">
+                                    <div id="dashBefore" class="pn-lst"></div>
+                                    <div id="dashAfter" class="pn-lst"></div>
                                 </div>
-
-                                <!-- Calendário -->
-                                <div
-                                    style="background: var(--surface); padding: 25px; border-radius: 12px; border: 1px solid var(--border);">
-                                    <h4
-                                        style="color: #888; margin: 0 0 20px 0; text-transform: uppercase; font-size: 0.85rem; display: flex; align-items: center; gap: 10px; font-weight: 800;">
-                                        <i data-lucide="calendar-days"
-                                            style="width: 1.2rem; height: 1.2rem; color: var(--accent);"></i> CALENDÁRIO
-                                    </h4>
-                                    <div id="calendarMonthTitle"
-                                        style="color: #fff; font-size: 1rem; font-weight: 800; margin-bottom: 15px; text-align: center; background: var(--surface-2); padding: 8px; border-radius: 6px;">
-                                        --</div>
-                                    <div id="calendarGrid"
-                                        style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center;">
-                                        <!-- Injetado via JS -->
-                                    </div>
-                                    <div
-                                        style="display: flex; flex-direction: column; gap: 8px; margin-top: 20px; font-size: 0.65rem; font-weight: bold; color: #8a8a8a;">
-                                        <div style="display: flex; align-items: center; gap: 8px;">
-                                            <div
-                                                style="width: 8px; height: 8px; background: var(--accent); border-radius: 2px;">
-                                            </div> JANELA ABERTA
-                                        </div>
-                                        <div style="display: flex; align-items: center; gap: 8px;">
-                                            <div
-                                                style="width: 8px; height: 8px; background: var(--warning); border-radius: 50%;">
-                                            </div> PRÓXIMO JOGO
-                                        </div>
-                                    </div>
+                            </section>
+                            <div class="pn-row2">
+                                <div class="pn-col">
+                                    <section class="mx-box pn-conf" aria-label="Confiança">
+                                        <h3 class="pn-h3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>CONFIANÇA<span class="n m">desde o último jogo</span></h3>
+                                        <div id="dashConfidenceGauges" class="pn-gg"></div>
+                                        <div id="dashConfidenceUltimato" class="pn-ult" hidden>Ultimato da diretoria ativo: confiança abaixo de 20.</div>
+                                    </section>
+                                    <section class="mx-box pn-fin" aria-label="Finanças">
+                                        <h3 class="pn-h3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>FINANÇAS</h3>
+                                        <div id="dashFinance" class="pn-kvs"></div>
+                                    </section>
                                 </div>
+                                <section class="mx-box pn-calbox" aria-label="Calendário">
+                                    <h3 class="pn-h3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="calendarMonthTitle">--</span></h3>
+                                    <div id="calendarGrid" class="pn-cal"></div>
+                                    <div id="calendarLegend" class="pn-leg"></div>
+                                </section>
                             </div>
-
                         </div>
                     </div>
                 </div>

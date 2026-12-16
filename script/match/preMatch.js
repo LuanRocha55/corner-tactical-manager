@@ -106,7 +106,7 @@ export function nodeSpot(slot, isLeftSide) {
 const surname = (name) => String(name || "").trim().split(/\s+/).slice(-1)[0] || "";
 
 // Mesmo campo que a partida lê: rating no seu time, ovr no adversário.
-const ovrOf = (p, side) => Number(side === "user" ? p?.rating ?? p?.ovr : p?.ovr ?? p?.rating) || 0;
+export const ovrOf = (p, side) => Number(side === "user" ? p?.rating ?? p?.ovr : p?.ovr ?? p?.rating) || 0;
 const energyColor = (e) => (e >= 70 ? "var(--mx-g)" : e >= 55 ? "var(--mx-y)" : "#e07b22");
 
 function nodesHtml(players, slots, side, isLeftSide) {

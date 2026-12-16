@@ -217,6 +217,11 @@ export async function registerMatchResult(
       const margin = userScoreNum - oppScoreNum;
       const matchKey = `${gameDate ?? ""}|${oppTeam}|${userScoreNum}|${oppScoreNum}`;
       if (coachInfo.confidenceLastMatchKey !== matchKey) {
+        // Painel: variação da confiança "desde o último jogo" parte deste ponto.
+        coachInfo.confidenceBeforeLastMatch = {
+          board: coachInfo.boardConfidence,
+          crowd: coachInfo.crowdConfidence,
+        };
         if (margin > 0) {
           // Vitória
           const crowdDelta = margin >= 3 ? 3 : 2;
