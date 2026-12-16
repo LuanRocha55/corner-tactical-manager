@@ -245,15 +245,15 @@ test("layout da partida: sem campo de território, transmissão com mínimo de ~
   assert.doesNotMatch(gameView, /simTabStatsBtn/, "sem aba que esconde a narração");
   assert.match(gameView, /data-filter="key">Lances chave/, "Lances chave segue acessível");
   assert.match(html, /class="mx-score-mid">\s*<span id="simScore"[^>]*>[^<]*<\/span>\s*<span id="simTime"/, "relógio junto do placar");
-  for (const id of ["subOutList", "subInList", "simFormationSelect", "confirmSubBtn", "simLiveScore", "simLiveClock", "simLiveLast"]) {
+  for (const id of ["subOutList", "subInList", "simFormationSelect", "confirmSubBtn", "simMiniPitch", "simSwapOut", "simSwapIn"]) {
     assert.match(benchView, new RegExp(`id="${id}"`), `${id} no Banco`);
     assert.doesNotMatch(gameView, new RegExp(`id="${id}"`), `${id} fora da tela do jogo`);
   }
   const mx = readFileSync(new URL("../css/matchScreens.css", import.meta.url), "utf8");
   assert.match(mx, /\.mx-log\s*\{[^}]*overflow-y:\s*auto/, "narração com rolagem interna");
   assert.match(mx, /\.mx-game\s*\{[^}]*grid-template-rows:\s*minmax\(0, 1fr\)/, "narração ocupa a altura que sobra, sem rolar a página");
-  const tacticsBlock = css.match(/\.sim-tactics-panel\s*\{([^}]*)\}/)?.[1] || "";
-  assert.match(tacticsBlock, /overflow-y:\s*auto/, "prancheta/seletores com rolagem interna");
+  assert.match(mx, /\.mx-tac\s*\{[^}]*overflow-y:\s*auto/, "tática com rolagem interna");
+  assert.doesNotMatch(html, /simLiveScore/, "sem faixa ao vivo: o cabeçalho comum já mostra placar e relógio");
   assert.match(mx, /\.mx-log \.log-text\s*\{[^}]*overflow-wrap:\s*anywhere/, "linhas longas quebram sem truncar");
 });
 

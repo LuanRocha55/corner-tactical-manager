@@ -72,6 +72,7 @@ import {
   renderMatchNoteBadge,
   renderStaminaBar,
   topAttributes,
+  getStaminaColor,
 } from "../ui/cardComponents.js";
 import { playSound as playSoundRaw, soundGoal, soundMiss, soundWhistle } from "./audio.js";
 import {
@@ -302,11 +303,9 @@ export async function openMatchSimulation(options = {}) {
   }
   if (penaltiesBtn) penaltiesBtn.style.display = "none";
   if (opponentSelect) opponentSelect.disabled = false;
-  // Nada da partida anterior fica no Banco nem na faixa ao vivo.
-  for (const id of ["simTacticsNote", "simLiveLast"]) {
-    const el = document.getElementById(id);
-    if (el) el.innerText = "";
-  }
+  // Nada da partida anterior fica no Banco.
+  const staleNoteText = document.getElementById("simTacticsNote");
+  if (staleNoteText) staleNoteText.innerText = "";
   const staleNote = document.getElementById("simTacticsNote");
   if (staleNote?.style) staleNote.style.display = "none";
 
@@ -678,7 +677,6 @@ export async function openMatchSimulation(options = {}) {
     renderClock(clockMinute);
     syncProgressUI();
     renderLiveFlow();
-    updateLiveStrip();
   };
   // Relógio único (placar e faixa do Banco): tempo, minuto e estado de pausa.
   const renderClock = (m = revealBuffer ? clockMinute : minute) => {
@@ -694,16 +692,6 @@ export async function openMatchSimulation(options = {}) {
     timeEl.classList?.toggle("paused", paused);
     const nowEl = document.getElementById("simTimelineNow");
     if (nowEl) nowEl.textContent = timelineNowText();
-    updateLiveStrip();
-  };
-  // Faixa ao vivo do Banco: espelha placar, relógio e último lance da tela do jogo.
-  const updateLiveStrip = (lastText) => {
-    const scoreLive = document.getElementById("simLiveScore");
-    const clockLive = document.getElementById("simLiveClock");
-    const lastLive = document.getElementById("simLiveLast");
-    if (scoreLive && scoreEl) scoreLive.innerText = scoreEl.innerText;
-    if (clockLive && timeEl) clockLive.innerText = timeEl.innerText;
-    if (lastLive && lastText !== undefined) lastLive.innerText = lastText;
   };
   // Saída de tela que precisa esperar o relógio chegar ao fim do lance.
   const onReveal = (fn) => (revealBuffer ? revealBuffer.after.push(fn) : fn());
@@ -724,7 +712,6 @@ export async function openMatchSimulation(options = {}) {
   };
   const refreshScoreboard = () => {
     if (scoreEl) if (!isBuffering()) scoreEl.innerText = scoreText();
-    updateLiveStrip();
     updateStatsUI();
     renderSubLists();
     updateSubListsStamina();
@@ -877,12 +864,24 @@ export async function openMatchSimulation(options = {}) {
   });
 
   // Duas telas na partida: Jogo (placar, narração ao lado das estatísticas) e
-  // Banco (gestão do treinador). Trocar de tela não pausa o jogo.
+  // Banco (gestão do treinador). Abrir o Banco pausa o jogo e voltar retoma;
+  // se já estava pausado na mão, continua pausado.
   const tabBenchBtn = document.getElementById("simTabBenchBtn");
   const gameViewEl = document.getElementById("simGameView");
   const benchViewEl = document.getElementById("simBenchView");
   let currentMatchView = "game";
+  let benchAutoPaused = false;
   const setMatchView = (view) => {
+    if (view === "bench" && currentMatchView !== "bench") {
+      const running = isSimulationActive && kickedOff && !isPaused && minute < 90 && pauseSimBtn?.style?.display !== "none";
+      if (running) {
+        togglePause();
+        benchAutoPaused = true;
+      }
+    } else if (view === "game" && benchAutoPaused) {
+      benchAutoPaused = false;
+      if (isPaused && userPaused) togglePause();
+    }
     currentMatchView = view;
     simShellEl?.setAttribute?.("data-view", view);
     if (gameViewEl) gameViewEl.style.display = view === "game" ? "" : "none";
@@ -1158,6 +1157,39 @@ export async function openMatchSimulation(options = {}) {
     };
   }
 
+  // Cartões SAI / ENTRA da maquete: só leitura do que já está escolhido.
+  const swapOutEl = document.getElementById("simSwapOut");
+  const swapInEl = document.getElementById("simSwapIn");
+  const swapCardHtml = (label, p, pos, metaHtml, emptyText) => {
+    if (!p) return `<b class="mx-sw-lbl">${label}</b><span class="mx-sw-empty">${emptyText}</span>`;
+    const ovr = Math.round(Number(p.ovr ?? p.rating) || 75);
+    return `<b class="mx-sw-lbl">${label}</b><div class="mx-sw-who">${renderPosPill(pos || "?")}<span class="mx-sw-name">${escapeHtml(p.name)}</span>${renderOvrBadge(ovr, 0, "mx-ovr")}</div><div class="mx-sw-meta">${metaHtml}</div>`;
+  };
+  const renderSwapCards = (outP, inP, swapP, slots) => {
+    if (!swapOutEl && !swapInEl) return;
+    const fitHtml = (p) => {
+      const fit = Math.floor(p.currentStamina ?? 100);
+      return `Energia <b style="color: ${getStaminaColor(fit)}">${fit}%</b>`;
+    };
+    let outMeta = "";
+    if (outP) {
+      const card = homeCards.find((c) => c.id === outP.id);
+      const cardMin = card ? eventMinute.get(card) : null;
+      outMeta = [
+        fitHtml(outP),
+        `Nota <b>${fmtNote(Number(outP.matchRating) || 6)}</b>`,
+        card ? `<span class="mx-yc${card.type === "red" ? " red" : ""}"></span>${Number.isFinite(cardMin) ? ` ${cardMin}'` : ""}` : "",
+      ].filter(Boolean).join(" ");
+    }
+    const other = swapP || inP;
+    const inMeta = other
+      ? [fitHtml(other), ...topAttributes(other, 2).map((a) => `${escapeHtml(a.label)} <b>${a.val}</b>`)].join(" ")
+      : "";
+    const inPos = swapP ? slots[selectedOutIdx]?.pos : inP?.aptitude?.[0];
+    if (swapOutEl) swapOutEl.innerHTML = swapCardHtml("Sai", outP, slots[selectedOutIdx]?.pos, outMeta, "Toque num titular no campo");
+    if (swapInEl) swapInEl.innerHTML = swapCardHtml(swapP ? "Troca de lugar" : "Entra", other, inPos, inMeta, "Toque num reserva");
+  };
+
   const updateSubPreview = () => {
     const preview = subPreviewEl;
     if (!preview) return;
@@ -1165,6 +1197,7 @@ export async function openMatchSimulation(options = {}) {
     const inP = selectedInIdx !== -1 ? homeBench[selectedInIdx] : null;
     const swapP = swapTargetIdx !== -1 ? homeActivePlayers[swapTargetIdx] : null;
     const slots = getTacticalPositions(currentFormation, formations);
+    renderSwapCards(outP, inP, swapP, slots);
     const noCaptain = !homeActivePlayers.some((p) => p && !p.isExpelled && p.captain);
     const captainHint = noCaptain
       ? `<br><span class="sim-warn">Sem capitão em campo: toque num titular e em “Passar a braçadeira”.</span>`
@@ -1356,6 +1389,10 @@ export async function openMatchSimulation(options = {}) {
     return card ? eventMinute.get(card) : undefined;
   };
   const fmtNote = (v) => (Number(v) || 6).toFixed(1).replace(".", ",");
+  const miniEnergyHtml = (p) => {
+    const fit = Math.max(0, Math.min(100, Math.floor(p.currentStamina ?? 100)));
+    return `<span class="mx-en" title="Energia ${fit}%"><i style="width: ${fit}%; background: ${getStaminaColor(fit)};"></i></span>`;
+  };
   const miniNoteHtml = (p, slotIdx) => {
     const v = Number(p.matchRating) || 6;
     return `<span class="sim-mini-note" data-note-idx="${slotIdx}" style="background: ${getMatchNoteColor(v)};" title="Nota ao vivo: ${fmtNote(v)}">${fmtNote(v)}</span>`;
@@ -1544,7 +1581,7 @@ export async function openMatchSimulation(options = {}) {
               ${renderPosPill(pos || "?")}
               <span class="sub-name">${safeName}${tag ? ` <span class="sim-sub-tag">${tag}</span>` : ""}</span>
               <span class="sim-sub-attrs">${attrs}</span>
-              <div class="sim-sub-row-meta">${markers}<span class="sim-sub-ovr-label">OVR</span>${renderOvrBadge(realOvr, 0)}</div>
+              <div class="sim-sub-row-meta">${markers}<span class="sim-sub-ovr-label">OVR</span>${renderOvrBadge(realOvr, 0, "mx-ovr")}</div>
               <div class="sim-sub-energy" title="${energyLabel} ${fit}%" aria-label="${energyLabel} ${fit}%">${renderStaminaBar(fit, true)}</div>
           </div>
       </div>`;
@@ -1635,7 +1672,7 @@ export async function openMatchSimulation(options = {}) {
           ).filter(Boolean).join(" ");
           const shortName = vacant ? "VAGA" : String(p.name).split(" ").slice(-1)[0];
           const note = vacant ? "" : miniNoteHtml(p, slotIdx);
-          return `<div class="sub-list-item sim-mini-node${state ? ` ${state}` : ""}" data-idx="${slotIdx}" tabindex="0" role="button" aria-pressed="${slotIdx === selectedOutIdx}" title="${escapeHtml(vacant ? `Posição vaga (${slot.pos})` : `${p.name} · ${slot.pos}`)}" style="left: ${left.toFixed(1)}%; top: ${top.toFixed(1)}%;"><span class="sim-mini-circle">${escapeHtml(slot.pos)}${note}<span class="sim-mini-symbols" data-sym-idx="${slotIdx}">${miniSymbolsHtml(p, slotIdx)}</span></span><span class="sim-mini-name">${escapeHtml(shortName)}</span></div>`;
+          return `<div class="sub-list-item sim-mini-node${state ? ` ${state}` : ""}" data-idx="${slotIdx}" tabindex="0" role="button" aria-pressed="${slotIdx === selectedOutIdx}" title="${escapeHtml(vacant ? `Posição vaga (${slot.pos})` : `${p.name} · ${slot.pos}`)}" style="left: ${left.toFixed(1)}%; top: ${top.toFixed(1)}%;"><span class="sim-mini-circle">${escapeHtml(slot.pos)}<span class="sim-mini-symbols" data-sym-idx="${slotIdx}">${miniSymbolsHtml(p, slotIdx)}</span></span><span class="mx-nm"><span class="sim-mini-name">${escapeHtml(shortName)}</span>${note}</span>${vacant ? "" : miniEnergyHtml(p)}</div>`;
         })
         .join("");
       relaxMiniPitch(miniPitch);
@@ -1708,12 +1745,8 @@ export async function openMatchSimulation(options = {}) {
     const posBtns = document.querySelectorAll("#simBenchPosFilters .filter-btn");
     posBtns.forEach((btn) => {
       btn.onclick = () => {
-        posBtns.forEach((b) => {
-          b.classList.remove("active");
-          b.style.color = "var(--text-muted)";
-        });
+        posBtns.forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        btn.style.color = "var(--text)";
         renderSubLists(true);
       };
     });
@@ -1721,12 +1754,8 @@ export async function openMatchSimulation(options = {}) {
     const sortBtns = document.querySelectorAll("#simBenchSortFilters .sort-btn");
     sortBtns.forEach((btn) => {
       btn.onclick = () => {
-        sortBtns.forEach((b) => {
-          b.classList.remove("active");
-          b.style.color = "var(--text-muted)";
-        });
+        sortBtns.forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        btn.style.color = "var(--text)";
         renderSubLists(true);
       };
     });
@@ -1798,7 +1827,7 @@ export async function openMatchSimulation(options = {}) {
       renderFlowStats(homePossession, homePasses, awayPasses);
       renderStatRow("statShots", "Finalizações", ...byVenue(homeShots, awayShots));
       renderStatRow("statShotsOnTarget", "No alvo", ...byVenue(homeShotsOnTarget, awayShotsOnTarget));
-      renderStatRow("statXG", 'xG', ...byVenue(homeXG, awayXG), { fmt: fmtXG });
+      renderStatRow("statXG", '<span class="keep-case">xG</span>', ...byVenue(homeXG, awayXG), { fmt: fmtXG });
       renderStatRow("statTackles", "Desarmes", ...byVenue(homeTackles, awayTackles));
       renderStatRow("statSaves", "Defesas", ...byVenue(homeSaves, awaySaves));
       renderStatRow("statFouls", "Faltas", ...byVenue(homeFouls, awayFouls));
@@ -2407,7 +2436,6 @@ export async function openMatchSimulation(options = {}) {
     // Mais novo em cima.
     if (typeof logContainer.prepend === "function") logContainer.prepend(el);
     else logContainer.appendChild(el);
-    updateLiveStrip(`${meta.label} ${stripLogTags(text)}`);
     setTimeout(scrollFeedToTop, 10);
     loadBadgesLazy();
   };

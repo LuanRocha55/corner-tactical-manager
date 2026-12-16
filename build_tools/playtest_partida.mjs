@@ -99,7 +99,7 @@ const neededIds = [
   "simulationView", "simMatchTitle", "simRefereeName", "closeSimBtn",
   "simHomeTeamContainer", "simHomeTeam", "simHomeLogo", "simScore",
   "simAwayTeamContainer", "simAwayTeam", "simAwayLogo", "simScorers",
-  "simHomeScorers", "simAwayScorers", "simProgressFill", "simFlow", "simMatchStats",
+  "simHomeScorers", "simAwayScorers", "simTimeline", "simFlow", "simMatchStats",
   "simStatsList", "statPossession", "statShots", "statShotsOnTarget",
   "statXG", "statPasses", "statTackles", "statSaves", "statFouls",
   "statCorners", "statOffsides", "statCards", "simQuickStatsBar",
@@ -330,8 +330,8 @@ async function fullRun(seed = 424242) {
 }
 
 for (const id of [
-  "simTabGameBtn", "simGameView", "simBenchView", "simMatchCard", "simLiveScore", "simLiveClock",
-  "simLiveLast", "simBackToGameBtn", "simTabBenchSubs", "cancelSubSelBtn", "simTacticsWarning",
+  "simGameView", "simBenchView", "simMatchCard",
+  "simBackToGameBtn", "simSwapOut", "simSwapIn", "simTabBenchSubs", "cancelSubSelBtn", "simTacticsWarning",
   "simStatsHomeName", "simStatsAwayName", "simMiniPitch", "simTacticsNote",
 ]) elements[id] = makeEl(id, "div");
 
@@ -362,12 +362,12 @@ async function playtestFatia1() {
   await sim.stepMinute();
   await sim.stepMinute();
   const after = sim.getSnapshot().minute;
-  see("Banco não pausa o jogo", shown("simBenchView") && !shown("simGameView") && after > before && !sim.getClockState().paused,
-    `com o Banco aberto o relógio foi de ${before}' a ${after}' sem pausa`);
-  see("faixa ao vivo", elements.simLiveScore.innerText === elements.simScore.innerText && elements.simLiveClock.innerText === elements.simTime.innerText && elements.simLiveLast.innerText.length > 0,
-    `placar "${elements.simLiveScore.innerText}", relógio "${elements.simLiveClock.innerText}", último lance "${elements.simLiveLast.innerText.slice(0, 60)}…"`);
+  const pausedOnBench = sim.getClockState().paused;
+  see("Banco pausa o jogo", shown("simBenchView") && !shown("simGameView") && pausedOnBench,
+    `com o Banco aberto o relógio fica parado (motor ${before}' → ${after}', clock pausado: ${pausedOnBench})`);
+  see("sem faixa ao vivo", !/simLiveScore/.test(html), "o cabeçalho comum mostra placar e relógio no Banco, como na maquete");
   elements.simBackToGameBtn.onclick();
-  see("Voltar ao jogo", shown("simGameView"), "botão da faixa devolve à tela do jogo");
+  see("Voltar ao jogo", shown("simGameView") && !sim.getClockState().paused, "botão do cabeçalho devolve à tela do jogo e retoma");
 
   see("Estatísticas ao lado dos Lances", shown("simMatchStats") && shown("simLog") && /class="mx-main3"/.test(game),
     "narração e estatísticas visíveis juntas, lado a lado");
@@ -479,14 +479,16 @@ async function playtestFatia3() {
   const offA = L.filter((e) => /🚩 Impedimento.*Botafogo/.test(e.text)).length;
   see("impedimento só com evento", snap.stats.homeOffsides === offH && snap.stats.awayOffsides === offA, `impedimentos ${snap.stats.homeOffsides}-${snap.stats.awayOffsides}, narrados ${offH}-${offA}`);
   const cards = [...snap.homeCards, ...snap.awayCards];
-  const cardLines = cards.map((c) => (elements.simHomeScorers.innerHTML + elements.simAwayScorers.innerHTML).match(new RegExp(`${c.type === "red" ? "🟥" : "🟨"} ${c.name} (\\d+(\\+\\d+)?)'`))?.[1]);
+  // Cartão fica na linha do tempo (maquete), na mesma linha do minuto.
+  const tlRows = elements.simTimeline.innerHTML.split('<div class="mx-tlr">');
+  const cardLines = cards.map((c) => tlRows.find((r) => r.includes(c.name) && /mx-yc/.test(r))?.match(/class="mx-m(?: r)?">(\d+(?:\+\d+)?)'/)?.[1]);
   const cardLogMin = cards.map((c) => L.find((e) => /log-card/.test(e.type) && e.text.includes(c.name))?.minuteLabel);
-  see("cartão no placar com o minuto do evento", cards.every((c, i) => cardLines[i] && `${cardLines[i]}'` === cardLogMin[i]),
+  see("cartão na linha do tempo com o minuto do evento", cards.every((c, i) => cardLines[i] && `${cardLines[i]}'` === cardLogMin[i]),
     cards.length ? cards.map((c, i) => `${c.name} ${cardLines[i]}' (narrado ${cardLogMin[i]})`).join("; ") : "sem cartões nesta semente");
   see("posse e passes vivos desde o início", /posse \d+% - \d+%, passes [1-9]/.test(possSeen[0]) , possSeen.join(" | "));
   const leg = `${elements.simStatsHomeName.innerText} x ${elements.simStatsAwayName.innerText}`;
   const userLeft = (id) => /sim-stat-bar empty"><\/span>|sim-stat-seg user[\s\S]*sim-stat-seg opp/.test(elements[id].innerHTML);
-  see("barras com mandante à esquerda, seu time em verde e o adversário em prata", /mandante/.test(leg) && ["statShots", "statFouls", "statCards"].every(userLeft),
+  see("barras com mandante à esquerda, seu time em verde e o adversário em prata", /^[A-Z]{3} x [A-Z]{3}$/.test(leg) && ["statShots", "statFouls", "statCards"].every(userLeft),
     `legenda "${leg}"; Vasco mandante em verde à esquerda, Botafogo em prata`);
   see("xG uma vez só, com duas casas", !/simQuickXG/.test(read("index.html")) && /\d+,\d\d<\/span>/.test(elements.statXG.innerHTML), "sem barra rápida; painel com duas casas");
   see("registros táticos fora da transmissão", !L.some((e) => /📋|DECISÃO TÁTICA/.test(e.text)), "nenhum 📋 na transmissão nem em Lances chave");
@@ -552,6 +554,7 @@ async function playtestAjustes() {
   const html = read("index.html");
   const css = read("css/simulation.css");
   const game = html.slice(html.indexOf('id="simGameView"'), html.indexOf('id="simBenchView"'));
+  const bench = html.slice(html.indexOf('id="simBenchView"'), html.indexOf("Modo Liga"));
   const header = html.slice(html.indexOf('class="mx-top"'), html.indexOf('id="simGameView"'));
   const rule = (sel) => css.match(new RegExp(`\\n${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`))?.[1] || "";
   const sim = await openVasco();
@@ -573,11 +576,9 @@ async function playtestAjustes() {
   // Banco: cards compactos e Gestão de Campo mais larga.
   const out = elements.subOutList.innerHTML;
   const oneRow = (out.match(/class="sim-sub-row"/g) || []).length === 11 && !/<\/div>\s*<div class="sim-sub-energy"/.test(out.replace(/<div class="sim-sub-row-meta">[\s\S]*?<\/div>/g, ""));
-  see("cards compactos", oneRow && /padding:\s*4px 8px/.test(rule(".sim-sub-out-list .sub-list-item,\n.sim-sub-in-list .sub-list-item")),
-    "posição, nome, 2 atributos, OVR e energia numa linha só; padding 4px (antes 2 linhas e 6px)");
-  const pitchCss = rule(".sim-mini-pitch");
-  see("Gestão de Campo proporcional, mini-campo sem dominar nem sumir", /minmax\(340px, 1\.12fr\) minmax\(300px, 1fr\) minmax\(300px, 1fr\)/.test(rule(".sim-bench-grid")) && /flex:\s*1 1 auto/.test(pitchCss) && /min-height:\s*270px/.test(pitchCss) && /max-height:\s*560px/.test(pitchCss),
-    "colunas 1,12 : 1 : 1; campo ocupa a sobra do painel entre 270px e 560px (269px em 1366×768, 502px em 1920×1080 na captura)");
+  see("cards compactos", oneRow, "posição, nome, 2 atributos, OVR e energia numa linha só");
+  see("Banco em 3 colunas da maquete", /id="simBenchView" class="mx-bench"[\s\S]*class="mx-main3"/.test(html) && /id="simMiniPitch"/.test(bench) && /id="simSwapOut"/.test(bench),
+    "Tática | Em campo (campinho + SAI/ENTRA) | Reservas");
 
   // Card com os 2 melhores atributos do próprio jogador.
   const { topAttributes } = await import("../script/ui/cardComponents.js");

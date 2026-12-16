@@ -122,7 +122,7 @@ const neededIds = [
   "simStageLegend", "simStageSeal", "simStageSkip", "simStageCaption",
   "simStageTerritory", "simStageMomentum", "simTacticsTab",
   "simPostureSelect", "simPressureSelect", "simRhythmSelect", "simMarkingSelect",
-  "cancelSubSelBtn", "simTacticsWarning", "simMatchCard", "simMiniPitch", "simTabBenchSubs",
+  "cancelSubSelBtn", "simTacticsWarning", "simMatchCard", "simMiniPitch", "simTabBenchSubs", "simBackToGameBtn", "simSwapOut", "simSwapIn",
 ];
 neededIds.forEach((id) => {
   elements[id] = makeEl(id, "div");
@@ -991,6 +991,30 @@ test("Contador de trocas conta as usadas: sem toques chega ao intervalo 0/5, uma
   elements.confirmSubBtn.onclick();
   assert.equal(elements.simTabBenchSubs.innerText, "1/5 trocas");
   assert.equal(sim.getSnapshot().substitutions.length, 1);
+  sim.stop();
+  elements.simOpponentSelect.value = "liverpool.json";
+});
+
+test("Banco pausa a partida e voltar retoma; pausado na mão continua pausado", async () => {
+  const sim = await openVascoSubs();
+  elements.startSimBtn.onclick();
+  for (let i = 0; i < 3; i++) await sim.stepMinute();
+  assert.equal(sim.getClockState().paused, false);
+  elements.simTabBenchBtn.onclick();
+  assert.equal(sim.getClockState().paused, true, "abrir o Banco pausa");
+  assert.match(elements.simTime.innerText, /^Pausado · \d+'$/);
+  elements.simBackToGameBtn.onclick();
+  assert.equal(sim.getClockState().paused, false, "voltar ao jogo retoma");
+  elements.pauseSimBtn.onclick();
+  elements.simTabBenchBtn.onclick();
+  elements.simBackToGameBtn.onclick();
+  assert.equal(sim.getClockState().paused, true, "pausa feita na mão não é desfeita pelo Banco");
+  // Cartões SAI / ENTRA mostram a escolha.
+  elements.simTabBenchBtn.onclick();
+  tap(elements.subOutList, 10);
+  tap(elements.subInList, benchIdxOf("CA Reserva"));
+  assert.match(elements.simSwapOut.innerHTML, /Sai[\s\S]*CA Titular/);
+  assert.match(elements.simSwapIn.innerHTML, /Entra[\s\S]*CA Reserva/);
   sim.stop();
   elements.simOpponentSelect.value = "liverpool.json";
 });
