@@ -2670,3 +2670,10 @@
   height: calc(6 * var(--k));
   border-bottom: 2px solid #a855f7;
 }
+
+/* Troca marcada durante um lance: vale quando ele terminar */
+.mx-match .sim-pending {
+  opacity: 0.6;
+  outline: 1.5px dashed var(--mx-y);
+  outline-offset: 2px;
+}

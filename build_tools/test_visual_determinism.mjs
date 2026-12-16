@@ -122,7 +122,7 @@ const neededIds = [
   "simStageLegend", "simStageSeal", "simStageSkip", "simStageCaption",
   "simStageTerritory", "simStageMomentum", "simTacticsTab",
   "simPostureSelect", "simPressureSelect", "simRhythmSelect", "simMarkingSelect",
-  "cancelSubSelBtn", "simTacticsWarning", "simMatchCard", "simMiniPitch", "simTabBenchSubs", "simBackToGameBtn", "simSwapOut", "simSwapIn",
+  "cancelSubSelBtn", "simTacticsWarning", "simTacticsNote", "simMatchCard", "simMiniPitch", "simTabBenchSubs", "simBackToGameBtn", "simSwapOut", "simSwapIn",
 ];
 neededIds.forEach((id) => {
   elements[id] = makeEl(id, "div");
@@ -838,40 +838,55 @@ test("F3: especial segura o relógio em b e Pular libera o próximo lance", asyn
   removeStageCanvas();
 });
 
-test("Banco: pausado no meio de um lance, a troca entre titulares confirma", async () => {
+test("Banco: troca confirmada no meio de um lance fica marcada e vale quando o lance termina", async () => {
   // O motor anda à frente do relógio e para dentro do lance (escanteio, VAR) com a
-  // escalação travada; com a partida pausada o lance não termina, e o Confirmar
-  // ficava apagado para sempre.
+  // escalação travada. Pausado ou não, o Confirmar aceita: a troca entra na fila
+  // e só é aplicada quando o lance termina (antes ficava apagado para sempre).
   const sim = await openLoopSim(424242, { fastDelays: false, clockMsPerMinute: 40 });
   speedBtns[2].onclick?.();
   elements.startSimBtn.onclick?.();
   const titleAt = (i) => elements.simMiniPitch.innerHTML.match(new RegExp(`data-idx="${i}"[^>]*title="([^"]+)"`))?.[1] || "";
+  const nameAt = (i) => titleAt(i).split(" · ")[0];
   let tries = 0;
   let blocked = 0;
-  let swapped = false;
-  const deadline = Date.now() + 15000;
-  while (Date.now() < deadline && sim.getSnapshot().minute < 44) {
-    const state = sim.getClockState();
-    if (state.paused) elements.pauseSimBtn.onclick?.();
+  let queued = null;
+  let applied = false;
+  const deadline = Date.now() + 20000;
+  while (Date.now() < deadline && sim.getSnapshot().minute < 88 && !applied) {
+    if (sim.getClockState().paused) elements.pauseSimBtn.onclick?.();
     await sleepReal(15);
+    if (queued) {
+      // Marcada: continua igual até o fim do lance, depois troca.
+      if (nameAt(10) === queued.b && nameAt(8) === queued.a) applied = true;
+      continue;
+    }
     if (sim.getClockState().paused) continue;
     elements.pauseSimBtn.onclick?.();
     tries++;
     tap(elements.subOutList, 10);
     tap(elements.subOutList, 8);
     if (elements.confirmSubBtn.disabled) blocked++;
-    else if (!swapped) {
-      const [a, b] = [titleAt(10).split(" · ")[0], titleAt(8).split(" · ")[0]];
+    else {
+      const [a, b] = [nameAt(10), nameAt(8)];
       elements.confirmSubBtn.onclick();
-      swapped = titleAt(10).startsWith(b) && titleAt(8).startsWith(a);
+      if (/sim-pending/.test(elements.simMiniPitch.innerHTML)) {
+        assert.equal(nameAt(10), a, "troca marcada não pode valer antes do fim do lance");
+        assert.match(elements.simTacticsNote.innerHTML, /entra quando o lance terminar/);
+        queued = { a, b };
+      } else {
+        assert.equal(nameAt(10), b, "fora de lance a troca vale na hora");
+        tap(elements.subOutList, 10);
+        tap(elements.subOutList, 8);
+        elements.confirmSubBtn.onclick(); // desfaz para tentar de novo dentro de um lance
+      }
     }
     elements.cancelSubSelBtn.onclick?.();
     elements.pauseSimBtn.onclick?.();
   }
   stopAndRestore(sim);
-  assert.ok(tries >= 10, `poucas pausas no 1º tempo (${tries})`);
   assert.equal(blocked, 0, `Confirmar apagado em ${blocked} de ${tries} pausas`);
-  assert.ok(swapped, "a troca de posição não foi aplicada");
+  assert.ok(queued, `nenhuma pausa caiu dentro de um lance (${tries} pausas)`);
+  assert.ok(applied, "a troca marcada não foi aplicada quando o lance terminou");
 });
 
 test("F4: snapshot e contagem de sorteios idênticos com e sem o campo de território (Vasco x Botafogo 424242)", async () => {
