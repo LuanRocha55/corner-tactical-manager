@@ -382,9 +382,11 @@ test("mesma semente reproduz placar, eventos, estatísticas e grava seed no hist
     matchStats: snapA.stats,
     rng: createRNG(555123),
     matchSeed: 555123,
+    matchEvents: { substitutions: [{ side: "away", outName: "Saiu Rival", outPos: "PE", inName: "Entrou Rival", label: "61'" }] },
   });
 
   assert.equal(leagueMatchMock.seed, 555123);
+  assert.equal(leagueMock.ratings["Saiu Rival (Liverpool)"]?.matches, 1, "rival que saiu conta nas notas da liga");
   assert.equal(registeredArgs[4].seed, 555123);
 });
 

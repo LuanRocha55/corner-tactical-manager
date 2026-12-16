@@ -103,7 +103,7 @@ const PM_ICON = {
 
 // Rivais que saíram não estão mais em awayActivePlayers: nota pela mesma fórmula
 // do adversário, com sorteio isolado da semente (não toca no sorteio da partida).
-// Só exibição: não entram nas notas da liga.
+// Na liga entram nas notas como os demais; o pós-jogo não repete quem já está na lista.
 export function opponentLeaversReport({ substitutions = [], present = [], awayScorers = [], isWin, isDraw, matchSeed }) {
   const have = new Set(present.map((p) => p.name));
   const rng = createRNG(((matchSeed ?? 0) ^ 0x0ff5ab1e) >>> 0);
@@ -136,7 +136,9 @@ function renderRatingsColumn(teamName, players, ev) {
   const body = sorted.length
     ? starters.map(rowHtml).join("") + (entered.length ? `<div class="mx-pin">Entraram</div>${entered.map(rowHtml).join("")}` : "")
     : `<div class="mx-empty">Sem notas registradas.</div>`;
-  return `<section class="mx-box mx-notes"><h4 class="mx-h4">Notas · ${escapeHtml(teamName)}</h4><div class="mx-plist">${body}</div></section>`;
+  // Com muitas trocas (mais de 13 linhas) a lista aperta para caber sem rolar.
+  const dense = sorted.length > 13 ? " dense" : "";
+  return `<section class="mx-box mx-notes${dense}"><h4 class="mx-h4">Notas · ${escapeHtml(teamName)}</h4><div class="mx-plist">${body}</div></section>`;
 }
 
 // Liga: posição antes e depois e a vizinhança na tabela, como na maquete.
@@ -785,6 +787,10 @@ export const handleMatchPostGame = async ({
         ),
       };
     });
+    // Quem saiu também jogou: conta nas notas da liga como os demais.
+    awayPlayersReport.push(
+      ...opponentLeaversReport({ substitutions: matchEvents?.substitutions || [], present: awayPlayersReport, awayScorers: awayScorers || [], isWin, isDraw, matchSeed }),
+    );
     updateRatings(awayPlayersReport, currentOpponent.name);
 
     await Storage.saveLeagueData(leagueData);

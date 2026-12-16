@@ -2034,3 +2034,15 @@
   padding: calc(12 * var(--k)) calc(28 * var(--k));
   font-size: calc(14 * var(--k));
 }
+.mx-notes.dense .mx-pr {
+  padding-top: calc(1.5 * var(--k));
+  padding-bottom: calc(1.5 * var(--k));
+  font-size: calc(12.5 * var(--k));
+}
+.mx-notes.dense .mx-note {
+  padding-top: calc(1 * var(--k));
+  padding-bottom: calc(1 * var(--k));
+}
+.mx-notes.dense .mx-pin {
+  margin: calc(6 * var(--k)) 0 calc(2 * var(--k));
+}
