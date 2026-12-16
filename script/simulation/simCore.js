@@ -1229,13 +1229,17 @@ export async function openMatchSimulation(options = {}) {
       return;
     }
     if (outP && inP) {
-      preview.classList.add("ready");
-      const outSta = Math.floor(outP.currentStamina ?? 100);
-      const inOvr = Math.round(inP.ovr ?? inP.rating ?? 75);
+      // Os cartões SAI/ENTRA já mostram quem, posição, OVR e energia: aqui só o
+      // que eles não mostram (setor trocado, improviso, braçadeira).
       const slotPos = slots[selectedOutIdx]?.pos;
       const effect = describeSubstitutionEffect(outP, inP, slotPos);
-      const isWarn = (line) => /^(Setor trocado|Lado trocado)|improvisado/.test(line);
-      preview.innerHTML = `Pronto: sai <strong>${escapeHtml(outP.name)}</strong> (${escapeHtml(slotPos || "?")}, ${outSta}%) &rarr; entra <strong>${escapeHtml(inP.name)}</strong> no ${escapeHtml(slotPos || "?")} (posição dele: ${escapeHtml(inP.aptitude?.[0] || "?")} · OVR ${inOvr})<br><strong>Efeito esperado:</strong> ${effect.lines.map((line) => (isWarn(line) ? `<span class="sim-warn">⚠ ${escapeHtml(line)}</span>` : escapeHtml(line))).join("<br>")}${outP.captain ? `<br><span class="sim-warn">${escapeHtml(outP.name)} é o capitão: a braçadeira não passa sozinha, escolha o novo depois da troca.</span>` : ""}`;
+      const warns = effect.lines.filter((line) => /^(Setor trocado|Lado trocado)|improvisado/.test(line));
+      const notes = [
+        ...warns.map((line) => `<span class="sim-warn">⚠ ${escapeHtml(line)}</span>`),
+        outP.captain ? `<span class="sim-warn">${escapeHtml(outP.name)} é o capitão: a braçadeira não passa sozinha, escolha o novo depois da troca.</span>` : "",
+      ].filter(Boolean);
+      preview.classList.toggle("ready", notes.length > 0);
+      preview.innerHTML = notes.join("<br>");
     } else if (outP) {
       preview.classList.remove("ready");
       const capBtn = outP.captain

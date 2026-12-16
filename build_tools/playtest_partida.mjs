@@ -434,7 +434,7 @@ async function playtestFatia2() {
   clickRow(elements.subInList, benchIdx("CA Reserva"));
   clickRow(elements.subOutList, 3);
   const subPrev = txt(elements.simSubPreview.innerHTML);
-  see("prévia coerente com o setor", /entra CA Reserva no ZD/.test(subPrev) && /Setor trocado: sai defensor, entra atacante na vaga de ZD/.test(subPrev),
+  see("prévia só com o aviso de setor (cartões mostram o resto)", !/Pronto: sai|Efeito esperado/.test(subPrev) && /Setor trocado: sai defensor, entra atacante na vaga de ZD/.test(subPrev),
     `"${subPrev.slice(0, 160)}…"`);
   elements.cancelSubSelBtn.onclick();
   clickRow(elements.subInList, benchIdx("CA Reserva"));
