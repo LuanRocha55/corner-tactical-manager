@@ -1222,7 +1222,10 @@ test("A2: Auto-escalar só reorganiza os 11 sem gastar troca; arrastar reserva s
   const node = (idx) => ({ dataset: { idx: String(idx) }, classList: { contains: () => false, add() {}, remove() {} } });
   elements.subInList.ondragstart({ target: { closest: () => node(caRes) } });
   elements.simMiniPitch.ondrop({ target: { closest: () => node(10) }, preventDefault() {} });
-  assert.match(elements.simSubPreview.innerHTML, /Pronto: sai <strong>CA Titular<\/strong>[\s\S]*entra <strong>CA Reserva<\/strong>/);
+  // A troca preparada aparece nos cartões SAI/ENTRA (o quadro de texto só traz avisos).
+  assert.match(elements.simSwapOut.innerHTML, /Sai[\s\S]*CA Titular/);
+  assert.match(elements.simSwapIn.innerHTML, /Entra[\s\S]*CA Reserva/);
+  assert.doesNotMatch(elements.simSubPreview.innerHTML, /Pronto: sai/);
   assert.equal(elements.confirmSubBtn.disabled, false, "Confirmar troca habilitado");
   elements.confirmSubBtn.onclick();
   assert.equal(elements.simSubsLeft.innerText, 1, "a troca em si segue sendo substituição");
