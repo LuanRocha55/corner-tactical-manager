@@ -21,13 +21,14 @@ const KNOWN_VIEWS = new Set([
   "inbox",
   "simulation",
   "prematch",
+  "postmatch",
   "playerDetail",
   "negotiation",
 ]);
 
 let currentMainView = "dashboard";
 let previousMainView = "dashboard";
-const NON_RETURNABLE_VIEWS = new Set(["playerDetail", "negotiation", "simulation", "prematch"]);
+const NON_RETURNABLE_VIEWS = new Set(["playerDetail", "negotiation", "simulation", "prematch", "postmatch"]);
 
 export function getCurrentView() {
   return currentMainView;
@@ -84,6 +85,7 @@ export function switchMainView(viewName, options = {}) {
   const table = document.getElementById("tableView");
   const sim = document.getElementById("simulationView");
   const preMatch = document.getElementById("preMatchView");
+  const postMatch = document.getElementById("postMatchView");
   const dashboard = document.getElementById("dashboardView");
   const league = document.getElementById("leagueView");
   const international = document.getElementById("internationalView");
@@ -103,6 +105,7 @@ export function switchMainView(viewName, options = {}) {
   if (table) table.style.display = "none";
   if (sim) sim.style.display = "none";
   if (preMatch) preMatch.style.display = "none";
+  if (postMatch) postMatch.style.display = "none";
   if (dashboard) dashboard.style.display = "none";
   if (league) league.style.display = "none";
   if (international) international.style.display = "none";
@@ -150,6 +153,15 @@ export function switchMainView(viewName, options = {}) {
   } else if (resolvedView === "prematch") {
     if (sidebar) sidebar.style.display = "none";
     if (preMatch) preMatch.style.display = "grid";
+    if (bench) bench.style.display = "none";
+    if (globalHeader) globalHeader.style.display = "none";
+    if (mainContent) {
+      mainContent.style.overflowY = "hidden";
+      mainContent.style.padding = "0";
+    }
+  } else if (resolvedView === "postmatch") {
+    if (sidebar) sidebar.style.display = "none";
+    if (postMatch) postMatch.style.display = "grid";
     if (bench) bench.style.display = "none";
     if (globalHeader) globalHeader.style.display = "none";
     if (mainContent) {

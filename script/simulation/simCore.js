@@ -2747,6 +2747,10 @@ export async function openMatchSimulation(options = {}) {
             });
             await handleMatchPostGame({
               compTheme,
+              competitionName: officialFixture?.competition || "Amistoso Internacional",
+              phaseLabel: officialFixture?.phase || "",
+              aggregateText: officialFixture?.aggregate || "",
+              matchDateISO: coachInfo?.currentDate || "",
               homeScore,
               awayScore,
               matchInfo,
@@ -2796,6 +2800,14 @@ export async function openMatchSimulation(options = {}) {
                 awaySaves,
                 homeCorners,
                 awayCorners,
+                homePasses,
+                awayPasses,
+                homeFouls,
+                awayFouls,
+                homeTackles,
+                awayTackles,
+                homeOffsides,
+                awayOffsides,
               },
             });
           } catch (err) {

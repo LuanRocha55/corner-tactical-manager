@@ -1,9 +1,17 @@
 import { Storage } from "../core/appStorage.js";
-import { showCustomModal } from "../ui/uiModal.js";
-import { getRatingColor, getMatchNoteColor } from "../ui/uiGraphics.js";
+import { getMatchNoteColor, getTeamLogoHTML } from "../ui/uiGraphics.js";
 import { renderApp, switchMainView } from "../ui/uiMain.js";
-import { simulateCurrentRound } from "../league/leagueMain.js";
-import { escapeHtml, isGoalkeeper, formatMoney, formatGameDateShort } from "../core/appUtils.js";
+import {
+  simulateCurrentRound,
+  repairNationalCupIfNeeded,
+} from "../league/leagueMain.js";
+import {
+  escapeHtml,
+  isGoalkeeper,
+  formatMoney,
+  formatGameDate,
+  formatGameDateShort,
+} from "../core/appUtils.js";
 import { processMatchdayFinances } from "../core/financeEngine.js";
 import { createRNG } from "../core/rng.js";
 import { sortByDisplayPosition } from "../ui/cardComponents.js";
@@ -39,8 +47,198 @@ export function formatPostGameStats(matchStats, isUserHome) {
   return `Posse ${lPoss}% x ${rPoss}% | Chutes ${lShots} x ${rShots} | xG ${dec(lXG)} x ${dec(rXG)}`;
 }
 
+function sortStandingRows(table = []) {
+  return [...table].sort((a, b) => {
+    if ((b.pts || 0) !== (a.pts || 0)) return (b.pts || 0) - (a.pts || 0);
+    if ((b.w || 0) !== (a.w || 0)) return (b.w || 0) - (a.w || 0);
+    if ((b.gd || 0) !== (a.gd || 0)) return (b.gd || 0) - (a.gd || 0);
+    return (b.gf || 0) - (a.gf || 0);
+  });
+}
+
+function formatStatRowsHtml(matchStats, isUserHome) {
+  if (!matchStats) {
+    return `<div class="postmatch-empty">Estatísticas detalhadas indisponíveis para esta partida.</div>`;
+  }
+  const pair = (userVal, oppVal) => (isUserHome ? [userVal, oppVal] : [oppVal, userVal]);
+  const userPoss = Number(matchStats.homePossession) || 0;
+  const rows = [
+    { label: "Posse de Bola", pair: pair(userPoss, 100 - userPoss), suffix: "%", isDec: false },
+    { label: "Chutes", pair: pair(matchStats.homeShots || 0, matchStats.awayShots || 0), suffix: "", isDec: false },
+    { label: "Chutes no Alvo", pair: pair(matchStats.homeShotsOnTarget || 0, matchStats.awayShotsOnTarget || 0), suffix: "", isDec: false },
+    { label: "xG (Gols Esperados)", pair: pair(Number(matchStats.homeXG || 0), Number(matchStats.awayXG || 0)), suffix: "", isDec: true },
+    { label: "Defesas", pair: pair(matchStats.homeSaves || 0, matchStats.awaySaves || 0), suffix: "", isDec: false },
+    { label: "Escanteios", pair: pair(matchStats.homeCorners || 0, matchStats.awayCorners || 0), suffix: "", isDec: false },
+  ];
+  if (matchStats.homePasses !== undefined || matchStats.awayPasses !== undefined) {
+    rows.push({ label: "Passes", pair: pair(matchStats.homePasses || 0, matchStats.awayPasses || 0), suffix: "", isDec: false });
+  }
+  if (matchStats.homeFouls !== undefined || matchStats.awayFouls !== undefined) {
+    rows.push({ label: "Faltas", pair: pair(matchStats.homeFouls || 0, matchStats.awayFouls || 0), suffix: "", isDec: false });
+  }
+
+  return rows
+    .map((row) => {
+      const [lRaw, rRaw] = row.pair;
+      const total = Math.max(0.01, Number(lRaw) + Number(rRaw));
+      const lPct = row.label === "Posse de Bola" ? Number(lRaw) : (Number(lRaw) / total) * 100;
+      const rPct = 100 - lPct;
+      const fmt = (val) =>
+        row.isDec ? Number(val).toFixed(2).replace(".", ",") : `${val}${row.suffix}`;
+      const leftCls = isUserHome ? "user" : "opp";
+      const rightCls = isUserHome ? "opp" : "user";
+      return `<div class="sim-stat-row postmatch-stat-row">
+        <span class="sim-stat-num">${escapeHtml(fmt(lRaw))}</span>
+        <span class="sim-stat-label">${escapeHtml(row.label)}</span>
+        <span class="sim-stat-num">${escapeHtml(fmt(rRaw))}</span>
+        <div class="sim-stat-bar">
+          <div class="sim-stat-seg ${leftCls}" style="width: ${lPct.toFixed(1)}%"></div>
+          <div class="sim-stat-seg ${rightCls}" style="width: ${rPct.toFixed(1)}%"></div>
+        </div>
+      </div>`;
+    })
+    .join("");
+}
+
+function renderRatingsColumn(teamName, players, compName) {
+  const sorted = sortByDisplayPosition([...(players || [])], (r) => r.pos).sort(
+    (a, b) => (b.rating || 0) - (a.rating || 0),
+  );
+  const rowsHtml = sorted.length
+    ? sorted
+        .map((p) => {
+          const val = (p.rating || 60) / 10;
+          const noteColor = getMatchNoteColor(val);
+          return `<div class="postmatch-player-row">
+            <span class="postmatch-player-pos">${escapeHtml(p.pos || "JOG")}</span>
+            <span class="postmatch-player-name">${escapeHtml(p.name)}</span>
+            <span class="postmatch-player-note" style="background: ${noteColor};">${val.toFixed(1).replace(".", ",")}</span>
+          </div>`;
+        })
+        .join("")
+    : `<div class="postmatch-empty">Sem notas registradas.</div>`;
+
+  return `<section class="postmatch-panel postmatch-ratings-panel">
+    <div class="postmatch-panel-head">
+      ${getTeamLogoHTML(teamName, compName, 22)}
+      <span>${escapeHtml(teamName)}</span>
+    </div>
+    <div class="postmatch-ratings-list">${rowsHtml}</div>
+  </section>`;
+}
+
+function buildCompetitionImpactHtml({
+  compType,
+  competitionName,
+  phaseLabel,
+  aggregateText,
+  leagueBefore,
+  updatedLeague,
+  leagueData,
+  homeScore,
+  awayScore,
+  userTeamName,
+  oppTeamName,
+}) {
+  if (compType === "league" && updatedLeague) {
+    const div =
+      (updatedLeague.divisions || []).find((d) => (d.table || []).some((t) => t.isUser)) ||
+      (updatedLeague.divisions || [])[0] ||
+      updatedLeague;
+    const sortedAfter = sortStandingRows(div?.table || []);
+    const afterIdx = sortedAfter.findIndex((t) => t.isUser);
+    const afterRow = afterIdx >= 0 ? sortedAfter[afterIdx] : null;
+    if (afterRow) {
+      const afterPos = afterIdx + 1;
+      const leaderPts = sortedAfter[0]?.pts ?? afterRow.pts ?? 0;
+      const beforePos = leagueBefore?.pos || afterPos;
+      const delta = beforePos - afterPos;
+      const deltaBadge =
+        delta > 0
+          ? `<span class="postmatch-impact-delta up">▲ Subiu ${delta} ${delta === 1 ? "posição" : "posições"}</span>`
+          : delta < 0
+            ? `<span class="postmatch-impact-delta down">▼ Caiu ${Math.abs(delta)} ${Math.abs(delta) === 1 ? "posição" : "posições"}</span>`
+            : `<span class="postmatch-impact-delta flat">■ Manteve o ${afterPos}º lugar</span>`;
+      const gdStr = afterRow.gd > 0 ? `+${afterRow.gd}` : `${afterRow.gd ?? 0}`;
+      const gapStr = afterPos === 1 ? "Líder da competição" : `${leaderPts - (afterRow.pts || 0)} pts do líder`;
+      return `<div class="postmatch-impact-card">
+        <div class="postmatch-impact-title">O que mudou na tabela · ${escapeHtml(competitionName || div?.name || "Liga")}</div>
+        <div class="postmatch-impact-main">
+          <span class="postmatch-impact-pos">${afterPos}º</span>
+          <div class="postmatch-impact-meta">
+            <div><strong>${afterRow.pts} pts</strong> · ${afterRow.w}V ${afterRow.d}E ${afterRow.l}D · SG ${gdStr}</div>
+            <div class="postmatch-impact-sub">${deltaBadge} · <span>${escapeHtml(gapStr)}</span></div>
+          </div>
+        </div>
+      </div>`;
+    }
+  }
+
+  if (compType === "cup") {
+    const phaseName =
+      phaseLabel ||
+      leagueData?.cup?.phaseNames?.[leagueData?.cup?.currentPhaseIndex || 0] ||
+      "Copa Nacional";
+    const aggInfo = aggregateText
+      ? `Placar agregado: ${escapeHtml(aggregateText)}`
+      : `Placar do confronto: ${homeScore} x ${awayScore}`;
+    return `<div class="postmatch-impact-card">
+      <div class="postmatch-impact-title">Situação na Copa · ${escapeHtml(phaseName)}</div>
+      <div class="postmatch-impact-meta">
+        <div><strong>${escapeHtml(aggInfo)}</strong></div>
+        <div class="postmatch-impact-sub">Confrontos restantes da fase são encerrados na virada de rodada.</div>
+      </div>
+    </div>`;
+  }
+
+  if (compType === "continental") {
+    const cont = leagueData?.continentalCup;
+    const phaseName = phaseLabel || cont?.phaseNames?.[cont?.currentPhaseIndex || 0] || "Torneio Continental";
+    const userGroup =
+      cont && (cont.currentPhaseIndex || 0) < 3 && Array.isArray(cont.groups)
+        ? cont.groups.find((g) => (g.teams || []).some((t) => t.name === userTeamName || t.isUser))
+        : null;
+    if (userGroup) {
+      const sortedGroup = sortStandingRows(userGroup.teams || []);
+      const idx = sortedGroup.findIndex((t) => t.name === userTeamName || t.isUser);
+      const row = idx >= 0 ? sortedGroup[idx] : null;
+      if (row) {
+        return `<div class="postmatch-impact-card">
+          <div class="postmatch-impact-title">Grupo ${escapeHtml(userGroup.name)} · ${escapeHtml(phaseName)}</div>
+          <div class="postmatch-impact-main">
+            <span class="postmatch-impact-pos">${idx + 1}º</span>
+            <div class="postmatch-impact-meta">
+              <div><strong>${row.pts} pts</strong> · ${row.w}V ${row.d}E ${row.l}D · SG ${row.gd > 0 ? `+${row.gd}` : row.gd}</div>
+              <div class="postmatch-impact-sub">${idx < 2 ? "Zona de classificação às oitavas" : "Fora do G-2 do grupo no momento"}</div>
+            </div>
+          </div>
+        </div>`;
+      }
+    }
+    return `<div class="postmatch-impact-card">
+      <div class="postmatch-impact-title">Torneio Continental · ${escapeHtml(phaseName)}</div>
+      <div class="postmatch-impact-meta">
+        <div><strong>${escapeHtml(aggregateText || `${userTeamName} ${homeScore} x ${awayScore} ${oppTeamName}`)}</strong></div>
+        <div class="postmatch-impact-sub">Resultado oficial registrado na competição.</div>
+      </div>
+    </div>`;
+  }
+
+  return `<div class="postmatch-impact-card">
+    <div class="postmatch-impact-title">Amistoso Internacional</div>
+    <div class="postmatch-impact-meta">
+      <div><strong>Ritmo e forma física atualizados</strong></div>
+      <div class="postmatch-impact-sub">Partida preparatória sem impacto em tabela de campeonato.</div>
+    </div>
+  </div>`;
+}
+
 export const handleMatchPostGame = async ({
   compTheme = "",
+  competitionName = "",
+  phaseLabel = "",
+  aggregateText = "",
+  matchDateISO = "",
   homeScore,
   awayScore,
   matchInfo,
@@ -196,54 +394,18 @@ export const handleMatchPostGame = async ({
     scoreDisplay = `${leftScore} (${leftPen}) - (${rightPen}) ${rightScore}`;
   }
 
-  const formatColList = (obj, icon, emptyText) =>
-    Object.keys(obj).length > 0
-      ? Object.entries(obj)
-          .map(
-            ([name, count]) =>
-              `${icon} ${escapeHtml(name)} ${count > 1 ? `(${count})` : ""}`,
-          )
-          .join("<br>")
-      : emptyText;
-
-  let scorersHTML =
-    '<div style="display: flex; justify-content: space-around; font-size: 0.8rem; margin-bottom: 15px; text-align: left; background: #1a1a1a; padding: 10px; border-radius: 8px;">';
-  scorersHTML += `<div><strong style="color: #fff;">Gols (${escapeHtml(leftName)}):</strong><br>`;
-  scorersHTML += formatColList(leftScorers, "⚽", "Nenhum");
-  scorersHTML += `<br><br><strong style="color: #fff;">Assistências (${escapeHtml(leftName)}):</strong><br>`;
-  scorersHTML += formatColList(leftAssists, "👟", "Nenhuma");
-  scorersHTML += "</div>";
-
-  scorersHTML += `<div><strong style="color: #fff;">Gols (${escapeHtml(rightName)}):</strong><br>`;
-  scorersHTML += formatColList(rightScorers, "⚽", "Nenhum");
-  scorersHTML += `<br><br><strong style="color: #fff;">Assistências (${escapeHtml(rightName)}):</strong><br>`;
-  scorersHTML += formatColList(rightAssists, "👟", "Nenhuma");
-  scorersHTML += "</div></div>";
-
-  // Faixa do resultado no tema da competição (rodada 2, A9); amistoso sem tema.
-  const themeAttrs = compTheme ? ` class="postmatch-result comp-themed" data-comp-theme="${escapeHtml(compTheme)}"` : ` class="postmatch-result"`;
-  let reportHTML = `<div${themeAttrs} style="text-align: center; margin-bottom: 15px;">
-    <h3 style="color: ${compTheme ? "inherit" : "var(--accent)"}; margin: 0 0 5px 0;">Fim de Partida!</h3>
-    <p style="font-size: 1.2rem; font-weight: bold; margin: 0;">${escapeHtml(leftName)} ${scoreDisplay} ${escapeHtml(rightName)}</p>
-  </div>
-  <div style="text-align: center; margin-bottom: 15px; color: var(--warning); font-weight: bold;">
-    🌟 MVP da Partida: ${escapeHtml(bestPlayer.name)} (${((bestPlayer.rating || 60) / 10).toFixed(1).replace(".", ",")})
-  </div>
-  ${scorersHTML}
-  <div style="max-height: 350px; overflow-y: auto; text-align: left; background: #1a1a1a; padding: 10px; border-radius: 8px; font-size: 0.9rem;">`;
-
-  // Notas do pós-jogo: maior nota da partida primeiro; empate segue GOL → CA.
-  sortByDisplayPosition(playersReport, (r) => r.pos)
-    .sort((a, b) => b.rating - a.rating)
-    .forEach((p) => {
-    reportHTML += `<div style="display: flex; justify-content: space-between; padding: 8px 5px; border-bottom: 1px solid #333;">
-      <span>${escapeHtml(p.name)}</span>
-      <strong style="color: ${getMatchNoteColor((p.rating || 60) / 10)}">${((p.rating || 60) / 10).toFixed(1).replace(".", ",")}</strong>
-  </div>`;
-  });
-  reportHTML += `</div>`;
-
-  await showCustomModal(reportHTML, "alert", "btn-primary");
+  let leagueBefore = null;
+  if (isLeagueMatch && leagueData) {
+    const beforeDiv =
+      (leagueData.divisions || []).find((d) => (d.table || []).some((t) => t.isUser)) ||
+      (leagueData.divisions || [])[0] ||
+      leagueData;
+    const sortedBefore = sortStandingRows(beforeDiv?.table || []);
+    const beforeIdx = sortedBefore.findIndex((t) => t.isUser);
+    if (beforeIdx >= 0) {
+      leagueBefore = { pos: beforeIdx + 1, pts: sortedBefore[beforeIdx].pts || 0 };
+    }
+  }
 
   if (leagueData && compType !== "friendly") {
     leagueData.lastMatchDate = currentMatchDate;
@@ -334,6 +496,133 @@ export const handleMatchPostGame = async ({
     actionView: compType === "league" ? "league" : "teamStats",
     savedDate: savedDateLabel,
   });
+
+  const renderDedicatedPostMatch = async ({ awayPlayers = [], updatedLeague = null } = {}) => {
+    const postMatchView = document.getElementById("postMatchView");
+    const postMatchBand = document.getElementById("postMatchBand");
+    const postMatchBody = document.getElementById("postMatchBody");
+    const postMatchConfirmBtn = document.getElementById("postMatchConfirmBtn");
+
+    if (!postMatchView || !postMatchBand || !postMatchBody || !postMatchConfirmBtn) {
+      closeSimulationView();
+      renderApp();
+      return;
+    }
+
+    let overallBest = { ...bestPlayer, team: userTeamName };
+    awayPlayers.forEach((p) => {
+      if (p.rating > overallBest.rating) {
+        overallBest = { name: p.name, rating: p.rating, team: currentOpponent.name };
+      }
+    });
+
+    const displayCompTitle =
+      competitionName ||
+      (compType === "cup"
+        ? leagueData?.cup?.name || "Copa Nacional"
+        : compType === "continental"
+          ? leagueData?.continentalCup?.name || "Torneio Continental"
+          : compType === "league"
+            ? updatedLeague?.divisions?.[0]?.name || "Liga Nacional"
+            : "Amistoso Internacional");
+
+    const effectiveTheme = compType === "friendly" ? "" : compTheme;
+    if (effectiveTheme) {
+      postMatchBand.classList.add("comp-themed");
+      postMatchBand.dataset.compTheme = effectiveTheme;
+    } else {
+      postMatchBand.classList.remove("comp-themed");
+      delete postMatchBand.dataset.compTheme;
+    }
+
+    const bandDate = matchDayISO ? formatGameDate(matchDayISO) : matchDateISO ? formatGameDate(matchDateISO) : "";
+    const bandItems = [phaseLabel, aggregateText && `Agregado ${aggregateText}`, bandDate, `Estádio do ${leftName}`].filter(Boolean);
+    postMatchBand.innerHTML = `<span class="postmatch-comp">${escapeHtml(displayCompTitle)}</span>${bandItems.map((t) => `<span class="postmatch-band-item">${escapeHtml(t)}</span>`).join("")}`;
+
+    const formatSideEvents = (scorersObj, assistsObj) => {
+      const gList = Object.entries(scorersObj || {}).map(([name, c]) => `<span class="postmatch-event-pill">⚽ ${escapeHtml(name)}${c > 1 ? ` (${c})` : ""}</span>`);
+      const aList = Object.entries(assistsObj || {}).map(([name, c]) => `<span class="postmatch-event-pill assist">👟 ${escapeHtml(name)}${c > 1 ? ` (${c})` : ""}</span>`);
+      const all = [...gList, ...aList];
+      return all.length ? all.join("") : `<span class="postmatch-event-empty">Sem participações diretas</span>`;
+    };
+
+    const mvpVal = (overallBest.rating || 60) / 10;
+    const mvpColor = getMatchNoteColor(mvpVal);
+    const [leftPlayersReport, rightPlayersReport] = isUserHome
+      ? [playersReport, awayPlayers]
+      : [awayPlayers, playersReport];
+
+    const impactHtml = buildCompetitionImpactHtml({
+      compType,
+      competitionName: displayCompTitle,
+      phaseLabel,
+      aggregateText,
+      leagueBefore,
+      updatedLeague,
+      leagueData,
+      homeScore,
+      awayScore,
+      userTeamName,
+      oppTeamName: currentOpponent.name,
+    });
+
+    postMatchBody.innerHTML = `
+      <section class="postmatch-hero">
+        <div class="postmatch-team-side home">
+          <div class="postmatch-team-head">
+            <div class="postmatch-team-meta">
+              <div class="postmatch-team-name">${escapeHtml(leftName)}</div>
+              <div class="postmatch-team-role">Mandante</div>
+            </div>
+            ${getTeamLogoHTML(leftName, displayCompTitle, 52)}
+          </div>
+          <div class="postmatch-events-list home">${formatSideEvents(leftScorers, leftAssists)}</div>
+        </div>
+
+        <div class="postmatch-score-center">
+          <div class="postmatch-score-pill">${escapeHtml(scoreDisplay)}</div>
+          <div class="postmatch-mvp-badge" title="Melhor em Campo">
+            <span class="postmatch-mvp-star">★ MVP</span>
+            <span class="postmatch-mvp-name">${escapeHtml(overallBest.name)}</span>
+            <span class="postmatch-mvp-note" style="background: ${mvpColor};">${mvpVal.toFixed(1).replace(".", ",")}</span>
+          </div>
+        </div>
+
+        <div class="postmatch-team-side away">
+          <div class="postmatch-team-head">
+            ${getTeamLogoHTML(rightName, displayCompTitle, 52)}
+            <div class="postmatch-team-meta">
+              <div class="postmatch-team-name">${escapeHtml(rightName)}</div>
+              <div class="postmatch-team-role">Visitante</div>
+            </div>
+          </div>
+          <div class="postmatch-events-list away">${formatSideEvents(rightScorers, rightAssists)}</div>
+        </div>
+      </section>
+
+      <div class="postmatch-grid">
+        ${renderRatingsColumn(leftName, leftPlayersReport, displayCompTitle)}
+        <section class="postmatch-panel postmatch-center-panel">
+          <div class="postmatch-panel-head">Estatísticas da Partida</div>
+          <div class="postmatch-stats-list">${formatStatRowsHtml(matchStats, isUserHome)}</div>
+          ${impactHtml}
+        </section>
+        ${renderRatingsColumn(rightName, rightPlayersReport, displayCompTitle)}
+      </div>
+    `;
+
+    switchMainView("postmatch");
+    import("../ui/teams.js").then((m) => m.loadBadgesLazy?.()).catch(() => {});
+
+    await new Promise((resolve) => {
+      postMatchConfirmBtn.onclick = () => {
+        closeSimulationView();
+        switchMainView("dashboard");
+        renderApp();
+        resolve();
+      };
+    });
+  };
 
   if (isLeagueMatch && leagueData) {
     leagueMatch.played = true;
@@ -437,6 +726,7 @@ export const handleMatchPostGame = async ({
       r += (awayScorers || []).filter((n) => n === p.name).length * 15;
       return {
         name: p.name,
+        pos: p.aptitude?.[0] || "MC",
         rating: Math.max(
           30,
           Math.min(100, Math.round(r + (activeRng.next() * 15 - 7.5))),
@@ -450,36 +740,13 @@ export const handleMatchPostGame = async ({
     await simulateCurrentRound(true);
 
     const updatedLeague = await Storage.getLeagueData();
-    const updatedUserDiv =
-      updatedLeague && updatedLeague.divisions
-        ? updatedLeague.divisions.find((d) => d.table.some((t) => t.isUser))
-        : updatedLeague;
-
-    if (
-      updatedLeague &&
-      updatedUserDiv &&
-      updatedUserDiv.rounds &&
-      updatedLeague.currentRound <= updatedUserDiv.rounds.length
-    ) {
-      const playNext = await showCustomModal(
-        "Rodada da Liga finalizada! Deseja ir para a Prancheta Tática se preparar para o PRÓXIMO JOGO?",
-        "confirm",
-        "btn-primary",
-      );
-      if (playNext) {
-        closeSimulationView();
-        switchMainView("pitch");
-        return;
-      }
+    if (updatedLeague) {
+      await repairNationalCupIfNeeded(updatedLeague);
     }
-
-    closeSimulationView();
-    await switchMainView("league");
-    await showCustomModal(
-      "Rodada finalizada com sucesso! A tabela da Liga foi atualizada.",
-      "alert",
-      "btn-primary",
-    );
+    await renderDedicatedPostMatch({
+      awayPlayers: awayPlayersReport,
+      updatedLeague,
+    });
     return;
   } else if (isCupMatch && leagueData) {
     cupMatch.played = true;
@@ -503,13 +770,20 @@ export const handleMatchPostGame = async ({
       }
     }
     await Storage.saveLeagueData(leagueData);
-    closeSimulationView();
-    renderApp();
-    showCustomModal(
-      "Resultado registrado! Os demais jogos desta fase da Copa serão disputados junto com a próxima rodada da Liga.",
-      "alert",
-      "btn-primary",
-    );
+    const isolatedRng = createRNG(((matchSeed ?? 0) ^ 0x5a5a5a5a) >>> 0);
+    const awayPlayersCup = (awayActivePlayers || []).map((p) => {
+      let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
+      r += (awayScorers || []).filter((n) => n === p.name).length * 15;
+      return {
+        name: p.name,
+        pos: p.aptitude?.[0] || "MC",
+        rating: Math.max(
+          30,
+          Math.min(100, Math.round(r + (isolatedRng.next() * 15 - 7.5))),
+        ),
+      };
+    });
+    await renderDedicatedPostMatch({ awayPlayers: awayPlayersCup });
     return;
   } else if (isContinentalMatch && leagueData) {
     continentalMatch.played = true;
@@ -568,16 +842,35 @@ export const handleMatchPostGame = async ({
       }
     }
     await Storage.saveLeagueData(leagueData);
-    closeSimulationView();
-    renderApp();
-    showCustomModal(
-      "Resultado registrado! Os demais jogos desta fase continental serão disputados junto com a próxima rodada da Liga.",
-      "alert",
-      "btn-primary",
-    );
+    const isolatedRng = createRNG(((matchSeed ?? 0) ^ 0x5a5a5a5a) >>> 0);
+    const awayPlayersCont = (awayActivePlayers || []).map((p) => {
+      let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
+      r += (awayScorers || []).filter((n) => n === p.name).length * 15;
+      return {
+        name: p.name,
+        pos: p.aptitude?.[0] || "MC",
+        rating: Math.max(
+          30,
+          Math.min(100, Math.round(r + (isolatedRng.next() * 15 - 7.5))),
+        ),
+      };
+    });
+    await renderDedicatedPostMatch({ awayPlayers: awayPlayersCont });
     return;
   }
 
-  closeSimulationView();
-  renderApp();
+  const isolatedRng = createRNG(((matchSeed ?? 0) ^ 0x5a5a5a5a) >>> 0);
+  const awayPlayersFriendly = (awayActivePlayers || []).map((p) => {
+    let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
+    r += (awayScorers || []).filter((n) => n === p.name).length * 15;
+    return {
+      name: p.name,
+      pos: p.aptitude?.[0] || "MC",
+      rating: Math.max(
+        30,
+        Math.min(100, Math.round(r + (isolatedRng.next() * 15 - 7.5))),
+      ),
+    };
+  });
+  await renderDedicatedPostMatch({ awayPlayers: awayPlayersFriendly });
 };
