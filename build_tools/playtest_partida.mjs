@@ -540,7 +540,7 @@ async function playtestMiniCampo() {
   see("nome e posição legíveis", n.every((x) => x[5].length > 0) && pill >= 11, "sobrenome abaixo do círculo com a posição em cada um; nome completo + posição no título");
   clickRow(elements.simMiniPitch, 10);
   const same = /class="sub-list-item sim-mini-node selected"[^>]*data-idx="10"/.test(elements.simMiniPitch.innerHTML) && /class="sub-list-item selected[^"]*" data-idx="10"/.test(elements.subOutList.innerHTML);
-  see("clique seleciona quem sai", same && /Titular escolhido: <strong>CA Titular/.test(elements.simSubPreview.innerHTML), "clicar no CA do campo destaca o nó e o card (mesma classe .selected) e a prévia diz \"Titular escolhido: CA Titular\"");
+  see("clique seleciona quem sai", same && /Sai[\s\S]*CA Titular/.test(elements.simSwapOut.innerHTML), "clicar no CA do campo destaca o nó e o card (mesma classe .selected) e o cartão SAI mostra CA Titular");
   clickRow(elements.subInList, benchIdx("CA Reserva"));
   elements.confirmSubBtn.onclick();
   see("campo acompanha a troca", /CA Reserva · CA/.test(elements.simMiniPitch.innerHTML), "após a troca pelo Banco, o campo mostra CA Reserva no lugar");

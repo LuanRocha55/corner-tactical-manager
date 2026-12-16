@@ -1250,10 +1250,15 @@ export async function openMatchSimulation(options = {}) {
       const natural = outP.aptitude?.[0] || "?";
       const move = describePositionMove(outP, slotPos);
       const fortes = topAttributes(outP, 2).map((a) => `${a.label} ${a.val}`).join(" · ");
-      const posLine = move.outOfPosition
-        ? `<span class="sim-warn">⚠ Ocupa ${escapeHtml(slotPos)}, natural ${escapeHtml(natural)}: fora de posição, OVR ${move.ovr} → ~${move.estOvr}</span>`
-        : `Ocupa ${escapeHtml(slotPos)}, natural ${escapeHtml(natural)}`;
-      preview.innerHTML = `Titular escolhido: <strong>${escapeHtml(outP.name)}</strong> (${Math.floor(outP.currentStamina ?? 100)}%)${fortes ? ` · Fortes: ${escapeHtml(fortes)}` : ""}<br>${posLine}<br>Escolha um reserva (ou arraste um sobre ele) ou outro titular para trocar de posição.${capBtn}`;
+      // Nome, posição e energia já estão no cartão SAI: aqui só o que ele não mostra.
+      const lines = [
+        fortes ? `Fortes: ${escapeHtml(fortes)}` : "",
+        move.outOfPosition
+          ? `<span class="sim-warn">⚠ Ocupa ${escapeHtml(slotPos)}, natural ${escapeHtml(natural)}: fora de posição, OVR ${move.ovr} → ~${move.estOvr}</span>`
+          : "",
+        "Escolha um reserva (ou arraste um sobre ele) ou outro titular para trocar de posição.",
+      ].filter(Boolean);
+      preview.innerHTML = `${lines.join("<br>")}${capBtn}`;
     } else if (inP) {
       preview.classList.remove("ready");
       preview.innerHTML = `Reserva escolhido: <strong>${escapeHtml(inP.name)}</strong> (${escapeHtml(inP.aptitude?.[0] || "?")}). Toque no titular que vai sair.`;
