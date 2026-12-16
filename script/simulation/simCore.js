@@ -437,8 +437,10 @@ export async function openMatchSimulation(options = {}) {
     legendAway?.setAttribute?.("title", `${rightName} (visitante)`);
     const flowHome = document.getElementById("simFlowHomeLabel");
     const flowAway = document.getElementById("simFlowAwayLabel");
-    if (flowHome) flowHome.innerText = `Pressão do ${leftName}`;
-    if (flowAway) flowAway.innerText = `Pressão do ${rightName}`;
+    if (flowHome) flowHome.innerText = `Pressão do ${code(leftName)}`;
+    if (flowAway) flowAway.innerText = `Pressão do ${code(rightName)}`;
+    flowHome?.setAttribute?.("title", `Pressão do ${leftName}`);
+    flowAway?.setAttribute?.("title", `Pressão do ${rightName}`);
     const [leftColor, rightColor] = byVenue("var(--mx-g)", "var(--mx-vis)");
     legendHome?.style?.setProperty?.("--legend-color", leftColor);
     legendAway?.style?.setProperty?.("--legend-color", rightColor);
