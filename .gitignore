@@ -34,3 +34,7 @@ graphify-out/.graphify_root
 graphify-out/cache/
 graphify-out/cost.json
 graphify-out/graph.html
+
+# Capturas e pacotes de referencia locais
+prints-telas/
+*.zip
