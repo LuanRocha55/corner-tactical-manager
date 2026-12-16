@@ -31,6 +31,15 @@
   text-transform: none;
   letter-spacing: normal;
 }
+/* Telas da partida (pré-jogo, jogo, banco, pós-jogo): mais respiro que o Painel,
+   conteúdo 12% menor que a maquete e margens maiores (pedido de 16/12). */
+.mx-screen.mx-pre,
+.mx-screen.mx-match,
+.mx-screen.mx-post {
+  --k: calc(min(0.0732064vw, 0.1302083vh) * 0.88);
+  --mx-gap: calc(20 * var(--k));
+  padding: calc(36 * var(--k)) calc(64 * var(--k));
+}
 .mx-screen *,
 .mx-screen *::before,
 .mx-screen *::after {
