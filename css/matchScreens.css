@@ -3,7 +3,10 @@
    1366x768; --k vale 1px dela e cresce junto com a janela (1920x1080 ≈ 1,41), pela
    menor das duas proporções, então nada estica nem sobra tela vazia no meio. */
 .mx-screen {
-  --k: min(0.0732064vw, 0.1302083vh);
+  /* Respiro (pedido de 16/12): o conteúdo inteiro encolhe 6% na mesma proporção
+     e o espaço vira margem externa (--mx-pad) e entre blocos (--mx-gap). */
+  --k: calc(min(0.0732064vw, 0.1302083vh) * 0.94);
+  --mx-gap: calc(16 * var(--k));
   --mx-bg: #070d1a;
   --mx-p1: #0e1729;
   --mx-p2: #132038;
@@ -16,8 +19,8 @@
   position: absolute;
   inset: 0;
   box-sizing: border-box;
-  padding: calc(14 * var(--k)) calc(18 * var(--k));
-  gap: calc(12 * var(--k));
+  padding: calc(28 * var(--k)) calc(44 * var(--k));
+  gap: var(--mx-gap);
   background: var(--mx-bg);
   color: var(--mx-t);
   font-family: Outfit, system-ui, sans-serif;
@@ -81,7 +84,7 @@
 .mx-main3 {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
-  gap: calc(12 * var(--k));
+  gap: var(--mx-gap);
   min-height: 0;
 }
 
@@ -1774,7 +1777,7 @@
 .mx-post-body {
   display: grid;
   grid-template-rows: calc(118 * var(--k)) minmax(0, 1fr);
-  gap: calc(12 * var(--k));
+  gap: var(--mx-gap);
   min-height: 0;
 }
 /* Placar */
@@ -2050,13 +2053,13 @@
 /* ============ Painel (referência de 16/12) ============
    Fica abaixo do cabeçalho do jogo; a grade enche a altura e não rola. */
 .mx-dash {
-  padding: calc(10 * var(--k)) calc(18 * var(--k)) calc(14 * var(--k));
+  padding: calc(20 * var(--k)) calc(44 * var(--k)) calc(24 * var(--k));
   grid-template-rows: minmax(0, 1fr);
 }
 .pn-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: calc(12 * var(--k));
+  gap: var(--mx-gap);
   width: 100%;
   max-width: calc(1240 * var(--k));
   margin: 0 auto;
@@ -2065,7 +2068,7 @@
 .pn-col {
   display: flex;
   flex-direction: column;
-  gap: calc(12 * var(--k));
+  gap: var(--mx-gap);
   min-height: 0;
 }
 .mx-dash .mx-box {
@@ -2397,7 +2400,7 @@
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: calc(12 * var(--k));
+  gap: var(--mx-gap);
   min-height: 0;
 }
 .pn-row2 > .pn-col > .mx-box {
