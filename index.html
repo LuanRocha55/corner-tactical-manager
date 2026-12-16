@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="css/header.css?v=3.11.0">
     <link rel="stylesheet" href="css/league.css?v=3.11.0">
     <link rel="stylesheet" href="css/simulation.css?v=3.11.0">
+    <link rel="stylesheet" href="css/matchScreens.css?v=3.11.0">
 
     <!-- IMPORTMAP:INICIO (gerado por build_tools/sync_version.js; não edite à mão) -->
     <script type="importmap">
@@ -749,19 +750,24 @@
                 </div>
 
                 <!-- Pré-jogo (rodada 2, A5): abre no JOGAR, antes da partida existir -->
-                <div id="preMatchView" class="prematch-view" style="display: none;">
-                    <header id="preMatchBand" class="prematch-band"></header>
-                    <div class="prematch-body">
-                        <aside id="preMatchHomeCol" class="prematch-team"></aside>
-                        <div class="prematch-pitch-wrap">
-                            <div id="preMatchPitch" class="prematch-pitch"></div>
+                <div id="preMatchView" class="mx-screen mx-pre" style="display: none;">
+                    <header id="preMatchBand" class="mx-theme"></header>
+                    <div class="mx-main3">
+                        <aside id="preMatchHomeCol" class="mx-box mx-team"></aside>
+                        <div class="mx-mid">
+                            <div class="mx-nav">
+                                <button type="button" id="preMatchBackBtn" class="mx-btn mx-btn-dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>Voltar ao Painel</button>
+                            </div>
+                            <div id="preMatchFav" class="mx-fav"></div>
+                            <div id="preMatchPitch" class="mx-pitch mx-pitch-h"></div>
+                            <div class="mx-bar">
+                                <span id="preMatchH2H" class="mx-h2h"></span>
+                                <button type="button" id="preMatchAdjustBtn" class="mx-btn mx-btn-outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ajustar time</button>
+                                <button type="button" id="preMatchStartBtn" class="mx-btn mx-btn-go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>Começar partida</button>
+                            </div>
                         </div>
-                        <aside id="preMatchAwayCol" class="prematch-team"></aside>
+                        <aside id="preMatchAwayCol" class="mx-box mx-team"></aside>
                     </div>
-                    <footer class="prematch-actions">
-                        <button type="button" id="preMatchBackBtn" class="btn-secondary">Voltar ao Painel</button>
-                        <button type="button" id="preMatchStartBtn" class="btn-warning">Começar partida</button>
-                    </footer>
                 </div>
 
                 <!-- Pós-jogo dedicado (no lugar do modal) -->

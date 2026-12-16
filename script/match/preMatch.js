@@ -105,15 +105,20 @@ export function nodeSpot(slot, isLeftSide) {
 
 const surname = (name) => String(name || "").trim().split(/\s+/).slice(-1)[0] || "";
 
+// Mesmo campo que a partida lê: rating no seu time, ovr no adversário.
+const ovrOf = (p, side) => Number(side === "user" ? p?.rating ?? p?.ovr : p?.ovr ?? p?.rating) || 0;
+const energyColor = (e) => (e >= 70 ? "var(--mx-g)" : e >= 55 ? "var(--mx-y)" : "#e07b22");
+
 function nodesHtml(players, slots, side, isLeftSide) {
   return players
     .map((p, i) => {
       if (!p) return "";
       const slot = slots[i] || { x: 50, y: 50, pos: p.aptitude?.[0] || "MC" };
       const { left, top } = nodeSpot(slot, isLeftSide);
-      // Mesmo campo que a partida lê: rating no seu time, ovr no adversário.
-      const ovr = Number(side === "user" ? p.rating ?? p.ovr : p.ovr ?? p.rating) || 0;
-      return `<div class="prematch-node ${side}" style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%" title="${escapeHtml(`${p.name} · ${slot.pos} · OVR ${ovr}`)}"><span class="prematch-pos">${escapeHtml(slot.pos)}</span><span class="prematch-name">${escapeHtml(surname(p.name))}</span>${renderOvrBadge(ovr, 0, "prematch-ovr")}</div>`;
+      const ovr = ovrOf(p, side);
+      const fit = Math.max(0, Math.min(100, Math.round(Number(p.fitness ?? 100))));
+      const energy = side === "user" ? `<div class="mx-en" title="Energia ${fit}%"><i style="width:${fit}%;background:${energyColor(fit)}"></i></div>` : "";
+      return `<div class="mx-pl${side === "user" ? "" : " aw"}" style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%" title="${escapeHtml(`${p.name} · ${slot.pos} · OVR ${ovr}`)}"><div class="mx-dot">${escapeHtml(slot.pos)}</div><div class="mx-tag"><span>${escapeHtml(surname(p.name))}</span>${renderOvrBadge(ovr, 0, "mx-ovr")}</div>${energy}</div>`;
     })
     .join("");
 }
@@ -154,20 +159,75 @@ export function lastResults(leagueData, teamId, n = 5) {
     });
 }
 
+/**
+ * Favoritismo pela força dos onze (OVR médio) e o mando, sem sorteio: logística de
+ * escala 7 com +2 de OVR para o mandante. Devolve [mandante, visitante] em %, somando 100.
+ */
+export const HOME_EDGE_OVR = 2;
+export function favoritism(homeAvg, awayAvg) {
+  const diff = (Number(homeAvg) || 0) + HOME_EDGE_OVR - (Number(awayAvg) || 0);
+  const home = Math.round(100 / (1 + Math.exp(-diff / 7)));
+  return [home, 100 - home];
+}
+
+/** Posição do time na tabela da divisão dele; null sem tabela ou sem jogo disputado. */
+export function teamPosition(leagueData, teamId) {
+  const div = leagueData?.divisions?.find((d) => d.table?.some((t) => t.id === teamId));
+  const table = div?.table || [];
+  if (!table.length || !table.some((t) => (t.p || 0) > 0)) return null;
+  const sorted = [...table].sort((a, b) => (b.pts || 0) - (a.pts || 0) || (b.w || 0) - (a.w || 0) || (b.gd || 0) - (a.gd || 0) || (b.gf || 0) - (a.gf || 0));
+  const idx = sorted.findIndex((t) => t.id === teamId);
+  return idx >= 0 ? idx + 1 : null;
+}
+
+const MONTHS = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
+/** Último jogo do histórico real contra o adversário (mais recente), ou null. */
+export function lastMeeting(history, oppName) {
+  const games = (history || []).filter((h) => h && h.oppTeam === oppName && Number.isFinite(h.userScore) && Number.isFinite(h.oppScore));
+  if (!games.length) return null;
+  const g = games.reduce((a, b) => ((b.timestamp || 0) >= (a.timestamp || 0) ? b : a));
+  const [hs, as] = g.isHome ? [g.userScore, g.oppScore] : [g.oppScore, g.userScore];
+  const m = String(g.date || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  return { home: g.home, away: g.away, homeScore: hs, awayScore: as, when: m ? `${MONTHS[Number(m[2]) - 1]} ${m[3]}` : String(g.date || "") };
+}
+
 const COMP_LABEL = { league: "Liga", cup: "Copa", continental: "Continental" };
 
+const INJ_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2.5h6v6.5h6.5v6H15v6.5H9V15H2.5V9H9z" fill="#e5484d"/></svg>`;
+
 function formHtml(results) {
-  if (!results.length) return `<div class="prematch-form-empty">Sem jogos na temporada</div>`;
-  return `<div class="prematch-form-title">Últimos ${results.length}</div><ol class="prematch-form">${results
-    .map((r) => `<li class="prematch-form-row comp-${r.type}" title="${escapeHtml(`${COMP_LABEL[r.type] || ""} · ${r.score} contra ${r.oppName}`)}"><span class="prematch-form-badge res-${r.result}">${r.result}</span><span class="prematch-form-score">${r.score}</span><span class="prematch-form-opp">${escapeHtml(r.opp)}</span></li>`)
-    .join("")}</ol>`;
+  if (!results.length) return `<div><h4 class="mx-h4">Últimos 5</h4><div class="mx-empty">Sem jogos na temporada</div></div>`;
+  return `<div><h4 class="mx-h4">Últimos ${results.length}</h4><div class="mx-form">${results
+    .map((r) => {
+      const [a, b] = r.score.split("x");
+      return `<div class="mx-fr" title="${escapeHtml(`${COMP_LABEL[r.type] || ""} · ${a} × ${b} contra ${r.oppName}`)}"><span class="mx-rs ${r.result}">${r.result}</span><span>${escapeHtml(r.oppName)}</span><span class="a">${a}</span><span class="x">×</span><span class="b">${b}</span></div>`;
+    })
+    .join("")}</div></div>`;
 }
 
-function teamColHtml(name, formation, role, results) {
-  return `<div class="prematch-crest">${getTeamLogoHTML(name, "", 64)}</div><div class="prematch-team-name">${escapeHtml(name)}</div><div class="prematch-team-role">${role}</div><div class="prematch-team-formation">${escapeHtml(formation)}</div>${formHtml(results)}`;
+function outsHtml(squadList) {
+  const outs = (squadList || []).filter((p) => p && (p.matchStatus === "injury" || p.matchStatus === "red"));
+  if (!outs.length) return `<div><h4 class="mx-h4">Desfalques</h4><div class="mx-empty">Nenhum desfalque</div></div>`;
+  return `<div><h4 class="mx-h4">Desfalques</h4><div class="mx-out">${outs
+    .map((p) => {
+      const injured = p.matchStatus === "injury";
+      const games = Number(injured ? p.injuryGames : p.suspensionGames) || 0;
+      const why = injured ? `lesão${games ? ` · ${games} ${games === 1 ? "jogo" : "jogos"}` : ""}` : "suspenso";
+      return `<div>${injured ? `<span class="mx-ic">${INJ_SVG}</span>` : `<span class="mx-ycd red"></span>`}<span>${escapeHtml(p.name)}</span><em>${why}</em></div>`;
+    })
+    .join("")}</div></div>`;
 }
 
-const PITCH_LINES = `<svg class="prematch-lines" viewBox="0 0 105 68" preserveAspectRatio="none" aria-hidden="true"><rect x="0.5" y="0.5" width="104" height="67"/><line x1="52.5" y1="0.5" x2="52.5" y2="67.5"/><circle cx="52.5" cy="34" r="9.15"/><rect x="0.5" y="13.85" width="16.5" height="40.3"/><rect x="88" y="13.85" width="16.5" height="40.3"/><rect x="0.5" y="24.85" width="5.5" height="18.3"/><rect x="99" y="24.85" width="5.5" height="18.3"/></svg>`;
+function teamColHtml(t) {
+  const best = t.xi.reduce((a, p) => (ovrOf(p, t.side) > ovrOf(a, t.side) ? p : a), t.xi[0]);
+  const avg = t.xi.length ? Math.round(t.xi.reduce((s, p) => s + ovrOf(p, t.side), 0) / t.xi.length) : 0;
+  const alerts = t.alerts?.length ? `<div><h4 class="mx-h4">Antes de começar</h4><div class="mx-alr">${t.alerts.map((a) => `<div><i></i>${escapeHtml(a)}</div>`).join("")}</div></div>` : "";
+  return `<div class="mx-id"><span class="mx-crest">${getTeamLogoHTML(t.name, "", 44)}</span><div><h2 title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</h2><small>${t.role}</small>${t.side === "user" ? '<span class="mx-mine">SEU TIME</span>' : ""}</div><span class="mx-fm">${escapeHtml(t.formation)}</span></div>
+<div class="mx-kvs"><div class="mx-kv"><span>OVR médio</span><b>${avg}</b></div><div class="mx-kv"><span>Destaque</span><b class="sm">${best ? `${escapeHtml(surname(best.name))} · ${ovrOf(best, t.side)}` : "—"}</b></div><div class="mx-kv"><span>Técnico</span><b class="sm${t.coach ? "" : " na"}">${escapeHtml(t.coach || "—")}</b></div><div class="mx-kv"><span>Posição${t.pos ? "" : "<small>sem jogos na temporada</small>"}</span><b${t.pos ? "" : ' class="na"'}>${t.pos ? `${t.pos}º` : "—"}</b></div></div>
+${alerts}${formHtml(t.results)}${outsHtml(t.squad)}`;
+}
+
+const AREAS_H = `<div class="mx-area l"></div><div class="mx-area r"></div>`;
 
 let _opening = false;
 
@@ -200,30 +260,62 @@ export async function openPreMatch() {
     const [homeName, awayName] = left ? [userName, opponent.name] : [opponent.name, userName];
     const band = document.getElementById("preMatchBand");
     if (band) {
+      // Árbitro só no jogo e no banco: o pré-jogo não mostra.
       const parts = [
         fixture.phase,
         fixture.aggregate && `Agregado ${fixture.aggregate}`,
         formatGameDate(coachInfo?.currentDate),
         `Estádio do ${homeName}`,
       ].filter(Boolean);
-      const theme = getCompetitionTheme(fixture.competition);
       band.classList.add("comp-themed");
-      band.dataset.compTheme = theme;
-      band.innerHTML = `<span class="prematch-comp">${escapeHtml(fixture.competition)}</span>${parts.map((t) => `<span class="prematch-band-item">${escapeHtml(t)}</span>`).join("")}`;
+      band.dataset.compTheme = getCompetitionTheme(fixture.competition);
+      band.innerHTML = `<b>${escapeHtml(fixture.competition)}</b>${parts.map((t) => `<i>·</i><span>${escapeHtml(t)}</span>`).join("")}`;
     }
+
+    const userXI = homeXI.filter(Boolean);
+    const lowEnergy = userXI.filter((p) => Number(p.fitness ?? 100) < 70).length;
+    const alerts = [
+      lowEnergy && `${lowEnergy} ${lowEnergy === 1 ? "titular abaixo" : "titulares abaixo"} de 70% de energia`,
+      ...userXI.filter((p) => Number(p.yellowCards) === 2).map((p) => `${surname(p.name)} pendurado com 2 amarelos`),
+    ].filter(Boolean);
+    const userTeam = {
+      side: "user", name: userName, role: left ? "Mandante" : "Visitante", formation, xi: userXI,
+      coach: coachInfo?.name || "", pos: teamPosition(leagueData, myTeamId), alerts,
+      results: lastResults(leagueData, myTeamId), squad,
+    };
+    const oppTeam = {
+      side: "opp", name: opponent.name, role: left ? "Visitante" : "Mandante", formation: oppFormation, xi: oppXI.filter(Boolean),
+      coach: opponent.coach || "", pos: teamPosition(leagueData, fixture.opponentId), alerts: [],
+      results: lastResults(leagueData, fixture.opponentId), squad: opponent.squad,
+    };
     const homeCol = document.getElementById("preMatchHomeCol");
     const awayCol = document.getElementById("preMatchAwayCol");
-    const userCol = teamColHtml(userName, formation, left ? "Mandante" : "Visitante", lastResults(leagueData, myTeamId));
-    const oppCol = teamColHtml(opponent.name, oppFormation, left ? "Visitante" : "Mandante", lastResults(leagueData, fixture.opponentId));
-    if (homeCol) homeCol.innerHTML = left ? userCol : oppCol;
-    if (awayCol) awayCol.innerHTML = left ? oppCol : userCol;
+    if (homeCol) homeCol.innerHTML = teamColHtml(left ? userTeam : oppTeam);
+    if (awayCol) awayCol.innerHTML = teamColHtml(left ? oppTeam : userTeam);
+
+    const avgOf = (t) => (t.xi.length ? t.xi.reduce((sum, p) => sum + ovrOf(p, t.side), 0) / t.xi.length : 0);
+    const [homeT, awayT] = left ? [userTeam, oppTeam] : [oppTeam, userTeam];
+    const [pHome, pAway] = favoritism(avgOf(homeT), avgOf(awayT));
+    const fav = document.getElementById("preMatchFav");
+    if (fav) {
+      fav.innerHTML = `<span class="fl">Favoritismo <em>· pela força do elenco e o mando de campo</em></span><span title="${escapeHtml(homeName)}">${escapeHtml(homeName)} <small>${pHome}%</small></span><div class="tr" role="img" aria-label="${escapeHtml(`${homeName} ${pHome}%, ${awayName} ${pAway}%`)}"><i style="width:${pHome}%"></i><u style="width:${pAway}%"></u></div><span title="${escapeHtml(awayName)}"><small>${pAway}%</small> ${escapeHtml(awayName)}</span>`;
+    }
+    const h2hEl = document.getElementById("preMatchH2H");
+    if (h2hEl) {
+      const meet = lastMeeting(await Storage.getMatchHistory(), opponent.name);
+      h2hEl.innerHTML = meet
+        ? `Último confronto · ${escapeHtml(meet.when)} · <b>${escapeHtml(meet.home)} ${meet.homeScore} × ${meet.awayScore} ${escapeHtml(meet.away)}</b>`
+        : `Sem confronto anterior entre ${escapeHtml(homeName)} e ${escapeHtml(awayName)}`;
+    }
     const pitch = document.getElementById("preMatchPitch");
     if (pitch) {
       pitch.innerHTML =
-        PITCH_LINES +
+        AREAS_H +
         nodesHtml(homeXI, homeSlots, "user", left) +
         nodesHtml(oppXI, oppSlots, "opp", !left);
     }
+    const adjustBtn = document.getElementById("preMatchAdjustBtn");
+    if (adjustBtn) adjustBtn.onclick = () => switchMainView("pitch");
 
     const startBtn = document.getElementById("preMatchStartBtn");
     const backBtn = document.getElementById("preMatchBackBtn");

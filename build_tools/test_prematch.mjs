@@ -134,3 +134,36 @@ test("Pré-jogo: últimos 5 batem com os jogos guardados, do mais recente ao mai
   assert.deepEqual(lastResults(leagueData, "spt").map((r) => `${r.result} ${r.score} ${r.opp}`), ["E 0x0 CEA", "V 3x1 CEA"]);
   assert.deepEqual(lastResults(leagueData, "ninguem"), []);
 });
+
+test("Pré-jogo: favoritismo pela força e mando, sem sorteio", async () => {
+  const { favoritism } = await import("../script/match/preMatch.js");
+  assert.deepEqual(favoritism(80, 80), [57, 43], "mando pesa a favor do mandante");
+  assert.deepEqual(favoritism(78, 80), [50, 50], "+2 de mando empata 2 de OVR");
+  assert.deepEqual(favoritism(77, 86), [27, 73], "elenco bem mais forte é favorito fora");
+  const [h, a] = favoritism(70, 90);
+  assert.equal(h + a, 100);
+});
+
+test("Pré-jogo: último confronto vem do histórico real; sem jogo, null", async () => {
+  const { lastMeeting } = await import("../script/match/preMatch.js");
+  const hist = [
+    { home: "Vasco da Gama", away: "Botafogo", oppTeam: "Botafogo", isHome: true, userScore: 2, oppScore: 1, date: "10/02/2026", timestamp: 1 },
+    { home: "Santos", away: "Vasco da Gama", oppTeam: "Santos", isHome: false, userScore: 0, oppScore: 3, date: "15/03/2026", timestamp: 2 },
+    { home: "Botafogo", away: "Vasco da Gama", oppTeam: "Botafogo", isHome: false, userScore: 1, oppScore: 1, date: "20/07/2026", timestamp: 3 },
+  ];
+  assert.deepEqual(lastMeeting(hist, "Botafogo"), { home: "Botafogo", away: "Vasco da Gama", homeScore: 1, awayScore: 1, when: "jul. 2026" });
+  assert.deepEqual(lastMeeting(hist, "Santos"), { home: "Santos", away: "Vasco da Gama", homeScore: 3, awayScore: 0, when: "mar. 2026" });
+  assert.equal(lastMeeting(hist, "Flamengo"), null);
+  assert.equal(lastMeeting(null, "Flamengo"), null);
+});
+
+test("Pré-jogo: posição na tabela só depois de jogo disputado", async () => {
+  const { teamPosition } = await import("../script/match/preMatch.js");
+  const row = (id, pts, p = 1, gd = 0) => ({ id, pts, p, w: 0, gd, gf: 0 });
+  const league = { divisions: [{ table: [row("a", 3), row("b", 6), row("c", 3, 1, 2)] }] };
+  assert.equal(teamPosition(league, "b"), 1);
+  assert.equal(teamPosition(league, "c"), 2, "desempate pelo saldo");
+  assert.equal(teamPosition(league, "a"), 3);
+  assert.equal(teamPosition({ divisions: [{ table: [row("a", 0, 0), row("b", 0, 0)] }] }, "a"), null, "1ª rodada: sem posição");
+  assert.equal(teamPosition(league, "x"), null);
+});
