@@ -297,8 +297,8 @@ export function renderTable() {
 
     tr.innerHTML = `
       <td>${renderPosPill(mainPos)}</td>
-      <td><div style="display:inline-flex; align-items:center; gap:8px;">${renderStatusBadges(p, { showForm: false, showCaptain: true, showMatchStatus: true })}<strong style="font-size: 0.95rem; color: #fff;">${escapeHtml(p.name)}</strong></div></td>
-      <td style="min-width: 90px;">${renderStaminaBar(fitLevel, true)}</td>
+      <td class="roster-name-cell"><div style="display:inline-flex; align-items:center; gap:5px; max-width:100%;">${renderStatusBadges(p, { showForm: false, showCaptain: true, showMatchStatus: true })}<strong title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</strong></div></td>
+      <td style="min-width: 72px;">${renderStaminaBar(fitLevel, true)}</td>
       <td style="text-align: center;">${getFormHTML(p.form)}</td>
       <td>${renderOvrBadge(pRating, 1)}</td>
       <td style="text-align: center; font-weight: 700; color: #ddd;">${p.matchesPlayed || 0}</td>
@@ -306,22 +306,22 @@ export function renderTable() {
       <td style="text-align: center; font-weight: bold; color: #00aaff;">${p.assists || 0}</td>
       <td style="text-align: center; font-weight: bold; color: ${p.avgRating ? getMatchNoteColor(p.avgRating) : "#666"};">${p.avgRating ? p.avgRating.toFixed(1).replace(".", ",") : "--"}</td>
       <td>${p.age || "--"}</td>
-      <td>${escapeHtml(p.foot || "--")}</td>
-      <td><span style="font-size: 0.7rem; border: 1px solid #444; padding: 2px 4px; border-radius: 4px; display: inline-flex; align-items: center;">${flagHtml}${escapeHtml(natDisplay)}</span></td>
-      <td style="min-width: 220px;">${renderSpecificSkillPills(p, { limit: 3, showArchetype: true, showWeakFoot: true, compact: true })}${formatPlayerPlaystylesPt(p, "") ? `<div class="spec-style-sub">${escapeHtml(formatPlayerPlaystylesPt(p, ""))}</div>` : ""}</td>
-      <td>
-        <span style="font-size: 0.65rem; padding: 4px 8px; border-radius: 4px; font-weight: 800; border: 1px solid ${p.status === "titular" ? "var(--accent)" : "#555"}; color: ${p.status === "titular" ? "var(--accent)" : "#888"};">
+      <td style="white-space: nowrap;">${escapeHtml(p.foot || "--")}</td>
+      <td><span class="roster-nat-chip" title="${escapeHtml(natDisplay)}" style="font-size: 0.68rem; border: 1px solid #444; padding: 2px 4px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px;">${flagHtml}${escapeHtml(natDisplay)}</span></td>
+      <td class="roster-skills-cell">${renderSpecificSkillPills(p, { limit: 3, showArchetype: true, showWeakFoot: true, compact: true })}${formatPlayerPlaystylesPt(p, "") ? `<div class="spec-style-sub">${escapeHtml(formatPlayerPlaystylesPt(p, ""))}</div>` : ""}</td>
+      <td style="white-space: nowrap;">
+        <span style="font-size: 0.62rem; padding: 2px 5px; border-radius: 4px; font-weight: 800; border: 1px solid ${p.status === "titular" ? "var(--accent)" : "#555"}; color: ${p.status === "titular" ? "var(--accent)" : "#888"};">
           ${escapeHtml(statusText)}
         </span>
       </td>
-      <td style="text-align: center; color: var(--accent); font-weight: 800; font-size: 0.85rem;">
+      <td class="roster-value-cell" style="text-align: center; color: var(--accent); font-weight: 800; font-size: 0.78rem;">
         ${formatMoney(getPlayerMarketValue(p))}
       </td>
-      <td style="text-align: center; white-space: nowrap;">
-        <span style="font-size: 0.65rem; padding: 4px 8px; border-radius: 4px; font-weight: 800; border: 1px solid ${isB ? "#555" : "var(--accent)"}; color: ${isB ? "#888" : "var(--accent)"};">
+      <td class="roster-group-cell" style="text-align: center; white-space: nowrap;">
+        <span style="font-size: 0.62rem; padding: 2px 5px; border-radius: 4px; font-weight: 800; border: 1px solid ${isB ? "#555" : "var(--accent)"}; color: ${isB ? "#888" : "var(--accent)"};">
           ${isB ? "TIME B" : "PRINCIPAL"}
         </span>
-        <button type="button" class="group-toggle-btn btn-secondary" data-player-id="${p.id}" title="${isB ? "Subir para o Principal" : "Descer para o Time B"}" style="margin-left: 6px; padding: 2px 8px; font-size: 0.68rem;">${isB ? "Subir" : "Descer"}</button>
+        <button type="button" class="group-toggle-btn btn-secondary" data-player-id="${p.id}" title="${isB ? "Subir para o Principal" : "Descer para o Time B"}" style="margin-left: 4px; padding: 2px 6px; font-size: 0.64rem;">${isB ? "Subir" : "Descer"}</button>
       </td>
     `;
     tr.onclick = () => openMenu(p.id);
