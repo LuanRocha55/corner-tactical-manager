@@ -3075,3 +3075,94 @@ test("UI sem emojis: index.html, css/ e módulos fora de simCore não contêm em
     assert.doesNotMatch(src, emojiRe, `emoji encontrado em ${path.relative(root, file)}`);
   }
 });
+
+test("Pós-jogo: duas colunas de notas usam a mesma escala (dense simétrico e fonte fixa)", async () => {
+  const css = fs.readFileSync(path.resolve(__dirname, "../css/matchScreens.css"), "utf8");
+  const denseRule = css.match(/\.mx-notes\.dense\s+\.mx-pr\s*\{([^}]*)\}/);
+  assert.ok(denseRule, "regra .mx-notes.dense .mx-pr existe");
+  assert.doesNotMatch(denseRule[1], /font-size\s*:/, ".mx-notes.dense .mx-pr não deve diminuir font-size");
+
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  await StorageMod.createSlot("PosJogoDense", "vasco.json", "Vasco da Gama");
+  await StorageMod.saveCoachInfo({
+    name: "Teste Dense",
+    teamName: "Vasco da Gama",
+    teamFile: "vascodagama.json",
+    currentDate: "2026-01-12",
+    budget: 20000000,
+    calendarType: "br",
+    archivedNews: [],
+  });
+  const extraEls = {
+    postMatchView: createMockElement("div", "postMatchView"),
+    postMatchBand: createMockElement("div", "postMatchBand"),
+    postMatchBody: createMockElement("div", "postMatchBody"),
+    postMatchConfirmBtn: createMockElement("button", "postMatchConfirmBtn"),
+  };
+  const origGet = globalThis.document.getElementById;
+  const origFrag = globalThis.document.createDocumentFragment;
+  globalThis.document.getElementById = (id) => extraEls[id] || origGet(id);
+  globalThis.document.createDocumentFragment = () => createMockElement("#document-fragment");
+  try {
+    const homeSquad = Array.from({ length: 16 }, (_, i) => ({
+      id: i + 1,
+      name: `Vasco ${i + 1}`,
+      aptitude: [i === 0 ? "GOL" : "MC"],
+      status: i < 11 ? "titular" : "reserva",
+      ovr: 76,
+    }));
+    const awaySquad = Array.from({ length: 11 }, (_, i) => ({
+      id: 100 + i,
+      name: `Rival ${i + 1}`,
+      aptitude: [i === 0 ? "GOL" : "MC"],
+      ovr: 75,
+    }));
+    const liveRatings = Object.fromEntries(homeSquad.map((p) => [p.id, 6.5]));
+    const postPromise = MatchPostGameMod.handleMatchPostGame({
+      competitionName: "Brasileirão Série A",
+      homeScore: 2,
+      awayScore: 0,
+      matchInfo: { home: "Vasco da Gama", away: "Rival FC" },
+      currentOpponent: { name: "Rival FC", ovr: 75 },
+      homePlayedIds: new Set(homeSquad.map((p) => p.id)),
+      homeScorersIds: [],
+      homeCards: [],
+      homeScorers: [],
+      awayScorers: [],
+      homeAssists: [],
+      awayAssists: [],
+      leagueData: null,
+      currentMatchDate: "2026-01-12",
+      homeInjuriesList: [],
+      homeFitnessTracker: {},
+      homeAssistsIds: [],
+      homeTacklesIds: [],
+      isLeagueMatch: false,
+      isCupMatch: false,
+      isContinentalMatch: false,
+      awayActivePlayers: awaySquad,
+      closeSimulationView: () => {},
+      squad: homeSquad,
+      applyMatchResults: async () => {},
+      registerMatchResult: async () => {},
+      liveRatings,
+      ratingsFinalized: true,
+      matchSeed: 999,
+      matchEvents: {},
+    });
+    for (let i = 0; i < 40 && typeof extraEls.postMatchConfirmBtn.onclick !== "function"; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    const html = extraEls.postMatchBody.innerHTML;
+    const denseCols = html.match(/class="mx-box mx-notes dense"/g) || [];
+    assert.equal(denseCols.length, 2, "ambas as colunas de notas recebem .dense quando um lado passa de 13");
+    extraEls.postMatchConfirmBtn.onclick();
+    await postPromise;
+    await new Promise((r) => setTimeout(r, 30));
+  } finally {
+    globalThis.document.getElementById = origGet;
+    if (origFrag === undefined) delete globalThis.document.createDocumentFragment;
+    else globalThis.document.createDocumentFragment = origFrag;
+  }
+});

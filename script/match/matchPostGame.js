@@ -117,7 +117,7 @@ export function opponentLeaversReport({ substitutions = [], present = [], awaySc
 
 // Coluna de notas: titulares na ordem de posição e, embaixo, quem entrou.
 // ev = { goals: {nome: n}, assists: {nome: n}, cards: {nome: tipo}, outAt: {nome: "70'"}, inAt: {nome: "64'"} }
-function renderRatingsColumn(teamName, players, ev) {
+function renderRatingsColumn(teamName, players, ev, { dense } = {}) {
   const sorted = sortByDisplayPosition([...(players || [])], (r) => r.pos);
   const starters = sorted.filter((p) => !ev.inAt[p.name]);
   const entered = sorted.filter((p) => ev.inAt[p.name]);
@@ -136,9 +136,10 @@ function renderRatingsColumn(teamName, players, ev) {
   const body = sorted.length
     ? starters.map(rowHtml).join("") + (entered.length ? `<div class="mx-pin">Entraram</div>${entered.map(rowHtml).join("")}` : "")
     : `<div class="mx-empty">Sem notas registradas.</div>`;
-  // Com muitas trocas (mais de 13 linhas) a lista aperta para caber sem rolar.
-  const dense = sorted.length > 13 ? " dense" : "";
-  return `<section class="mx-box mx-notes${dense}"><h4 class="mx-h4">Notas · ${escapeHtml(teamName)}</h4><div class="mx-plist">${body}</div></section>`;
+  // Com muitas trocas (mais de 13 linhas) as duas colunas apertam juntas para manter a mesma escala.
+  const isDense = dense !== undefined ? Boolean(dense) : sorted.length > 13;
+  const denseCls = isDense ? " dense" : "";
+  return `<section class="mx-box mx-notes${denseCls}"><h4 class="mx-h4">Notas · ${escapeHtml(teamName)}</h4><div class="mx-plist">${body}</div></section>`;
 }
 
 // Liga: posição antes e depois e a vizinhança na tabela, como na maquete.
@@ -666,6 +667,9 @@ export const handleMatchPostGame = async ({
         });
     const penLine = leftPen !== null && rightPen !== null ? `<small class="mx-pens">pên. ${leftPen} × ${rightPen}</small>` : "";
 
+    const useDenseRatings =
+      Math.max((leftPlayersReport || []).length, (rightPlayersReport || []).length) > 13;
+
     postMatchBody.innerHTML = `
       <section class="mx-box mx-hero">
         <div class="mx-hs l">
@@ -682,7 +686,7 @@ export const handleMatchPostGame = async ({
         </div>
       </section>
       <div class="mx-main3 mx-pgrid">
-        ${renderRatingsColumn(leftName, leftPlayersReport, leftEv)}
+        ${renderRatingsColumn(leftName, leftPlayersReport, leftEv, { dense: useDenseRatings })}
         <section class="mx-box mx-pc">
           <h4 class="mx-h4">Estatísticas da partida</h4>
           <div class="mx-pstats">${formatStatGroupsHtml(matchStats, isUserHome, [leftEv.cardCount, rightEv.cardCount])}</div>
@@ -690,7 +694,7 @@ export const handleMatchPostGame = async ({
           ${impactHtml || otherImpact}
           <div class="mx-pact"><button type="button" id="postMatchConfirmBtn" class="mx-btn mx-btn-green">Confirmar e voltar ao Painel</button></div>
         </section>
-        ${renderRatingsColumn(rightName, rightPlayersReport, rightEv)}
+        ${renderRatingsColumn(rightName, rightPlayersReport, rightEv, { dense: useDenseRatings })}
       </div>
     `;
 
