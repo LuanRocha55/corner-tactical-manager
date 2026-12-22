@@ -323,7 +323,7 @@ async function fullRun(seed = 424242) {
   const c = countingRng(seed);
   const sim = await openVasco(seed, { rng: c.rng });
   let guard = 0;
-  while (sim.getSnapshot().minute < 90 && guard++ < 80) await sim.stepMinute();
+  while (!sim.getSnapshot().isMatchEnded && guard++ < 120) await sim.stepMinute();
   const snap = sim.getSnapshot();
   sim.stop();
   return { snap, draws: c.counter.draws };
@@ -373,7 +373,7 @@ async function playtestFatia1() {
     "narração e estatísticas visíveis juntas, lado a lado");
 
   let guard = 0;
-  while (!(sim.getSnapshot().minute === 45) && guard++ < 40) await sim.stepMinute();
+  while (!sim.getSnapshot().isHalfTime && guard++ < 60) await sim.stepMinute();
   see("intervalo em cartão, nada abre sozinho", shown("simMatchCard") && /Intervalo/.test(elements.simMatchCard.innerHTML) && shown("simGameView") && !shown("simBenchView"),
     `cartão "${elements.simMatchCard.innerHTML.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 90)}…"; tela continua no jogo`);
   elements.startSimBtn.onclick();
@@ -467,7 +467,7 @@ async function playtestFatia3() {
   const sim = await openVasco();
   const possSeen = [];
   let guard = 0;
-  while (sim.getSnapshot().minute < 90 && guard++ < 80) {
+  while (!sim.getSnapshot().isMatchEnded && guard++ < 120) {
     await sim.stepMinute();
     if (possSeen.length < 3) possSeen.push(`${elements.simTime.innerText}: posse ${elements.statPossession.innerHTML.match(/<span class="sim-stat-num">(\d+%)<\/span>/g)?.map((x) => x.replace(/<[^>]*>/g, "")).join(" - ")}, passes ${elements.statPasses.innerHTML.match(/<span class="sim-stat-num">(\d+)<\/span>/g)?.map((x) => x.replace(/\D/g, "")).join("-")}`);
   }
@@ -513,7 +513,7 @@ async function playtestFatia3() {
   const frozen = live.getClockMinute();
   const label = elements.simTime.innerText;
   await sleep(250);
-  see("pausa imediata com indicador", live.getClockMinute() === frozen && /^Pausado · \d+'$/.test(label),
+  see("pausa imediata com indicador", live.getClockMinute() === frozen && /^Pausado · \d+(\+\d+)?'$/.test(label),
     `relógio parado em ${frozen}' por 250ms; rótulo "${label}"`);
   elements.pauseSimBtn.onclick();
   await sleep(120);
@@ -636,7 +636,7 @@ async function playtestAjustes() {
   const c = countingRng(424242);
   const sim2 = await openVasco(424242, { rng: c.rng });
   let guard = 0;
-  while (sim2.getSnapshot().minute < 90 && guard++ < 80) {
+  while (!sim2.getSnapshot().isMatchEnded && guard++ < 120) {
     await sim2.stepMinute();
     if (guard === 5) for (const i of [2, 5, 8]) drag(i, spotOf(i), [15 + i * 5, 20 + i * 4]);
   }

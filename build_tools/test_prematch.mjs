@@ -12,7 +12,7 @@ async function run(seed, opts = {}) {
   const c = countingRng(seed);
   const sim = await openVasco(seed, { rng: c.rng, ...opts });
   let guard = 0;
-  while (sim.getSnapshot().minute < 90 && guard++ < 80) await sim.stepMinute();
+  while (!sim.getSnapshot().isMatchEnded && guard++ < 120) await sim.stepMinute();
   const snap = sim.getSnapshot();
   sim.stop();
   return coreOf(snap, c.counter.draws);

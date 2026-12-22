@@ -251,7 +251,7 @@ async function runFullSeededMatch(seed, { finalize = false, tactics, teamName = 
     ...(tactics ? { tactics } : {}),
   });
   let guard = 0;
-  while (sim.getSnapshot().minute < 90 && guard++ < 80) {
+  while (!sim.getSnapshot().isMatchEnded && guard++ < 120) {
     await sim.stepMinute();
   }
   const snap = sim.getSnapshot();

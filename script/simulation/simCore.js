@@ -523,6 +523,11 @@ export async function openMatchSimulation(options = {}) {
   startBtn.style.cursor = "pointer";
 
   let minute = 0;
+  let stoppageMinute = 0;
+  let firstHalfAdded = 0;
+  let secondHalfAdded = 0;
+  let isMatchEnded = false;
+  const currentMatchMinute = () => minute + stoppageMinute;
   let homeScore = 0;
   let awayScore = 0;
   let isHalfTime = false;
@@ -542,7 +547,7 @@ export async function openMatchSimulation(options = {}) {
   const awayGoalAssists = [];
   const eventMinute = new WeakMap();
   const stampMinute = (card) => {
-    eventMinute.set(card, minute);
+    eventMinute.set(card, currentMatchMinute());
     return card;
   };
   // Substituições como evento (A1): só registro, sem sorteio. Dos dois lados.
@@ -550,7 +555,8 @@ export async function openMatchSimulation(options = {}) {
   const recordSubstitution = (side, outP, inP) => {
     substitutions.push({
       // Troca do usuário é narrada na hora com o relógio exibido; a do rival segue o lance.
-      minute: side === "home" && revealBuffer ? clockMinute : minute,
+      minute: side === "home" && revealBuffer ? clockMinute + clockStoppage : currentMatchMinute(),
+      firstHalf: !secondHalfStarted,
       side,
       outId: outP?.id ?? null,
       outName: outP?.name || "",
@@ -683,7 +689,9 @@ export async function openMatchSimulation(options = {}) {
   // O motor roda o lance inteiro à frente (minute=b) com saídas de tela
   // retidas em revealBuffer; o relógio caminha a→b e só então revela.
   let clockMinute = 0;
+  let clockStoppage = 0;
   let clockTargetB = null;
+  let clockTargetStep = null;
   let clockInstant = false;
   let clockRunning = false;
   let clockGeneration = 0;
@@ -692,6 +700,11 @@ export async function openMatchSimulation(options = {}) {
   let revealBuffer = null;
   let pendingAlert = null;
   const clockHistory = [];
+  const setClockFromStep = (step) => {
+    const cap = secondHalfStarted ? 90 : 45;
+    clockMinute = Math.min(cap, step);
+    clockStoppage = Math.max(0, step - cap);
+  };
   const isBuffering = () => revealBuffer !== null;
   const sleepRaw = (ms) =>
     ms <= 0 ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, ms));
@@ -710,22 +723,30 @@ export async function openMatchSimulation(options = {}) {
     playSoundRaw(sound);
   };
   const writeClockMinute = () => {
-    if (clockHistory.at(-1) !== clockMinute) clockHistory.push(clockMinute);
-    renderClock(clockMinute);
+    if (clockStoppage === 0 && clockHistory.at(-1) !== clockMinute) clockHistory.push(clockMinute);
+    renderClock(clockMinute, clockStoppage);
     syncProgressUI();
     renderLiveFlow();
   };
   // Relógio único (placar e faixa do Banco): tempo, minuto e estado de pausa.
-  const renderClock = (m = revealBuffer ? clockMinute : minute) => {
+  const renderClock = (
+    m = revealBuffer ? clockMinute : minute,
+    st = revealBuffer ? clockStoppage : stoppageMinute,
+  ) => {
     if (!timeEl) return;
-    const htBreak = isHalfTime && minute === 45 && m === 45 && startBtn?.style?.display !== "none";
-    const ended = m >= 90 && minute >= 90;
-    // O motor marca o intervalo antes do relógio chegar a 45: período e pausa
+    const htBreak =
+      isHalfTime &&
+      !secondHalfStarted &&
+      m === 45 &&
+      st >= firstHalfAdded &&
+      startBtn?.style?.display !== "none";
+    const ended = isMatchEnded && m >= 90 && st >= secondHalfAdded;
+    // O motor marca o intervalo antes do relógio chegar a 45+X: período e pausa
     // seguem o que o relógio mostra, não o estado adiantado do motor.
     const period = ended ? "Encerrado" : htBreak ? "Intervalo" : secondHalfStarted ? "2º tempo" : "1º tempo";
     const enginePauseAhead = isHalfTime && !secondHalfStarted;
     const paused = kickedOff && !htBreak && !ended && (userPaused || (isPaused && !enginePauseAhead));
-    timeEl.innerText = paused ? `Pausado · ${formatMatchMinute(m)}` : `${period} · ${formatMatchMinute(m)}`;
+    timeEl.innerText = paused ? `Pausado · ${formatMatchMinute(m, st)}` : `${period} · ${formatMatchMinute(m, st)}`;
     timeEl.classList?.toggle("paused", paused);
     const nowEl = document.getElementById("simTimelineNow");
     if (nowEl) nowEl.textContent = timelineNowText();
@@ -740,7 +761,7 @@ export async function openMatchSimulation(options = {}) {
   };
   const waitForClockB = () => {
     if (!revealBuffer || clockInstant) return Promise.resolve();
-    if (clockTargetB !== null && clockMinute >= clockTargetB) return Promise.resolve();
+    if (clockTargetStep !== null && clockMinute + clockStoppage >= clockTargetStep) return Promise.resolve();
     if (!clockGatePromise)
       clockGatePromise = new Promise((resolve) => {
         clockGateResolve = resolve;
@@ -769,11 +790,13 @@ export async function openMatchSimulation(options = {}) {
       applyMatchAlertPause(pending.bannerHtml, pending.autoSelectSlotIdx);
     }
   };
-  const waitOneClockMinute = async (gen, target) => {
+  const waitOneClockMinute = async (gen, targetStep) => {
     let elapsed = 0;
     while (elapsed < getClockMsPerMinute()) {
       if (gen !== clockGeneration || !isSimulationActive) return false;
-      const cutWalk = target === 45 || target === 90;
+      const cutWalk =
+        (isHalfTime && !secondHalfStarted && targetStep === 45 + firstHalfAdded) ||
+        (isMatchEnded && targetStep === 90 + secondHalfAdded);
       if (userPaused || (isPaused && !cutWalk)) {
         await sleepRaw(25);
         continue;
@@ -789,28 +812,32 @@ export async function openMatchSimulation(options = {}) {
   const clockLoop = async (gen) => {
     try {
       while (gen === clockGeneration && isSimulationActive) {
-        if (minute >= 90) break;
-        if (isHalfTime && minute === 45 && startBtn?.style?.display !== "none") break;
+        if (isMatchEnded) break;
+        if (isHalfTime && !secondHalfStarted && startBtn?.style?.display !== "none") break;
         if (isPaused) {
           await sleepRaw(25);
           continue;
         }
         revealBuffer = { logs: [], sounds: [], after: [] };
         clockTargetB = null;
+        clockTargetStep = null;
         clockGatePromise = null;
         clockGateResolve = null;
         const lancePromise = runMinute();
         lancePromise.catch(() => {});
         if (gen !== clockGeneration || !isSimulationActive) break;
         clockTargetB = minute;
+        clockTargetStep = minute + stoppageMinute;
+        let curStep = clockMinute + clockStoppage;
         let aborted = false;
-        while (clockMinute < clockTargetB) {
-          const ok = await waitOneClockMinute(gen, clockTargetB);
+        while (curStep < clockTargetStep) {
+          const ok = await waitOneClockMinute(gen, clockTargetStep);
           if (!ok || gen !== clockGeneration || !isSimulationActive) {
             aborted = true;
             break;
           }
-          clockMinute += 1;
+          curStep += 1;
+          setClockFromStep(curStep);
           writeClockMinute();
         }
         if (aborted) {
@@ -818,7 +845,7 @@ export async function openMatchSimulation(options = {}) {
           resolveClockGate();
           break;
         }
-        clockMinute = clockTargetB;
+        setClockFromStep(clockTargetStep);
         writeClockMinute();
         flushReveal();
         resolveClockGate();
@@ -892,7 +919,7 @@ export async function openMatchSimulation(options = {}) {
         !isPaused &&
         isSimulationActive &&
         startBtn?.style?.display === "none" &&
-        minute < 90 &&
+        !isMatchEnded &&
         !controlsLocked
       ) {
         scheduleSimInterval();
@@ -910,7 +937,7 @@ export async function openMatchSimulation(options = {}) {
   let benchAutoPaused = false;
   const setMatchView = (view) => {
     if (view === "bench" && currentMatchView !== "bench") {
-      const running = isSimulationActive && kickedOff && !isPaused && minute < 90 && pauseSimBtn?.style?.display !== "none";
+      const running = isSimulationActive && kickedOff && !isPaused && !isMatchEnded && pauseSimBtn?.style?.display !== "none";
       if (running) {
         togglePause();
         benchAutoPaused = true;
@@ -1024,10 +1051,10 @@ export async function openMatchSimulation(options = {}) {
   // Poder da Prancheta no Banco (A2). Nada aqui roda sem toque do usuário, então a
   // partida sem toques segue idêntica; nenhuma ação gasta substituição.
   const pitchToolsLocked = () => {
-    const locked = controlsLocked || minute >= 90;
+    const locked = controlsLocked || isMatchEnded;
     if (locked && subPreviewEl) {
       subPreviewEl.classList.remove("ready");
-      subPreviewEl.innerHTML = minute >= 90
+      subPreviewEl.innerHTML = isMatchEnded
         ? "Partida encerrada: a escalação não muda mais."
         : "Lance em andamento: espere ele terminar para mexer na escalação.";
     }
@@ -1152,7 +1179,7 @@ export async function openMatchSimulation(options = {}) {
     const inP = homeBench[inIdx];
     const outP = homeActivePlayers[outIdx];
     if (!inP || inP.substitutedOut || !outP || outP.isExpelled) return false;
-    if (minute >= 90 || (kickedOff && subsUsed() >= 5) || pendingIds().has(inP.id) || pendingIds().has(outP.id)) return false;
+    if (isMatchEnded || (kickedOff && subsUsed() >= 5) || pendingIds().has(inP.id) || pendingIds().has(outP.id)) return false;
     selectedInIdx = inIdx;
     selectedOutIdx = outIdx;
     swapTargetIdx = -1;
@@ -1192,7 +1219,7 @@ export async function openMatchSimulation(options = {}) {
       const capBtn =
         e.target?.closest?.("[data-make-captain]") ||
         (e.target?.dataset?.makeCaptain ? e.target : null);
-      if (!capBtn || minute >= 90) return;
+      if (!capBtn || isMatchEnded) return;
       const chosen = homeActivePlayers[selectedOutIdx];
       if (!chosen || chosen.isExpelled) return;
       homeActivePlayers.forEach((p) => {
@@ -1329,7 +1356,7 @@ export async function openMatchSimulation(options = {}) {
       const hasAvailableSubs = homeBench.some((p) => !p.substitutedOut);
       const canSub = selectedOutIdx !== -1 && selectedInIdx !== -1 && hasAvailableSubs && (!kickedOff || subsUsed() < 5);
       const canSwap = selectedOutIdx !== -1 && swapTargetIdx !== -1;
-      const enabled = minute < 90 && (canSub || canSwap);
+      const enabled = !isMatchEnded && (canSub || canSwap);
       confirmSubBtn.disabled = !enabled;
       confirmSubBtn.style.opacity = enabled ? "1" : "0.5";
       confirmSubBtn.innerText = canSwap ? "Confirmar troca de posição" : "Confirmar troca";
@@ -1411,7 +1438,7 @@ export async function openMatchSimulation(options = {}) {
         if (subPreviewEl) subPreviewEl.innerHTML = `<strong>${escapeHtml(homeBench[clickedIdx].name)}</strong> já tem troca marcada: entra quando o lance terminar.`;
         return;
       }
-      if (minute < 90 && (!kickedOff || subsUsed() < 5) && hasAvailableSubs) {
+      if (!isMatchEnded && (!kickedOff || subsUsed() < 5) && hasAvailableSubs) {
         selectedInIdx = selectedInIdx === clickedIdx ? -1 : clickedIdx;
         swapTargetIdx = -1;
         renderSubLists(true);
@@ -1872,8 +1899,8 @@ export async function openMatchSimulation(options = {}) {
       renderStatRow("statPasses", "Passes", ...byVenue(hp, ap));
     };
     const renderLiveFlow = () => {
-      if (!revealBuffer || clockTargetB === null || clockTargetB <= flowShown.minute) return;
-      const t = Math.min(1, Math.max(0, (clockMinute - flowShown.minute) / (clockTargetB - flowShown.minute)));
+      if (!revealBuffer || clockTargetStep === null || clockTargetStep <= flowShown.minute) return;
+      const t = Math.min(1, Math.max(0, (clockMinute + clockStoppage - flowShown.minute) / (clockTargetStep - flowShown.minute)));
       const lerp = (a, b) => Math.round(a + (b - a) * t);
       renderFlowStats(lerp(flowShown.poss, homePossession), lerp(flowShown.hp, homePasses), lerp(flowShown.ap, awayPasses));
     };
@@ -1883,18 +1910,23 @@ export async function openMatchSimulation(options = {}) {
   let postMatchEvents = () => ({});
     const updateStatsUI = () => {
       if (isBuffering()) return;
-      flowShown = { minute, poss: homePossession, hp: homePasses, ap: awayPasses };
+      flowShown = { minute: currentMatchMinute(), poss: homePossession, hp: homePasses, ap: awayPasses };
       // Autores dos gols sob o placar; cartões ficam na linha do tempo.
-      const formatScorers = (names, goalMinutes) => {
+      const fmtScoreMin = (m, first) => (first && m > 45 ? `45+${m - 45}'` : !first && m > 90 ? `90+${m - 90}'` : `${m}'`);
+      const formatScorers = (names, goalMinutes, countKey) => {
         const byName = new Map();
-        names.forEach((n, i) => byName.set(n, [...(byName.get(n) || []), goalMinutes[i]]));
+        names.forEach((n, i) => {
+          const m = goalMinutes[i] ?? 0;
+          const inFirst = !isHalfTime ? true : firstHalfCounts ? i < firstHalfCounts[countKey] : m <= 45;
+          byName.set(n, [...(byName.get(n) || []), fmtScoreMin(m, inFirst)]);
+        });
         return [...byName.entries()]
-          .map(([n, mins]) => `<span class="sim-scorer-item">${escapeHtml(n)} ${mins.map((m) => formatMatchMinute(m ?? 0)).join(", ")}</span>`)
+          .map(([n, labels]) => `<span class="sim-scorer-item">${escapeHtml(n)} ${labels.join(", ")}</span>`)
           .join(" · ");
       };
       const [leftScorers, rightScorers] = byVenue(
-        formatScorers(homeScorers, homeGoalMinutes),
-        formatScorers(awayScorers, awayGoalMinutes),
+        formatScorers(homeScorers, homeGoalMinutes, "hg"),
+        formatScorers(awayScorers, awayGoalMinutes, "ag"),
       );
       const ballEl = document.getElementById("simScorersBall");
       if (ballEl) ballEl.innerHTML = homeScorers.length + awayScorers.length ? uiIcon("ball", 14) : "";
@@ -1916,7 +1948,7 @@ export async function openMatchSimulation(options = {}) {
     };
 
   const togglePause = () => {
-    if (!isSimulationActive || minute >= 90) return;
+    if (!isSimulationActive || isMatchEnded) return;
     if (isPaused) {
       isPaused = false;
       userPaused = false;
@@ -1933,7 +1965,7 @@ export async function openMatchSimulation(options = {}) {
       renderSubLists(true);
       checkSubButton();
       const waitingHalfTimeRestart =
-        isHalfTime && minute === 45 && startBtn?.style?.display !== "none";
+        isHalfTime && !secondHalfStarted && startBtn?.style?.display !== "none";
       if (!waitingHalfTimeRestart) hideMatchCard();
       if (!controlsLocked && !waitingHalfTimeRestart) {
         scheduleSimInterval();
@@ -1964,7 +1996,7 @@ export async function openMatchSimulation(options = {}) {
   };
 
   const applyMatchAlertPause = (bannerHtml, autoSelectSlotIdx = -1) => {
-    if (!isSimulationActive || minute >= 90 || startBtn?.style?.display !== "none") return;
+    if (!isSimulationActive || isMatchEnded || startBtn?.style?.display !== "none") return;
     isPaused = true;
     clearInterval(simInterval);
     if (pauseSimBtn) {
@@ -2026,7 +2058,7 @@ export async function openMatchSimulation(options = {}) {
   };
 
   const handleAISubstitutions = () => {
-    if (minute < 55 || minute >= 90 || awaySubs >= 5 || awayBench.length === 0) return;
+    if (minute < 55 || minute >= 90 || isMatchEnded || awaySubs >= 5 || awayBench.length === 0) return;
 
     const outfieldActive = awayActivePlayers
       .map((p, idx) => ({ p, idx }))
@@ -2094,7 +2126,7 @@ export async function openMatchSimulation(options = {}) {
 
   // Aplica a troca de lugar entre dois titulares (já validada).
   const applySwap = (a, b) => {
-    if (minute >= 90) return false;
+    if (isMatchEnded) return false;
     const ia = homeActivePlayers.indexOf(a);
     const ib = homeActivePlayers.indexOf(b);
     if (ia < 0 || ib < 0 || a.isExpelled || b.isExpelled) return false;
@@ -2108,7 +2140,7 @@ export async function openMatchSimulation(options = {}) {
 
   // Aplica a substituição ao vivo (já validada): sai outPlayer, entra inPlayer.
   const applySub = (outPlayer, inPlayer) => {
-    if (minute >= 90) return false;
+    if (isMatchEnded) return false;
     const outIdx = homeActivePlayers.indexOf(outPlayer);
     const inIdx = homeBench.indexOf(inPlayer);
     if (outIdx < 0 || inIdx < 0 || outPlayer.isExpelled || inPlayer.substitutedOut || homeSubs >= 5) return false;
@@ -2123,7 +2155,7 @@ export async function openMatchSimulation(options = {}) {
     );
     inPlayer.captain = false;
     inPlayer.ratingFrozen = false;
-    inPlayer.enteredAtMinute = minute;
+    inPlayer.enteredAtMinute = currentMatchMinute();
     inPlayer.awayScoreAtEntry = awayScore;
     homeBench.push(outPlayer);
 
@@ -2175,7 +2207,7 @@ export async function openMatchSimulation(options = {}) {
   const flushPendingChanges = () => {
     if (!pendingChanges.length) return;
     const queue = pendingChanges.splice(0);
-    if (!isSimulationActive || minute >= 90) {
+    if (!isSimulationActive || isMatchEnded) {
       tacticalNote(`${uiIcon("clock", 13)} Partida encerrada antes do fim do lance: as trocas marcadas não entraram.`);
     } else {
       queue.forEach((c) => {
@@ -2188,7 +2220,7 @@ export async function openMatchSimulation(options = {}) {
 
   if (confirmSubBtn) {
     confirmSubBtn.onclick = () => {
-      if (minute >= 90) return;
+      if (isMatchEnded) return;
       // Lance em andamento: a troca fica marcada e vale quando ele terminar.
       const queueIt = (change, note) => {
         pendingChanges.push(change);
@@ -2304,7 +2336,8 @@ export async function openMatchSimulation(options = {}) {
   // ANTES do apito final de 90' (e 46'/47' antes do intervalo de 45').
   // Exibe como acréscimo (90+1', 45+2') sem alterar o minuto interno, para
   // não mudar resultados de partidas com a mesma semente.
-  const formatMatchMinute = (m) => {
+  const formatMatchMinute = (m, st = 0) => {
+    if (st > 0) return `${m}+${st}'`;
     if (!isHalfTime && m > 45) return `45+${m - 45}'`;
     if (m > 90) return `90+${m - 90}'`;
     return `${m}'`;
@@ -2336,14 +2369,14 @@ export async function openMatchSimulation(options = {}) {
       awayGoals: goals(awayScorers, awayGoalMinutes, awayGoalAssists, "ag"),
       homeCards: cards(homeCards, "hc"),
       awayCards: cards(awayCards, "ac"),
-      substitutions: substitutions.map((sub) => ({ side: sub.side, outName: sub.outName, outPos: sub.outPos, inName: sub.inName, label: timelineMinute(sub.minute, sub.minute < 45) })),
+      substitutions: substitutions.map((sub) => ({ side: sub.side, outName: sub.outName, outPos: sub.outPos, inName: sub.inName, label: timelineMinute(sub.minute, sub.firstHalf ?? sub.minute < 45) })),
       flowSvg: document.getElementById("simFlow")?.innerHTML || "",
     };
   };
   const timelineNowText = () => {
     if (!kickedOff) return "";
-    if (minute >= 90 && clockMinute >= 90) return `Fim de jogo · ${scoreText().replace(" x ", " × ")}`;
-    return `Agora · ${formatMatchMinute(revealBuffer ? clockMinute : minute)}`;
+    if (isMatchEnded && clockMinute >= 90 && clockStoppage >= secondHalfAdded) return `Fim de jogo · ${scoreText().replace(" x ", " × ")}`;
+    return `Agora · ${revealBuffer ? formatMatchMinute(clockMinute, clockStoppage) : formatMatchMinute(minute, stoppageMinute)}`;
   };
   renderTimeline = () => {
     const host = document.getElementById("simTimeline");
@@ -2368,7 +2401,7 @@ export async function openMatchSimulation(options = {}) {
       }),
     );
     substitutions.forEach((sub, i) =>
-      events.push({ side: sub.side === "home" ? "user" : "opp", type: "sw", name: sub.inName, out: sub.outName, m: sub.minute, first: sub.minute < 45, seq: 300 + i }),
+      events.push({ side: sub.side === "home" ? "user" : "opp", type: "sw", name: sub.inName, out: sub.outName, m: sub.minute, first: sub.firstHalf ?? sub.minute < 45, seq: 300 + i }),
     );
     if (!events.length) {
       host.innerHTML = kickedOff ? `<div class="mx-div" id="simTimelineNow">${escapeHtml(timelineNowText())}</div><div class="mx-tl-empty">Sem gols, cartões ou trocas ainda.</div>` : `<div class="mx-tl-empty">Gols, cartões e trocas aparecem aqui.</div>`;
@@ -2451,7 +2484,7 @@ export async function openMatchSimulation(options = {}) {
     const marks = [];
     // Acréscimo do 1º tempo (motor em 46'+ antes do apito) fica no 45'.
     const inFirstHalf = (i, key) => !isHalfTime || (firstHalfCounts && i < firstHalfCounts[key]);
-    const at = (m, first) => (first ? Math.min(45, m) : m);
+    const at = (m, first) => (first ? Math.min(45, m) : Math.min(90, m));
     homeGoalMinutes.forEach((m, i) => marks.push({ minute: at(m, inFirstHalf(i, "hg")), type: "gol", side: "user" }));
     awayGoalMinutes.forEach((m, i) => marks.push({ minute: at(m, inFirstHalf(i, "ag")), type: "gol", side: "opp" }));
     [[homeCards, "user", "hc"], [awayCards, "opp", "ac"]].forEach(([cards, side, key]) => {
@@ -2660,11 +2693,18 @@ export async function openMatchSimulation(options = {}) {
     if (!immediate && lanceCapture) lanceCapture.push(classifyLanceEvent(text, type));
     const withLabel = (meta) => (opts?.label ? { ...meta, label: opts.label } : meta);
     if (!immediate && revealBuffer) {
-      revealBuffer.logs.push({ text, type, minute, meta: withLabel(logMetaFor(text, type, minute)) });
+      const mAt = minute;
+      const stAt = stoppageMinute;
+      const baseMeta = logMetaFor(text, type, mAt);
+      if (stAt > 0 && !opts?.label) baseMeta.label = formatMatchMinute(mAt, stAt);
+      revealBuffer.logs.push({ text, type, minute: currentMatchMinute(), meta: withLabel(baseMeta) });
       return;
     }
-    const at = immediate && revealBuffer ? clockMinute : minute;
-    pushLogEntry(text, type, at, withLabel(logMetaFor(text, type, at)));
+    const mAt = immediate && revealBuffer ? clockMinute : minute;
+    const stAt = immediate && revealBuffer ? clockStoppage : stoppageMinute;
+    const baseMeta = logMetaFor(text, type, mAt);
+    if (stAt > 0 && !opts?.label) baseMeta.label = formatMatchMinute(mAt, stAt);
+    pushLogEntry(text, type, mAt + stAt, withLabel(baseMeta));
   };
 
   const stageCanvasEl = document.getElementById("simStageCanvas");
@@ -2693,7 +2733,7 @@ export async function openMatchSimulation(options = {}) {
       if (
         isSimulationActive &&
         !isPaused &&
-        minute < 90 &&
+        !isMatchEnded &&
         startBtn?.style?.display === "none"
       ) {
         scheduleSimInterval();
@@ -2719,7 +2759,9 @@ export async function openMatchSimulation(options = {}) {
   };
   const previewRegister = () => {
     if (!lancePreview || !lanceCapture) return null;
-    const cut = minute === 45 || minute === 90;
+    const cut =
+      (isHalfTime && !secondHalfStarted && stoppageMinute >= firstHalfAdded) ||
+      isMatchEnded;
     return {
       from: lancePreview.from,
       to: minute,
@@ -2847,7 +2889,7 @@ export async function openMatchSimulation(options = {}) {
   const registerHomeGoal = (jogador, { allowAssist = true, assistChance = 0.65 } = {}) => {
     homeScore++;
     homeScorers.push(jogador.name);
-    homeGoalMinutes.push(minute);
+    homeGoalMinutes.push(currentMatchMinute());
     homeScorersIds.push(jogador.id);
     let assisterName = "";
     const possibleAssisters = homeActivePlayers.filter(
@@ -2871,7 +2913,7 @@ export async function openMatchSimulation(options = {}) {
   const registerAwayGoal = (oppAttackerName, { allowAssist = true, assistChance = 0.65 } = {}) => {
     awayScore++;
     awayScorers.push(oppAttackerName);
-    awayGoalMinutes.push(minute);
+    awayGoalMinutes.push(currentMatchMinute());
     let assisterName = "";
     const possibleAssisters = awayActivePlayers.filter(
       (p) => p && !p.isExpelled && p.name !== oppAttackerName && !isGoalkeeper(p),
@@ -2889,7 +2931,67 @@ export async function openMatchSimulation(options = {}) {
   };
 
   const runMinuteImpl = async () => {
-    minute += matchRng.int(2, 4);
+    if (isMatchEnded) return;
+    if (isHalfTime && !secondHalfStarted) {
+      secondHalfStarted = true;
+      minute = 45;
+      stoppageMinute = 0;
+    }
+
+    let whistleAtEnd = null;
+    if (!isHalfTime) {
+      if (firstHalfAdded === 0) {
+        minute += matchRng.int(2, 4);
+        if (minute >= 45) {
+          const firstHalfEvents =
+            homeScore + awayScore + homeCards.length + awayCards.length + homeInjuriesList.length;
+          firstHalfAdded = Math.min(4, Math.max(2, 1 + Math.floor(firstHalfEvents / 2) + matchRng.int(1, 2)));
+          const overshoot = Math.max(1, Math.min(firstHalfAdded - 1, minute - 45 || 1));
+          minute = 45;
+          stoppageMinute = overshoot;
+          addLog(
+            `Placa levantada! O quarto árbitro indica +${firstHalfAdded} minutos de acréscimo no 1º tempo.`,
+            "log-neutral",
+            { label: "45'" },
+          );
+        }
+      } else {
+        stoppageMinute += matchRng.int(1, 2);
+        if (stoppageMinute >= firstHalfAdded) {
+          stoppageMinute = firstHalfAdded;
+          whistleAtEnd = "ht";
+        }
+      }
+    } else {
+      if (secondHalfAdded === 0) {
+        minute += matchRng.int(2, 4);
+        if (minute >= 90) {
+          const secondHalfEvents =
+            homeScore +
+            awayScore +
+            homeCards.length +
+            awayCards.length +
+            homeSubs +
+            awaySubs +
+            homeInjuriesList.length;
+          secondHalfAdded = Math.min(6, Math.max(3, 2 + Math.floor(secondHalfEvents / 3) + matchRng.int(1, 2)));
+          const overshoot = Math.max(1, Math.min(secondHalfAdded - 1, minute - 90 || 1));
+          minute = 90;
+          stoppageMinute = overshoot;
+          addLog(
+            `Placa levantada! O quarto árbitro indica +${secondHalfAdded} minutos de acréscimo no 2º tempo.`,
+            "log-neutral",
+            { label: "90'" },
+          );
+        }
+      } else {
+        stoppageMinute += matchRng.int(1, 2);
+        if (stoppageMinute >= secondHalfAdded) {
+          stoppageMinute = secondHalfAdded;
+          whistleAtEnd = "ft";
+        }
+      }
+    }
 
     const homePowers = calculateMatchPowers(
       homeActivePlayers,
@@ -3006,15 +3108,15 @@ export async function openMatchSimulation(options = {}) {
       }
     }
 
-    if (minute >= 45 && !isHalfTime) {
+    if (whistleAtEnd === "ht") {
       // Só exibição: o que já aconteceu fica no 1º tempo do fluxo, mesmo nos acréscimos.
       firstHalfCounts = { hg: homeGoalMinutes.length, ag: awayGoalMinutes.length, hc: homeCards.length, ac: awayCards.length };
-      // O apito leva o minuto real do fim (45+2'), não um 45' abaixo do último lance.
-      const htLabel = formatMatchMinute(minute);
+      // O apito leva o minuto real do fim (45+X'), nunca abaixo do último lance.
+      const htLabel = formatMatchMinute(45, firstHalfAdded);
       minute = 45;
       isHalfTime = true;
       isPaused = true;
-      if (!isBuffering()) renderClock(45);
+      if (!isBuffering()) renderClock(45, firstHalfAdded);
       syncProgressUI();
       clearInterval(simInterval);
       playSound(soundWhistle);
@@ -3036,16 +3138,17 @@ export async function openMatchSimulation(options = {}) {
         pauseSimBtn.style.display = "none";
         setSimControlsDisabled(false);
         renderSubLists();
-        renderClock(45);
+        renderClock(45, firstHalfAdded);
       });
-      logInfo("MATCH", `Intervalo (45'): ${homeScore} x ${awayScore}`);
+      logInfo("MATCH", `Intervalo (${htLabel}): ${homeScore} x ${awayScore}`);
       return;
     }
 
-    if (minute >= 90) {
-      const ftLabel = formatMatchMinute(minute);
+    if (whistleAtEnd === "ft") {
+      const ftLabel = formatMatchMinute(90, secondHalfAdded);
       minute = 90;
-      if (!isBuffering()) renderClock(90);
+      isMatchEnded = true;
+      if (!isBuffering()) renderClock(90, secondHalfAdded);
       syncProgressUI();
       clearInterval(simInterval);
       playSound(soundWhistle);
@@ -3057,7 +3160,7 @@ export async function openMatchSimulation(options = {}) {
         "log-neutral",
         { label: ftLabel },
       );
-      logInfo("MATCH", `Fim de jogo (90'): ${userTeamName} ${homeScore} x ${awayScore} ${currentOpponent.name}`);
+      logInfo("MATCH", `Fim de jogo (${ftLabel}): ${userTeamName} ${homeScore} x ${awayScore} ${currentOpponent.name}`);
 
       // Fonte única para nota final: aplica o cálculo pós-jogo uma vez no apito final
       // e sincroniza campinho + modal final + histórico. Quem saiu mantém a nota
@@ -3304,7 +3407,7 @@ export async function openMatchSimulation(options = {}) {
 
     updateStatsUI();
 
-    if (!isBuffering()) renderClock(minute);
+    if (!isBuffering()) renderClock(minute, stoppageMinute);
     syncProgressUI();
     const rand = matchRng.next() * 100;
 
@@ -3422,7 +3525,7 @@ export async function openMatchSimulation(options = {}) {
           } finally {
             if (isSimulationActive) {
               setSimControlsDisabled(false);
-              if (!isPaused && minute < 90 && !(isHalfTime && minute === 45 && startBtn?.style?.display !== "none")) {
+              if (!isPaused && !isMatchEnded && !(isHalfTime && !secondHalfStarted && startBtn?.style?.display !== "none")) {
                 scheduleSimInterval();
               }
             }
@@ -3513,7 +3616,7 @@ export async function openMatchSimulation(options = {}) {
             } finally {
               if (isSimulationActive) {
                 setSimControlsDisabled(false);
-                if (!isPaused && minute < 90 && !(isHalfTime && minute === 45 && startBtn?.style?.display !== "none")) {
+                if (!isPaused && !isMatchEnded && !(isHalfTime && !secondHalfStarted && startBtn?.style?.display !== "none")) {
                   scheduleSimInterval();
                 }
               }
@@ -3643,7 +3746,7 @@ export async function openMatchSimulation(options = {}) {
           } finally {
             if (isSimulationActive) {
               setSimControlsDisabled(false);
-              if (!isPaused && minute < 90 && !(isHalfTime && minute === 45 && startBtn?.style?.display !== "none")) {
+              if (!isPaused && !isMatchEnded && !(isHalfTime && !secondHalfStarted && startBtn?.style?.display !== "none")) {
                 scheduleSimInterval();
               }
             }
@@ -3734,7 +3837,7 @@ export async function openMatchSimulation(options = {}) {
           } finally {
             if (isSimulationActive) {
               setSimControlsDisabled(false);
-              if (!isPaused && minute < 90 && !(isHalfTime && minute === 45 && startBtn?.style?.display !== "none")) {
+              if (!isPaused && !isMatchEnded && !(isHalfTime && !secondHalfStarted && startBtn?.style?.display !== "none")) {
                 scheduleSimInterval();
               }
             }
@@ -3906,7 +4009,7 @@ export async function openMatchSimulation(options = {}) {
                         ? `${uiIcon("card-red", 15)} <strong>GOLEIRO EXPULSO (${escapeHtml(p.name)})!</strong> Jogo pausado: escolha 1 jogador de linha no campo e seu goleiro reserva no Banco (ele entrará direto no GOL).`
                         : `${uiIcon("card-red", 15)} <strong>EXPULSÃO (${escapeHtml(p.name)})!</strong> Jogo pausado para reorganizar o time no campinho ou fazer substituições.`,
                     );
-                  } else if (!isPaused && minute < 90 && !(isHalfTime && minute === 45 && startBtn?.style?.display !== "none")) {
+                  } else if (!isPaused && !isMatchEnded && !(isHalfTime && !secondHalfStarted && startBtn?.style?.display !== "none")) {
                     scheduleSimInterval();
                   }
                 }
@@ -4062,7 +4165,7 @@ export async function openMatchSimulation(options = {}) {
               } finally {
                 if (isSimulationActive) {
                   setSimControlsDisabled(false);
-                  if (!isPaused && minute < 90 && !(isHalfTime && minute === 45 && startBtn?.style?.display !== "none")) {
+                  if (!isPaused && !isMatchEnded && !(isHalfTime && !secondHalfStarted && startBtn?.style?.display !== "none")) {
                     scheduleSimInterval();
                   }
                 }
@@ -4192,7 +4295,7 @@ export async function openMatchSimulation(options = {}) {
         if (!contradicts) addLog(`🎙️ Narrador: "${comment}"`, "log-neutral");
       }
     }
-    if (minute !== 45 && minute !== 90) {
+    if (!whistleAtEnd && stoppageMinute === 0 && minute !== 45 && minute !== 90) {
       let auxStatsChanged = false;
       if (auxStatsRng.next() < 0.48) {
         const homeFoulBias =
@@ -4254,11 +4357,15 @@ export async function openMatchSimulation(options = {}) {
     } finally {
       if (homeShots + awayShots !== shotsAtLanceStart) lastShotMinute = minute;
       if (lanceRegisterEnabled) {
-        const cut = minute === 45 || minute === 90;
+        const cut =
+          (isHalfTime && !secondHalfStarted && stoppageMinute >= firstHalfAdded) ||
+          isMatchEnded;
         lanceRegisters.push(
           Object.freeze({
             from: fromMinute,
             to: minute,
+            stoppage: stoppageMinute,
+            whistle: Boolean(cut),
             possession: homePossession,
             chance: Object.freeze({
               user: lanceChanceProbs ? lanceChanceProbs.home : null,
@@ -4284,6 +4391,7 @@ export async function openMatchSimulation(options = {}) {
       await runMinute();
     } finally {
       clockMinute = minute;
+      clockStoppage = stoppageMinute;
       flushReveal();
       clockInstant = false;
     }
@@ -4298,7 +4406,13 @@ export async function openMatchSimulation(options = {}) {
     // depois de uma parada (expulsão, lesão, pausa). Só texto; o motor não muda.
     const restartKind = !kickedOff ? "kickoff" : isHalfTime && !secondHalfStarted ? "second-half" : "resume";
     kickedOff = true;
-    if (isHalfTime) secondHalfStarted = true;
+    if (isHalfTime && !secondHalfStarted) {
+      secondHalfStarted = true;
+      minute = 45;
+      stoppageMinute = 0;
+      clockMinute = 45;
+      clockStoppage = 0;
+    }
     clearSelection();
     startBtn.style.display = "none";
     const exitBtn = document.getElementById("closeSimBtn");
@@ -4328,15 +4442,15 @@ export async function openMatchSimulation(options = {}) {
   closeSimBtnEl.style.display = "";
   closeSimBtnEl.onclick = async () => {
     clearInterval(simInterval);
-    if (minute > 0 && minute < 90) {
+    if (currentMatchMinute() > 0 && !isMatchEnded) {
       const proceed = await showCustomModal(
-        `O jogo está rolando aos ${minute}' minutos com o placar de ${scoreText()}. Se você sair agora, todo o progresso, gols e estatísticas desta partida serão perdidos. Deseja realmente abandonar o jogo?`,
+        `O jogo está rolando aos ${formatMatchMinute(minute, stoppageMinute)} com o placar de ${scoreText()}. Se você sair agora, todo o progresso, gols e estatísticas desta partida serão perdidos. Deseja realmente abandonar o jogo?`,
         "confirm",
         "btn-danger",
       );
       if (!proceed) {
         const waitingHalfTimeRestart =
-          isHalfTime && minute === 45 && startBtn.style.display !== "none";
+          isHalfTime && !secondHalfStarted && startBtn.style.display !== "none";
         if (!waitingHalfTimeRestart && !isPaused && isSimulationActive) {
           scheduleSimInterval();
         }
@@ -4359,16 +4473,25 @@ export async function openMatchSimulation(options = {}) {
     getClockHistory: () => [...clockHistory],
     getClockState: () => ({
       minute: clockMinute,
+      stoppage: clockStoppage,
       target: clockTargetB,
+      targetStep: clockTargetStep,
       buffering: revealBuffer !== null,
       instant: clockInstant,
       paused: isPaused,
+      halfTime: isHalfTime,
+      ended: isMatchEnded,
       holdingSpecial: stagePresenter?.isHolding?.() || false,
     }),
     getLanceRegisters: () => [...lanceRegisters],
     getSnapshot: () => ({
       seed: matchSeed,
       minute,
+      stoppageMinute,
+      firstHalfAdded,
+      secondHalfAdded,
+      isHalfTime,
+      isMatchEnded,
       homeScore,
       awayScore,
       referee: currentReferee?.name || null,
@@ -4380,6 +4503,11 @@ export async function openMatchSimulation(options = {}) {
       awayCards: [...awayCards],
       homeInjuries: [...homeInjuriesList],
       substitutions: substitutions.map((sub) => ({ ...sub })),
+      homeRatings: Object.fromEntries(
+        [...homeActivePlayers, ...homeBench]
+          .filter((p) => p && homePlayedIds.has(p.id))
+          .map((p) => [p.name, Number((p.matchRating || 6.0).toFixed(1))]),
+      ),
       stats: {
         homePossession,
         awayPossession: 100 - homePossession,
