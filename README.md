@@ -2,7 +2,7 @@
 
 O **Corner — Tactical Manager** é uma plataforma de gestão técnica e simulação de futebol construída com JavaScript modular, prancheta tática interativa, análise visual de elenco e motor de partidas em tempo real — executável tanto no navegador quanto como aplicativo desktop via Electron.
 
-## Capturas do Jogo
+## Visão Geral
 
 ### Prancheta Tática e Entrosamento
 Arraste e posicione os jogadores em campo, visualize conexões de entrosamento, ative a auto-escalação pelo melhor XI e alterne estilos de jogo em tempo real.
@@ -15,7 +15,7 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 ### Gestão de Carreira e Perfil
 * **Múltiplos saves:** slots de carreira isolados no IndexedDB, com espelho em `localStorage` e memória caso o IndexedDB falhe, auto-reparo de banco vazio e backup completo (todas as carreiras) em JSON. Saves antigos (v1) continuam importáveis.
 * **Perfil do treinador:** definição de estilo tático (Posse de Bola, Contra-Ataque, Ataque Total e Retranca) e formação favorita.
-* **Base ampla de clubes:** 739 clubes reais em `data/teams/`, organizados em 82 ligas e competições com nomes em português, país, bandeira e escudos reais (`leagueCatalog.js`, `teamBadgeMap.js`, `badgeService.js`).
+* **Base ampla de clubes:** 739 clubes reais em `data/teams/`, organizados em 64 ligas e competições com nomes em português, país, bandeira e escudos reais (`leagueCatalog.js`, `teamBadgeMap.js`, `badgeService.js`).
 * **Elenco atualizado ao criar a carreira:** um save novo sincroniza o elenco do clube escolhido (veja *Sincronização de elencos* abaixo).
 * **Caixa de entrada:** resultados de partidas, vendas e reforços e avisos da seleção (guarda até 120 mensagens, sem duplicatas). As datas vêm sempre da carreira (`coachInfo.currentDate`), nunca do relógio do sistema.
 * **Painel:** cartão do próximo jogo (posição, OVR médio, forma e favoritismo), listas *Antes da partida* (último jogo, lesões, pendurados, energia dos titulares) e *Depois da partida* (próximo jogo, seleção/Data FIFA, janela de transferências), notícias agrupadas por dia com as não lidas ligadas à caixa de entrada (*Ver todas no Inbox*), confiança da diretoria e da torcida com a variação desde o último jogo, finanças (renda do último jogo em casa, saldo e folha, em €) e calendário do mês ligado à agenda da liga. Propostas recebidas ficam no Mercado e na caixa de entrada.
@@ -54,13 +54,12 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 * **Fluxo da partida em telas próprias:** Pré-jogo → Jogo → Banco → Pós-jogo, no layout das maquetes, sem rolagem de página em 1366x768 e 1920x1080, com a faixa da imagem do tema da competição.
   * **Pré-jogo** (abre ao clicar em Jogar): escalações em campo, OVR médio, destaque, técnico, posição na tabela, últimos 5 jogos e desfalques; favoritismo calculado pela força dos elencos e pelo mando, sem consumir sorteio do RNG; último confronto do histórico real ou aviso de que não há confronto anterior. Botões *Ajustar time* e *Começar partida*; sair só é possível antes de começar.
   * **Jogo:** placar, relógio, velocidades 1x, 2x, 4x e 6x, Espaço pausa, árbitro no cabeçalho, linha do tempo, narração (*Todos* / *Lances chave*), estatísticas e gráfico de fluxo da partida com a sigla do time na legenda (ex.: "Pressão do VAS"). *Finalizar* só aparece no apito final.
-  * **Banco:** abrir pausa a partida e *Voltar ao jogo* retoma (se já estava pausada à mão, continua pausada). Tática, campo com notas, reservas com filtros e cartões SAI/ENTRA; o quadro abaixo mostra só avisos (setor ou lado trocado, improvisado, capitão). Troca ou substituição confirmada durante um lance (escanteio, VAR, cartão) fica marcada como "entra quando o lance terminar" e é aplicada quando o lance termina: já conta no limite de 5, é cancelada com aviso se quem sairia for expulso no lance e não entra se a partida acabar antes.
-  * **Pós-jogo** (tela própria, não mais modal): placar, gols com assistências, MVP, notas no estilo SofaScore dos dois times (as do adversário incluem quem saiu, com o minuto, e contam nas notas da liga), estatísticas, fluxo e "o que mudou na tabela" com a posição antes e depois. *Confirmar* volta ao Painel.
-* **Simulação dinâmica:** narração e log de eventos com gols, cartões, substituições, pênaltis, VAR e sons de estádio sintetizados com Web Audio. A narração não repete a mesma frase em seguida (sorteio pelo RNG com semente).
+  * **Banco:** abrir pausa a partida e *Voltar ao jogo* retoma (se já estava pausada à mão, continua pausada). Tática, mini-campo arrastável com notas, reservas com filtros e cartões SAI/ENTRA; o quadro abaixo mostra só avisos (setor ou lado trocado, improvisado, capitão). Troca ou substituição confirmada durante um lance (escanteio, VAR, cartão) fica marcada como "entra quando o lance terminar" e é aplicada quando o lance termina: já conta no limite de 5, é cancelada com aviso se quem sairia for expulso no lance e não entra se a partida acabar antes.
+  * **Pós-jogo** (tela própria, não mais modal): placar, gols com assistências, MVP unificado entre tela, Inbox e histórico, notas no estilo SofaScore dos dois times com a posição tática do pré-jogo (as do adversário incluem quem saiu, com o minuto, e contam nas notas da liga), estatísticas, fluxo e "o que mudou na tabela" com a posição antes e depois. *Confirmar* volta ao Painel.
+* **Simulação dinâmica:** narração e log de eventos com gols, cartões, substituições (somente antes dos 90'), pênaltis, VAR e sons de estádio sintetizados com Web Audio. A narração não repete a mesma frase em seguida (sorteio pelo RNG com semente), respeita concordância singular/plural e só alerta exaustão em jogadores realmente desgastados.
 * **Simulação unificada dos jogos da IA:** liga, copa nacional e fases continentais usam o mesmo modelo de jogos automáticos. A quantidade esperada de gols depende da diferença de OVR dos elencos e do mando de campo (fator de casa, fator visitante ou campo neutro); a distribuição de gols usa Poisson limitada a 7 gols por equipe. Em finais ou decisões empatadas, a disputa de pênaltis tem conversão baseada no OVR de cada lado. Jogos controlados pelo usuário continuam no motor interativo próprio e não são substituídos por esta simulação.
 * **Semente da carreira:** cada save guarda uma semente; com a mesma semente e a mesma sequência de ações, os resultados sorteados são reproduzíveis. Ela determina jogos simulados pela IA, copas e sorteios, lesões, propostas e convites, treinos e evolução de temporada. Cada partida simulada também registra sua própria semente no histórico.
 * **Acréscimos e placar:** lances após 45' e 90' aparecem como acréscimo (45+2', 90+1'); artilheiros e cartões ficam numa lista compacta, sem nomes cortados.
-* **Mini-campo vertical:** acompanhamento visual da partida em campo vertical.
 * **Lesões e expulsões:** a partida pausa em lesão para substituição; expulsão do goleiro abre a vaga certa no gol.
 * **Estatísticas completas:** posse de bola, chutes no alvo, passes, desarmes e defesas do goleiro.
 * **Fator árbitro:** variação de rigor disciplinar em cada partida.
@@ -153,7 +152,7 @@ Ou, com Python instalado: `python3 -m http.server` na pasta do projeto e abra `h
 O jogo também roda no **GitHub Pages**, publicado a partir da branch `main`.
 
 ### Publicar uma nova versão
-A versão de cache do jogo fica só em `script/core/appVersion.js` (`APP_VERSION`, hoje `3.8.0`). A cada deploy:
+A versão de cache do jogo fica só em `script/core/appVersion.js` (`APP_VERSION`, hoje `3.11.0`). A cada deploy:
 
 1. Mude `APP_VERSION`.
 2. Rode `npm run version:sync`. Ele atualiza o `?v=` dos CSS e scripts e o rótulo de versão do rodapé no `index.html`, e regenera o import map que versiona cada módulo de `script/`.
@@ -239,9 +238,9 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 
 ```bash
 npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
-npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 78 testes
+npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 81 testes
 npm run test:rng     # determinismo do RNG de partidas e da carreira, impressão digital 424242 — 13 testes
-npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 80 testes
+npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 85 testes
 npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 26 testes
 npm run test:squad-groups   # grupos do elenco (principal e banco) — 12 testes
 ```
@@ -258,18 +257,27 @@ O `index.html` inclui um monitor de inicialização que detecta abertura incorre
 * **Ícones:** o bundle UMD minificado de [Lucide 0.344.0](https://www.npmjs.com/package/lucide/v/0.344.0) vem do pacote npm e é servido localmente de `assets/vendor/lucide/`, sem CDN, sob a [licença ISC](assets/vendor/lucide/LICENSE). O arquivo local omite a referência ao mapa de código-fonte. O parâmetro `?v=` segue a versão do app via `npm run version:sync`.
 * **Cache-busting:** CSS, scripts e todos os módulos de `script/` (via import map) são carregados com `?v=X.Y.Z`, a partir de `APP_VERSION`. Veja [Publicar uma nova versão](#publicar-uma-nova-versão).
 
-## Changelog 3.8.0
+## Changelog
 
-**Carreira / Confiança / Eventos**
-* Confiança da diretoria e da torcida (0–100, início 50) com causa da última variação e clamp após cada variação, visível no Painel.
-* Três objetivos de temporada (Liga, Copa só de competição disputada e Gestão), com avaliação no meio e no fim pela inbox.
-* Ultimato abaixo de 20, uma vez por queda, reativando a partir de 30 (sem demissão nesta versão).
-* Eventos com decisão na inbox: máximo 1 por mês, 4 a 6 por temporada, sem repetir, escolhas com consequências exatas (caixa, orçamento e confiança) e probabilidade quando há chance, prazo com escolha padrão, cancelamento se o alvo mudou, bloqueio se quebrar caixa ou elenco.
-* Determinismo isolado com sub-semente própria derivada da semente da carreira; agenda sorteada de uma vez na virada; estado do gerador no save.
-* Migração de save antigo idempotente, com backup, sem consumir o gerador aleatório.
+### 3.11.0 (atual)
+* **Telas dedicadas da partida:** Pré-jogo → Jogo → Banco → Pós-jogo (no lugar do modal), com tema da competição, fluxo da partida, linha do tempo, notas SofaScore dos dois times e impacto na tabela/agregado.
+* **Painel e navegação:** Painel reorganizado e botão *Jogar* único no canto direito do cabeçalho.
+* **Camada visual da partida:** palco determinístico com semente visual isolada, especiais de gol/expulsão e relógio minuto a minuto.
+* **Correções de playtest (locais):** calibração de OVR da API nativa (sem travar em 84), XI balanceado, técnico do adversário preenchido, bloqueio de substituições da IA aos 90+, MVP unificado entre pós-jogo/Inbox/histórico, posições táticas preservadas do pré-jogo ao pós-jogo, perfil do treinador sem rolagem e com contraste corrigido, concordância singular/plural na narração, alerta de exaustão restrito a desgaste real, volume realista de faltas e escanteios preservando `424242` e vírgula decimal padronizada.
 
-**Testes**
-* Nova suíte `test:career-events` com 17 testes de regressão das regras acima.
+### 3.10.0
+* Elenco principal de 23 relacionados + Time B (`squadGroups.js`) e estabilidade de alturas/scrollbars nas telas.
+
+### 3.9.0
+* Agência tática em partida (postura, pressão, ritmo e marcação), liga API com posições da base local e causa explícita na confiança.
+
+### 3.8.1
+* Impacto do resultado de cada partida na confiança da diretoria e da torcida (com idempotência por `matchKey` e verificação de ultimato).
+
+### 3.8.0
+* Confiança da diretoria e da torcida (0–100, início 50), três objetivos de temporada, ultimato abaixo de 20 e eventos com decisão determinísticos na inbox.
+* Migração de save antigo idempotente com backup.
+* Nova suíte `test:career-events` (atualmente com 26 testes).
 
 ## Autor
 
