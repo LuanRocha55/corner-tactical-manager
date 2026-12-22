@@ -4024,11 +4024,13 @@ export async function openMatchSimulation(options = {}) {
             const lossAmount = isGoalkeeper(p) ? 1 : 5;
             p.currentStamina = Math.max(5, p.currentStamina - lossAmount);
             if (isHome) homeFitnessTracker[p.id] = p.currentStamina;
-            addLog(
-              `😰 ${p.name} parece exausto em campo, respirando ofegante após uma sequência intensa.`,
-              "log-chance",
-            );
-            flashStageHighlight("exaustao", p.name);
+            if ((minute >= 35 && p.currentStamina <= 75) || p.currentStamina <= 65) {
+              addLog(
+                `😰 ${p.name} parece exausto em campo, respirando ofegante após uma sequência intensa.`,
+                "log-chance",
+              );
+              flashStageHighlight("exaustao", p.name);
+            }
           }
         }
       }

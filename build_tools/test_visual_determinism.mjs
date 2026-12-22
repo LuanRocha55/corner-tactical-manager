@@ -1641,3 +1641,11 @@ test("Narração respeita concordância singular/plural (sem '1 desarmes', '1 fa
     }
   }
 });
+
+test("Alerta de exaustão não dispara nos primeiros 30 minutos com titulares descansados", async () => {
+  for (const seed of [424242, 1, 2, 3, 4, 5, 7, 13, 42, 99, 1001, 2025, 77777]) {
+    const { snap } = await runBotafogo(seed);
+    const earlyExhaust = snap.logs.filter((e) => /parece exausto/.test(e.text) && e.minute < 35);
+    assert.equal(earlyExhaust.length, 0, `seed ${seed}: exaustão precoce ${JSON.stringify(earlyExhaust)}`);
+  }
+});
