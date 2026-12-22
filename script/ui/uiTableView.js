@@ -196,6 +196,10 @@ export function renderTable() {
         valA = getEffectiveOvr(a);
         valB = getEffectiveOvr(b);
         break;
+      case "matches":
+        valA = a.matchesPlayed || 0;
+        valB = b.matchesPlayed || 0;
+        break;
       case "goals":
         valA = a.goals || 0;
         valB = b.goals || 0;
@@ -259,7 +263,7 @@ export function renderTable() {
   });
 
   if (filteredPlayers.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="15" style="text-align: center; padding: 36px 15px; color: #888; font-size: 0.9rem;">Nenhum jogador encontrado com esses filtros.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="16" style="text-align: center; padding: 36px 15px; color: #888; font-size: 0.9rem;">Nenhum jogador encontrado com esses filtros.</td></tr>`;
     return;
   }
 
@@ -295,6 +299,7 @@ export function renderTable() {
       <td style="min-width: 90px;">${renderStaminaBar(fitLevel, true)}</td>
       <td style="text-align: center;">${getFormHTML(p.form)}</td>
       <td>${renderOvrBadge(pRating, 1)}</td>
+      <td style="text-align: center; font-weight: 700; color: #ddd;">${p.matchesPlayed || 0}</td>
       <td style="text-align: center; font-weight: bold; color: var(--accent);">${p.goals || 0}</td>
       <td style="text-align: center; font-weight: bold; color: #00aaff;">${p.assists || 0}</td>
       <td style="text-align: center; font-weight: bold; color: ${p.avgRating ? getMatchNoteColor(p.avgRating) : "#666"};">${p.avgRating ? p.avgRating.toFixed(1).replace(".", ",") : "--"}</td>
