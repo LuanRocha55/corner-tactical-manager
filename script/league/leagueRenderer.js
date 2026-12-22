@@ -724,9 +724,10 @@ export async function renderFixtures(forceUpdateParams = false) {
               ? `<span class="fixture-comp-badge fixture-comp-badge--continental">Continental</span>`
               : `<span class="fixture-comp-badge fixture-comp-badge--league">Liga</span>`;
 
+        const venueTag = `<span class="fixture-venue-badge ${item.isHome ? "is-home" : "is-away"}">${item.isHome ? "Casa" : "Fora"}</span>`;
         const roundHeader = document.createElement("div");
         roundHeader.className = "fixture-date-header";
-        roundHeader.innerHTML = `<span class="fixture-date-left">${compTag}<span>${escapeHtml(item.dateDisplay)} · ${escapeHtml(item.title)}</span></span>${statusLabel}`;
+        roundHeader.innerHTML = `<span class="fixture-date-left">${compTag}${venueTag}<span>${escapeHtml(item.dateDisplay)} · ${escapeHtml(item.title)}</span></span>${statusLabel}`;
 
         const homeTeamName = normalizeTeamName(item.homeName);
         const awayTeamName = normalizeTeamName(item.awayName);

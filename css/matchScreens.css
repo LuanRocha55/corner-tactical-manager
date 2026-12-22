@@ -2606,6 +2606,25 @@
   color: #fff;
   z-index: 1;
 }
+.pn-cd .vn {
+  position: absolute;
+  right: calc(5 * var(--k));
+  bottom: calc(8 * var(--k));
+  z-index: 1;
+  font-size: calc(9.5 * var(--k));
+  font-weight: 800;
+  line-height: 1;
+  padding: calc(2 * var(--k)) calc(4 * var(--k));
+  border-radius: calc(4 * var(--k));
+}
+.pn-cd .vn.hm {
+  background: #070d1ae6;
+  color: var(--mx-g);
+}
+.pn-cd .vn.aw {
+  background: #070d1ab3;
+  color: #e8eef8;
+}
 .pn-cd.w::after {
   content: "";
   position: absolute;
@@ -2689,6 +2708,26 @@
   border-radius: 0;
   height: calc(6 * var(--k));
   border-bottom: 2px solid #a855f7;
+}
+.pn-leg i.vn-leg {
+  width: calc(14 * var(--k));
+  height: calc(13 * var(--k));
+  display: inline-grid;
+  place-items: center;
+  font-style: normal;
+  font-size: calc(8.5 * var(--k));
+  font-weight: 800;
+  border-radius: calc(3 * var(--k));
+}
+.pn-leg i.vn-leg.hm {
+  background: #070d1ae6;
+  color: var(--mx-g);
+  border: 1px solid #2ee59d55;
+}
+.pn-leg i.vn-leg.aw {
+  background: #070d1ab3;
+  color: #e8eef8;
+  border: 1px solid #e8eef844;
 }
 
 /* Troca marcada durante um lance: vale quando ele terminar */

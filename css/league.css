@@ -831,6 +831,27 @@
   border: 1px solid rgba(56, 189, 248, 0.32);
 }
 
+.fixture-venue-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fixture-venue-badge.is-home {
+  background: rgba(46, 229, 157, 0.14);
+  color: var(--accent, #2ee59d);
+  border: 1px solid rgba(46, 229, 157, 0.35);
+}
+
+.fixture-venue-badge.is-away {
+  background: rgba(148, 163, 184, 0.14);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
 .fixture-status-pill {
   padding: 2px 9px;
   border-radius: 999px;

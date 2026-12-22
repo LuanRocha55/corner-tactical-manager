@@ -117,7 +117,8 @@ export function calendarHtml({ currentDate, calendarType, schedule, nextKey }) {
       const hn = normalizeTeamName(it.homeName);
       const an = normalizeTeamName(it.awayName);
       tip = `${played ? `${hn} ${it.match.homeScore} × ${it.match.awayScore} ${an}` : `${hn} × ${an}`} · ${compName}, ${it.title} · ${it.isHome ? "casa" : "fora"}${isToday ? " · hoje" : it.key === nextKey ? " · próximo jogo" : ""}`;
-      inner = `<span class="cr">${getTeamLogoHTML(it.opponentName, "", 20)}</span>${score ? `<span class="sc">${score}</span>` : ""}`;
+      const venueBadge = `<span class="vn ${it.isHome ? "hm" : "aw"}" aria-label="${it.isHome ? "Em casa" : "Fora de casa"}">${it.isHome ? "C" : "F"}</span>`;
+      inner = `<span class="cr">${getTeamLogoHTML(it.opponentName, "", 20)}</span>${score ? `<span class="sc">${score}</span>` : ""}${venueBadge}`;
     } else if (fifa) {
       comp = "fifa";
       tip = `${shortEvent(fifa.name)} · seleções`;
@@ -137,7 +138,11 @@ function legendHtml(used, schedule, anyWindow) {
     continental: (schedule || []).find((it) => it.type === "continental")?.compName || "Continental",
     fifa: "Data FIFA",
   };
-  return `<span><i class="hj"></i>Hoje</span>${anyWindow ? '<span><i class="wl"></i>Janela aberta</span>' : ""}${["league", "cup", "continental", "fifa"]
+  const hasClubGames = used.some((k) => k !== "fifa");
+  const venueLeg = hasClubGames
+    ? '<span><i class="vn-leg hm">C</i>Casa</span><span><i class="vn-leg aw">F</i>Fora</span>'
+    : "";
+  return `<span><i class="hj"></i>Hoje</span>${anyWindow ? '<span><i class="wl"></i>Janela aberta</span>' : ""}${venueLeg}${["league", "cup", "continental", "fifa"]
     .filter((k) => used.includes(k))
     .map((k) => `<span><i style="background:${COMP_COLOR[k]}"></i>${esc(names[k])}</span>`)
     .join("")}`;

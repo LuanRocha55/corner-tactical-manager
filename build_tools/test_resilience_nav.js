@@ -3214,3 +3214,49 @@ test("Calendário: descanso mínimo de 3 dias entre jogos (inclusive meio de sem
   }
   assert.ok(schedule.every((s) => s.dateISO.startsWith("2026-")), "temporada brasileira continua em 2026");
 });
+
+test("Calendário do Painel: exibe selos C (Casa) e F (Fora) nas células com jogo", async () => {
+  const { calendarHtml } = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/ui/painel.js")).href
+  );
+  const res = calendarHtml({
+    currentDate: "2026-02-05",
+    calendarType: "br",
+    nextKey: "league-1",
+    schedule: [
+      {
+        key: "league-0",
+        type: "league",
+        compName: "Brasileirão Série A",
+        title: "Rodada 1",
+        year: 2026,
+        month: 1,
+        day: 1,
+        isHome: true,
+        homeName: "Vasco da Gama",
+        awayName: "Mirassol",
+        opponentName: "Mirassol",
+        played: true,
+        match: { homeScore: 2, awayScore: 1 },
+      },
+      {
+        key: "league-1",
+        type: "league",
+        compName: "Brasileirão Série A",
+        title: "Rodada 2",
+        year: 2026,
+        month: 1,
+        day: 5,
+        isHome: false,
+        homeName: "Grêmio",
+        awayName: "Vasco da Gama",
+        opponentName: "Grêmio",
+        played: false,
+        match: {},
+      },
+    ],
+  });
+  assert.match(res.html, /<span class="vn hm" aria-label="Em casa">C<\/span>/);
+  assert.match(res.html, /<span class="vn aw" aria-label="Fora de casa">F<\/span>/);
+  assert.match(res.html, /<span class="sc">2×1<\/span><span class="vn hm"/);
+});
