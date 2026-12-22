@@ -1482,6 +1482,7 @@
   background: none;
 }
 .mx-mini .sim-mini-circle {
+  position: relative;
   width: var(--mini-circle);
   height: var(--mini-circle);
   margin: 0;
@@ -1491,6 +1492,25 @@
   color: var(--mx-t);
   font-size: calc(11 * var(--k));
   font-weight: 800;
+}
+.mx-mini .sim-mini-cap {
+  position: absolute;
+  top: calc(-5 * var(--k));
+  left: calc(-5 * var(--k));
+  width: calc(14 * var(--k));
+  height: calc(14 * var(--k));
+  border-radius: 50%;
+  background: var(--mx-y);
+  color: #1c1500;
+  border: 1.5px solid #0b1424;
+  font-size: calc(8.5 * var(--k));
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  pointer-events: none;
 }
 .mx-mini .sub-list-item.selected .sim-mini-circle {
   background: var(--mx-g);

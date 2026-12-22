@@ -1670,3 +1670,53 @@ test("Faltas e escanteios em volume realista e determinístico (sem mexer no RNG
   assert.equal(runA.snap.stats.homeCorners, runB.snap.stats.homeCorners);
   assert.equal(runA.snap.stats.awayCorners, runB.snap.stats.awayCorners);
 });
+
+test("Banco (regressão pointer capture): toque seleciona sem capturar ponteiro, troca titulares e passa braçadeira", async () => {
+  const sim = await openVascoSubs();
+  let captured = 0;
+  let released = 0;
+  elements.simMiniPitch.setPointerCapture = () => { captured++; };
+  elements.simMiniPitch.releasePointerCapture = () => { released++; };
+  try {
+    const target = (idx) => ({ closest: () => ({ dataset: { idx: String(idx) }, classList: { contains: () => false } }) });
+    // Toque sem arrastar (< 6px): NÃO pode capturar ponteiro.
+    elements.simMiniPitch.onpointerdown({ target: target(10), clientX: 10, clientY: 10, pointerId: 7 });
+    elements.simMiniPitch.onpointerup({ target: target(10), clientX: 11, clientY: 11, pointerId: 7 });
+    elements.simMiniPitch.onclick({ target: target(10) });
+    assert.equal(captured, 0, "toque simples não pode chamar setPointerCapture");
+    assert.match(elements.simMiniPitch.innerHTML, /class="sub-list-item sim-mini-node selected"[^>]*data-idx="10"/);
+    assert.match(elements.simSubPreview.innerHTML, /data-make-captain="1"/);
+
+    // Clicar em filho dentro do botão "Passar a braçadeira" também transfere a braçadeira.
+    elements.simSubPreview.onclick({
+      target: {
+        dataset: {},
+        closest: (sel) => (sel === "[data-make-captain]" ? { dataset: { makeCaptain: "1" } } : null),
+      },
+    });
+    assert.match(elements.simMiniPitch.innerHTML, /data-idx="10"[\s\S]*?sim-mini-cap" title="Capitão">C<\/span>/);
+
+    // Troca de posição entre dois titulares (10 ↔ 8).
+    const nameAt = (i) => elements.simMiniPitch.innerHTML.match(new RegExp(`data-idx="${i}"[^>]*title="([^"]+)"`))?.[1]?.split(" · ")[0];
+    const [n10, n8] = [nameAt(10), nameAt(8)];
+    tap(elements.simMiniPitch, 10);
+    tap(elements.simMiniPitch, 8);
+    assert.equal(elements.confirmSubBtn.innerText, "Confirmar troca de posição");
+    assert.equal(elements.confirmSubBtn.disabled, false);
+    elements.confirmSubBtn.onclick();
+    assert.equal(nameAt(10), n8);
+    assert.equal(nameAt(8), n10);
+
+    // Arraste real (>= 6px): captura e solta ponteiro.
+    elements.simMiniPitch.onpointerdown({ target: target(1), clientX: 0, clientY: 0, pointerId: 9 });
+    elements.simMiniPitch.onpointermove({ clientX: 40, clientY: 20 });
+    elements.simMiniPitch.onpointerup({ clientX: 40, clientY: 20 });
+    assert.equal(captured, 1, "arraste real chama setPointerCapture");
+    assert.equal(released, 1, "fim do arraste chama releasePointerCapture");
+  } finally {
+    delete elements.simMiniPitch.setPointerCapture;
+    delete elements.simMiniPitch.releasePointerCapture;
+    sim.stop();
+    elements.simOpponentSelect.value = "liverpool.json";
+  }
+});

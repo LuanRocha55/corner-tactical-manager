@@ -1187,7 +1187,10 @@ export async function openMatchSimulation(options = {}) {
   const subPreviewEl = document.getElementById("simSubPreview");
   if (subPreviewEl) {
     subPreviewEl.onclick = (e) => {
-      if (!e.target?.dataset?.makeCaptain || minute >= 90) return;
+      const capBtn =
+        e.target?.closest?.("[data-make-captain]") ||
+        (e.target?.dataset?.makeCaptain ? e.target : null);
+      if (!capBtn || minute >= 90) return;
       const chosen = homeActivePlayers[selectedOutIdx];
       if (!chosen || chosen.isExpelled) return;
       homeActivePlayers.forEach((p) => {
@@ -1206,7 +1209,8 @@ export async function openMatchSimulation(options = {}) {
   const swapCardHtml = (label, p, pos, metaHtml, emptyText) => {
     if (!p) return `<b class="mx-sw-lbl">${label}</b><span class="mx-sw-empty">${emptyText}</span>`;
     const ovr = Math.round(Number(p.ovr ?? p.rating) || 75);
-    return `<b class="mx-sw-lbl">${label}</b><div class="mx-sw-who">${renderPosPill(pos || "?")}<span class="mx-sw-name">${escapeHtml(p.name)}</span>${renderOvrBadge(ovr, 0, "mx-ovr")}</div><div class="mx-sw-meta">${metaHtml}</div>`;
+    const cap = p.captain ? `<span class="pc-captain" title="Capitão">C</span>` : "";
+    return `<b class="mx-sw-lbl">${label}</b><div class="mx-sw-who">${renderPosPill(pos || "?")}<span class="mx-sw-name">${escapeHtml(p.name)}</span>${cap}${renderOvrBadge(ovr, 0, "mx-ovr")}</div><div class="mx-sw-meta">${metaHtml}</div>`;
   };
   const renderSwapCards = (outP, inP, swapP, slots) => {
     if (!swapOutEl && !swapInEl) return;
@@ -1735,7 +1739,8 @@ export async function openMatchSimulation(options = {}) {
           ).filter(Boolean).join(" ");
           const shortName = vacant ? "VAGA" : String(p.name).split(" ").slice(-1)[0];
           const note = vacant ? "" : miniNoteHtml(p, slotIdx);
-          return `<div class="sub-list-item sim-mini-node${state ? ` ${state}` : ""}" data-idx="${slotIdx}" tabindex="0" role="button" aria-pressed="${slotIdx === selectedOutIdx}" title="${escapeHtml(vacant ? `Posição vaga (${slot.pos})` : `${p.name} · ${slot.pos}${pending.has(p.id) ? " · troca após o lance" : ""}`)}" style="left: ${left.toFixed(1)}%; top: ${top.toFixed(1)}%;"><span class="sim-mini-circle">${escapeHtml(slot.pos)}<span class="sim-mini-symbols" data-sym-idx="${slotIdx}">${miniSymbolsHtml(p, slotIdx)}</span></span><span class="mx-nm"><span class="sim-mini-name">${escapeHtml(shortName)}</span>${note}</span>${vacant ? "" : miniEnergyHtml(p)}</div>`;
+          const capMark = !vacant && p.captain ? `<span class="sim-mini-cap" title="Capitão">C</span>` : "";
+          return `<div class="sub-list-item sim-mini-node${state ? ` ${state}` : ""}" data-idx="${slotIdx}" tabindex="0" role="button" aria-pressed="${slotIdx === selectedOutIdx}" title="${escapeHtml(vacant ? `Posição vaga (${slot.pos})` : `${p.name} · ${slot.pos}${pending.has(p.id) ? " · troca após o lance" : ""}`)}" style="left: ${left.toFixed(1)}%; top: ${top.toFixed(1)}%;"><span class="sim-mini-circle">${capMark}${escapeHtml(slot.pos)}<span class="sim-mini-symbols" data-sym-idx="${slotIdx}">${miniSymbolsHtml(p, slotIdx)}</span></span><span class="mx-nm"><span class="sim-mini-name">${escapeHtml(shortName)}</span>${note}</span>${vacant ? "" : miniEnergyHtml(p)}</div>`;
         })
         .join("");
       relaxMiniPitch(miniPitch);
@@ -1757,13 +1762,17 @@ export async function openMatchSimulation(options = {}) {
         miniPitchSuppressClick = false;
         const node = e.target?.closest?.(".sub-list-item");
         if (!node || node.classList?.contains("expelled-player")) return;
-        miniPitchDrag = { idx: Number(node.dataset.idx), x: e.clientX, y: e.clientY, moved: false };
-        miniPitch.setPointerCapture?.(e.pointerId);
+        // Não captura o ponteiro antes de mover: senão o navegador redireciona o
+        // click/pointerup para #simMiniPitch e impede selecionar titulares.
+        miniPitchDrag = { idx: Number(node.dataset.idx), pointerId: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
       };
       miniPitch.onpointermove = (e) => {
         if (!miniPitchDrag) return;
-        if (!miniPitchDrag.moved && Math.hypot(e.clientX - miniPitchDrag.x, e.clientY - miniPitchDrag.y) < 6) return;
-        miniPitchDrag.moved = true;
+        if (!miniPitchDrag.moved) {
+          if (Math.hypot(e.clientX - miniPitchDrag.x, e.clientY - miniPitchDrag.y) < 6) return;
+          miniPitchDrag.moved = true;
+          if (miniPitchDrag.pointerId != null) miniPitch.setPointerCapture?.(miniPitchDrag.pointerId);
+        }
         const spot = spotFrom(e);
         const node = miniPitch.querySelector?.(`.sub-list-item[data-idx="${miniPitchDrag.idx}"]`);
         if (node?.style) {
@@ -1775,12 +1784,15 @@ export async function openMatchSimulation(options = {}) {
         const drag = miniPitchDrag;
         miniPitchDrag = null;
         if (!drag?.moved) return;
+        if (drag.pointerId != null) miniPitch.releasePointerCapture?.(drag.pointerId);
         miniPitchSpots[drag.idx] = spotFrom(e);
         miniPitchSuppressClick = true;
         renderSubLists(true);
       };
       miniPitch.onpointercancel = () => {
+        const drag = miniPitchDrag;
         miniPitchDrag = null;
+        if (drag?.moved && drag.pointerId != null) miniPitch.releasePointerCapture?.(drag.pointerId);
         renderSubLists(true);
       };
       miniPitch.onclick = (e) => {
