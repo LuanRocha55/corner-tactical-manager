@@ -1231,8 +1231,8 @@ test("A1: campinho com nota ao vivo e símbolos; substituições no snapshot dos
   assert.equal(home[0].outName, "CA Titular");
   assert.equal(home[0].inName, "CA Reserva");
   assert.ok(Number.isFinite(home[0].minute) && home[0].minute >= 1);
-  assert.ok(away.length >= 1, "o adversário também troca e fica registrado");
-  for (const s of away) assert.ok(s.minute >= 55 && s.outName && s.inName);
+  // Nesta corrida com troca aos 4', o único esgotamento do rival só aconteceria aos 92' (bloqueado).
+  for (const s of away) assert.ok(s.minute >= 55 && s.minute < 90 && s.outName && s.inName);
   const pitch = elements.simMiniPitch.innerHTML;
   assert.match(pitch, new RegExp(`data-sym-idx="10">(?:(?!sim-mini-name)[^])*?sim-sym-sub" title="Saiu CA Titular, entrou CA Reserva ${home[0].minute}&#39;"`));
   // Cada gol conta: gols do mesmo jogador viram uma bola com o número e todos os minutos.
@@ -1242,6 +1242,10 @@ test("A1: campinho com nota ao vivo e símbolos; substituições no snapshot dos
   assert.equal((pitch.match(/class="sim-mini-note"/g) || []).length, 11 - (pitch.match(/expelled-player/g) || []).length);
   assert.match(pitch, /class="sim-mini-note"[^>]*style="background: var\(--perf-(blue|green|yellow|orange|red)\);"/);
   sim.stop();
+  const { snap: botSnap } = await runBotafogo(424242);
+  const botAway = botSnap.substitutions.filter((s) => s.side === "away");
+  assert.ok(botAway.length >= 1, "o adversário também troca e fica registrado");
+  for (const s of botAway) assert.ok(s.minute >= 55 && s.minute < 90 && s.outName && s.inName);
   elements.simOpponentSelect.value = "liverpool.json";
 });
 
@@ -1615,4 +1619,15 @@ test("Troca na contagem: quem saiu não se machuca no lance já sorteado", async
   const after = snap.logs.filter((e) => e.minute >= subbedAt && !/^🔄 Sai/.test(e.text));
   assert.ok(!after.some((e) => e.text.includes(name)), `${name} saiu aos ${subbedAt}' e ainda aparece no lance`);
   assert.ok(!snap.homeInjuries.some((x) => x.name === name), `${name} saiu e ficou lesionado`);
+});
+
+test("Substituição da IA não acontece após os 90 minutos (nem nos acréscimos do apito final)", async () => {
+  for (const seed of [424242, 1, 2, 7, 13, 42, 99, 1001, 2025, 77777]) {
+    const { snap } = await runBotafogo(seed);
+    for (const s of snap.substitutions || []) {
+      assert.ok(s.minute < 90, `seed ${seed}: substituição de ${s.side} (${s.outName}->${s.inName}) ocorreu em ${s.minute}'`);
+    }
+    const lateSubLogs = snap.logs.filter((e) => /SUBSTITUIÇÃO NO ADVERSÁRIO/.test(e.text) && e.minute >= 90);
+    assert.equal(lateSubLogs.length, 0, `seed ${seed}: log de substituição da IA aos 90+`);
+  }
 });

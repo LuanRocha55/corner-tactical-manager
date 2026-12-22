@@ -1981,7 +1981,7 @@ export async function openMatchSimulation(options = {}) {
   };
 
   const handleAISubstitutions = () => {
-    if (minute < 55 || awaySubs >= 5 || awayBench.length === 0) return;
+    if (minute < 55 || minute >= 90 || awaySubs >= 5 || awayBench.length === 0) return;
 
     const exhaustedIndex = awayActivePlayers.findIndex(
       (p) =>
@@ -2018,6 +2018,7 @@ export async function openMatchSimulation(options = {}) {
 
   // Aplica a troca de lugar entre dois titulares (já validada).
   const applySwap = (a, b) => {
+    if (minute >= 90) return false;
     const ia = homeActivePlayers.indexOf(a);
     const ib = homeActivePlayers.indexOf(b);
     if (ia < 0 || ib < 0 || a.isExpelled || b.isExpelled) return false;
@@ -2030,6 +2031,7 @@ export async function openMatchSimulation(options = {}) {
 
   // Aplica a substituição ao vivo (já validada): sai outPlayer, entra inPlayer.
   const applySub = (outPlayer, inPlayer) => {
+    if (minute >= 90) return false;
     const outIdx = homeActivePlayers.indexOf(outPlayer);
     const inIdx = homeBench.indexOf(inPlayer);
     if (outIdx < 0 || inIdx < 0 || outPlayer.isExpelled || inPlayer.substitutedOut || homeSubs >= 5) return false;
