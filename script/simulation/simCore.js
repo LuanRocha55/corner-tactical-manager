@@ -219,6 +219,9 @@ export async function openMatchSimulation(options = {}) {
   let homePossession = 50;
   const matchRng = simOptions.rng || createRNG(simOptions.seed);
   const matchSeed = matchRng.seed;
+  // Gerador isolado para estatísticas rotineiras (faltas sem cartão e escanteios desviados)
+  // sem alterar o consumo do matchRng nem a impressão digital 424242.
+  const auxStatsRng = createRNG(((matchSeed ?? 0) ^ 0x464f554c) >>> 0);
   matchInfo.seed = matchSeed;
   let currentReferee = getRandomReferee(matchRng);
 
@@ -4064,14 +4067,53 @@ export async function openMatchSimulation(options = {}) {
         if (!contradicts) addLog(`🎙️ Narrador: "${comment}"`, "log-neutral");
       }
     }
+    if (minute !== 45 && minute !== 90) {
+      let auxStatsChanged = false;
+      if (auxStatsRng.next() < 0.48) {
+        const homeFoulBias =
+          userTactics.marking === "tight" || userTactics.pressure === "high"
+            ? 0.56
+            : userTactics.marking === "zone"
+              ? 0.44
+              : 0.5;
+        if (auxStatsRng.next() < homeFoulBias) homeFouls++;
+        else awayFouls++;
+        auxStatsChanged = true;
+      }
+      if (auxStatsRng.next() < 0.24) {
+        const homeCornerBias = Math.max(0.25, Math.min(0.75, homePossession / 100));
+        if (auxStatsRng.next() < homeCornerBias) {
+          if (homeCorners === homeCornersAtLanceStart) {
+            homeCorners++;
+            addLog(
+              "A defesa adversária corta pela linha de fundo — bola vai pra escanteio!",
+              "log-neutral",
+            );
+            auxStatsChanged = true;
+          }
+        } else if (awayCorners === awayCornersAtLanceStart) {
+          awayCorners++;
+          addLog(
+            `Nossa zaga desvia pela linha de fundo! Escanteio para o ${currentOpponent.name}.`,
+            "log-neutral",
+          );
+          auxStatsChanged = true;
+        }
+      }
+      if (auxStatsChanged) updateStatsUI();
+    }
     renderSubLists();
   };
 
   let shotsAtLanceStart = 0;
+  let homeCornersAtLanceStart = 0;
+  let awayCornersAtLanceStart = 0;
   let lastShotMinute = -99;
   const runMinute = async () => {
     const fromMinute = minute;
     shotsAtLanceStart = homeShots + awayShots;
+    homeCornersAtLanceStart = homeCorners;
+    awayCornersAtLanceStart = awayCorners;
     const tacticsSnapshot = Object.freeze({
       style: currentPlaystyle,
       posture: userTactics.posture,

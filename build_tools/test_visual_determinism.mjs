@@ -1649,3 +1649,24 @@ test("Alerta de exaustão não dispara nos primeiros 30 minutos com titulares de
     assert.equal(earlyExhaust.length, 0, `seed ${seed}: exaustão precoce ${JSON.stringify(earlyExhaust)}`);
   }
 });
+
+test("Faltas e escanteios em volume realista e determinístico (sem mexer no RNG principal)", async () => {
+  const seeds = [424242, 1001, 2025, 77777, 98765, 1, 2, 3, 4, 5];
+  let totalFouls = 0;
+  let totalCorners = 0;
+  for (const seed of seeds) {
+    const { snap } = await runBotafogo(seed);
+    totalFouls += (snap.stats.homeFouls || 0) + (snap.stats.awayFouls || 0);
+    totalCorners += (snap.stats.homeCorners || 0) + (snap.stats.awayCorners || 0);
+  }
+  const avgFouls = totalFouls / seeds.length;
+  const avgCorners = totalCorners / seeds.length;
+  assert.ok(avgFouls >= 8 && avgFouls <= 30, `média de faltas fora da faixa: ${avgFouls.toFixed(1)}`);
+  assert.ok(avgCorners >= 5 && avgCorners <= 18, `média de escanteios fora da faixa: ${avgCorners.toFixed(1)}`);
+  const runA = await runBotafogo(424242);
+  const runB = await runBotafogo(424242);
+  assert.equal(runA.snap.stats.homeFouls, runB.snap.stats.homeFouls);
+  assert.equal(runA.snap.stats.awayFouls, runB.snap.stats.awayFouls);
+  assert.equal(runA.snap.stats.homeCorners, runB.snap.stats.homeCorners);
+  assert.equal(runA.snap.stats.awayCorners, runB.snap.stats.awayCorners);
+});
