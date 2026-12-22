@@ -967,9 +967,9 @@ test("SquadSync: garantia de cobertura dá LD/LE/PD/PE como secundária sem troc
   assert.deepEqual(SquadSyncMod.ensureWideCoveragePlayers(squad), [], "idempotente com cobertura completa");
 });
 
-test("SquadSync: cache de clubes sincronizados usa a chave v3 (posições erradas não voltam)", () => {
+test("SquadSync: cache de clubes sincronizados usa a chave v4 (invalida elencos OVR 84 e posições antigas)", () => {
   const src = fs.readFileSync(path.resolve(__dirname, "../script/core/squadSync.js"), "utf8");
-  assert.match(src, /API_CLUB_CACHE_KEY\s*=\s*"fut_club_api_sync_v3"/);
+  assert.match(src, /API_CLUB_CACHE_KEY\s*=\s*"fut_club_api_sync_v4"/);
 });
 
 test("Criação de save: league_api vem marcado e em evidência; outras opções agrupadas e funcionais", () => {
@@ -2880,4 +2880,91 @@ test("PNG da Prancheta: cores de color-mix viram rgba na cópia do html2canvas",
   assert.equal(P.srgbColorToRgba("rgb(1, 2, 3)"), "rgb(1, 2, 3)");
   const events = fs.readFileSync(path.resolve(__dirname, "../script/ui/uiEvents.js"), "utf8");
   assert.match(events, /exportPitchPng\(/, "o botão PNG passa pela exportação com conversão de cor");
+});
+
+test("Pós-jogo: MVP é idêntico entre tela dedicada, notícia do Inbox e histórico (inclusive quando é adversário)", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  await StorageMod.createSlot("PosJogoMVP", "vasco.json", "Vasco da Gama");
+  await StorageMod.saveCoachInfo({
+    name: "Teste MVP",
+    teamName: "Vasco da Gama",
+    teamFile: "vascodagama.json",
+    currentDate: "2026-01-10",
+    budget: 20000000,
+    calendarType: "br",
+    archivedNews: [],
+  });
+  const extraEls = {
+    postMatchView: createMockElement("div", "postMatchView"),
+    postMatchBand: createMockElement("div", "postMatchBand"),
+    postMatchBody: createMockElement("div", "postMatchBody"),
+    postMatchConfirmBtn: createMockElement("button", "postMatchConfirmBtn"),
+  };
+  const origGet = globalThis.document.getElementById;
+  const origFrag = globalThis.document.createDocumentFragment;
+  globalThis.document.getElementById = (id) => extraEls[id] || origGet(id);
+  globalThis.document.createDocumentFragment = () => createMockElement("#document-fragment");
+  let recordedMvp = null;
+  const userSquad = [
+    { id: 1, name: "Léo Jardim", aptitude: ["GOL"], status: "titular", ovr: 78 },
+    { id: 2, name: "Vegetti", aptitude: ["CA"], status: "titular", ovr: 78 },
+  ];
+  const oppPlayers = [
+    { id: 91, name: "Artilheiro Rival", aptitude: ["CA"], ovr: 80 },
+  ];
+  try {
+    const postPromise = MatchPostGameMod.handleMatchPostGame({
+      competitionName: "Brasileirão Série A",
+      homeScore: 0,
+      awayScore: 3,
+      matchInfo: { home: "Vasco da Gama", away: "Rival FC" },
+      currentOpponent: { name: "Rival FC", ovr: 78 },
+      homePlayedIds: new Set([1, 2]),
+      homeScorersIds: [],
+      homeCards: [],
+      homeScorers: [],
+      awayScorers: ["Artilheiro Rival", "Artilheiro Rival", "Artilheiro Rival"],
+      homeAssists: [],
+      awayAssists: [],
+      leagueData: null,
+      currentMatchDate: "2026-01-10",
+      homeInjuriesList: [],
+      homeFitnessTracker: {},
+      homeAssistsIds: [],
+      homeTacklesIds: [],
+      isLeagueMatch: false,
+      isCupMatch: false,
+      isContinentalMatch: false,
+      awayActivePlayers: oppPlayers,
+      closeSimulationView: () => {},
+      squad: userSquad,
+      applyMatchResults: async () => {},
+      registerMatchResult: async (_h, _a, _hs, _as, opts) => {
+        recordedMvp = opts.mvp;
+      },
+      liveRatings: { 1: 5.5, 2: 6.0 },
+      ratingsFinalized: true,
+      matchSeed: 12345,
+      matchEvents: {},
+    });
+    for (let i = 0; i < 40 && typeof extraEls.postMatchConfirmBtn.onclick !== "function"; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    assert.equal(typeof extraEls.postMatchConfirmBtn.onclick, "function", "botão confirmar ligado");
+    extraEls.postMatchConfirmBtn.onclick();
+    await postPromise;
+    const inbox = await StorageMod.getInbox();
+    const msg = inbox.find((m) => m.type === "match-result");
+    assert.equal(recordedMvp, "Artilheiro Rival", "histórico registra o rival como MVP");
+    assert.ok(msg && msg.desc.includes("MVP: Artilheiro Rival"), `inbox desc divergente: ${msg?.desc}`);
+    assert.ok(msg.longDesc.includes("<strong>MVP:</strong> Artilheiro Rival"), `inbox longDesc divergente: ${msg.longDesc}`);
+    assert.ok(extraEls.postMatchBody.innerHTML.includes("Artilheiro Rival"), "tela pós-jogo exibe o mesmo MVP");
+    assert.match(extraEls.postMatchBody.innerHTML, /MVP<\/span><b>Artilheiro Rival<\/b>/);
+    await new Promise((r) => setTimeout(r, 30));
+  } finally {
+    globalThis.document.getElementById = origGet;
+    if (origFrag === undefined) delete globalThis.document.createDocumentFragment;
+    else globalThis.document.createDocumentFragment = origFrag;
+  }
 });

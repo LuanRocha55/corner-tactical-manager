@@ -403,6 +403,41 @@ export const handleMatchPostGame = async ({
     }
   });
 
+  const awayRatingRng = isLeagueMatch && leagueData
+    ? activeRng
+    : createRNG(((matchSeed ?? 0) ^ 0x5a5a5a5a) >>> 0);
+  const awayPlayersFull = (awayActivePlayers || []).map((p) => {
+    let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
+    r += (awayScorers || []).filter((n) => n === p.name).length * 15;
+    return {
+      name: p.name,
+      pos: p.aptitude?.[0] || "MC",
+      rating: Math.max(
+        30,
+        Math.min(100, Math.round(r + (awayRatingRng.next() * 15 - 7.5))),
+      ),
+    };
+  });
+  // Quem saiu também jogou: conta nas notas da liga e na escolha do MVP.
+  awayPlayersFull.push(
+    ...opponentLeaversReport({
+      substitutions: matchEvents?.substitutions || [],
+      present: awayPlayersFull,
+      awayScorers: awayScorers || [],
+      isWin,
+      isDraw,
+      matchSeed,
+    }),
+  );
+
+  // Fonte única do MVP: considera os dois times e é usada no pós-jogo, inbox e histórico.
+  let overallBest = { ...bestPlayer, team: userTeamName };
+  awayPlayersFull.forEach((p) => {
+    if (p.rating > overallBest.rating) {
+      overallBest = { name: p.name, rating: p.rating, team: currentOpponent.name };
+    }
+  });
+
   const countByName = (arr) =>
     (arr || []).reduce((acc, name) => {
       acc[name] = (acc[name] || 0) + 1;
@@ -498,7 +533,7 @@ export const handleMatchPostGame = async ({
       compType,
       gameDate: matchDayISO || coachForDate?.currentDate || null,
       matchStats,
-      mvp: bestPlayer.name,
+      mvp: overallBest.name,
       scorers: homeScorers,
       seed: matchSeed ?? rng?.seed ?? null,
       userMatch: true,
@@ -532,18 +567,14 @@ export const handleMatchPostGame = async ({
     icon: isWin ? "check-circle" : isDraw ? "minus-circle" : "x-circle",
     color: isWin ? "var(--rating-high)" : isDraw ? "var(--warning)" : "#ff4444",
     title: `${resultLabel}: ${leftName} ${scoreDisplay} ${rightName}`,
-    desc: `${compLabel} • MVP: ${escapeHtml(bestPlayer.name)} (${((bestPlayer.rating || 60) / 10).toFixed(1).replace(".", ",")})`,
-    longDesc: `Relatório oficial pós-jogo (<strong>${compLabel}</strong>):<br><br><strong>Placar:</strong> ${escapeHtml(leftName)} ${scoreDisplay} ${escapeHtml(rightName)}<br><strong>MVP:</strong> ${escapeHtml(bestPlayer.name)} (${((bestPlayer.rating || 60) / 10).toFixed(1).replace(".", ",")})<br><strong>Nossos gols:</strong> ${homeScorers.length ? escapeHtml(homeScorers.join(", ")) : "Nenhum"}${statsLine}${gateLine}`,
+    desc: `${compLabel} • MVP: ${escapeHtml(overallBest.name)} (${((overallBest.rating || 60) / 10).toFixed(1).replace(".", ",")})`,
+    longDesc: `Relatório oficial pós-jogo (<strong>${compLabel}</strong>):<br><br><strong>Placar:</strong> ${escapeHtml(leftName)} ${scoreDisplay} ${escapeHtml(rightName)}<br><strong>MVP:</strong> ${escapeHtml(overallBest.name)} (${((overallBest.rating || 60) / 10).toFixed(1).replace(".", ",")})<br><strong>Nossos gols:</strong> ${homeScorers.length ? escapeHtml(homeScorers.join(", ")) : "Nenhum"}${statsLine}${gateLine}`,
     actionLabel: compType === "league" ? "VER TABELA" : "VER ESTATÍSTICAS",
     actionView: compType === "league" ? "league" : "teamStats",
     savedDate: savedDateLabel,
   });
 
   const renderDedicatedPostMatch = async ({ awayPlayers = [], updatedLeague = null } = {}) => {
-    awayPlayers = [
-      ...awayPlayers,
-      ...opponentLeaversReport({ substitutions: matchEvents?.substitutions || [], present: awayPlayers, awayScorers: awayScorers || [], isWin, isDraw, matchSeed }),
-    ];
     const postMatchView = document.getElementById("postMatchView");
     const postMatchBand = document.getElementById("postMatchBand");
     const postMatchBody = document.getElementById("postMatchBody");
@@ -552,13 +583,6 @@ export const handleMatchPostGame = async ({
       renderApp();
       return;
     }
-
-    let overallBest = { ...bestPlayer, team: userTeamName };
-    awayPlayers.forEach((p) => {
-      if (p.rating > overallBest.rating) {
-        overallBest = { name: p.name, rating: p.rating, team: currentOpponent.name };
-      }
-    });
 
     const displayCompTitle =
       competitionName ||
@@ -775,23 +799,7 @@ export const handleMatchPostGame = async ({
       });
     };
     updateRatings(playersReport, userTeamName);
-    const awayPlayersReport = (awayActivePlayers || []).map((p) => {
-      let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
-      r += (awayScorers || []).filter((n) => n === p.name).length * 15;
-      return {
-        name: p.name,
-        pos: p.aptitude?.[0] || "MC",
-        rating: Math.max(
-          30,
-          Math.min(100, Math.round(r + (activeRng.next() * 15 - 7.5))),
-        ),
-      };
-    });
-    // Quem saiu também jogou: conta nas notas da liga como os demais.
-    awayPlayersReport.push(
-      ...opponentLeaversReport({ substitutions: matchEvents?.substitutions || [], present: awayPlayersReport, awayScorers: awayScorers || [], isWin, isDraw, matchSeed }),
-    );
-    updateRatings(awayPlayersReport, currentOpponent.name);
+    updateRatings(awayPlayersFull, currentOpponent.name);
 
     await Storage.saveLeagueData(leagueData);
 
@@ -802,7 +810,7 @@ export const handleMatchPostGame = async ({
       await repairNationalCupIfNeeded(updatedLeague);
     }
     await renderDedicatedPostMatch({
-      awayPlayers: awayPlayersReport,
+      awayPlayers: awayPlayersFull,
       updatedLeague,
     });
     return;
@@ -828,20 +836,7 @@ export const handleMatchPostGame = async ({
       }
     }
     await Storage.saveLeagueData(leagueData);
-    const isolatedRng = createRNG(((matchSeed ?? 0) ^ 0x5a5a5a5a) >>> 0);
-    const awayPlayersCup = (awayActivePlayers || []).map((p) => {
-      let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
-      r += (awayScorers || []).filter((n) => n === p.name).length * 15;
-      return {
-        name: p.name,
-        pos: p.aptitude?.[0] || "MC",
-        rating: Math.max(
-          30,
-          Math.min(100, Math.round(r + (isolatedRng.next() * 15 - 7.5))),
-        ),
-      };
-    });
-    await renderDedicatedPostMatch({ awayPlayers: awayPlayersCup });
+    await renderDedicatedPostMatch({ awayPlayers: awayPlayersFull });
     return;
   } else if (isContinentalMatch && leagueData) {
     continentalMatch.played = true;
@@ -900,35 +895,9 @@ export const handleMatchPostGame = async ({
       }
     }
     await Storage.saveLeagueData(leagueData);
-    const isolatedRng = createRNG(((matchSeed ?? 0) ^ 0x5a5a5a5a) >>> 0);
-    const awayPlayersCont = (awayActivePlayers || []).map((p) => {
-      let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
-      r += (awayScorers || []).filter((n) => n === p.name).length * 15;
-      return {
-        name: p.name,
-        pos: p.aptitude?.[0] || "MC",
-        rating: Math.max(
-          30,
-          Math.min(100, Math.round(r + (isolatedRng.next() * 15 - 7.5))),
-        ),
-      };
-    });
-    await renderDedicatedPostMatch({ awayPlayers: awayPlayersCont });
+    await renderDedicatedPostMatch({ awayPlayers: awayPlayersFull });
     return;
   }
 
-  const isolatedRng = createRNG(((matchSeed ?? 0) ^ 0x5a5a5a5a) >>> 0);
-  const awayPlayersFriendly = (awayActivePlayers || []).map((p) => {
-    let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
-    r += (awayScorers || []).filter((n) => n === p.name).length * 15;
-    return {
-      name: p.name,
-      pos: p.aptitude?.[0] || "MC",
-      rating: Math.max(
-        30,
-        Math.min(100, Math.round(r + (isolatedRng.next() * 15 - 7.5))),
-      ),
-    };
-  });
-  await renderDedicatedPostMatch({ awayPlayers: awayPlayersFriendly });
+  await renderDedicatedPostMatch({ awayPlayers: awayPlayersFull });
 };
