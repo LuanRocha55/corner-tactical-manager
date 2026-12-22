@@ -2811,17 +2811,22 @@ export async function openMatchSimulation(options = {}) {
     return inP || homeActivePlayers.find((x) => x && !x.isExpelled && !isGoalkeeper(x)) || p;
   };
 
-  const registerHomeGoal = (jogador) => {
+  const phraseAllowsAssist = (phrase) =>
+    !/cobrança de falta|rebote/i.test(String(phrase || ""));
+
+  const registerHomeGoal = (jogador, { allowAssist = true, assistChance = 0.65 } = {}) => {
     homeScore++;
     homeScorers.push(jogador.name);
     homeGoalMinutes.push(minute);
     homeScorersIds.push(jogador.id);
+    let assisterName = "";
     const possibleAssisters = homeActivePlayers.filter(
       (p) => p && !p.isExpelled && p.id !== jogador.id && !isGoalkeeper(p),
     );
     homeGoalAssists.push("");
-    if (matchRng.next() < 0.7 && possibleAssisters.length > 0) {
+    if (allowAssist && matchRng.next() < assistChance && possibleAssisters.length > 0) {
       const assister = matchRng.pick(possibleAssisters);
+      assisterName = assister.name;
       homeAssists.push(assister.name);
       homeAssistsIds.push(assister.id);
       homeGoalAssists[homeGoalAssists.length - 1] = assister.name;
@@ -2830,23 +2835,27 @@ export async function openMatchSimulation(options = {}) {
     if (!isBuffering()) scoreEl.innerText = scoreText();
     jogador.matchRating = Math.min(10.0, (jogador.matchRating || 6.0) + 1.5);
     updateStatsUI();
+    return assisterName;
   };
 
-  const registerAwayGoal = (oppAttackerName) => {
+  const registerAwayGoal = (oppAttackerName, { allowAssist = true, assistChance = 0.65 } = {}) => {
     awayScore++;
     awayScorers.push(oppAttackerName);
     awayGoalMinutes.push(minute);
+    let assisterName = "";
     const possibleAssisters = awayActivePlayers.filter(
       (p) => p && !p.isExpelled && p.name !== oppAttackerName && !isGoalkeeper(p),
     );
     awayGoalAssists.push("");
-    if (matchRng.next() < 0.7 && possibleAssisters.length > 0) {
+    if (allowAssist && matchRng.next() < assistChance && possibleAssisters.length > 0) {
       const assister = matchRng.pick(possibleAssisters);
+      assisterName = assister.name;
       awayAssists.push(assister.name);
       awayGoalAssists[awayGoalAssists.length - 1] = assister.name;
     }
     if (!isBuffering()) scoreEl.innerText = scoreText();
     updateStatsUI();
+    return assisterName;
   };
 
   const runMinuteImpl = async () => {
@@ -3367,9 +3376,13 @@ export async function openMatchSimulation(options = {}) {
                 { ...goalEvt, varReview: true },
                 () => {
                   playSound(soundGoal);
-                  registerHomeGoal(jogador);
+                  const assisterName = registerHomeGoal(jogador, {
+                    allowAssist: phraseAllowsAssist(goalPhrase),
+                  });
                   addLog(
-                    "✅ GOL CONFIRMADO! Tudo legal na jogada, pode comemorar!",
+                    assisterName
+                      ? `✅ GOL CONFIRMADO! Tudo legal na jogada (assistência de ${escapeHtml(assisterName)}), pode comemorar!`
+                      : "✅ GOL CONFIRMADO! Tudo legal na jogada, pode comemorar!",
                     "log-goal",
                   );
                 },
@@ -3387,8 +3400,15 @@ export async function openMatchSimulation(options = {}) {
         } else {
           await presentSpecial(goalEvt, () => {
             playSound(soundGoal);
-            addLog(goalPhrase, "log-goal");
-            registerHomeGoal(jogador);
+            const assisterName = registerHomeGoal(jogador, {
+              allowAssist: phraseAllowsAssist(goalPhrase),
+            });
+            addLog(
+              assisterName
+                ? `${goalPhrase} Assistência de ${escapeHtml(assisterName)}!`
+                : goalPhrase,
+              "log-goal",
+            );
           });
         }
       } else {
@@ -3438,11 +3458,14 @@ export async function openMatchSimulation(options = {}) {
                   },
                   () => {
                     playSound(soundGoal);
+                    const assisterName = registerHomeGoal(headerPlayer, {
+                      allowAssist: true,
+                      assistChance: 0.9,
+                    });
                     addLog(
-                      `⚽ GOOOOOOOOOOOOOOOOOOOL! Na cobrança de escanteio, ${headerPlayer.name} sobe no terceiro andar e testa pro fundo das redes!`,
+                      `⚽ GOOOOOOOOOOOOOOOOOOOL! Na cobrança de escanteio${assisterName ? ` de ${escapeHtml(assisterName)}` : ""}, ${headerPlayer.name} sobe no terceiro andar e testa pro fundo das redes!`,
                       "log-goal",
                     );
-                    registerHomeGoal(headerPlayer);
                   },
                   { alreadyPaused: true },
                 );
@@ -3576,9 +3599,11 @@ export async function openMatchSimulation(options = {}) {
                 { ...goalEvt, varReview: true },
                 () => {
                   playSound(soundMiss);
-                  registerAwayGoal(oppAttackerName);
+                  const assisterName = registerAwayGoal(oppAttackerName, {
+                    allowAssist: phraseAllowsAssist(goalPhrase),
+                  });
                   addLog(
-                    `✅ GOL CONFIRMADO PELO VAR para o ${currentOpponent.name}. Que banho de água fria.`,
+                    `✅ GOL CONFIRMADO PELO VAR para o ${currentOpponent.name}${assisterName ? ` (assistência de ${escapeHtml(assisterName)})` : ""}. Que banho de água fria.`,
                     "log-foul",
                   );
                 },
@@ -3596,8 +3621,15 @@ export async function openMatchSimulation(options = {}) {
         } else {
           await presentSpecial(goalEvt, () => {
             playSound(soundMiss);
-            addLog(goalPhrase, "log-foul");
-            registerAwayGoal(oppAttackerName);
+            const assisterName = registerAwayGoal(oppAttackerName, {
+              allowAssist: phraseAllowsAssist(goalPhrase),
+            });
+            addLog(
+              assisterName
+                ? `${goalPhrase} Assistência de ${escapeHtml(assisterName)}.`
+                : goalPhrase,
+              "log-foul",
+            );
           });
         }
       } else if (matchRng.next() < 0.5) {
@@ -3649,11 +3681,14 @@ export async function openMatchSimulation(options = {}) {
                 },
                 () => {
                   playSound(soundMiss);
+                  const assisterName = registerAwayGoal(headerPlayer.name, {
+                    allowAssist: true,
+                    assistChance: 0.9,
+                  });
                   addLog(
-                    `⚽ GOOOOOOOL! O ${currentOpponent.name} cobra o escanteio na medida e ${headerPlayer.name} sobe livre para marcar!`,
+                    `⚽ GOOOOOOOL! ${assisterName ? `${escapeHtml(assisterName)} cobra o escanteio na medida pelo ${currentOpponent.name}` : `O ${currentOpponent.name} cobra o escanteio na medida`} e ${headerPlayer.name} sobe livre para marcar!`,
                     "log-foul",
                   );
-                  registerAwayGoal(headerPlayer.name);
                 },
                 { alreadyPaused: true },
               );
