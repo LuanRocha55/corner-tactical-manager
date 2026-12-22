@@ -1631,3 +1631,13 @@ test("Substituição da IA não acontece após os 90 minutos (nem nos acréscimo
     assert.equal(lateSubLogs.length, 0, `seed ${seed}: log de substituição da IA aos 90+`);
   }
 });
+
+test("Narração respeita concordância singular/plural (sem '1 desarmes', '1 faltas', etc.)", async () => {
+  const badRe = /(^|\D)1 (desarmes|passes|faltas|finalizações|cruzamentos|impedimentos)\b/;
+  for (const seed of [424242, 1, 2, 3, 4, 5, 7, 13, 42, 99, 1001, 2025, 77777]) {
+    const { snap } = await runBotafogo(seed);
+    for (const e of snap.logs) {
+      assert.doesNotMatch(e.text, badRe, `seed ${seed}: erro de concordância em "${e.text}"`);
+    }
+  }
+});

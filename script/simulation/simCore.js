@@ -4034,24 +4034,30 @@ export async function openMatchSimulation(options = {}) {
       }
     } else if (rand >= 53 && rand < 72) {
       if (matchRng.next() > 0.3) {
+        const pl = (n, sing, plur) => `${n} ${n === 1 ? sing : plur}`;
+        const totalTackles = homeTackles + awayTackles;
+        const totalFouls = homeFouls + awayFouls;
+        const totalCrosses = homeCrosses + awayCrosses;
+        const totalOffsides = homeOffsides + awayOffsides;
         const statComments = [
           `O jogo está muito disputado no meio-campo. A posse de bola no momento é de ${homePossession}% para nós e ${100 - homePossession}% para o adversário.`,
-          `As defesas estão levando a melhor até aqui. Já temos um total de ${homeTackles + awayTackles} desarmes na partida.`,
-          `O toque de bola dita o ritmo! Nosso time já trocou ${homePasses} passes, enquanto o adversário acertou ${awayPasses}.`,
-          `Partida muito pegada! Já tivemos ${homeFouls + awayFouls} faltas assinaladas pelo árbitro ${currentReferee.name}.`,
-          `Pouca emoção nas áreas nestes últimos minutos... Vale lembrar que temos ${homeShots} finalizações do nosso lado contra ${awayShots} deles.`,
-          `Muitas bolas alçadas na área! Já tivemos ${homeCrosses + awayCrosses} cruzamentos na partida.`,
-          `As linhas defensivas estão altas, com ${homeOffsides + awayOffsides} impedimentos assinalados até agora.`,
+          `As defesas estão levando a melhor até aqui. Já temos um total de ${pl(totalTackles, "desarme", "desarmes")} na partida.`,
+          `O toque de bola dita o ritmo! Nosso time já trocou ${pl(homePasses, "passe", "passes")}, enquanto o adversário acertou ${awayPasses}.`,
+          `Partida muito pegada! Já tivemos ${pl(totalFouls, "falta assinalada", "faltas assinaladas")} pelo árbitro ${currentReferee.name}.`,
+          `Pouca emoção nas áreas nestes últimos minutos... Vale lembrar que temos ${pl(homeShots, "finalização", "finalizações")} do nosso lado contra ${awayShots} deles.`,
+          `Muitas bolas alçadas na área! Já tivemos ${pl(totalCrosses, "cruzamento", "cruzamentos")} na partida.`,
+          `As linhas defensivas estão altas, com ${pl(totalOffsides, "impedimento assinalado", "impedimentos assinalados")} até agora.`,
           `Nenhum dos times consegue criar grandes chances no momento. Jogo muito estudado taticamente pelas duas equipes.`,
         ];
         const comment = pickNoRepeat(matchRng, statComments, "statComments");
         // Mesmo sorteio de sempre; só cala o comentário que desmentiria o jogo.
         const recentAction = homeShots + awayShots !== shotsAtLanceStart || minute - lastShotMinute < 10;
         const contradicts =
-          /(^|\D)0 (faltas|desarmes|cruzamentos|impedimentos|finalizações|passes)\b|acertou 0\b/.test(comment) ||
-          (/^Muitas bolas alçadas/.test(comment) && homeCrosses + awayCrosses < 6) ||
-          (/^Partida muito pegada/.test(comment) && homeFouls + awayFouls < 6) ||
-          (/^As linhas defensivas estão altas/.test(comment) && homeOffsides + awayOffsides < 3) ||
+          /(^|\D)0 (falta|faltas|desarme|desarmes|cruzamento|cruzamentos|impedimento|impedimentos|finalização|finalizações|passe|passes)\b|acertou 0\b/.test(comment) ||
+          (/^As defesas estão levando a melhor/.test(comment) && totalTackles < 3) ||
+          (/^Muitas bolas alçadas/.test(comment) && totalCrosses < 6) ||
+          (/^Partida muito pegada/.test(comment) && totalFouls < 6) ||
+          (/^As linhas defensivas estão altas/.test(comment) && totalOffsides < 3) ||
           (/^(Pouca emoção|Nenhum dos times)/.test(comment) && recentAction);
         if (!contradicts) addLog(`🎙️ Narrador: "${comment}"`, "log-neutral");
       }
