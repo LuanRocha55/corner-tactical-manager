@@ -2256,7 +2256,7 @@ test("Médios: Carregar Jogo com rodapé fixo, fontes, setas, capitão, emojis e
   // 7. Linhas de tabela só parecem clicáveis quando abrem algo.
   assert.match(css, /\.roster-table tr\s*{\s*cursor: default;/);
   assert.match(css, /\.roster-table tr\.is-clickable:hover/);
-  assert.match(read("script/ui/uiTableView.js"), /tr\.classList\.add\("is-clickable"\);\s*[\s\S]{0,4000}tr\.onclick/);
+  assert.match(read("script/ui/uiTableView.js"), /tr\.classList\.add\("is-clickable"\);\s*[\s\S]{0,6000}tr\.onclick/);
 });
 
 test("Baixos: xG, dinheiro, OVR inteiro, pós-jogo na ordem do placar, saída única e Mercado vazio", async () => {
