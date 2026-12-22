@@ -320,18 +320,11 @@ function isUniformDetailedTemplate(det) {
   if (!det || typeof det !== "object") return true;
   const keys = Object.keys(det);
   if (keys.length < 10) return true;
-  // Assinatura do template fixo gerado pela API nativa em squadSync.js
+  // Assinatura exata do template fixo gerado pela API nativa em squadSync.js
   if (
-    det.acceleration - det.sprintSpeed === -1 &&
-    det.finishing - det.shotPower === -4 &&
-    det.standingTackle - det.slidingTackle === 3
-  ) {
-    return true;
-  }
-  if (
-    det.acceleration - det.sprintSpeed === 1 &&
-    det.finishing - det.shotPower === -4 &&
-    det.standingTackle - det.slidingTackle === 3
+    det.shortPassing - det.longPassing === 3 &&
+    det.standingTackle - det.slidingTackle === 3 &&
+    det.defAwareness - det.standingTackle === -1
   ) {
     return true;
   }
@@ -490,10 +483,14 @@ export function resolvePlayerDetailedSkills(player) {
     const pool = ARCHETYPE_BOOSTS[bucket] || ARCHETYPE_BOOSTS.MID;
     const chosen = pool[h % pool.length];
     archetypeName = chosen.name;
+    const capHigh = Math.min(99, ovr + 11);
     for (const [k, delta] of Object.entries(chosen.boosts)) {
-      if (base[k] !== undefined) base[k] = clampSkill(base[k] + delta);
+      if (base[k] !== undefined) base[k] = Math.min(capHigh, clampSkill(base[k] + delta));
     }
     applyPlaystyleNudges(base, player?.playstyles);
+    for (const k of Object.keys(base)) {
+      if (base[k] > capHigh) base[k] = capHigh;
+    }
     if (chosen.wf && !weakFoot) weakFoot = chosen.wf;
   }
 

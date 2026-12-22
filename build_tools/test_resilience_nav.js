@@ -3260,3 +3260,65 @@ test("Calendário do Painel: exibe selos C (Casa) e F (Fora) nas células com jo
   assert.match(res.html, /<span class="vn aw" aria-label="Fora de casa">F<\/span>/);
   assert.match(res.html, /<span class="sc">2×1<\/span><span class="vn hm"/);
 });
+
+test("Elenco: coluna Jogos aparece e ordena corretamente, com habilidades específicas diferenciando jogadores", async () => {
+  const { getTopSpecificSkills, getPlayerArchetype, renderSpecificSkillPills } = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/ui/cardComponents.js")).href
+  );
+  const vasco = JSON.parse(
+    fs.readFileSync(path.resolve(__dirname, "../data/teams/vascodagama.json"), "utf8"),
+  ).squad;
+  const colidio = vasco.find((p) => p.name === "Facundo Colidio");
+  const david = vasco.find((p) => p.name === "David");
+  const gomez = vasco.find((p) => p.name === "Andrés Gómez");
+  const adson = vasco.find((p) => p.name === "Adson");
+  assert.ok(colidio && david && gomez && adson, "atacantes do Vasco encontrados");
+  const sig = (p) => `${getPlayerArchetype(p)}|${getTopSpecificSkills(p, 3).skills.map((s) => s.key).join(",")}`;
+  assert.notEqual(sig(colidio), sig(david), "Colidio e David devem ter perfis diferenciados");
+  assert.notEqual(sig(gomez), sig(adson), "Andrés Gómez e Adson devem ter perfis diferenciados");
+
+  const emojiRe = /\p{Extended_Pictographic}/u;
+  const pillsHtml = renderSpecificSkillPills(colidio, { limit: 3, showArchetype: true, showWeakFoot: true, compact: true });
+  assert.doesNotMatch(pillsHtml, emojiRe, "renderSpecificSkillPills não deve conter emojis");
+  assert.ok(getTopSpecificSkills(colidio, 3).weakFoot >= 1);
+
+  const indexHtml = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
+  assert.match(indexHtml, /data-sort="matches"[^>]*>Jogos/);
+
+  const tableMod = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/ui/uiTableView.js")).href
+  );
+  const appCore = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/appCore.js")).href
+  );
+  appCore.squad.length = 0;
+  appCore.squad.push(
+    { ...colidio, matchesPlayed: 3, group: "principal" },
+    { ...david, matchesPlayed: 9, group: "principal" },
+  );
+  const tbody = mockDom.byId.get("rosterTableBody");
+  const origFrag = globalThis.document.createDocumentFragment;
+  const origAppend = tbody.appendChild;
+  globalThis.document.createDocumentFragment = () => createMockElement("#document-fragment");
+  tbody.appendChild = (ch) => {
+    if (ch?.tagName === "#DOCUMENT-FRAGMENT") {
+      tbody.children.push(...ch.children);
+      return ch;
+    }
+    return origAppend.call(tbody, ch);
+  };
+  try {
+    tableMod.setTableGroupTab("principal");
+    tableMod.initTableEvents();
+    tableMod.renderTable();
+    const rowsHtml = tbody.children.map((r) => r.innerHTML).join("\n");
+    assert.match(rowsHtml, />3<\/td>/);
+    assert.match(rowsHtml, />9<\/td>/);
+    assert.match(rowsHtml, /spec-archetype/);
+    assert.doesNotMatch(rowsHtml, emojiRe, "linhas do elenco sem emojis");
+  } finally {
+    tbody.appendChild = origAppend;
+    if (origFrag === undefined) delete globalThis.document.createDocumentFragment;
+    else globalThis.document.createDocumentFragment = origFrag;
+  }
+});

@@ -175,6 +175,55 @@
   background: rgba(16, 229, 140, 0.09);
 }
 
+.roster-table tr.standings-team-row {
+  cursor: pointer;
+}
+
+.roster-table tr.standings-team-row:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.league-club-squad-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.league-club-squad-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.league-club-squad-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.league-club-squad-name {
+  color: #fff;
+  font-size: 0.86rem;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.league-club-squad-age {
+  color: #94a3b8;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
 .roster-table td.standings-pos-cell {
   --zone-color: rgba(148, 163, 184, 0.28);
   font-weight: 800;

@@ -1,7 +1,13 @@
 import { squad, saveToLocal, calculateOVR } from "../core/appCore.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import { getRatingColor, getFlag, getTeamLogoHTML, getFormHTML } from "../ui/uiGraphics.js";
-import { renderPosPill, renderOvrBadge, renderEmptyState } from "../ui/cardComponents.js";
+import {
+  renderPosPill,
+  renderOvrBadge,
+  renderEmptyState,
+  renderSpecificSkillPills,
+  renderDetailedSkillsGrid,
+} from "../ui/cardComponents.js";
 import { renderApp } from "../ui/render.js";
 import { Storage } from "../core/appStorage.js";
 import { getLeagueDisplayName } from "./leagueCatalog.js";
@@ -248,10 +254,28 @@ export async function initTransferMarket() {
                 <span>Pé: <b style="color:#aaa;">${safeFoot}</b></span>
                 <span style="color:var(--accent); font-weight:bold;">${formatMoney(marketValue)}</span>
               </div>
+              ${renderSpecificSkillPills(p, { limit: 4, showArchetype: true, showWeakFoot: true })}
             </div>
           </div>
-          <button class="buy-btn btn-primary" style="width: auto; padding: 10px 20px; border-radius: 8px; font-weight: bold;">${p.faId ? "CONTRATAR SEM TAXA" : "CONTRATAR"}</button>
+          <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+            <button type="button" class="toggle-skills-btn btn-secondary" style="width: auto; padding: 9px 12px; border-radius: 8px; font-weight: 700; font-size: 0.72rem;">Ver habilidades</button>
+            <button class="buy-btn btn-primary" style="width: auto; padding: 10px 20px; border-radius: 8px; font-weight: bold;">${p.faId ? "CONTRATAR SEM TAXA" : "CONTRATAR"}</button>
+          </div>
+          <div class="pc-market-card-expanded" style="display: none;"></div>
         `;
+
+          const toggleSkillsBtn = card.querySelector(".toggle-skills-btn");
+          const expandedPanel = card.querySelector(".pc-market-card-expanded");
+          if (toggleSkillsBtn && expandedPanel) {
+            toggleSkillsBtn.onclick = () => {
+              const opening = expandedPanel.style.display === "none";
+              if (opening && !expandedPanel.innerHTML) {
+                expandedPanel.innerHTML = renderDetailedSkillsGrid(p);
+              }
+              expandedPanel.style.display = opening ? "block" : "none";
+              toggleSkillsBtn.textContent = opening ? "Ocultar habilidades" : "Ver habilidades";
+            };
+          }
 
           const buyBtn = card.querySelector(".buy-btn");
           if (buyBtn) {

@@ -17,7 +17,12 @@ import {
   resignNationalTeamJob,
   saveUserCallUps,
 } from "./internationalEngine.js";
-import { renderPosPill, renderOvrBadge, sortByDisplayPosition } from "../ui/cardComponents.js";
+import {
+  renderPosPill,
+  renderOvrBadge,
+  sortByDisplayPosition,
+  renderSpecificSkillPills,
+} from "../ui/cardComponents.js";
 import { getTacticalPositions } from "../simulation/simTactics.js";
 import { escapeHtml, parseGameDate, isGoalkeeper } from "../core/appUtils.js";
 
@@ -318,6 +323,7 @@ export async function renderInternationalHub(
                     <th>Pos</th>
                     <th style="text-align:left;">Jogador</th>
                     <th style="text-align:left;">Clube</th>
+                    <th style="text-align:left;">Perfil &amp; Habilidades</th>
                     <th>Idade</th>
                     <th>OVR</th>
                   </tr>
@@ -330,6 +336,7 @@ export async function renderInternationalHub(
                         <td>${renderPosPill(p.aptitude?.[0] || "?")}</td>
                         <td style="text-align:left; font-weight:700; color:${p.isClubPlayer ? "#38bdf8" : "#fff"};">${escapeHtml(p.name)} ${starterBadge}</td>
                         <td style="text-align:left; color:#888;">${escapeHtml(p.clubName || (p.isClubPlayer ? coachInfo.teamName || "Seu Clube" : "-"))}</td>
+                        <td style="text-align:left; min-width:210px;">${renderSpecificSkillPills(p, { limit: 3, showArchetype: true, showWeakFoot: true, compact: true })}</td>
                         <td>${p.age || 25}</td>
                         <td>${renderOvrBadge(p.ovr ?? p.rating ?? 75, 0)}</td>
                       </tr>`;
@@ -428,7 +435,7 @@ export async function renderInternationalHub(
               <input id="intlPoolSearch" type="search" placeholder="Buscar pelo nome" autocomplete="off" style="flex:1; min-width:160px; margin:0; padding:7px 10px; background:var(--surface-2); border:1px solid var(--border); color:var(--text); border-radius:6px;">
               <span id="intlPoolCount" style="font-size:0.75rem; color:var(--text-muted);">${natSquad.pool.length} atletas</span>
             </div>
-            <div id="intlCallUpPool" style="max-height:380px; overflow-y:auto; display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:8px;"></div>
+            <div id="intlCallUpPool" style="max-height:400px; overflow-y:auto; display:grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap:8px;"></div>
             </div>
           </div>
         </div>
@@ -524,15 +531,18 @@ export async function renderInternationalHub(
     let term = "";
     const rowHtml = (p) => {
       const picked = draftKeys.has(p.poolKey);
-      return `<button type="button" class="intl-pool-toggle" data-key="${escapeHtml(p.poolKey)}" style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-radius:8px; cursor:pointer; text-align:left; border:1px solid ${picked ? "var(--accent)" : "var(--border)"}; background:${picked ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "var(--surface)"};">
-        <div style="min-width:0; margin-right:8px;">
-          <div style="font-weight:800; font-size:0.8rem; color:${p.isClubPlayer ? "var(--perf-blue)" : "var(--text)"}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${picked ? '<i data-lucide="check" class="btn-inline-icon" aria-hidden="true"></i>' : ""}${escapeHtml(p.name)}</div>
-          <div style="font-size:0.68rem; color:var(--text-muted);">${escapeHtml(p.clubName || "Clube")} • ${p.age || 25}A</div>
+      return `<button type="button" class="intl-pool-toggle" data-key="${escapeHtml(p.poolKey)}" style="display:flex; flex-direction:column; gap:6px; padding:9px 11px; border-radius:8px; cursor:pointer; text-align:left; border:1px solid ${picked ? "var(--accent)" : "var(--border)"}; background:${picked ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "var(--surface)"};">
+        <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:8px;">
+          <div style="min-width:0;">
+            <div style="font-weight:800; font-size:0.8rem; color:${p.isClubPlayer ? "var(--perf-blue)" : "var(--text)"}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${picked ? '<i data-lucide="check" class="btn-inline-icon" aria-hidden="true"></i>' : ""}${escapeHtml(p.name)}</div>
+            <div style="font-size:0.68rem; color:var(--text-muted);">${escapeHtml(p.clubName || "Clube")} • ${p.age || 25}A</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+            ${renderPosPill(p.aptitude?.[0] || "?")}
+            ${renderOvrBadge(p.ovr ?? p.rating ?? 75, 0)}
+          </div>
         </div>
-        <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
-          ${renderPosPill(p.aptitude?.[0] || "?")}
-          ${renderOvrBadge(p.ovr ?? p.rating ?? 75, 0)}
-        </div>
+        ${renderSpecificSkillPills(p, { limit: 3, showArchetype: true, showWeakFoot: true, compact: true })}
       </button>`;
     };
     const renderPool = () => {

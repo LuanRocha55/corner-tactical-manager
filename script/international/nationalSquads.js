@@ -128,6 +128,40 @@ export async function loadGlobalPlayerPool(isFemale = false) {
   const idxGkHan = col("GK Handling", "goalkeeping_handling", "gk_handling", "gk_han");
   const idxGkPos = col("GK Positioning", "goalkeeping_positioning", "gk_positioning", "gk_pos");
   const idxGkRef = col("GK Reflexes", "goalkeeping_reflexes", "gk_reflexes", "gk_ref");
+  const idxWeakFoot = col("Weak foot", "weak_foot", "weakfoot");
+  const idxSkillMoves = col("Skill moves", "skill_moves", "skillmoves");
+  const idxPlayStyle = col("play style", "play_style", "playstyles");
+  const idxDet = {
+    acceleration: col("Acceleration", "acceleration"),
+    sprintSpeed: col("Sprint Speed", "sprint_speed"),
+    positioning: col("Positioning", "positioning"),
+    finishing: col("Finishing", "finishing"),
+    shotPower: col("Shot Power", "shot_power"),
+    longShots: col("Long Shots", "long_shots"),
+    volleys: col("Volleys", "volleys"),
+    penalties: col("Penalties", "penalties"),
+    vision: col("Vision", "vision"),
+    crossing: col("Crossing", "crossing"),
+    freeKickAccuracy: col("Free Kick Accuracy", "free_kick_accuracy", "fk_acc"),
+    shortPassing: col("Short Passing", "short_passing"),
+    longPassing: col("Long Passing", "long_passing"),
+    curve: col("Curve", "curve"),
+    dribbling: col("Dribbling", "dribbling"),
+    agility: col("Agility", "agility"),
+    balance: col("Balance", "balance"),
+    reactions: col("Reactions", "reactions"),
+    ballControl: col("Ball Control", "ball_control"),
+    composure: col("Composure", "composure"),
+    interceptions: col("Interceptions", "interceptions"),
+    headingAccuracy: col("Heading Accuracy", "heading_accuracy", "heading_acc"),
+    defAwareness: col("Def Awareness", "def_awareness", "def_aware"),
+    standingTackle: col("Standing Tackle", "standing_tackle", "stand_tackle"),
+    slidingTackle: col("Sliding Tackle", "sliding_tackle", "slide_tackle"),
+    jumping: col("Jumping", "jumping"),
+    stamina: col("Stamina", "power_stamina", "stamina"),
+    strength: col("Strength", "strength"),
+    aggression: col("Aggression", "aggression"),
+  };
 
   const readCol = (cols, idx) => (idx !== -1 && cols[idx] !== undefined ? cols[idx] : "");
   const maleList = [];
@@ -184,6 +218,17 @@ export async function loadGlobalPlayerPool(isFemale = false) {
 
     const name = readCol(cols, idxName) || "Atleta";
     const footRaw = String(readCol(cols, idxFoot)).trim().toLowerCase();
+    const weakFoot = parseInt(readCol(cols, idxWeakFoot), 10) || 0;
+    const skillMoves = parseInt(readCol(cols, idxSkillMoves), 10) || 0;
+    const playStyleRaw = String(readCol(cols, idxPlayStyle) || "").trim();
+    const playstyles = playStyleRaw
+      ? playStyleRaw.split(",").map((s) => s.trim()).filter(Boolean)
+      : [];
+    const detailedStats = {};
+    for (const [key, idx] of Object.entries(idxDet)) {
+      const v = parseInt(readCol(cols, idx), 10);
+      if (Number.isFinite(v) && v > 0) detailedStats[key] = v;
+    }
     const item = {
       id: `csv_${i}`,
       poolKey: `${nationObj.code}:${normalizeStr(name)}`,
@@ -192,12 +237,16 @@ export async function loadGlobalPlayerPool(isFemale = false) {
       baseOvr: ovr,
       rating: ovr,
       age: parseInt(readCol(cols, idxAge), 10) || 25,
-      foot: footRaw === "left" || footRaw === "canhoto" ? "Canhoto" : "Destro",
+      foot: weakFoot >= 5 ? "Ambidestro" : footRaw === "left" || footRaw === "canhoto" ? "Canhoto" : "Destro",
+      ...(weakFoot >= 1 && weakFoot <= 5 ? { weakFoot } : {}),
+      ...(skillMoves >= 1 && skillMoves <= 5 ? { skillMoves } : {}),
+      ...(playstyles.length ? { playstyles } : {}),
       nationality: nationRaw,
       nationCode: nationObj.code,
       clubName: readCol(cols, idxTeam) || "Clube",
       aptitude,
       stats,
+      ...(Object.keys(detailedStats).length >= 10 ? { detailedStats } : {}),
       fitness: 100,
       form: 0,
       matchStatus: "normal",
