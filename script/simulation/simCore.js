@@ -3193,38 +3193,44 @@ export async function openMatchSimulation(options = {}) {
       }
 
       if (needsPenalties && penaltiesBtn) {
-        penaltiesBtn.style.display = "block";
-        // Pênaltis pendentes: sair agora também perderia o resultado.
-        const closeSimDuringPens = document.getElementById("closeSimBtn");
-        if (closeSimDuringPens) closeSimDuringPens.style.display = "none";
-        pauseSimBtn.style.display = "none";
+        onReveal(() => {
+          penaltiesBtn.style.display = "block";
+          // Pênaltis pendentes: sair agora também perderia o resultado.
+          const closeSimDuringPens = document.getElementById("closeSimBtn");
+          if (closeSimDuringPens) closeSimDuringPens.style.display = "none";
+          pauseSimBtn.style.display = "none";
+          renderClock();
 
-        penaltiesBtn.onclick = () => {
-          penaltiesBtn.style.display = "none";
-          cancelPenalties = startPenaltyShootout({
-            homeActivePlayers,
-            awayActivePlayers,
-            matchInfo,
-            currentOpponentName: currentOpponent.name,
-            homeScore,
-            awayScore,
-            isActive: () => isSimulationActive,
-            addLog,
-            delay,
-            playSound,
-            soundGoal,
-            soundMiss,
-            soundWhistle,
-            scoreEl,
-            rng: matchRng,
-            onComplete: (pens) => {
-              matchPenalties = pens;
-              showFinalizeButton();
-            },
-          });
-        };
+          penaltiesBtn.onclick = () => {
+            penaltiesBtn.style.display = "none";
+            cancelPenalties = startPenaltyShootout({
+              homeActivePlayers,
+              awayActivePlayers,
+              matchInfo,
+              currentOpponentName: currentOpponent.name,
+              homeScore,
+              awayScore,
+              isActive: () => isSimulationActive,
+              addLog,
+              delay,
+              playSound,
+              soundGoal,
+              soundMiss,
+              soundWhistle,
+              scoreEl,
+              rng: matchRng,
+              onComplete: (pens) => {
+                matchPenalties = pens;
+                showFinalizeButton();
+              },
+            });
+          };
+        });
       } else {
-        showFinalizeButton();
+        onReveal(() => {
+          showFinalizeButton();
+          renderClock();
+        });
       }
 
       return;
