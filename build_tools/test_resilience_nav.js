@@ -3322,3 +3322,15 @@ test("Elenco: coluna Jogos aparece e ordena corretamente, com habilidades espec�
     else globalThis.document.createDocumentFragment = origFrag;
   }
 });
+
+test("Habilidades específicas: grade detalhada usa 2x2 simétrico e 1 coluna para goleiro", () => {
+  const css = fs.readFileSync(path.resolve(__dirname, "../css/components.css"), "utf8");
+  assert.match(
+    css,
+    /\.spec-detail-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s,
+  );
+  assert.match(
+    css,
+    /\.spec-detail-grid\.is-gk\s*\{[^}]*grid-template-columns:\s*1fr/s,
+  );
+});
