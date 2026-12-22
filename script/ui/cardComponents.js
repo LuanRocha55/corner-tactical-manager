@@ -624,7 +624,7 @@ export function renderSpecificSkillPills(
 }
 
 /** Grade detalhada por categoria para Ficha do Jogador e comparação inline no Mercado. */
-export function renderDetailedSkillsGrid(player) {
+export function renderDetailedSkillsGrid(player, { showMetaBar = true } = {}) {
   if (!player) return "";
   const { isGK, skills, weakFoot, skillMoves } = resolvePlayerDetailedSkills(player);
   const barColor = (val) =>
@@ -651,9 +651,10 @@ export function renderDetailedSkillsGrid(player) {
   const stars = (n) =>
     Array(Math.max(0, Math.min(5, n))).fill(uiIcon("star", 10)).join("") +
     Array(Math.max(0, 5 - n)).fill(uiIcon("star-outline", 10)).join("");
-  const metaBar = isGK
-    ? ""
-    : `<div class="spec-meta-bar">
+  const metaBar =
+    !showMetaBar || isGK
+      ? ""
+      : `<div class="spec-meta-bar">
         <span><b>Perfil:</b> ${escapeHtml(getPlayerArchetype(player))}</span>
         <span><b>Perna Ruim:</b> ${stars(weakFoot)} (${weakFoot}/5)</span>
         <span><b>Fintas:</b> ${stars(skillMoves)} (${skillMoves}/5)</span>

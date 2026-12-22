@@ -42,6 +42,7 @@ import {
   drawRadar,
   normalizeTeamName,
   getTeamLogoHTML,
+  getFlag,
 } from "./uiGraphics.js";
 import { showCustomModal } from "./uiModal.js";
 import { backButtonHtml } from "./backNav.js";
@@ -2100,73 +2101,73 @@ export async function renderPlayerDetail(playerId) {
         ? `<span style="color: var(--danger);">Suspenso · ${Number(p.suspensionGames) || 1} jogo(s)</span>`
         : `<span style="color: var(--accent);">Disponível</span>`;
   const statTile = (value, label, color = "#fff") => `
-               <div style="text-align: center; background: rgba(255,255,255,0.02); padding: 14px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03);">
-                 <div style="color: ${color}; font-size: 1.5rem; font-weight: 900;">${value}</div>
-                 <div style="color: #8a8a8a; font-size: 0.62rem; text-transform: uppercase; margin-top: 5px;">${label}</div>
+               <div style="text-align: center; background: rgba(255,255,255,0.02); padding: 11px 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.04);">
+                 <div style="color: ${color}; font-size: 1.35rem; font-weight: 900;">${value}</div>
+                 <div style="color: #8a8a8a; font-size: 0.61rem; text-transform: uppercase; margin-top: 4px;">${label}</div>
                </div>`;
-  const detailLabel = (text) => `<label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase; display: block; margin-bottom: 6px;">${text}</label>`;
+  const detailLabel = (text) => `<label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase; display: block; margin-bottom: 5px;">${text}</label>`;
 
   container.innerHTML = `
     <div style="height: 100%; display: flex; flex-direction: column; background: #080808; border-radius: 15px; overflow: hidden; border: 1px solid var(--border);">
       
       <!-- Top Bar: Nome e Botão Voltar -->
-      <div style="padding: 25px 40px; background: linear-gradient(90deg, #111 0%, #080808 100%); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222;">
-        <div style="display: flex; align-items: center; gap: 20px; min-width: 0; flex: 1;">
-          <div style="background: ${rColor}; color: #000; width: 60px; height: 60px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 900; box-shadow: 0 0 20px color-mix(in srgb, ${rColor} 28%, transparent); flex-shrink: 0;">
+      <div class="player-detail-header">
+        <div style="display: flex; align-items: center; gap: 16px; min-width: 0; flex: 1;">
+          <div style="background: ${rColor}; color: #000; width: 52px; height: 52px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.55rem; font-weight: 900; box-shadow: 0 0 20px color-mix(in srgb, ${rColor} 28%, transparent); flex-shrink: 0;">
             ${formatOvr(pRating)}
           </div>
           <div style="overflow: hidden; min-width: 0;">
-            <h1 style="margin: 0; color: #fff; font-size: 2rem; font-weight: 900; letter-spacing: -1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(p.name.toUpperCase())}</h1>
-              <div style="display: flex; align-items: center; gap: 10px; margin-top: 5px;">
+            <h1 style="margin: 0; color: #fff; font-size: 1.65rem; font-weight: 900; letter-spacing: -0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(p.name.toUpperCase())}</h1>
+            <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap;">
               ${renderPosPill(mainPos)}
               ${formBadgeHtml}
-              <span style="color: #666; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(natDisplay)} | ${p.age || 25} Anos | Camisa ${p.number || 99}</span>
+              <span style="color: #94a3b8; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${getFlag(p.nationality || "Brasil")}${escapeHtml(natDisplay)} · ${p.age || 25} Anos · Camisa ${p.number || 99}</span>
             </div>
           </div>
         </div>
-        ${backButtonHtml(getBackTarget("dashboard"), { id: "playerDetailBackBtn", className: "player-detail-back", onclick: "window.goBackView('dashboard')", style: "background: #222; border: 1px solid #333; color: #fff; min-width: 120px; height: 45px; padding: 0 16px; border-radius: 8px; cursor: pointer; flex-shrink: 0; margin-left: 20px;" })}
+        ${backButtonHtml(getBackTarget("dashboard"), { id: "playerDetailBackBtn", className: "player-detail-back", onclick: "window.goBackView('dashboard')", style: "background: #222; border: 1px solid #333; color: #fff; min-width: 112px; height: 42px; padding: 0 16px; border-radius: 8px; cursor: pointer; flex-shrink: 0;" })}
       </div>
 
-      <!-- Main Content: Três Colunas Reorganizadas -->
+      <!-- Main Content: Três Colunas Equilibradas -->
       <div class="player-detail-grid">
         
-        <!-- Coluna 1: Posição e Condição e atributos (uma vez só, em barras) -->
-        <div style="display: flex; flex-direction: column; gap: 20px;">
-          <div id="detailCondition" style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 25px; display: flex; flex-direction: column; gap: 14px;">
-            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 6px;">Posição e Condição</h4>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <!-- Coluna 1: Posição e Condição + Atributos (6+1 barras em 2 colunas) -->
+        <div class="player-detail-col">
+          <div id="detailCondition" class="player-detail-card" style="display: flex; flex-direction: column; gap: 12px;">
+            <h4 class="player-detail-title" style="margin: 0;">Posição e Condição</h4>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px;">
               <div>${detailLabel("Posição natural")}${renderPosPill(mainPos)}</div>
               <div>${detailLabel("Secundárias")}${secondaryPos.length ? secondaryPos.map((pos) => renderPosPill(pos)).join(" ") : `<span style="color: #666; font-size: 0.85rem;">Nenhuma</span>`}</div>
               <div>${detailLabel("Pé")}<span style="color: #fff; font-size: 0.85rem; font-weight: bold;">${escapeHtml(p.foot || "--")}</span></div>
               <div>${detailLabel("Situação")}<span style="font-size: 0.85rem; font-weight: bold;">${availability}</span></div>
-              <div>${detailLabel("Perfil")}<span style="color: var(--accent); font-size: 0.85rem; font-weight: 800;">${escapeHtml(archetypeLabel)}</span></div>
-              ${isGK ? "" : `<div>${detailLabel("Perna ruim / Fintas")}<span style="color: #fff; font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;">${weakFootStars} <small style="color: #999;">${specInfo.weakFoot}/5</small> · ${skillMovesStars} <small style="color: #999;">${specInfo.skillMoves}/5</small></span></div>`}
+              <div>${detailLabel("Perfil")}<span style="color: var(--accent); font-size: 0.82rem; font-weight: 800;">${escapeHtml(archetypeLabel)}</span></div>
+              <div>${detailLabel("Amarelos (3 suspendem)")}<span style="color: ${(Number(p.yellowCards) || 0) >= 2 ? "var(--warning)" : "#fff"}; font-size: 0.85rem; font-weight: bold;">${Number(p.yellowCards) || 0}/3${(Number(p.yellowCards) || 0) >= 2 ? " · pendurado" : ""}</span></div>
+              ${
+                isGK
+                  ? ""
+                  : `<div>${detailLabel("Perna Ruim")}<span class="pd-stars-val">${weakFootStars} <small style="color: #999;">${specInfo.weakFoot}/5</small></span></div>
+                     <div>${detailLabel("Fintas")}<span class="pd-stars-val">${skillMovesStars} <small style="color: #999;">${specInfo.skillMoves}/5</small></span></div>`
+              }
             </div>
             <div>
               ${detailLabel(`Energia (${Math.floor(p.fitness ?? 100)}%)`)}
               ${renderStaminaBar(p.fitness ?? 100)}
             </div>
-            <div>
-              ${detailLabel("Amarelos acumulados (3 suspendem)")}
-              <span style="color: ${(Number(p.yellowCards) || 0) >= 2 ? "var(--warning)" : "#fff"}; font-size: 0.85rem; font-weight: bold;">${Number(p.yellowCards) || 0}/3${(Number(p.yellowCards) || 0) >= 2 ? " · pendurado" : ""}</span>
-            </div>
           </div>
 
-          <div style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 25px;">
-            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 20px;">Atributos</h4>
-            <div id="detailAttributeBars" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px 36px;">
+          <div class="player-detail-card">
+            <h4 class="player-detail-title">Atributos</h4>
+            <div id="detailAttributeBars" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px;">
                <!-- Injetado via JS loop -->
             </div>
-            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin: 26px 0 12px;">Habilidades Específicas</h4>
-            <div id="detailSpecificSkills">${renderDetailedSkillsGrid(p)}</div>
           </div>
         </div>
 
-        <!-- Coluna 2: Temporada -->
-        <div style="display: flex; flex-direction: column; gap: 20px;">
-          <div style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 25px;">
-             <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 20px;">Estatísticas na Temporada</h4>
-             <div id="detailSeasonStats" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+        <!-- Coluna 2 (Principal): Temporada + Habilidades Específicas -->
+        <div class="player-detail-col player-detail-col-main">
+          <div class="player-detail-card">
+             <h4 class="player-detail-title">Estatísticas na Temporada</h4>
+             <div id="detailSeasonStats" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
                ${statTile(p.matchesPlayed || 0, "Jogos")}
                ${statTile(p.goals || 0, "Gols Marcados", "var(--accent)")}
                ${statTile(p.assists || 0, "Assistências", "#00aaff")}
@@ -2176,7 +2177,7 @@ export async function renderPlayerDetail(playerId) {
                ${isGK ? statTile(seasonSum("cleanSheets"), "Sem sofrer gol") : statTile(p.tackles || 0, "Desarmes")}
                ${statTile(p.lastMatchRating ? Number(p.lastMatchRating).toFixed(1).replace(".", ",") : "--", "Última nota", p.lastMatchRating ? getMatchNoteColor(p.lastMatchRating) : undefined)}
              </div>
-             <div style="margin-top: 18px;">
+             <div style="margin-top: 14px;">
                ${detailLabel("Forma recente (últimos 5 jogos)")}
                <div id="detailRecentForm" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                  ${recentRatings.length ? recentRatings.map((r) => renderMatchNoteBadge(r)).join("") : `<span style="color: #666; font-size: 0.85rem;">Sem jogos nesta temporada</span>`}
@@ -2185,7 +2186,7 @@ export async function renderPlayerDetail(playerId) {
              </div>
              ${
                compRows.length
-                 ? `<table id="detailCompStats" style="width: 100%; margin-top: 18px; border-collapse: collapse; font-size: 0.8rem; color: #bbb;">
+                 ? `<table id="detailCompStats" style="width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 0.8rem; color: #bbb;">
                  <thead><tr style="color: #8a8a8a; font-size: 0.62rem; text-transform: uppercase; text-align: right;"><th style="text-align: left; padding: 4px 0;">Competição</th><th>J</th><th>G</th><th>A</th><th>Nota</th><th>CA</th><th>CV</th></tr></thead>
                  <tbody>${compRows
                    .map(([key, cs]) => `<tr style="text-align: right; border-top: 1px solid #222;"><td style="text-align: left; padding: 5px 0; color: #fff;">${escapeHtml(COMP_LABEL[key] || key)}</td><td>${cs.matches}</td><td>${Number(cs.goals) || 0}</td><td>${Number(cs.assists) || 0}</td><td style="color: ${getMatchNoteColor(cs.sumRatings / cs.matches)}; font-weight: 700;">${(cs.sumRatings / cs.matches).toFixed(1).replace(".", ",")}</td><td>${Number(cs.yellowCards) || 0}</td><td>${Number(cs.redCards) || 0}</td></tr>`)
@@ -2194,58 +2195,64 @@ export async function renderPlayerDetail(playerId) {
                  : ""
              }
           </div>
+
+          <div class="player-detail-card">
+            <div class="player-detail-title-row">
+              <h4 class="player-detail-title">Habilidades Específicas</h4>
+              <span class="spec-archetype">${escapeHtml(archetypeLabel)}</span>
+            </div>
+            <div id="detailSpecificSkills">${renderDetailedSkillsGrid(p, { showMetaBar: false })}</div>
+          </div>
         </div>
 
         <!-- Coluna 3: Contrato e Gestão -->
-        <div style="display: flex; flex-direction: column; gap: 20px;">
-          <div style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 25px;">
-            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 20px;">Contrato</h4>
-            <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="player-detail-col">
+          <div class="player-detail-card">
+            <h4 class="player-detail-title">Contrato</h4>
+            <div style="display: flex; flex-direction: column; gap: 14px;">
               <div>
-                <label style="color: #8a8a8a; font-size: 0.65rem; text-transform: uppercase; display: block; margin-bottom: 5px;">Valor de Mercado</label>
-                <div style="color: var(--accent); font-size: 1.6rem; font-weight: 900;">${formatMoney(getPlayerMarketValue(p))}</div>
+                <label style="color: #8a8a8a; font-size: 0.62rem; text-transform: uppercase; display: block; margin-bottom: 4px;">Valor de Mercado</label>
+                <div style="color: var(--accent); font-size: 1.45rem; font-weight: 900;">${formatMoney(getPlayerMarketValue(p))}</div>
               </div>
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px;">
                 <div>
                   <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase;">Mercado</label>
-                  <div style="color: #fff; font-size: 0.85rem; font-weight: bold; margin-top: 2px;">${p.transferStatus === "transfer" ? "À VENDA" : p.transferStatus === "loan" ? "EMPRÉSTIMO" : "INTOCÁVEL"}</div>
+                  <div style="color: #fff; font-size: 0.84rem; font-weight: bold; margin-top: 2px;">${p.transferStatus === "transfer" ? "À VENDA" : p.transferStatus === "loan" ? "EMPRÉSTIMO" : "INTOCÁVEL"}</div>
                 </div>
                 <div>
                   <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase;">Vínculo</label>
-                  <div style="color: #fff; font-size: 0.85rem; font-weight: bold; margin-top: 2px;">${Math.floor((p.contractMonths ?? 24) / 12)}a ${(p.contractMonths ?? 24) % 12}m</div>
+                  <div style="color: #fff; font-size: 0.84rem; font-weight: bold; margin-top: 2px;">${Math.floor((p.contractMonths ?? 24) / 12)}a ${(p.contractMonths ?? 24) % 12}m</div>
                 </div>
-              </div>
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
                 <div>
                   <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase;">Estilo</label>
-                  <div style="color: var(--warning); font-size: 0.85rem; font-weight: bold; margin-top: 2px;">${escapeHtml(styleText)}</div>
+                  <div style="color: var(--warning); font-size: 0.84rem; font-weight: bold; margin-top: 2px;">${escapeHtml(styleText)}</div>
                 </div>
                 <div>
                   <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase;">Salário</label>
-                  <div style="color: #fff; font-size: 0.85rem; font-weight: bold; margin-top: 2px;">${formatMoney(getPlayerMonthlyWage(p))} /mês</div>
+                  <div style="color: #fff; font-size: 0.84rem; font-weight: bold; margin-top: 2px;">${formatMoney(getPlayerMonthlyWage(p))} /mês</div>
                 </div>
               </div>
-              ${academyPotential ? `<div style="color: #bbb; font-size: 0.85rem;">Potencial estimado (base) <strong style="color: #fff;">${academyPotential}</strong></div>` : ""}
-              ${p.retiresAfterSeason ? `<div style="color: var(--warning); font-size: 0.85rem;">Aposentadoria anunciada</div>` : ""}
+              ${academyPotential ? `<div style="color: #bbb; font-size: 0.82rem;">Potencial estimado (base) <strong style="color: #fff;">${academyPotential}</strong></div>` : ""}
+              ${p.retiresAfterSeason ? `<div style="color: var(--warning); font-size: 0.82rem;">Aposentadoria anunciada</div>` : ""}
             </div>
           </div>
 
           <!-- Ações e Opções de Mercado -->
-          <div style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 25px;">
-            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 20px;">Gestão</h4>
+          <div class="player-detail-card">
+            <h4 class="player-detail-title">Gestão</h4>
             
-            <div style="display: flex; flex-direction: column; gap: 15px;">
+            <div style="display: flex; flex-direction: column; gap: 10px;">
               ${
                 p.captain
-                  ? `<button id="detailSetCaptainBtn" disabled style="background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.5); color: #fbbf24; padding: 12px; border-radius: 10px; font-weight: 800; font-size: 0.8rem; cursor: default;"><span class="pc-captain" aria-hidden="true">C</span> ATUAL CAPITÃO DA EQUIPE</button>`
+                  ? `<button id="detailSetCaptainBtn" disabled style="background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.5); color: #fbbf24; padding: 11px; border-radius: 10px; font-weight: 800; font-size: 0.78rem; cursor: default;"><span class="pc-captain" aria-hidden="true">C</span> ATUAL CAPITÃO DA EQUIPE</button>`
                   : p.status === "titular"
-                    ? `<button id="detailSetCaptainBtn" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.45); color: #fbbf24; padding: 12px; border-radius: 10px; font-weight: 800; font-size: 0.8rem; cursor: pointer;"><span class="pc-captain" aria-hidden="true">C</span> DEFINIR COMO CAPITÃO</button>`
-                    : `<button id="detailSetCaptainBtn" disabled style="background: #161616; border: 1px solid #2b2b2b; color: #666; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 0.76rem; cursor: not-allowed;">ESCALE COMO TITULAR PARA SER CAPITÃO</button>`
+                    ? `<button id="detailSetCaptainBtn" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.45); color: #fbbf24; padding: 11px; border-radius: 10px; font-weight: 800; font-size: 0.78rem; cursor: pointer;"><span class="pc-captain" aria-hidden="true">C</span> DEFINIR COMO CAPITÃO</button>`
+                    : `<button id="detailSetCaptainBtn" disabled style="background: #161616; border: 1px solid #2b2b2b; color: #666; padding: 11px; border-radius: 10px; font-weight: 700; font-size: 0.75rem; cursor: not-allowed;">ESCALE COMO TITULAR PARA SER CAPITÃO</button>`
               }
-              <button id="detailSellBtn" class="btn-primary" style="padding: 18px; font-weight: 900; font-size: 0.85rem; border-radius: 12px;">VENDER AGORA (80%)</button>
+              <button id="detailSellBtn" class="btn-primary" style="padding: 13px; font-weight: 900; font-size: 0.84rem; border-radius: 10px;">VENDER AGORA (80%)</button>
               
               <div>
-                <select id="detailMarketStatusSelect" style="width: 100%; padding: 12px; background: #1a1a1a; border: 1px solid #333; color: #fff; border-radius: 10px; outline: none; font-size: 0.85rem;">
+                <select id="detailMarketStatusSelect" style="width: 100%; padding: 11px; background: #1a1a1a; border: 1px solid #333; color: #fff; border-radius: 10px; outline: none; font-size: 0.84rem;">
                   <option value="none" ${p.transferStatus === "none" ? "selected" : ""}>Status: Intocável</option>
                   <option value="transfer" ${p.transferStatus === "transfer" ? "selected" : ""}>Status: Listar Venda</option>
                   <option value="loan" ${p.transferStatus === "loan" ? "selected" : ""}>Status: Listar Empréstimo</option>
@@ -2253,10 +2260,10 @@ export async function renderPlayerDetail(playerId) {
               </div>
               ${
                 canRenewContract(p)
-                  ? `<button id="detailRenewBtn" class="btn-secondary" style="padding: 12px; border-radius: 10px; font-weight: 800; font-size: 0.75rem;">PROPOR RENOVAÇÃO (luvas ${formatMoney(getContractRenewalCost(p))})</button>`
-                  : `<button id="detailRenewBtn" class="btn-secondary" disabled title="A renovação abre com ${CONTRACT_RENEWAL_WINDOW_MONTHS} meses ou menos de contrato." style="padding: 12px; border-radius: 10px; font-weight: 700; font-size: 0.72rem;">RENOVAÇÃO A PARTIR DE ${CONTRACT_RENEWAL_WINDOW_MONTHS} MESES</button>`
+                  ? `<button id="detailRenewBtn" class="btn-secondary" style="padding: 11px; border-radius: 10px; font-weight: 800; font-size: 0.75rem;">PROPOR RENOVAÇÃO (luvas ${formatMoney(getContractRenewalCost(p))})</button>`
+                  : `<button id="detailRenewBtn" class="btn-secondary" disabled title="A renovação abre com ${CONTRACT_RENEWAL_WINDOW_MONTHS} meses ou menos de contrato." style="padding: 11px; border-radius: 10px; font-weight: 700; font-size: 0.72rem;">RENOVAÇÃO A PARTIR DE ${CONTRACT_RENEWAL_WINDOW_MONTHS} MESES</button>`
               }
-              <button id="detailReleaseBtn" style="background: transparent; border: 1px solid var(--danger); color: var(--danger); padding: 12px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 0.75rem; transition: background-color 0.2s ease;" onmouseover="this.style.background='rgba(255,0,0,0.05)'" onmouseout="this.style.background='transparent'">RESCINDIR CONTRATO</button>
+              <button id="detailReleaseBtn" style="background: transparent; border: 1px solid var(--danger); color: var(--danger); padding: 11px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 0.75rem; transition: background-color 0.2s ease;" onmouseover="this.style.background='rgba(255,0,0,0.05)'" onmouseout="this.style.background='transparent'">RESCINDIR CONTRATO</button>
             </div>
           </div>
         </div>

@@ -2660,8 +2660,11 @@ test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na fic
   assert.match(txt, /2 Amarelos 1 Vermelhos 1 Sem sofrer gol 8,1 Última nota/, "goleiro: jogos sem sofrer gol no lugar de desarmes");
   assert.match(txt, /Liga 2 1 1 6,9 1 0 Copa 1 0 1 8,1 1 1/);
   assert.doesNotMatch(rich, /detailRadarChart|detailStatsNumbers/, "atributos uma vez só: sem radar nem números repetidos");
-  const order = ["detailCondition", "detailAttributeBars", "detailSeasonStats"].map((id) => rich.indexOf(`id="${id}"`));
-  assert.ok(order.every((i, k) => i > (order[k - 1] ?? -1)), "Posição e Condição no topo, atributos abaixo, temporada na coluna do meio");
+  const order = ["detailCondition", "detailAttributeBars", "detailSeasonStats", "detailSpecificSkills"].map((id) => rich.indexOf(`id="${id}"`));
+  assert.ok(order.every((i, k) => i > (order[k - 1] ?? -1)), "Posição e Condição no topo, atributos abaixo, temporada e habilidades específicas na coluna central");
+  assert.doesNotMatch(rich, /class="spec-meta-bar"/, "ficha individual não duplica barra meta dentro de habilidades específicas");
+  const { renderDetailedSkillsGrid } = await import(pathToFileURL(path.resolve(__dirname, "../script/ui/cardComponents.js")).href);
+  assert.match(renderDetailedSkillsGrid({ ...youth, aptitude: ["CA"] }), /class="spec-meta-bar"/, "renderDetailedSkillsGrid padrão (Mercado) mantém barra meta");
   assert.equal(AppCore.formatAcademyPotential({ academyPotential: [70, 82] }), "70–82 OVR");
 });
 

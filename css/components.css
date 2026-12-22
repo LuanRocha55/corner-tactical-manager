@@ -347,8 +347,21 @@
   grid-template-columns: 1fr;
 }
 
+.spec-detail-grid.is-gk .spec-cat-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+}
+
+.spec-detail-grid.is-gk .spec-cat-title {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 640px) {
   .spec-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .spec-detail-grid.is-gk .spec-cat-card {
     grid-template-columns: 1fr;
   }
 }
