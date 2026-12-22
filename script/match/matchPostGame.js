@@ -307,6 +307,8 @@ export const handleMatchPostGame = async ({
   isHomeInContinental,
   isContinentalMatch,
   awayActivePlayers,
+  homePlayedPos = null,
+  awayPlayedPos = null,
   closeSimulationView,
   squad,
   applyMatchResults,
@@ -397,7 +399,11 @@ export const handleMatchPostGame = async ({
     }
     homePlayerRatings[id] = finalRating / 10;
 
-    playersReport.push({ name: p.name, rating: finalRating, pos: p.aptitude?.[0] });
+    playersReport.push({
+      name: p.name,
+      rating: finalRating,
+      pos: homePlayedPos?.[id] || p.aptitude?.[0] || "MC",
+    });
     if (finalRating > bestPlayer.rating) {
       bestPlayer = { name: p.name, rating: finalRating };
     }
@@ -411,7 +417,7 @@ export const handleMatchPostGame = async ({
     r += (awayScorers || []).filter((n) => n === p.name).length * 15;
     return {
       name: p.name,
-      pos: p.aptitude?.[0] || "MC",
+      pos: awayPlayedPos?.[p.name] || p.aptitude?.[0] || "MC",
       rating: Math.max(
         30,
         Math.min(100, Math.round(r + (awayRatingRng.next() * 15 - 7.5))),

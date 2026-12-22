@@ -80,6 +80,7 @@ import {
   smartAssignToSlots,
   startingElevenFor,
   calculateMatchPowers,
+  inferFormation,
 } from "./simTactics.js";
 import { getEfootballPosition } from "../tactics/pitchTactics.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "../ui/teams.js";
@@ -549,7 +550,10 @@ export async function openMatchSimulation(options = {}) {
       side,
       outId: outP?.id ?? null,
       outName: outP?.name || "",
-      outPos: outP?.aptitude?.[0] || "",
+      outPos:
+        (side === "home" ? homePlayedPos?.[outP?.id] : awayPlayedPos?.[outP?.name]) ||
+        outP?.aptitude?.[0] ||
+        "",
       inId: inP?.id ?? null,
       inName: inP?.name || "",
     });
@@ -584,6 +588,16 @@ export async function openMatchSimulation(options = {}) {
   ensureCaptain(homeActivePlayers);
 
   const slotsDiag = getTacticalPositions(currentFormation, formations);
+  const homePlayedPos = {};
+  const syncHomePlayedPos = () => {
+    const curSlots = getTacticalPositions(currentFormation, formations);
+    homeActivePlayers.forEach((p, idx) => {
+      if (p && p.id !== undefined && curSlots[idx]?.pos) {
+        homePlayedPos[p.id] = curSlots[idx].pos;
+      }
+    });
+  };
+  syncHomePlayedPos();
   const compLabel = isLeagueMatch
     ? `Liga R${leagueData?.currentRound || "?"}`
     : isCupMatch
@@ -623,6 +637,18 @@ export async function openMatchSimulation(options = {}) {
     currentStamina: 100,
     matchRating: 6.0,
   }));
+  // Posição tática do pré-jogo para o adversário, sem reordenar awayActivePlayers (preserva RNG).
+  const awayPlayedPos = {};
+  {
+    const oppInitFormation = inferFormation(currentOpponent.squad || []);
+    const oppInitSlots = getTacticalPositions(oppInitFormation);
+    const oppInitXI = smartAssignToSlots(currentOpponent.squad || [], oppInitFormation);
+    oppInitXI.forEach((p, idx) => {
+      if (p && p.name && oppInitSlots[idx]?.pos) {
+        awayPlayedPos[p.name] = oppInitSlots[idx].pos;
+      }
+    });
+  }
   const awayBench = eligibleBench(currentOpponent.fullSquad || []).map((p) => ({
       ...p,
       ovr: Number(p.ovr ?? p.rating) || 75,
@@ -983,6 +1009,7 @@ export async function openMatchSimulation(options = {}) {
       }
       selectedOutIdx = -1;
       swapTargetIdx = -1;
+      syncHomePlayedPos();
       tacticalNote(`📋 Formação: <strong>${currentFormation}</strong>.`);
       refreshTacticsWarning();
       renderSubLists(true);
@@ -1019,6 +1046,7 @@ export async function openMatchSimulation(options = {}) {
       homeActivePlayers = smartAssignToSlots(homeActivePlayers, currentFormation, formations);
       miniPitchSpots = {};
       formationNote = "";
+      syncHomePlayedPos();
       clearSelection();
       const moved = homeActivePlayers
         .map((p, i) => (p && !p.isExpelled && before.get(p.id) !== slots[i]?.pos ? `${p.name} ${before.get(p.id) || "?"}→${slots[i]?.pos || "?"}` : ""))
@@ -2006,6 +2034,8 @@ export async function openMatchSimulation(options = {}) {
     const chosen = sameRoleCandidates[0] || fallbackCandidates[0];
     if (chosen) {
       const inPlayer = awayBench.splice(chosen.idx, 1)[0];
+      awayPlayedPos[inPlayer.name] =
+        awayPlayedPos[outPlayer.name] || outPlayer.aptitude?.[0] || "MC";
       awayActivePlayers.splice(exhaustedIndex, 1, inPlayer);
       awaySubs++;
       recordSubstitution("away", outPlayer, inPlayer);
@@ -2025,6 +2055,7 @@ export async function openMatchSimulation(options = {}) {
     const slots = getTacticalPositions(currentFormation, formations);
     homeActivePlayers[ia] = b;
     homeActivePlayers[ib] = a;
+    syncHomePlayedPos();
     tacticalNote(`📋 ${escapeHtml(a.name)} vai para ${escapeHtml(slots[ib]?.pos || "?")} e ${escapeHtml(b.name)} para ${escapeHtml(slots[ia]?.pos || "?")}.`);
     return true;
   };
@@ -2079,6 +2110,7 @@ export async function openMatchSimulation(options = {}) {
     homeFitnessTracker[outPlayer.id] = outPlayer.currentStamina;
     homeFitnessTracker[inPlayer.id] = inPlayer.currentStamina;
     homePlayedIds.add(inPlayer.id);
+    syncHomePlayedPos();
     homeSubs++;
     recordSubstitution("home", outPlayer, inPlayer);
     renderFlowChart();
@@ -2188,6 +2220,8 @@ export async function openMatchSimulation(options = {}) {
           inPlayer.captain = false;
           homeBench.push(outPlayer);
           homeActivePlayers.splice(outIdx, 1, inPlayer);
+          delete homePlayedPos[outPlayer.id];
+          syncHomePlayedPos();
           homePlayedIds.delete(outPlayer.id);
           homePlayedIds.add(inPlayer.id);
           tacticalNote(`📋 Escalação: ${escapeHtml(inPlayer.name)} no lugar de ${escapeHtml(outPlayer.name)} (antes do apito, não conta troca).${captainNote}`);
@@ -3024,6 +3058,8 @@ export async function openMatchSimulation(options = {}) {
               isHomeInContinental,
               isContinentalMatch,
               awayActivePlayers,
+              homePlayedPos,
+              awayPlayedPos,
               closeSimulationView,
               squad,
               applyMatchResults,

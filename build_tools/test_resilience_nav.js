@@ -2968,3 +2968,77 @@ test("Pós-jogo: MVP é idêntico entre tela dedicada, notícia do Inbox e hist�
     else globalThis.document.createDocumentFragment = origFrag;
   }
 });
+
+test("Pós-jogo: posições exibidas nas notas preservam as posições táticas do pré-jogo", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  await StorageMod.createSlot("PosJogoPos", "vasco.json", "Vasco da Gama");
+  await StorageMod.saveCoachInfo({
+    name: "Teste Pos",
+    teamName: "Vasco da Gama",
+    teamFile: "vascodagama.json",
+    currentDate: "2026-01-12",
+    budget: 20000000,
+    calendarType: "br",
+    archivedNews: [],
+  });
+  const extraEls = {
+    postMatchView: createMockElement("div", "postMatchView"),
+    postMatchBand: createMockElement("div", "postMatchBand"),
+    postMatchBody: createMockElement("div", "postMatchBody"),
+    postMatchConfirmBtn: createMockElement("button", "postMatchConfirmBtn"),
+  };
+  const origGet = globalThis.document.getElementById;
+  const origFrag = globalThis.document.createDocumentFragment;
+  globalThis.document.getElementById = (id) => extraEls[id] || origGet(id);
+  globalThis.document.createDocumentFragment = () => createMockElement("#document-fragment");
+  try {
+    const postPromise = MatchPostGameMod.handleMatchPostGame({
+      competitionName: "Brasileirão Série A",
+      homeScore: 1,
+      awayScore: 1,
+      matchInfo: { home: "Vasco da Gama", away: "Rival FC" },
+      currentOpponent: { name: "Rival FC", ovr: 78 },
+      homePlayedIds: new Set([1]),
+      homeScorersIds: [],
+      homeCards: [],
+      homeScorers: [],
+      awayScorers: [],
+      homeAssists: [],
+      awayAssists: [],
+      leagueData: null,
+      currentMatchDate: "2026-01-12",
+      homeInjuriesList: [],
+      homeFitnessTracker: {},
+      homeAssistsIds: [],
+      homeTacklesIds: [],
+      isLeagueMatch: false,
+      isCupMatch: false,
+      isContinentalMatch: false,
+      awayActivePlayers: [{ id: 91, name: "Meia Rival", aptitude: ["MEI"], ovr: 79 }],
+      homePlayedPos: { 1: "PE" },
+      awayPlayedPos: { "Meia Rival": "MD" },
+      closeSimulationView: () => {},
+      squad: [{ id: 1, name: "Meia Vasco", aptitude: ["MEI"], status: "titular", ovr: 78 }],
+      applyMatchResults: async () => {},
+      registerMatchResult: async () => {},
+      liveRatings: { 1: 7.0 },
+      ratingsFinalized: true,
+      matchSeed: 777,
+      matchEvents: {},
+    });
+    for (let i = 0; i < 40 && typeof extraEls.postMatchConfirmBtn.onclick !== "function"; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    const html = extraEls.postMatchBody.innerHTML;
+    assert.match(html, /class="mx-pp">PE<\/span><span class="mx-pn">Meia Vasco/, "usuário mantém slot PE do pré-jogo");
+    assert.match(html, /class="mx-pp">MD<\/span><span class="mx-pn">Meia Rival/, "adversário mantém slot MD do pré-jogo");
+    extraEls.postMatchConfirmBtn.onclick();
+    await postPromise;
+    await new Promise((r) => setTimeout(r, 30));
+  } finally {
+    globalThis.document.getElementById = origGet;
+    if (origFrag === undefined) delete globalThis.document.createDocumentFragment;
+    else globalThis.document.createDocumentFragment = origFrag;
+  }
+});
