@@ -182,17 +182,20 @@ export function advanceAfterMatch(coach, compType = "league") {
   let nextOffset;
   let newWeek;
   if (isMidweek) {
-    if (offset + 3 <= 6) {
+    // No máximo um jogo de meio de semana por semana, sempre deixando >= 3 dias até o próximo.
+    if (offset + 3 <= 4) {
       days = 3;
       nextOffset = offset + 3;
       newWeek = false;
     } else {
-      days = 7 - offset + 3;
-      nextOffset = 3;
+      days = Math.max(3, 7 - offset);
+      nextOffset = (offset + days) % 7;
       newWeek = true;
     }
   } else {
-    days = 7 - offset;
+    const remaining = 7 - offset;
+    // Garante descanso mínimo de 3 dias inclusive em saves antigos já salvos com offset >= 5.
+    days = remaining >= 3 ? remaining : remaining + 3;
     nextOffset = 0;
     newWeek = true;
   }
@@ -206,7 +209,8 @@ export function advanceAfterMatch(coach, compType = "league") {
 export function advanceAfterFIFAWindow(coach, isTournament = false) {
   const offset = Math.max(0, Math.min(6, Number(coach?.weekDayOffset) || 0));
   if (coach) coach.weekDayOffset = 0;
-  return 7 - offset + (isTournament ? 14 : 0);
+  const remaining = 7 - offset;
+  return (remaining >= 3 ? remaining : remaining + 3) + (isTournament ? 14 : 0);
 }
 
 /**

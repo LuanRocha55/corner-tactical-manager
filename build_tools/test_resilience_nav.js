@@ -3166,3 +3166,51 @@ test("Pós-jogo: duas colunas de notas usam a mesma escala (dense simétrico e f
     else globalThis.document.createDocumentFragment = origFrag;
   }
 });
+
+test("Calendário: descanso mínimo de 3 dias entre jogos (inclusive meio de semana consecutivo e save legado)", async () => {
+  const Cal = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/fifaCalendar.js")).href
+  );
+  const { parseGameDate } = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/appUtils.js")).href
+  );
+  // Qualquer offset e qualquer competição respeita >= 3 dias.
+  for (let offset = 0; offset <= 6; offset++) {
+    for (const comp of ["league", "cup", "continental"]) {
+      const coach = { weekDayOffset: offset };
+      const step = Cal.advanceAfterMatch(coach, comp);
+      assert.ok(step.days >= 3, `offset=${offset} comp=${comp} deu apenas ${step.days} dia(s)`);
+    }
+  }
+  // Dois meios de semana seguidos + liga: 3, 4, 7 (nunca 3, 3, 1).
+  const seqCoach = { weekDayOffset: 0 };
+  assert.deepEqual(Cal.advanceAfterMatch(seqCoach, "cup"), { days: 3, newWeek: false });
+  assert.deepEqual(Cal.advanceAfterMatch(seqCoach, "continental"), { days: 4, newWeek: true });
+  assert.deepEqual(Cal.advanceAfterMatch(seqCoach, "league"), { days: 7, newWeek: true });
+  // Save legado preso em weekDayOffset=6.
+  const legacyCoach = { weekDayOffset: 6 };
+  assert.equal(Cal.advanceAfterMatch(legacyCoach, "league").days, 4);
+
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  const vasco = realTeamsList.find(
+    (t) => t.name.toLowerCase().includes("vasco") && t.league === "Brasileirão Série A",
+  );
+  await StorageMod.createSlot("Descanso3Dias", vasco.file, vasco.name);
+  await StorageMod.setCurrentTeamFile(vasco.file);
+  await LeagueCoreMod.autoInitLeague();
+  const ld = await StorageMod.getLeagueData();
+  const coach = { currentDate: "2026-01-01", weekDayOffset: 0, calendarType: "br" };
+  const schedule = LeagueCoreMod.buildUserSeasonSchedule(ld, vasco.file, coach);
+  assert.ok(schedule.length >= 38);
+  for (let i = 1; i < schedule.length; i++) {
+    const prev = parseGameDate(schedule[i - 1].dateISO);
+    const cur = parseGameDate(schedule[i].dateISO);
+    const diffDays = Math.round((cur - prev) / 86400000);
+    assert.ok(
+      diffDays >= 3,
+      `intervalo curto entre ${schedule[i - 1].dateISO} (${schedule[i - 1].type}) e ${schedule[i].dateISO} (${schedule[i].type}): ${diffDays} dia(s)`,
+    );
+  }
+  assert.ok(schedule.every((s) => s.dateISO.startsWith("2026-")), "temporada brasileira continua em 2026");
+});
