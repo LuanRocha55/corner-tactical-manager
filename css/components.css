@@ -232,6 +232,176 @@
   flex-shrink: 0;
 }
 
+/* Habilidades específicas e perfil técnico (Elenco, Ficha, Mercado, Ligas, Seleções) */
+.spec-skills-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.spec-skills-wrap.is-compact {
+  margin-top: 0;
+  gap: 3px;
+}
+
+.spec-archetype {
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #f8fafc;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  border-radius: 999px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+
+.spec-pill {
+  font-size: 0.63rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 5px;
+  padding: 1px 6px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.spec-pill b {
+  font-weight: 800;
+  color: #e2e8f0;
+}
+
+.spec-pill.is-high {
+  background: rgba(46, 229, 157, 0.12);
+  border-color: rgba(46, 229, 157, 0.38);
+  color: #d1fae5;
+}
+
+.spec-pill.is-high b {
+  color: var(--accent, #2ee59d);
+}
+
+.spec-pill.is-good {
+  background: rgba(56, 189, 248, 0.11);
+  border-color: rgba(56, 189, 248, 0.34);
+  color: #e0f2fe;
+}
+
+.spec-pill.is-good b {
+  color: #7dd3fc;
+}
+
+.spec-pill-wf {
+  background: rgba(245, 197, 24, 0.14);
+  border-color: rgba(245, 197, 24, 0.42);
+  color: #fde68a;
+  font-weight: 800;
+}
+
+.spec-style-sub {
+  font-size: 0.62rem;
+  color: #94a3b8;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
+}
+
+.spec-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.spec-meta-bar span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.spec-meta-bar b {
+  color: #fff;
+}
+
+.spec-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.spec-cat-card {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.spec-cat-title {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding-bottom: 4px;
+}
+
+.spec-stat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.spec-stat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.7rem;
+  color: #cbd5e1;
+}
+
+.spec-stat-head b {
+  color: #fff;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.spec-stat-bar {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.spec-stat-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.pc-market-card-expanded {
+  width: 100%;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
 .playstyle-option {
   position: relative;
   display: block;

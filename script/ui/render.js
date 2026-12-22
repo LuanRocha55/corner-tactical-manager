@@ -12,6 +12,10 @@ import {
   renderStaminaBar,
   renderStatusBadges,
   renderMatchNoteBadge,
+  renderSpecificSkillPills,
+  renderDetailedSkillsGrid,
+  getPlayerArchetype,
+  resolvePlayerDetailedSkills,
 } from "./cardComponents.js";
 import {
   squad,
@@ -2075,6 +2079,14 @@ export async function renderPlayerDetail(playerId) {
   const styleText = formatPlayerPlaystylesPt(p, "--");
   const natDisplay = formatNationalityPt(p.nationality || "Brasil");
   const academyPotential = formatAcademyPotential(p);
+  const specInfo = resolvePlayerDetailedSkills(p);
+  const archetypeLabel = getPlayerArchetype(p);
+  const weakFootStars =
+    Array(specInfo.weakFoot).fill(uiIcon("star", 11)).join("") +
+    Array(Math.max(0, 5 - specInfo.weakFoot)).fill(uiIcon("star-outline", 11)).join("");
+  const skillMovesStars =
+    Array(specInfo.skillMoves).fill(uiIcon("star", 11)).join("") +
+    Array(Math.max(0, 5 - specInfo.skillMoves)).fill(uiIcon("star-outline", 11)).join("");
   // Temporada: compStats zera na virada; p.redCards/seasonYellowCards não, então somamos por competição.
   const seasonSum = (field) => Object.values(p.compStats || {}).reduce((s, cs) => s + (Number(cs?.[field]) || 0), 0);
   const COMP_LABEL = { league: "Liga", cup: "Copa", continental: "Continental", friendly: "Amistosos" };
@@ -2127,6 +2139,8 @@ export async function renderPlayerDetail(playerId) {
               <div>${detailLabel("Secundárias")}${secondaryPos.length ? secondaryPos.map((pos) => renderPosPill(pos)).join(" ") : `<span style="color: #666; font-size: 0.85rem;">Nenhuma</span>`}</div>
               <div>${detailLabel("Pé")}<span style="color: #fff; font-size: 0.85rem; font-weight: bold;">${escapeHtml(p.foot || "--")}</span></div>
               <div>${detailLabel("Situação")}<span style="font-size: 0.85rem; font-weight: bold;">${availability}</span></div>
+              <div>${detailLabel("Perfil")}<span style="color: var(--accent); font-size: 0.85rem; font-weight: 800;">${escapeHtml(archetypeLabel)}</span></div>
+              ${isGK ? "" : `<div>${detailLabel("Perna ruim / Fintas")}<span style="color: #fff; font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;">${weakFootStars} <small style="color: #999;">${specInfo.weakFoot}/5</small> · ${skillMovesStars} <small style="color: #999;">${specInfo.skillMoves}/5</small></span></div>`}
             </div>
             <div>
               ${detailLabel(`Energia (${Math.floor(p.fitness ?? 100)}%)`)}
@@ -2143,6 +2157,8 @@ export async function renderPlayerDetail(playerId) {
             <div id="detailAttributeBars" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px 36px;">
                <!-- Injetado via JS loop -->
             </div>
+            <h4 style="color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; margin: 26px 0 12px;">Habilidades Específicas</h4>
+            <div id="detailSpecificSkills">${renderDetailedSkillsGrid(p)}</div>
           </div>
         </div>
 
@@ -2410,6 +2426,11 @@ export async function renderNegotiation(
                 </div>
               </div>
             </div>
+          </div>
+
+          <div style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 20px;">
+            <h3 style="color: #fff; font-size: 0.75rem; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; color: #8a8a8a;">Perfil &amp; Habilidades</h3>
+            ${renderSpecificSkillPills(player, { limit: 6, showArchetype: true, showWeakFoot: true })}
           </div>
 
           <div style="background: #111; border: 1px solid #222; border-radius: 15px; padding: 20px;">

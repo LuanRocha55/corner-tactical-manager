@@ -26,6 +26,8 @@ import {
   displayPositionIndex,
   renderStaminaBar,
   renderStatusBadges,
+  renderSpecificSkillPills,
+  getPlayerArchetype,
 } from "./cardComponents.js";
 import { openMenu } from "../player/playerEditor.js";
 import {
@@ -183,7 +185,7 @@ export function renderTable() {
     return matchName && matchPos && matchGroup;
   });
 
-  const getStyleText = (p) => formatPlayerPlaystylesPt(p, "--");
+  const getStyleText = (p) => `${getPlayerArchetype(p)} ${formatPlayerPlaystylesPt(p, "")}`.trim();
 
   filteredPlayers.sort((a, b) => {
     let valA, valB;
@@ -306,7 +308,7 @@ export function renderTable() {
       <td>${p.age || "--"}</td>
       <td>${escapeHtml(p.foot || "--")}</td>
       <td><span style="font-size: 0.7rem; border: 1px solid #444; padding: 2px 4px; border-radius: 4px; display: inline-flex; align-items: center;">${flagHtml}${escapeHtml(natDisplay)}</span></td>
-      <td style="color: var(--accent); font-size: 0.75rem; font-weight: bold;">${escapeHtml(styleText)}</td>
+      <td style="min-width: 220px;">${renderSpecificSkillPills(p, { limit: 3, showArchetype: true, showWeakFoot: true, compact: true })}${formatPlayerPlaystylesPt(p, "") ? `<div class="spec-style-sub">${escapeHtml(formatPlayerPlaystylesPt(p, ""))}</div>` : ""}</td>
       <td>
         <span style="font-size: 0.65rem; padding: 4px 8px; border-radius: 4px; font-weight: 800; border: 1px solid ${p.status === "titular" ? "var(--accent)" : "#555"}; color: ${p.status === "titular" ? "var(--accent)" : "#888"};">
           ${escapeHtml(statusText)}

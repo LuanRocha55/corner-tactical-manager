@@ -1568,6 +1568,7 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
       const footRaw =
         getRowField(csvP, "Preferred foot", "preferred_foot", "foot") || p.foot || inferredFoot;
       const weakFoot = parseIntOrNull(getRowField(csvP, "Weak foot", "weak_foot", "weakfoot")) || 0;
+      const skillMoves = parseIntOrNull(getRowField(csvP, "Skill moves", "skill_moves", "skillmoves")) || 0;
       const foot =
         weakFoot >= 5 || String(footRaw || "").toLowerCase().includes("ambidestr")
           ? "Ambidestro"
@@ -1612,6 +1613,8 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
         aptitude: aptitudes,
         age: ageVal,
         foot,
+        ...(weakFoot >= 1 && weakFoot <= 5 ? { weakFoot } : {}),
+        ...(skillMoves >= 1 && skillMoves <= 5 ? { skillMoves } : {}),
         nationality: finalNationality,
         playstyles,
         stats: buildPlayerStats(csvP, aptitudes, baseOvr),
@@ -1691,6 +1694,7 @@ function mapCsvRowToPlayer(row, idx, baseTeamOvr = 75, shouldExpandAptitudes = f
 
   const footRaw = getRowField(row, "Preferred foot", "preferred_foot", "foot") || "Right";
   const weakFoot = parseIntOrNull(getRowField(row, "Weak foot", "weak_foot", "weakfoot")) || 0;
+  const skillMoves = parseIntOrNull(getRowField(row, "Skill moves", "skill_moves", "skillmoves")) || 0;
   const foot =
     weakFoot >= 5 || String(footRaw || "").toLowerCase().includes("ambidestr")
       ? "Ambidestro"
@@ -1722,6 +1726,8 @@ function mapCsvRowToPlayer(row, idx, baseTeamOvr = 75, shouldExpandAptitudes = f
     aptitude: aptitudes,
     age: parseIntOrNull(getRowField(row, "Age", "age")) || 25,
     foot,
+    ...(weakFoot >= 1 && weakFoot <= 5 ? { weakFoot } : {}),
+    ...(skillMoves >= 1 && skillMoves <= 5 ? { skillMoves } : {}),
     nationality: getRowField(row, "Nation", "nationality_name", "nationality") || "INT",
     playstyles,
     stats: buildPlayerStats(row, aptitudes, ovr),
