@@ -365,87 +365,94 @@
   left: 0;
   width: 100%;
   height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
   background:
     radial-gradient(ellipse 70% 50% at 50% 0%, rgba(16, 229, 140, 0.1), transparent 65%),
     var(--bg);
   z-index: 10001;
-  padding: 24px;
+  padding: 14px 20px;
   overflow-y: auto;
 }
 .setup-card-inner {
   max-width: 620px;
   width: 100%;
-  padding: 40px;
-  border-radius: 24px;
+  margin: auto;
+  padding: 20px 26px;
+  border-radius: 20px;
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--specular), var(--shadow-lg);
 }
 .setup-header-inner {
   text-align: center;
-  margin-bottom: 30px;
+  margin-bottom: 14px;
 }
 .setup-icon {
-  width: 3.75rem;
-  height: 3.75rem;
+  width: 2rem;
+  height: 2rem;
   color: var(--accent);
-  margin-bottom: 14px;
-  filter: drop-shadow(0 0 18px rgba(16, 229, 140, 0.3));
+  margin-bottom: 6px;
+  filter: drop-shadow(0 0 14px rgba(16, 229, 140, 0.3));
 }
 .setup-title {
   font-family: var(--font-display);
-  font-size: 2.7rem;
+  font-size: 1.75rem;
   font-weight: 900;
-  letter-spacing: 1.5px;
+  letter-spacing: 1px;
   color: var(--text);
   margin: 0;
+  line-height: 1.1;
 }
 .setup-subtitle {
-  margin-top: 5px;
+  margin: 3px 0 0;
+  font-size: 0.85rem;
   color: var(--text-muted);
 }
 .setup-body-inner {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 12px;
 }
 .setup-label {
   display: block;
-  margin-bottom: 10px;
-  font-size: 0.72rem;
-  letter-spacing: 1px;
+  margin-bottom: 6px;
+  font-size: 0.7rem;
+  letter-spacing: 0.9px;
   font-weight: 800;
   color: var(--accent);
 }
 .setup-input {
   width: 100%;
-  padding: 14px 16px;
+  padding: 10px 14px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 10px;
   color: var(--text);
-  font-size: 0.98rem;
+  font-size: 0.92rem;
 }
 .setup-playstyle-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  gap: 8px;
 }
 .setup-actions {
   display: flex;
-  gap: 14px;
-  margin-top: 10px;
+  gap: 12px;
+  margin-top: 4px;
 }
 .btn-back-setup {
   flex: 1;
-  padding: 16px;
+  padding: 12px 14px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--text-muted);
   border-radius: 12px;
   font-weight: 800;
   cursor: pointer;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 .btn-back-setup:hover {
   color: var(--text);
@@ -454,14 +461,14 @@
 }
 .btn-next-setup {
   flex: 2;
-  padding: 16px;
+  padding: 12px 16px;
   background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
   border: none;
   color: #03150e;
   border-radius: 12px;
   font-weight: 900;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 0.95rem;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
     0 12px 28px rgba(16, 229, 140, 0.25);

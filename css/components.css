@@ -226,12 +226,35 @@
   border-color: var(--info) !important;
 }
 
+.playstyle-option {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.playstyle-box {
+  padding: 10px 8px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+  transition: var(--transition);
+}
+
+.playstyle-option:hover .playstyle-box {
+  border-color: var(--border-strong);
+  background: var(--surface-3);
+}
+
 .playstyle-option input:checked + .playstyle-box {
   background: linear-gradient(135deg, var(--accent), var(--accent-strong)) !important;
   color: var(--on-accent) !important;
   border-color: var(--accent) !important;
-  transform: translateY(-4px);
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 28%, transparent);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 26%, transparent);
 }
 
 /* Radios de modo de dados: focáveis por teclado (não display:none) */
@@ -249,13 +272,24 @@
 
 .sync-mode-recommended {
   display: block;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .sync-mode-box-recommended {
   text-align: left;
-  padding: 14px 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.sync-mode-recommended input:checked + .sync-mode-box-recommended,
+.sync-mode-grid .playstyle-option input:checked + .playstyle-box {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)) !important;
+  color: var(--text) !important;
   border: 2px solid var(--accent) !important;
+  transform: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent);
 }
 
 .sync-mode-title-row {
@@ -277,22 +311,22 @@
 }
 
 .sync-mode-desc {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  margin-top: 6px;
+  font-size: 0.76rem;
+  color: color-mix(in srgb, var(--text) 80%, var(--text-muted));
+  margin-top: 4px;
   line-height: 1.35;
 }
 
 .sync-mode-details {
-  margin-top: 4px;
-  opacity: 0.85;
+  margin-top: 2px;
+  opacity: 0.92;
 }
 
 .sync-mode-details summary {
   cursor: pointer;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
-  padding: 4px 2px;
+  padding: 2px;
 }
 
 .sync-mode-details summary:focus-visible {
@@ -303,8 +337,8 @@
 .sync-mode-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 8px;
+  gap: 8px;
+  margin-top: 6px;
 }
 
 .sync-mode-grid .playstyle-box {
