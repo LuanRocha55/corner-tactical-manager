@@ -3042,3 +3042,17 @@ test("Pós-jogo: posições exibidas nas notas preservam as posições táticas 
     else globalThis.document.createDocumentFragment = origFrag;
   }
 });
+
+test("Decimais em pt-BR: vírgula nas notas do histórico e xG com duas casas no pós-jogo", () => {
+  assert.equal(
+    MatchPostGameMod.formatPostGameStats(
+      { homePossession: 55, homeShots: 10, awayShots: 5, homeXG: 1.5, awayXG: 0 },
+      true,
+    ),
+    "Posse 55% x 45% | Chutes 10 x 5 | xG 1,50 x 0,00",
+  );
+  const renderSrc = fs.readFileSync(path.resolve(__dirname, "../script/ui/render.js"), "utf8");
+  assert.doesNotMatch(renderSrc, /ratingHistory\.join\(/, "ratingHistory não deve exibir ponto decimal cru");
+  const syncSrc = fs.readFileSync(path.resolve(__dirname, "../script/core/squadSync.js"), "utf8");
+  assert.doesNotMatch(syncSrc, /realRating\.toFixed\(2\)\s*→/, "nota de log de sync deve usar vírgula decimal");
+});

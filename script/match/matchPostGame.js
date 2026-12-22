@@ -39,7 +39,7 @@ export function computeFinalPlayerRating(
 // "home" é sempre o time do usuário, então troca quando ele joga fora.
 export function formatPostGameStats(matchStats, isUserHome) {
   const pair = (userVal, oppVal) => (isUserHome ? [userVal, oppVal] : [oppVal, userVal]);
-  const dec = (v) => String(v).replace(".", ",");
+  const dec = (v) => Number(v || 0).toFixed(2).replace(".", ",");
   const userPoss = Number(matchStats.homePossession) || 0;
   const [lPoss, rPoss] = pair(userPoss, 100 - userPoss);
   const [lShots, rShots] = pair(matchStats.homeShots, matchStats.awayShots);

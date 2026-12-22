@@ -1503,7 +1503,7 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
           60,
           Math.min(Math.min(90, safeTeamOvr + 4), Math.round(safeTeamOvr - 4 + (realRating - 6.8) * 8)),
         );
-        unmatchedLogs.push(`${p.name} (nota ${realRating.toFixed(2)} → OVR ${baseOvr})`);
+        unmatchedLogs.push(`${p.name} (nota ${realRating.toFixed(2).replace(".", ",")} → OVR ${baseOvr})`);
       } else {
         const nameHash = Array.from(String(p.name || "")).reduce(
           (acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 997,

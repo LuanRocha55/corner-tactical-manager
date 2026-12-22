@@ -1299,7 +1299,7 @@ export async function getNewsList(info, includeArchived = false) {
       icon: "trending-up",
       color: "var(--accent)",
       title: `Destaque: ${safeName}`,
-      desc: `Melhor média recente: ${(p.ratingHistory.reduce((s, v) => s + v, 0) / p.ratingHistory.length).toFixed(1).replace(".", ",")} — notas: ${p.ratingHistory.join(" | ")}`,
+      desc: `Melhor média recente: ${(p.ratingHistory.reduce((s, v) => s + v, 0) / p.ratingHistory.length).toFixed(1).replace(".", ",")} — notas: ${p.ratingHistory.map((r) => Number(r).toFixed(1).replace(".", ",")).join(" | ")}`,
       longDesc: `Temos um relatório sobre o desempenho recente de <strong>${safeName}</strong>.<br><br>Nas últimas partidas, o atleta manteve uma regularidade impressionante. Confira as notas das últimas atuações:<br><br>${notes}<br><br>Este nível de consistência é fundamental para a estabilidade tática da equipe.`,
       actionLabel: "VER ELENCO",
       actionView: "table",
