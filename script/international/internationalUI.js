@@ -31,6 +31,18 @@ function flagImg(iso, size = 18) {
   return `<img src="https://flagcdn.com/w40/${safe}.png" alt="" style="width:${size}px;height:${Math.round(size * 0.7)}px;object-fit:cover;border-radius:2px;vertical-align:middle;" onerror="this.style.display='none'">`;
 }
 
+const PITCH_NAME_SUFFIX_RE = /^(jr\.?|sr\.?|filho|neto|sobrinho|ii|iii|iv)$/i;
+
+export function formatPitchShortName(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "";
+  const last = parts[parts.length - 1];
+  if (parts.length >= 2 && PITCH_NAME_SUFFIX_RE.test(last)) {
+    return `${parts[parts.length - 2]} ${last}`;
+  }
+  return last;
+}
+
 export async function renderInternationalHub(
   activeTab = "overview",
   selectedConfed = "ALL",
@@ -263,18 +275,21 @@ export async function renderInternationalHub(
         const slot = pitchSlots[idx] || { x: 50, y: 50, pos: "MC" };
         const xPct = (11 + ((Math.max(12, Math.min(88, slot.y)) - 12) / 76) * 78).toFixed(2);
         const yPct = (93 - ((Math.max(5, Math.min(92, slot.x)) - 5) / 87) * 85).toFixed(2);
-        const last = p.name.split(" ").pop();
+        const shortName = formatPitchShortName(p.name);
         return `
-          <div style="position:absolute; left:${xPct}%; top:${yPct}%; transform:translate(-50%,-50%); background:rgba(10,10,10,0.88); border:1px solid ${p.isClubPlayer ? "#38bdf8" : "rgba(0,255,136,0.45)"}; border-radius:7px; padding:3px 5px; width:clamp(54px, 16%, 72px); text-align:center; box-shadow:0 4px 10px rgba(0,0,0,0.6);">
+          <div title="${escapeHtml(p.name)}" style="position:absolute; left:${xPct}%; top:${yPct}%; transform:translate(-50%,-50%); background:rgba(10,10,10,0.88); border:1px solid ${p.isClubPlayer ? "#38bdf8" : "rgba(0,255,136,0.45)"}; border-radius:7px; padding:3px 5px; width:clamp(58px, 17%, 78px); text-align:center; box-shadow:0 4px 10px rgba(0,0,0,0.6);">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:2px;">
               ${renderPosPill(slot.pos)}
               ${renderOvrBadge(p.ovr ?? p.rating ?? 75, 0)}
             </div>
-            <div style="color:#fff; font-size:0.68rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">${escapeHtml(last)}</div>
+            <div style="color:#fff; font-size:0.68rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">${escapeHtml(shortName)}</div>
           </div>
         `;
       })
       .join("");
+    const starterKeys = new Set(
+      (natSquad.starters || []).map((s) => s.poolKey || s.id || s.name),
+    );
 
     bodyHtml = `
       <div style="display:flex; flex-direction:column; gap:14px;">
@@ -329,14 +344,17 @@ export async function renderInternationalHub(
                   </tr>
                 </thead>
                 <tbody>
-                  ${sortByDisplayPosition(natSquad.squad23.map((p, idx) => ({ p, idx })), (x) => x.p.aptitude?.[0])
-                    .map(({ p, idx }) => {
-                      const starterBadge = idx < 11 ? '<span style="color:var(--accent);font-size:0.65rem;font-weight:900;">TIT</span>' : '<span style="color:#666;font-size:0.65rem;">RES</span>';
+                  ${sortByDisplayPosition(natSquad.squad23, (p) => p.aptitude?.[0])
+                    .map((p) => {
+                      const isStarter = starterKeys.has(p.poolKey || p.id || p.name);
+                      const starterBadge = isStarter
+                        ? '<span style="color:var(--accent);font-size:0.65rem;font-weight:900;">TIT</span>'
+                        : '<span style="color:#666;font-size:0.65rem;">RES</span>';
                       return `<tr>
                         <td>${renderPosPill(p.aptitude?.[0] || "?")}</td>
                         <td style="text-align:left; font-weight:700; color:${p.isClubPlayer ? "#38bdf8" : "#fff"};">${escapeHtml(p.name)} ${starterBadge}</td>
                         <td style="text-align:left; color:#888;">${escapeHtml(p.clubName || (p.isClubPlayer ? coachInfo.teamName || "Seu Clube" : "-"))}</td>
-                        <td style="text-align:left; min-width:210px;">${renderSpecificSkillPills(p, { limit: 3, showArchetype: true, showWeakFoot: true, compact: true })}</td>
+                        <td style="text-align:left; min-width:185px;">${renderSpecificSkillPills(p, { limit: 3, showArchetype: true, showWeakFoot: true, compact: true })}</td>
                         <td>${p.age || 25}</td>
                         <td>${renderOvrBadge(p.ovr ?? p.rating ?? 75, 0)}</td>
                       </tr>`;

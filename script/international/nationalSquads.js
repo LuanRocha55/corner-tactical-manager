@@ -352,6 +352,27 @@ export async function buildNationalSquad23(
       counts[classifyRoleBucket(p)]++;
     });
 
+    // Garante cobertura mínima de laterais naturais (LE/LD) no preenchimento automático de DEF
+    if (counts.DEF < quotas.DEF && selected.length < 23) {
+      const hasPrimary = (p, pos) => p.aptitude?.[0] === pos;
+      const hasSecondary = (p, pos) => Array.isArray(p.aptitude) && p.aptitude.includes(pos);
+      for (const side of ["LE", "LD"]) {
+        let sideCount = selected.filter((p) => hasPrimary(p, side)).length;
+        for (const matcher of [hasPrimary, hasSecondary]) {
+          for (const p of pool) {
+            if (sideCount >= 2 || counts.DEF >= quotas.DEF || selected.length >= 23) break;
+            if (chosenIds.has(p.poolKey)) continue;
+            if (classifyRoleBucket(p) !== "DEF") continue;
+            if (!matcher(p, side)) continue;
+            selected.push(p);
+            chosenIds.add(p.poolKey);
+            counts.DEF++;
+            sideCount++;
+          }
+        }
+      }
+    }
+
     for (const bucket of ["GK", "DEF", "MID", "ATK"]) {
       for (const p of pool) {
         if (selected.length >= 23 || counts[bucket] >= quotas[bucket]) break;
