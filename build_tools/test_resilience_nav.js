@@ -2662,6 +2662,11 @@ test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na fic
   assert.doesNotMatch(rich, /detailRadarChart|detailStatsNumbers/, "atributos uma vez só: sem radar nem números repetidos");
   const order = ["detailCondition", "detailAttributeBars", "detailSeasonStats", "detailSpecificSkills"].map((id) => rich.indexOf(`id="${id}"`));
   assert.ok(order.every((i, k) => i > (order[k - 1] ?? -1)), "Posição e Condição no topo, atributos abaixo, temporada e habilidades específicas na coluna central");
+  for (const areaCls of ["pd-area-condition", "pd-area-attrs", "pd-area-season", "pd-area-skills", "pd-area-contract", "pd-area-manage"]) {
+    assert.ok(rich.includes(areaCls), `ficha individual deve incluir classe ${areaCls}`);
+  }
+  const viewsCss = fs.readFileSync(path.resolve(__dirname, "../css/views.css"), "utf8");
+  assert.match(viewsCss, /\.player-detail-grid\s*\{[^}]*grid-template-areas:[^}]*"condition season contract"[^}]*"attrs\s+skills manage"/s);
   assert.doesNotMatch(rich, /class="spec-meta-bar"/, "ficha individual não duplica barra meta dentro de habilidades específicas");
   const { renderDetailedSkillsGrid } = await import(pathToFileURL(path.resolve(__dirname, "../script/ui/cardComponents.js")).href);
   assert.match(renderDetailedSkillsGrid({ ...youth, aptitude: ["CA"] }), /class="spec-meta-bar"/, "renderDetailedSkillsGrid padrão (Mercado) mantém barra meta");
