@@ -9,7 +9,7 @@ import {
   saveTacticsToLocal,
 } from "../core/appCore.js";
 import { createRNG, careerRNG } from "../core/rng.js";
-import { eligibleBench } from "../core/squadGroups.js";
+import { eligibleBench, positionLine } from "../core/squadGroups.js";
 import { logInfo, logWarn, logError } from "../core/appLogger.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import { switchMainView } from "../ui/uiMain.js";
@@ -664,6 +664,7 @@ export async function openMatchSimulation(options = {}) {
   let awayRedCards = 0;
   let homeSubs = 0;
   let awaySubs = 0;
+  let lastAwaySubMinute = -99;
 
   let isPaused = false;
   let userPaused = false;
@@ -2027,33 +2028,62 @@ export async function openMatchSimulation(options = {}) {
   const handleAISubstitutions = () => {
     if (minute < 55 || minute >= 90 || awaySubs >= 5 || awayBench.length === 0) return;
 
-    const exhaustedIndex = awayActivePlayers.findIndex(
-      (p) =>
-        p &&
-        !p.isExpelled &&
-        !isGoalkeeper(p) &&
-        (p.currentStamina < 65 || p.isInjured),
-    );
-    if (exhaustedIndex === -1) return;
+    const outfieldActive = awayActivePlayers
+      .map((p, idx) => ({ p, idx }))
+      .filter(({ p }) => p && !p.isExpelled && !isGoalkeeper(p));
 
-    const outPlayer = awayActivePlayers[exhaustedIndex];
-    const outPos = outPlayer.aptitude?.[0] || "MC";
+    // Prioridade 1: lesão ou desgaste físico relevante.
+    let target = outfieldActive.find(
+      ({ p }) => p.isInjured || (p.currentStamina ?? 100) < 74,
+    );
+
+    // Prioridade 2: janelas táticas por placar e minuto.
+    if (!target && minute - lastAwaySubMinute >= 5) {
+      const oppDiff = awayScore - homeScore;
+      const windows =
+        oppDiff < 0
+          ? [58, 66, 73, 80, 85]
+          : oppDiff === 0
+            ? [62, 72, 80, 86]
+            : [65, 75, 83];
+      const targetSubs = windows.filter((m) => minute >= m).length;
+      if (awaySubs < targetSubs) {
+        const candidates = outfieldActive
+          .filter(({ p }) => !p.enteredAsSub)
+          .sort(
+            (a, b) =>
+              (a.p.currentStamina ?? 100) - (b.p.currentStamina ?? 100) ||
+              (a.p.ovr ?? 75) - (b.p.ovr ?? 75),
+          );
+        target = candidates[0] || null;
+      }
+    }
+    if (!target) return;
+
+    const outPlayer = target.p;
+    const outPos = awayPlayedPos[outPlayer.name] || outPlayer.aptitude?.[0] || "MC";
+    const outLine = positionLine(outPos);
     const sameRoleCandidates = awayBench
       .map((p, idx) => ({ p, idx }))
       .filter(({ p }) => p && !isGoalkeeper(p) && p.aptitude?.includes(outPos))
+      .sort((a, b) => (b.p.ovr ?? 75) - (a.p.ovr ?? 75));
+    const sameLineCandidates = awayBench
+      .map((p, idx) => ({ p, idx }))
+      .filter(({ p }) => p && !isGoalkeeper(p) && positionLine(p.aptitude?.[0] || "MC") === outLine)
       .sort((a, b) => (b.p.ovr ?? 75) - (a.p.ovr ?? 75));
     const fallbackCandidates = awayBench
       .map((p, idx) => ({ p, idx }))
       .filter(({ p }) => p && !isGoalkeeper(p))
       .sort((a, b) => (b.p.ovr ?? 75) - (a.p.ovr ?? 75));
 
-    const chosen = sameRoleCandidates[0] || fallbackCandidates[0];
+    const chosen = sameRoleCandidates[0] || sameLineCandidates[0] || fallbackCandidates[0];
     if (chosen) {
       const inPlayer = awayBench.splice(chosen.idx, 1)[0];
-      awayPlayedPos[inPlayer.name] =
-        awayPlayedPos[outPlayer.name] || outPlayer.aptitude?.[0] || "MC";
-      awayActivePlayers.splice(exhaustedIndex, 1, inPlayer);
+      inPlayer.enteredAsSub = true;
+      awayPlayedPos[inPlayer.name] = outPos;
+      awayActivePlayers.splice(target.idx, 1, inPlayer);
       awaySubs++;
+      lastAwaySubMinute = minute;
       recordSubstitution("away", outPlayer, inPlayer);
       addLog(
         `🔄 SUBSTITUIÇÃO NO ADVERSÁRIO: Sai ${escapeHtml(outPlayer.name)} para a entrada de ${escapeHtml(inPlayer.name)}.`,
