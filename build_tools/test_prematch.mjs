@@ -167,3 +167,70 @@ test("Pré-jogo: posição na tabela só depois de jogo disputado", async () => 
   assert.equal(teamPosition({ divisions: [{ table: [row("a", 0, 0), row("b", 0, 0)] }] }, "a"), null, "1ª rodada: sem posição");
   assert.equal(teamPosition(league, "x"), null);
 });
+
+test("Adversário: OVR variado na API nativa, XI balanceado, técnico preenchido e inferFormation sem improvisar à toa", async () => {
+  const { estimateApiNativePlayerOvr, finalizeSquadOrdering } = await import("../script/core/squadSync.js");
+  const { resolveClubCoach } = await import("../script/match/matchEngine.js");
+  // Se a API mandar OVR (ex.: 78) em `rating`, não pode saturar todo o time em 84.
+  const apiOvrs = [
+    { name: "Jogador A", rating: 78, appearances: 22, subIns: 1, goals: 8, assists: 4, age: 25, number: 9 },
+    { name: "Jogador B", rating: 76, appearances: 10, subIns: 4, goals: 1, assists: 1, age: 20, number: 18 },
+    { name: "Jogador C", rating: null, appearances: 0, subIns: 0, goals: 0, assists: 0, age: 19, number: 30 },
+    { name: "Jogador D", rating: null, appearances: 25, subIns: 0, goals: 15, assists: 6, age: 27, number: 10 },
+  ].map((p) => estimateApiNativePlayerOvr(p, 79));
+  assert.ok(new Set(apiOvrs).size >= 3, `OVRs devem variar, obtido: ${apiOvrs}`);
+  assert.ok(!apiOvrs.every((o) => o === 84), `OVRs não podem ficar todos em 84: ${apiOvrs}`);
+
+  // finalizeSquadOrdering deve escolher 1 GOL e cobrir defesa, meio e ataque em vez de só topo de OVR.
+  const raw = [
+    { id: 1, name: "GK 1", ovr: 72, aptitude: ["GOL"] },
+    { id: 2, name: "GK 2", ovr: 80, aptitude: ["GOL"] },
+    { id: 3, name: "MEI 1", ovr: 82, aptitude: ["MEI"] },
+    { id: 4, name: "MEI 2", ovr: 81, aptitude: ["MEI"] },
+    { id: 5, name: "MEI 3", ovr: 80, aptitude: ["MEI"] },
+    { id: 6, name: "MEI 4", ovr: 79, aptitude: ["MEI"] },
+    { id: 7, name: "MEI 5", ovr: 78, aptitude: ["MEI"] },
+    { id: 8, name: "LE 1", ovr: 70, aptitude: ["LE"] },
+    { id: 9, name: "LD 1", ovr: 70, aptitude: ["LD"] },
+    { id: 10, name: "ZE 1", ovr: 71, aptitude: ["ZE"] },
+    { id: 11, name: "ZD 1", ovr: 71, aptitude: ["ZD"] },
+    { id: 12, name: "VOL 1", ovr: 72, aptitude: ["VOL"] },
+    { id: 13, name: "MC 1", ovr: 72, aptitude: ["MC"] },
+    { id: 14, name: "PE 1", ovr: 71, aptitude: ["PE"] },
+    { id: 15, name: "PD 1", ovr: 71, aptitude: ["PD"] },
+    { id: 16, name: "CA 1", ovr: 72, aptitude: ["CA"] },
+  ];
+  const ordered = finalizeSquadOrdering(raw);
+  const tit = ordered.filter((p) => p.status === "titular");
+  assert.equal(tit.length, 11);
+  assert.equal(tit.filter((p) => p.aptitude[0] === "GOL").length, 1);
+  assert.ok(tit.some((p) => p.aptitude[0] === "LE") && tit.some((p) => p.aptitude[0] === "LD"), "laterais titulares");
+  assert.ok(tit.some((p) => p.aptitude[0] === "CA"), "centroavante titular");
+
+  // Técnico do adversário nunca vazio.
+  assert.equal(resolveClubCoach("Flamengo"), "Filipe Luís");
+  assert.equal(resolveClubCoach("Clube Teste", { coach: "Técnico Próprio" }), "Técnico Próprio");
+  const fallbackCoach = resolveClubCoach("Clube Desconhecido XYZ");
+  assert.ok(fallbackCoach && fallbackCoach.length > 3);
+  assert.equal(resolveClubCoach("Clube Desconhecido XYZ"), fallbackCoach, "determinístico");
+
+  // inferFormation: contagem exata 5-3-2 mantém 5-3-2; contagem inexistente (2-5-3) escolhe melhor encaixe.
+  const xi532 = [
+    { aptitude: ["GOL"], ovr: 75 },
+    { aptitude: ["ZE"], ovr: 75 }, { aptitude: ["ZE"], ovr: 75 }, { aptitude: ["ZD"], ovr: 75 },
+    { aptitude: ["LE"], ovr: 75 }, { aptitude: ["LD"], ovr: 75 },
+    { aptitude: ["MC"], ovr: 75 }, { aptitude: ["MC"], ovr: 75 }, { aptitude: ["MC"], ovr: 75 },
+    { aptitude: ["CA"], ovr: 75 }, { aptitude: ["CA"], ovr: 75 },
+  ];
+  assert.equal(inferFormation(xi532), "5-3-2");
+  const xi253 = [
+    { aptitude: ["GOL"], ovr: 75 },
+    { aptitude: ["ZE"], ovr: 75 }, { aptitude: ["ZD"], ovr: 75 },
+    { aptitude: ["ME"], ovr: 75 }, { aptitude: ["MD"], ovr: 75 },
+    { aptitude: ["MC"], ovr: 75 }, { aptitude: ["MC"], ovr: 75 }, { aptitude: ["MEI"], ovr: 75 },
+    { aptitude: ["PE"], ovr: 75 }, { aptitude: ["PD"], ovr: 75 }, { aptitude: ["CA"], ovr: 75 },
+  ];
+  const inferred = inferFormation(xi253);
+  assert.notEqual(inferred, "", "deve retornar formação válida");
+  assert.equal(inferred, "3-4-3");
+});

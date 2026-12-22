@@ -134,6 +134,92 @@ export function synthesizeOpponentSquad(teamName = "Adversário", ovr = 75) {
   });
 }
 
+export const CLUB_COACHES = {
+  "Athletico-PR": "Odair Hellmann",
+  "Atlético-MG": "Cuca",
+  "Bahia": "Rogério Ceni",
+  "Botafogo": "Renato Paiva",
+  "Chapecoense": "Gilmar Dal Pozzo",
+  "Corinthians": "Ramón Díaz",
+  "Coritiba": "Mozart",
+  "Cruzeiro": "Leonardo Jardim",
+  "Flamengo": "Filipe Luís",
+  "Fluminense": "Renato Gaúcho",
+  "Grêmio": "Gustavo Quinteros",
+  "Internacional": "Roger Machado",
+  "Mirassol": "Rafael Guanaes",
+  "Palmeiras": "Abel Ferreira",
+  "Red Bull Bragantino": "Fernando Seabra",
+  "Remo": "Daniel Paulista",
+  "Santos": "Pedro Caixinha",
+  "São Paulo": "Luis Zubeldía",
+  "Vasco da Gama": "Fábio Carille",
+  "Vitória": "Thiago Carpini",
+  "América Mineiro": "William Batista",
+  "Atlético Goianiense": "Cláudio Tencati",
+  "Avaí": "Enderson Moreira",
+  "Botafogo-SP": "Márcio Zanardi",
+  "Ceará": "Léo Condé",
+  "CRB": "Umberto Louzer",
+  "Criciúma": "Zé Ricardo",
+  "Cuiabá": "Bernardo Franco",
+  "Fortaleza": "Juan Pablo Vojvoda",
+  "Goiás": "Jair Ventura",
+  "Juventude": "Fábio Matias",
+  "Real Madrid": "Carlo Ancelotti",
+  "FC Barcelona": "Hansi Flick",
+  "Atlético Madrid": "Diego Simeone",
+  "Manchester City": "Pep Guardiola",
+  "Arsenal": "Mikel Arteta",
+  "Liverpool": "Arne Slot",
+  "Chelsea": "Enzo Maresca",
+  "Manchester United": "Ruben Amorim",
+  "Tottenham Hotspur": "Ange Postecoglou",
+  "Inter": "Simone Inzaghi",
+  "AC Milan": "Sérgio Conceição",
+  "Juventus": "Igor Tudor",
+  "SSC Napoli": "Antonio Conte",
+  "AS Roma": "Claudio Ranieri",
+  "FC Bayern München": "Vincent Kompany",
+  "Bayer 04 Leverkusen": "Xabi Alonso",
+  "Borussia Dortmund": "Niko Kovač",
+  "Paris Saint-Germain": "Luis Enrique",
+  "SL Benfica": "Bruno Lage",
+  "FC Porto": "Martín Anselmi",
+  "Sporting CP": "Rui Borges",
+  "River Plate": "Marcelo Gallardo",
+  "Boca Juniors": "Fernando Gago",
+};
+
+const FALLBACK_COACH_FIRST = [
+  "Marcelo", "Eduardo", "Gustavo", "Ricardo", "Paulo", "Roberto",
+  "Sérgio", "Fernando", "Cláudio", "Henrique", "Alexandre", "Maurício",
+];
+const FALLBACK_COACH_LAST = [
+  "Almeida", "Mendes", "Barbosa", "Ferreira", "Nogueira", "Cardoso",
+  "Tavares", "Ribeiro", "Monteiro", "Pinto", "Castro", "Azevedo",
+];
+
+/** Técnico determinístico para o adversário (zero RNG): dado do clube, mapa ou hash estável. */
+export function resolveClubCoach(teamName = "", oppData = null) {
+  const explicit = String(oppData?.coach || oppData?.matchInfo?.coach || "").trim();
+  if (explicit) return explicit;
+  const cleanName = String(teamName || "").trim();
+  if (!cleanName) return "Comissão Técnica";
+  if (CLUB_COACHES[cleanName]) return CLUB_COACHES[cleanName];
+  const lower = cleanName.toLowerCase();
+  for (const [k, v] of Object.entries(CLUB_COACHES)) {
+    if (k.toLowerCase() === lower) return v;
+  }
+  let h = 0;
+  for (let i = 0; i < cleanName.length; i++) {
+    h = (h * 31 + cleanName.charCodeAt(i)) >>> 0;
+  }
+  const f = FALLBACK_COACH_FIRST[h % FALLBACK_COACH_FIRST.length];
+  const l = FALLBACK_COACH_LAST[Math.floor(h / 7) % FALLBACK_COACH_LAST.length];
+  return `${f} ${l}`;
+}
+
 export async function loadOpponentData(selectedValue, leagueData = null) {
   if (!selectedValue || typeof selectedValue !== "string") {
     selectedValue = "generic";
@@ -166,6 +252,7 @@ export async function loadOpponentData(selectedValue, leagueData = null) {
     const fullSquad = synthesizeOpponentSquad(teamName, ovr);
     return {
       name: teamName,
+      coach: resolveClubCoach(teamName),
       atk: ovr,
       def: ovr,
       squad: fullSquad.filter((p) => p.status === "titular"),
@@ -178,6 +265,7 @@ export async function loadOpponentData(selectedValue, leagueData = null) {
     const fullSquad = synthesizeOpponentSquad(teamName, 68);
     return {
       name: teamName,
+      coach: resolveClubCoach(teamName),
       atk: 68,
       def: 68,
       squad: fullSquad.filter((p) => p.status === "titular"),
@@ -205,6 +293,7 @@ export async function loadOpponentData(selectedValue, leagueData = null) {
       }
       return {
         name: resolvedName,
+        coach: resolveClubCoach(resolvedName, customClub),
         atk:
           activeList.reduce(
             (sum, p) => sum + ((p.stats?.fin ?? 65) + (p.stats?.vel ?? 65)) / 2,
@@ -235,12 +324,14 @@ export async function loadOpponentData(selectedValue, leagueData = null) {
         .sort(comparePlayers);
       const activeList = [...oppTitulares, ...principalReservas].slice(0, 11);
       const len = activeList.length > 0 ? activeList.length : 11;
+      const oppName =
+        oppData.matchInfo?.home ||
+        oppData.matchInfo?.away ||
+        "Adversário Desconhecido";
 
       return {
-        name:
-          oppData.matchInfo?.home ||
-          oppData.matchInfo?.away ||
-          "Adversário Desconhecido",
+        name: oppName,
+        coach: resolveClubCoach(oppName, oppData),
         atk:
           activeList.reduce(
             (sum, p) => sum + ((p.stats?.fin ?? 65) + (p.stats?.vel ?? 65)) / 2,
@@ -262,6 +353,7 @@ export async function loadOpponentData(selectedValue, leagueData = null) {
   const fallbackSquad = synthesizeOpponentSquad("Adversário", 65);
   return {
     name: "Adversário (Erro de Leitura)",
+    coach: resolveClubCoach("Adversário"),
     atk: 65,
     def: 65,
     squad: fallbackSquad.filter((p) => p.status === "titular"),

@@ -13,7 +13,7 @@ import { Storage } from "./appStorage.js";
 import { logInfo, logWarn } from "./appLogger.js";
 
 const API_FOOTBALL_BASE = "https://v3.football.api-sports.io";
-const THESPORTSDB_BASE = "https://www.thesportsdb.com/api/v1/json/3";
+const THESPORTSDB_BASE = "https://www.thesportsdb.com/api/v1/json/123";
 const ESPN_SITE_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer";
 const ESPN_SEARCH_BASE = "https://site.web.api.espn.com/apis/common/v3/search";
 
@@ -637,14 +637,49 @@ export function ensureWideCoveragePlayers(players) {
 function finalizeSquadOrdering(players) {
   const sorted = [...players].sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
   const usedNumbers = new Set();
-  const gkCandidates = sorted.filter((p) => p.aptitude?.[0] === "GOL");
-  const starterGkId = gkCandidates[0]?.id ?? null;
-
+  const mainPosOf = (p) => {
+    const pos = p?.aptitude?.[0] || "MC";
+    return pos === "GL" ? "GOL" : pos;
+  };
+  const hasPos = (p, targets) =>
+    Array.isArray(p?.aptitude) &&
+    p.aptitude.some((pos) => targets.includes(pos === "GL" ? "GOL" : pos));
   const starterIds = new Set();
-  if (starterGkId !== null) starterIds.add(starterGkId);
+  const pickOne = (primaryList, fallbackList = primaryList) => {
+    const exact = sorted.find(
+      (p) => !starterIds.has(p.id) && primaryList.includes(mainPosOf(p)),
+    );
+    if (exact) {
+      starterIds.add(exact.id);
+      return true;
+    }
+    const secondary = sorted.find(
+      (p) => !starterIds.has(p.id) && hasPos(p, fallbackList),
+    );
+    if (secondary) {
+      starterIds.add(secondary.id);
+      return true;
+    }
+    return false;
+  };
+
+  // Monta um XI titular balanceado (1 GOL, 4 defensores, 3 meios, 3 atacantes)
+  pickOne(["GOL"]);
+  pickOne(["LE"], ["LE", "ME", "ZE"]);
+  pickOne(["LD"], ["LD", "MD", "ZD"]);
+  pickOne(["ZE"], ["ZE", "ZD"]);
+  pickOne(["ZD"], ["ZD", "ZE"]);
+  pickOne(["VOL"], ["VOL", "MC"]);
+  pickOne(["MC"], ["MC", "VOL", "MEI", "ME", "MD"]);
+  pickOne(["MEI", "MC", "ME", "MD"], ["MEI", "MC", "VOL", "ME", "MD", "SA"]);
+  pickOne(["PE", "ME"], ["PE", "ME", "SA", "PD"]);
+  pickOne(["PD", "MD"], ["PD", "MD", "SA", "PE"]);
+  pickOne(["CA", "SA"], ["CA", "SA", "PE", "PD"]);
+
+  // Completa vagas remanescentes com os melhores atletas de linha (e só por último goleiros)
   for (const p of sorted) {
     if (starterIds.size >= 11) break;
-    if (!starterIds.has(p.id) && (starterGkId === null || p.aptitude?.[0] !== "GOL")) {
+    if (!starterIds.has(p.id) && mainPosOf(p) !== "GOL") {
       starterIds.add(p.id);
     }
   }
@@ -677,6 +712,8 @@ function finalizeSquadOrdering(players) {
   organizeSquadGroups(finalized);
   return finalized;
 }
+
+export { finalizeSquadOrdering };
 
 /**
  * Busca elenco gratuito no TheSportsDB (sem necessidade de chave privada).
@@ -1204,6 +1241,82 @@ function lookupInSqlite(db, playerName, context = {}) {
   }
 }
 
+export function estimateApiNativePlayerOvr(p, safeTeamOvr) {
+  const realRating = Number(p.rating);
+  // Só trata como nota de jogo (0–10); evita saturar no teto se a API devolver OVR (ex.: 70–90)
+  if (Number.isFinite(realRating) && realRating > 0 && realRating <= 10) {
+    return Math.max(
+      55,
+      Math.min(
+        Math.min(90, safeTeamOvr + 4),
+        Math.round(safeTeamOvr - 2 + (realRating - 6.8) * 6),
+      ),
+    );
+  }
+  const apps = Number(p.appearances) || 0;
+  const subIns = Number(p.subIns) || 0;
+  const starts = Math.max(0, apps - subIns);
+  const goals = Number(p.goals) || 0;
+  const assists = Number(p.assists) || 0;
+  const saves = Number(p.saves) || 0;
+  const jersey = parseInt(p.number, 10) || 0;
+  const ageNum = parseInt(p.age, 10) || 24;
+
+  let delta = 0;
+  if (starts >= 20) delta += 1;
+  else if (starts >= 12) delta += 0;
+  else if (apps >= 15) delta -= 1;
+  else if (apps >= 6) delta -= 2;
+  else if (apps >= 1) delta -= 3;
+  else delta -= 5;
+
+  if (goals + assists >= 14) delta += 2;
+  else if (goals + assists >= 8) delta += 1;
+  if (saves >= 35) delta += 1;
+  if (jersey >= 1 && jersey <= 11 && apps >= 5) delta += 1;
+
+  if (ageNum <= 19) delta -= 3;
+  else if (ageNum <= 21) delta -= 2;
+  else if (ageNum <= 23) delta -= 1;
+  else if (ageNum >= 35) delta -= 2;
+
+  const nameHash = Array.from(String(p.name || "")).reduce(
+    (acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 997,
+    0,
+  );
+  delta += (nameHash % 5) - 2; // variação natural -2..+2
+
+  const minCap = Math.max(55, safeTeamOvr - 12);
+  const maxCap = Math.min(90, safeTeamOvr + 4);
+  return Math.max(minCap, Math.min(maxCap, Math.round(safeTeamOvr + delta)));
+}
+
+function normalizeApiNativeSquadOvrs(players, safeTeamOvr) {
+  if (!Array.isArray(players) || players.length < 11) return players;
+  const top11 = [...players].sort((a, b) => (b.ovr || 0) - (a.ovr || 0)).slice(0, 11);
+  const avgTop = top11.reduce((s, p) => s + (p.ovr || safeTeamOvr), 0) / top11.length;
+  const uniqueTop = new Set(top11.map((p) => p.ovr)).size;
+  const shift = Math.abs(avgTop - safeTeamOvr) > 2 ? Math.round(safeTeamOvr - avgTop) : 0;
+  if (shift === 0 && uniqueTop >= 3) return players;
+
+  players.forEach((p) => {
+    let nextOvr = (p.ovr || safeTeamOvr) + shift;
+    if (uniqueTop < 3) {
+      const h = Array.from(String(p.name || "")).reduce(
+        (acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 997,
+        0,
+      );
+      nextOvr += (h % 5) - 2;
+    }
+    nextOvr = Math.max(55, Math.min(92, Math.round(nextOvr)));
+    p.ovr = nextOvr;
+    p.rating = nextOvr;
+    p.stats = buildPlayerStats(null, p.aptitude, nextOvr);
+    p.detailedStats = buildCanonicalDetailedStats(null, nextOvr);
+  });
+  return players;
+}
+
 /**
  * Sincroniza o elenco de um time via API-Football (se houver chave) ou
  * TheSportsDB (gratuito), enriquecendo atributos com SQLite/CSV locais.
@@ -1313,50 +1426,6 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
     throw lastFetchError || new Error(`Não foi possível obter o elenco de "${teamName}".`);
   }
 
-  const estimateApiNativePlayerOvr = (p, safeTeamOvr) => {
-    const realRating = Number(p.rating);
-    if (Number.isFinite(realRating) && realRating > 0) {
-      return Math.max(
-        55,
-        Math.min(84, Math.round(safeTeamOvr - 4 + (realRating - 6.8) * 8)),
-      );
-    }
-    const apps = Number(p.appearances) || 0;
-    const subIns = Number(p.subIns) || 0;
-    const starts = Math.max(0, apps - subIns);
-    const goals = Number(p.goals) || 0;
-    const assists = Number(p.assists) || 0;
-    const saves = Number(p.saves) || 0;
-    const jersey = parseInt(p.number, 10) || 0;
-    const ageNum = parseInt(p.age, 10) || 24;
-
-    let delta = 0;
-    if (starts >= 12) delta += 2;
-    else if (apps >= 20) delta += 1;
-    else if (apps >= 8) delta += 0;
-    else if (apps >= 1) delta -= 1;
-    else delta -= 4;
-
-    if (goals + assists >= 10) delta += 2;
-    else if (goals + assists >= 5) delta += 1;
-    if (saves >= 25) delta += 1;
-    if (jersey >= 1 && jersey <= 11 && apps >= 1) delta += 1;
-
-    if (ageNum <= 19) delta -= 3;
-    else if (ageNum <= 21) delta -= 2;
-    else if (ageNum <= 23) delta -= 1;
-    else if (ageNum >= 34) delta -= 2;
-
-    const nameHash = Array.from(String(p.name || "")).reduce(
-      (acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 997,
-      0,
-    );
-    delta += (nameHash % 3) - 1;
-
-    const maxCap = Math.min(84, safeTeamOvr + 6);
-    return Math.max(55, Math.min(maxCap, Math.round(safeTeamOvr + delta)));
-  };
-
   let db = null;
   let csvPlayers = [];
 
@@ -1429,10 +1498,10 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
           Number.isFinite(realRating) && realRating > 0
             ? Math.round(csvOvr + Math.max(-4, Math.min(4, (realRating - 6.8) * 3)))
             : csvOvr;
-      } else if (Number.isFinite(realRating) && realRating > 0) {
+      } else if (Number.isFinite(realRating) && realRating > 0 && realRating <= 10) {
         baseOvr = Math.max(
           60,
-          Math.min(84, Math.round(safeTeamOvr - 6 + (realRating - 6.8) * 10)),
+          Math.min(Math.min(90, safeTeamOvr + 4), Math.round(safeTeamOvr - 4 + (realRating - 6.8) * 8)),
         );
         unmatchedLogs.push(`${p.name} (nota ${realRating.toFixed(2)} → OVR ${baseOvr})`);
       } else {
@@ -1550,6 +1619,9 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
       };
     });
 
+    if (skipEaBase) {
+      normalizeApiNativeSquadOvrs(enriched, safeTeamOvr);
+    }
     const wideAdded = ensureWideCoveragePlayers(enriched);
     const result = finalizeSquadOrdering(enriched);
     result.source = skipEaBase
@@ -1886,7 +1958,7 @@ export async function buildGlobalSquadsFromDataset(
   return { customSquads, updatedCount, totalTeams: list.length };
 }
 
-const API_CLUB_CACHE_KEY = "fut_club_api_sync_v3";
+const API_CLUB_CACHE_KEY = "fut_club_api_sync_v4";
 const API_CLUB_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function readClubApiCache() {
