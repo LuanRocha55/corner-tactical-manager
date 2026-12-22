@@ -2086,10 +2086,18 @@ export async function openMatchSimulation(options = {}) {
     homeBench.splice(inIdx, 1);
     outPlayer.captain = false;
     outPlayer.substitutedOut = true;
+    outPlayer.ratingFrozen = true;
+    outPlayer.matchRating = Math.max(
+      3.0,
+      Math.min(10.0, Math.round((outPlayer.matchRating || 6.0) * 10) / 10),
+    );
     inPlayer.captain = false;
+    inPlayer.ratingFrozen = false;
+    inPlayer.enteredAtMinute = minute;
+    inPlayer.awayScoreAtEntry = awayScore;
     homeBench.push(outPlayer);
 
-    inPlayer.matchRating = inPlayer.matchRating || 6.0;
+    inPlayer.matchRating = 6.0;
 
     // Se houver uma vaga aberta por expulsão compatível (especialmente GOL expulso),
     // o reserva entra direto nessa vaga e a vaga expulsa desloca-se para o lugar de quem saiu.
@@ -3013,20 +3021,39 @@ export async function openMatchSimulation(options = {}) {
       logInfo("MATCH", `Fim de jogo (90'): ${userTeamName} ${homeScore} x ${awayScore} ${currentOpponent.name}`);
 
       // Fonte única para nota final: aplica o cálculo pós-jogo uma vez no apito final
-      // e sincroniza campinho + modal final + histórico.
+      // e sincroniza campinho + modal final + histórico. Quem saiu mantém a nota
+      // congelada do momento da substituição; quem entrou tem o ajuste ponderado pelo tempo.
       const finalIsWin = homeScore > awayScore;
       const finalIsDraw = homeScore === awayScore;
       [...homeActivePlayers, ...homeBench].forEach((p) => {
         if (!p || !homePlayedIds.has(p.id)) return;
+        if (p.ratingFrozen || p.substitutedOut) return;
+        const base = Number(p.matchRating) || 6.0;
         const isDefOrGK =
           isGoalkeeper(p) ||
           (p.aptitude && ["ZE", "ZD", "LE", "LD", "VOL"].includes(p.aptitude[0]));
-        p.matchRating = computeFinalPlayerRating(p.matchRating || 6.0, {
-          isWin: finalIsWin,
-          isDraw: finalIsDraw,
-          isDefOrGK,
-          awayScore,
-        });
+        if (Number.isFinite(p.enteredAtMinute) && p.enteredAtMinute > 0) {
+          const concededWhileOn = Math.max(0, awayScore - (p.awayScoreAtEntry || 0));
+          const minsPlayed = Math.max(1, 90 - p.enteredAtMinute);
+          const timeScale = Math.min(1, minsPlayed / 45);
+          const rawFinal = computeFinalPlayerRating(base, {
+            isWin: finalIsWin,
+            isDraw: finalIsDraw,
+            isDefOrGK,
+            awayScore: concededWhileOn,
+          });
+          p.matchRating =
+            timeScale < 1
+              ? Math.max(3.0, Math.min(10.0, Math.round((base + (rawFinal - base) * timeScale) * 10) / 10))
+              : rawFinal;
+        } else {
+          p.matchRating = computeFinalPlayerRating(base, {
+            isWin: finalIsWin,
+            isDraw: finalIsDraw,
+            isDefOrGK,
+            awayScore,
+          });
+        }
       });
       renderSubLists();
       updateStatsUI();

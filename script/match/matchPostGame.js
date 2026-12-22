@@ -104,13 +104,17 @@ const PM_ICON = {
 // Rivais que saíram não estão mais em awayActivePlayers: nota pela mesma fórmula
 // do adversário, com sorteio isolado da semente (não toca no sorteio da partida).
 // Na liga entram nas notas como os demais; o pós-jogo não repete quem já está na lista.
-export function opponentLeaversReport({ substitutions = [], present = [], awayScorers = [], isWin, isDraw, matchSeed }) {
+export function opponentLeaversReport({ substitutions = [], present = [], awayScorers = [], awayAssists = [], awayCards = [], isWin, isDraw, matchSeed }) {
   const have = new Set(present.map((p) => p.name));
   const rng = createRNG(((matchSeed ?? 0) ^ 0x0ff5ab1e) >>> 0);
   return substitutions
     .filter((sub) => sub.side !== "home" && sub.outName && !have.has(sub.outName))
     .map((sub) => {
-      const r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0) + awayScorers.filter((n) => n === sub.outName).length * 15;
+      let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
+      r += awayScorers.filter((n) => n === sub.outName).length * 15;
+      r += awayAssists.filter((n) => n === sub.outName).length * 8;
+      if (awayCards.some((c) => c?.name === sub.outName && c.type === "red")) r -= 15;
+      else if (awayCards.some((c) => c?.name === sub.outName && c.type === "yellow")) r -= 5;
       return { name: sub.outName, pos: sub.outPos || "MC", rating: Math.max(30, Math.min(100, Math.round(r + (rng.next() * 15 - 7.5)))) };
     });
 }
@@ -413,9 +417,13 @@ export const handleMatchPostGame = async ({
   const awayRatingRng = isLeagueMatch && leagueData
     ? activeRng
     : createRNG(((matchSeed ?? 0) ^ 0x5a5a5a5a) >>> 0);
+  const awayCardsList = matchEvents?.awayCards || [];
   const awayPlayersFull = (awayActivePlayers || []).map((p) => {
     let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
     r += (awayScorers || []).filter((n) => n === p.name).length * 15;
+    r += (awayAssists || []).filter((n) => n === p.name).length * 8;
+    if (awayCardsList.some((c) => c?.name === p.name && c.type === "red")) r -= 15;
+    else if (awayCardsList.some((c) => c?.name === p.name && c.type === "yellow")) r -= 5;
     return {
       name: p.name,
       pos: awayPlayedPos?.[p.name] || p.aptitude?.[0] || "MC",
@@ -431,6 +439,8 @@ export const handleMatchPostGame = async ({
       substitutions: matchEvents?.substitutions || [],
       present: awayPlayersFull,
       awayScorers: awayScorers || [],
+      awayAssists: awayAssists || [],
+      awayCards: awayCardsList,
       isWin,
       isDraw,
       matchSeed,
