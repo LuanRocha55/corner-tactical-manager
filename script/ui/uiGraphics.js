@@ -40,12 +40,58 @@ export function getMatchNoteColor(note) {
   return `var(--perf-${getNoteBand(note)})`;
 }
 
+const UI_ICON_PATHS = {
+  ball: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5l3.2 2.4-1.2 3.8h-4L8.8 9.9z" fill="currentColor"/><path d="M12 3v4.5M20.5 9.5l-5.3.4M17.5 19l-3.5-5.3M6.5 19l3.5-5.3M3.5 9.5l5.3.4" stroke="currentColor" stroke-width="1.4"/>',
+  "card-yellow": '<rect x="6" y="3" width="12" height="18" rx="2" fill="var(--warning, #f5c518)" stroke="rgba(0,0,0,0.35)" stroke-width="1"/>',
+  "card-red": '<rect x="6" y="3" width="12" height="18" rx="2" fill="var(--danger, #e5484d)" stroke="rgba(0,0,0,0.35)" stroke-width="1"/>',
+  "card-yellow-red": '<rect x="4" y="5" width="9.5" height="14" rx="1.6" fill="var(--warning, #f5c518)" transform="rotate(-10 9 12)"/><rect x="10.5" y="5" width="9.5" height="14" rx="1.6" fill="var(--danger, #e5484d)" stroke="var(--bg, #0b1220)" stroke-width="1" transform="rotate(8 15 12)"/>',
+  whistle: '<circle cx="9.5" cy="13.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 10h6.5a1.5 1.5 0 0 1 0 3H15M9.5 8V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  sub: '<path d="M7 18V6M4 9l3-3 3 3" stroke="var(--accent, #2ee59d)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 6v12M14 15l3 3 3-3" stroke="var(--danger, #e5484d)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  "goal-post": '<path d="M4 20V6h16v14M4 10h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  flag: '<path d="M5 21V4M5 4h11l-2.5 4L16 12H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  "corner-flag": '<path d="M6 21V4M6 4l11 4-11 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  var: '<rect x="3" y="5" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 21h8M12 18v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  flame: '<path d="M12 3c1.5 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4.5 2.5-5.5.3 1.5 1.2 2.3 2 2.5-.5-2.2 0-4.8.5-7z" fill="currentColor"/>',
+  fatigue: '<path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>',
+  target: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  "arrow-out": '<path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  hand: '<path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10h.5V4a1.5 1.5 0 0 1 3 0v6h.5V5a1.5 1.5 0 0 1 3 0v7l1.3-2.2a1.5 1.5 0 0 1 2.6 1.5L17.5 17a5.5 5.5 0 0 1-4.8 3H11a5 5 0 0 1-5-5v-2.5A1.5 1.5 0 0 1 7 11z" fill="currentColor"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  medical: '<path d="M9.5 3h5v6.5H20v5h-5.5V21h-5v-6.5H4v-5h5.5z" fill="var(--danger, #e5484d)"/>',
+  alert: '<path d="M12 3L2 20h20L12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5M12 17h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  check: '<circle cx="12" cy="12" r="9" fill="none" stroke="var(--accent, #2ee59d)" stroke-width="2"/><path d="M8 12.5l2.7 2.7L16.5 9.5" fill="none" stroke="var(--accent, #2ee59d)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  x: '<circle cx="12" cy="12" r="9" fill="none" stroke="var(--danger, #e5484d)" stroke-width="2"/><path d="M9 9l6 6M15 9l-6 6" fill="none" stroke="var(--danger, #e5484d)" stroke-width="2.2" stroke-linecap="round"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M9 20h6M10 17h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+  globe: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+  bolt: '<path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" fill="currentColor"/>',
+  star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3z" fill="currentColor"/>',
+  "star-outline": '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" opacity="0.45"/>',
+  clipboard: '<rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  clock: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  save: '<path d="M5 4h11l3 3v13H5V4zM9 4v5h6V4M8 20v-6h8v6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>',
+  gear: '<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  "trend-up": '<path d="M3 17l6-6 4 4 8-8M15 7h6v6" fill="none" stroke="var(--accent, #2ee59d)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  "trend-down": '<path d="M3 7l6 6 4-4 8 8M15 17h6v-6" fill="none" stroke="var(--danger, #e5484d)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  sprout: '<path d="M12 21V11M12 13c-4 0-7-2.5-7-6 3.5 0 7 2 7 6zM12 11c0-4 3-6.5 7-6.5 0 3.5-3 6.5-7 6.5z" fill="none" stroke="var(--accent, #2ee59d)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  pen: '<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  "flag-checkered": '<path d="M5 21V4M5 4h12v9H5M9 4v9M13 4v9M5 8.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  info: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5M12 8h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  dot: '<circle cx="12" cy="12" r="3" fill="currentColor"/>',
+};
+
+/** Ícone SVG inline reutilizável (substitui emojis em todas as telas, sem depender de CDN). */
+export function uiIcon(name, size = 14, extraClass = "") {
+  const path = UI_ICON_PATHS[name] || UI_ICON_PATHS.dot;
+  const cls = extraClass ? `ui-svg-icon ${extraClass}` : "ui-svg-icon";
+  return `<svg class="${cls}" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${path}</svg>`;
+}
+
 export function getStarsHTML(rating) {
-  if (rating >= 85) return "★★★★★";
-  if (rating >= 78) return "★★★★☆";
-  if (rating >= 70) return "★★★☆☆";
-  if (rating >= 60) return "★★☆☆☆";
-  return "★☆☆☆☆";
+  const filled = rating >= 85 ? 5 : rating >= 78 ? 4 : rating >= 70 ? 3 : rating >= 60 ? 2 : 1;
+  return (
+    Array(filled).fill(uiIcon("star", 13)).join("") +
+    Array(5 - filled).fill(uiIcon("star-outline", 13)).join("")
+  );
 }
 
 export function getCompetitionLogoHTML(name, size = 24) {

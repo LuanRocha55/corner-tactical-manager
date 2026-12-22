@@ -118,7 +118,7 @@
     <script>
         const isElectron = (typeof process !== 'undefined' && process.versions && process.versions.electron);
         if (window.location.protocol === 'file:' && !isElectron) {
-            alert("🚨 ERRO: MODO DE EXECUÇÃO INVÁLIDO 🚨\n\nVocê está tentando rodar o Corner Tactical Manager diretamente do explorador de arquivos (protocolo file:///).\nDevido à arquitetura modular moderna, os navegadores bloqueiam o carregamento de scripts locais por segurança.\n\n🛠️ COMO RESOLVER:\n1. Feche esta aba do navegador.\n2. Abra a pasta do projeto no VS Code.\n3. Inicie o 'Live Server' (botão 'Go Live' no canto inferior direito).\n4. Acesse o jogo através do endereço http://127.0.0.1:5500");
+            alert("ERRO: MODO DE EXECUÇÃO INVÁLIDO\n\nVocê está tentando rodar o Corner Tactical Manager diretamente do explorador de arquivos (protocolo file:///).\nDevido à arquitetura modular moderna, os navegadores bloqueiam o carregamento de scripts locais por segurança.\n\nCOMO RESOLVER:\n1. Feche esta aba do navegador.\n2. Abra a pasta do projeto no VS Code.\n3. Inicie o 'Live Server' (botão 'Go Live' no canto inferior direito).\n4. Acesse o jogo através do endereço http://127.0.0.1:5500");
         }
 
         // Captura Erros Silenciosos de Módulos (Arquivos Faltando)
@@ -138,14 +138,14 @@
                     return;
                 }
 
-                alert(`🚨 ERRO: ARQUIVO NÃO ENCONTRADO (404) 🚨\n\nO sistema tentou carregar um arquivo essencial, mas ele não está onde deveria.\n\n📂 Arquivo procurado:\n${url}\n\n🛠️ COMO RESOLVER:\n1. Verifique se o arquivo foi deletado ou movido.\n2. Verifique o nome do arquivo (Case-Sensitive).\n3. Verifique sua conexão com a internet se for um arquivo externo.\n4. Tente limpar o cache (Ctrl+F5).`);
+                alert(`ERRO: ARQUIVO NÃO ENCONTRADO (404)\n\nO sistema tentou carregar um arquivo essencial, mas ele não está onde deveria.\n\nArquivo procurado:\n${url}\n\nCOMO RESOLVER:\n1. Verifique se o arquivo foi deletado ou movido.\n2. Verifique o nome do arquivo (Case-Sensitive).\n3. Verifique sua conexão com a internet se for um arquivo externo.\n4. Tente limpar o cache (Ctrl+F5).`);
             } else if (e.message) {
-                alert("🚨 ERRO CRÍTICO DE CÓDIGO (CRASH) 🚨\n\nUm bug na programação impediu o jogo de funcionar corretamente.\n\n🐛 Detalhes do Erro:\n" + e.message + "\n\n📄 Arquivo: " + (e.filename || "Desconhecido") + "\n🔢 Linha: " + (e.lineno || "?") + "\n\n🛠️ COMO RESOLVER:\nVerifique o console do navegador (pressione F12) para ver a pilha de erros completa e informar o desenvolvedor.");
+                alert("ERRO CRÍTICO DE CÓDIGO (CRASH)\n\nUm bug na programação impediu o jogo de funcionar corretamente.\n\nDetalhes do Erro:\n" + e.message + "\n\nArquivo: " + (e.filename || "Desconhecido") + "\nLinha: " + (e.lineno || "?") + "\n\nCOMO RESOLVER:\nVerifique o console do navegador (pressione F12) para ver a pilha de erros completa e informar o desenvolvedor.");
             }
         }, true);
 
         window.addEventListener('unhandledrejection', function (e) {
-            alert("🚨 ERRO DE CONEXÃO OU PROMESSA FALHOU 🚨\n\nOcorreu um erro assíncrono, geralmente ao tentar ler um arquivo JSON ou salvar dados.\n\n⚠️ Motivo:\n" + (e.reason && e.reason.message ? e.reason.message : e.reason) + "\n\n🛠️ O QUE PODE SER:\n1. Um arquivo .json quebrado ou com sintaxe inválida.\n2. Variável importada indefinida.\n3. Armazenamento do navegador bloqueado.");
+            alert("ERRO DE CONEXÃO OU PROMESSA FALHOU\n\nOcorreu um erro assíncrono, geralmente ao tentar ler um arquivo JSON ou salvar dados.\n\nMotivo:\n" + (e.reason && e.reason.message ? e.reason.message : e.reason) + "\n\nO QUE PODE SER:\n1. Um arquivo .json quebrado ou com sintaxe inválida.\n2. Variável importada indefinida.\n3. Armazenamento do navegador bloqueado.");
         });
     </script>
 </head>
@@ -945,7 +945,7 @@
                         <!-- Conteúdo Copa Nacional -->
                         <div id="leagueCupContent" class="league-panel" style="display: none;">
                             <div class="league-panel-header">
-                                <h3 class="league-panel-title">🏆 Chaveamento da Copa</h3>
+                                <h3 class="league-panel-title"><i data-lucide="trophy" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px;"></i>Chaveamento da Copa</h3>
                                 <button id="simCupBtn" class="btn-primary league-hero-cta"><i data-lucide="skip-forward" class="btn-inline-icon" aria-hidden="true"></i> Simular Fase Atual</button>
                             </div>
                             <div id="cupBracket" style="display: flex; flex-direction: column; gap: 15px;"></div>
@@ -954,7 +954,7 @@
                         <!-- Conteúdo Continental -->
                         <div id="leagueContinentalContent" class="league-panel" style="display: none;">
                             <div class="league-panel-header">
-                                <h3 id="continentalTitle" class="league-panel-title">🌍 Copa Continental</h3>
+                                <h3 id="continentalTitle" class="league-panel-title"><i data-lucide="globe" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px;"></i>Copa Continental</h3>
                                 <button id="simContinentalBtn" class="btn-primary league-hero-cta"><i data-lucide="skip-forward" class="btn-inline-icon" aria-hidden="true"></i> Simular Fase Atual</button>
                             </div>
                             <div id="continentalBracket" style="display: flex; flex-direction: column; gap: 15px;">
@@ -1134,7 +1134,7 @@
                         <!-- Conteúdo Histórico -->
                         <div id="leagueHistoryContent" class="league-panel" style="display: none;">
                             <div class="league-panel-header">
-                                <h3 class="league-panel-title">🏆 Histórico de Temporadas</h3>
+                                <h3 class="league-panel-title"><i data-lucide="trophy" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px;"></i>Histórico de Temporadas</h3>
                             </div>
                             <div id="seasonHistoryList" class="season-history-list">
                                 <!-- Gerado via JS -->
@@ -1436,7 +1436,7 @@
                             <!-- Participações em Gols (G+A) -->
                             <div
                                 style="background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 15px; display: flex; flex-direction: column; min-height: 0;">
-                                <h3 style="color: #fff; margin-bottom: 10px; font-size: 1rem; text-align: center;">⚡ Participações (G+A)</h3>
+                                <h3 style="color: #fff; margin-bottom: 10px; font-size: 1rem; text-align: center;"><i data-lucide="zap" style="width:16px;height:16px;vertical-align:-3px;margin-right:6px;color:var(--accent);"></i>Participações (G+A)</h3>
                                 <div style="flex: 1; overflow-y: auto; scrollbar-gutter: stable; min-height: 0; padding-right: 5px;">
                                     <table class="roster-table" style="width: 100%; text-align: center;">
                                         <thead>

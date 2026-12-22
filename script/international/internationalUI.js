@@ -201,7 +201,7 @@ export async function renderInternationalHub(
                         return `<div style="background:#181818; border:1px solid #282828; border-radius:8px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center;">
                           <div>
                             <div style="font-size:0.72rem; color:${CONFEDERATIONS[h.confed]?.color || "var(--warning)"}; font-weight:800;">${escapeHtml(h.title || h.confed)} • ${h.year}</div>
-                            <div style="font-weight:900; color:#fff; margin-top:3px; display:flex; align-items:center; gap:6px;">${nat ? flagImg(nat.iso, 18) : ""} 🏆 ${escapeHtml(h.championName)}</div>
+                            <div style="font-weight:900; color:#fff; margin-top:3px; display:flex; align-items:center; gap:6px;">${nat ? flagImg(nat.iso, 18) : ""} <svg class="ui-svg-icon" viewBox="0 0 24 24" width="15" height="15" style="color:var(--warning);" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M9 20h6M10 17h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg> ${escapeHtml(h.championName)}</div>
                           </div>
                           <div style="font-size:0.72rem; color:#777;">Vice: ${escapeHtml(h.runnerUpName || "-")}</div>
                         </div>`;

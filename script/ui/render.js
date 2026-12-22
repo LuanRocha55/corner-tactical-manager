@@ -32,6 +32,7 @@ import {
   getRatingColor,
   getMatchNoteColor,
   getStarsHTML,
+  uiIcon,
   getFormHTML,
   getMatchStatusHTML,
   drawRadar,
@@ -927,7 +928,7 @@ export function updateTeamStatsUI(stats, titularesCount) {
 
   const avgRating = stats.totalRating / titularesCount;
   const starsEl = document.getElementById("teamStars");
-  if (starsEl) starsEl.innerText = getStarsHTML(avgRating);
+  if (starsEl) starsEl.innerHTML = getStarsHTML(avgRating);
 
   const ageEl = document.getElementById("teamAge");
   if (ageEl) ageEl.innerText = (stats.totalAge / titularesCount).toFixed(1).replace(".", ",");
@@ -2879,7 +2880,7 @@ export async function renderTraining() {
       const posLearnOptions = adjPositions
         .map(
           (pos) =>
-            `<option value="pos:${pos}" ${slot.focus === `pos:${pos}` ? "selected" : ""}>➕ Aprender Posição: ${pos} (${Math.min(99, Number(player.posTrainXp?.[pos] || 0))}%)</option>`,
+            `<option value="pos:${pos}" ${slot.focus === `pos:${pos}` ? "selected" : ""}>Aprender Posição: ${pos} (${Math.min(99, Number(player.posTrainXp?.[pos] || 0))}%)</option>`,
         )
         .join("");
 
@@ -2952,20 +2953,20 @@ export async function renderTraining() {
         <div style="display: flex; flex-direction: column; gap: 5px; text-align: left; margin-top: auto;">
           <label style="font-size: 0.68rem; color: #8a8a8a; font-weight: 800; text-transform: uppercase;">Foco do Treinamento</label>
           <select data-slot="${i}" class="slot-focus-select" style="width: 100%; padding: 8px 10px; background: #1a1a1a; border: 1px solid #333; color: #fff; border-radius: 8px; font-size: 0.82rem; outline: none; cursor: pointer;" ${trainingUsed ? "disabled" : ""}>
-            <option value="Fisico" ${slot.focus === "Fisico" ? "selected" : ""}>🏃 Físico (Sta, ${isGK ? "Vel, Alc" : "Fis, Vel"})</option>
+            <option value="Fisico" ${slot.focus === "Fisico" ? "selected" : ""}>Físico (Sta, ${isGK ? "Vel, Alc" : "Fis, Vel"})</option>
             ${
               isGK
                 ? `
-              <option value="Goleiro" ${slot.focus === "Goleiro" ? "selected" : ""}>🧤 Goleiro (Ref, Pos, Alc, Seg, Esp)</option>
+              <option value="Goleiro" ${slot.focus === "Goleiro" ? "selected" : ""}>Goleiro (Ref, Pos, Alc, Seg, Esp)</option>
             `
                 : `
-              <option value="Ataque" ${slot.focus === "Ataque" ? "selected" : ""}>⚡ Ataque (Vel, Fin, Dri)</option>
-              <option value="Finalizacao" ${slot.focus === "Finalizacao" ? "selected" : ""}>🎯 Finalização (Fin, Dri)</option>
-              <option value="Meio" ${slot.focus === "Meio" ? "selected" : ""}>🧠 Meio-Campo (Pas, Dri, Fis)</option>
-              <option value="Armacao" ${slot.focus === "Armacao" ? "selected" : ""}>🎭 Armação (Pas, Dri)</option>
-              <option value="Defesa" ${slot.focus === "Defesa" ? "selected" : ""}>🛡️ Defesa (Def, Fis, Sta)</option>
-              <option value="Marcacao" ${slot.focus === "Marcacao" ? "selected" : ""}>🚧 Marcação (Def, Fis)</option>
-              <option value="Velocidade" ${slot.focus === "Velocidade" ? "selected" : ""}>💨 Velocidade (Vel, Sta)</option>
+              <option value="Ataque" ${slot.focus === "Ataque" ? "selected" : ""}>Ataque (Vel, Fin, Dri)</option>
+              <option value="Finalizacao" ${slot.focus === "Finalizacao" ? "selected" : ""}>Finalização (Fin, Dri)</option>
+              <option value="Meio" ${slot.focus === "Meio" ? "selected" : ""}>Meio-Campo (Pas, Dri, Fis)</option>
+              <option value="Armacao" ${slot.focus === "Armacao" ? "selected" : ""}>Armação (Pas, Dri)</option>
+              <option value="Defesa" ${slot.focus === "Defesa" ? "selected" : ""}>Defesa (Def, Fis, Sta)</option>
+              <option value="Marcacao" ${slot.focus === "Marcacao" ? "selected" : ""}>Marcação (Def, Fis)</option>
+              <option value="Velocidade" ${slot.focus === "Velocidade" ? "selected" : ""}>Velocidade (Vel, Sta)</option>
               ${posLearnOptions}
             `
             }
@@ -3192,7 +3193,7 @@ export async function renderTraining() {
       );
 
       if (proceed) {
-        dbgToast("⚡ Simulando treinamentos...", "#f59e0b");
+        dbgToast("Simulando treinamentos...", "#f59e0b");
         const teamReport = applyTeamTrainingPlan(squad, activePlanKey, {
           dateKey: coach.currentDate,
         });
@@ -3221,7 +3222,7 @@ export async function renderTraining() {
 
         let reportHtml = `
           <div style="text-align: center; max-width: 520px; max-height: 500px; overflow-y: auto; padding-right: 5px;">
-          <div style="font-size: 2.3rem; margin-bottom: 6px;">⚡</div>
+          <div style="margin-bottom: 6px; color: #f59e0b;">${uiIcon("bolt", 34)}</div>
           <h2 style="color: #fff; margin-bottom: 12px; font-weight: 900; letter-spacing: -0.5px;">BOLETIM DE <span style="color: #f59e0b;">EVOLUÇÃO</span></h2>
           <div style="background:#141414;border:1px solid #2b2b2b;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:0.8rem;color:#cbd5e1;">
             <strong>Plano ${escapeHtml(teamReport.planLabel)}:</strong> ${staminaTag} aplicada em ${teamReport.affectedCount} atletas disponíveis.
@@ -3244,7 +3245,7 @@ export async function renderTraining() {
                 u.isNewPos
                   ? `<div style="display:flex;justify-content:space-between;align-items:center;background:rgba(56,189,248,0.08);padding:6px 10px;border-radius:8px;font-size:0.82rem;border:1px solid rgba(56,189,248,0.25);">
                       <span style="color:#7dd3fc;">Nova Posição Aprendida</span>
-                      <span style="font-weight:900;color:#38bdf8;">+ ${escapeHtml(String(u.newVal))} ★</span>
+                      <span style="font-weight:900;color:#38bdf8;">+ ${escapeHtml(String(u.newVal))} ${uiIcon("star", 13)}</span>
                     </div>`
                   : `<div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.02);padding:6px 10px;border-radius:8px;font-size:0.82rem;border:1px solid rgba(255,255,255,0.05);">
                       <span style="color:#aaa;">${escapeHtml(u.label)}</span>

@@ -1044,7 +1044,7 @@ async function fetchSquadFromAPIFootball(teamName, apiKey) {
     throw new Error(`Time "${teamName}" não encontrado na API-Football.`);
   }
 
-  dbgToast("👥 Baixando elenco da API-Football...", "#00ff88");
+  dbgToast("Baixando elenco da API-Football...", "#00ff88");
   const squadRes = await fetch(`${API_FOOTBALL_BASE}/players/squads?team=${teamId}`, {
     headers,
   });
@@ -1062,7 +1062,7 @@ async function fetchSquadFromAPIFootball(teamName, apiKey) {
   let playerStats = [];
 
   for (const season of candidateSeasons) {
-    dbgToast(`📊 Analisando performance (${season})...`, "#00aaff");
+    dbgToast(`Analisando performance (${season})...`, "#00aaff");
     const seasonStats = [];
     for (let page = 1; page <= 2; page++) {
       const statsRes = await fetch(
@@ -1355,20 +1355,20 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
         throw apiErr;
       }
       lastFetchError = apiErr;
-      dbgToast("⚠️ API-Football indisponível, tentando fontes gratuitas...", "#ffaa00");
+      dbgToast("API-Football indisponível, tentando fontes gratuitas...", "#ffaa00");
     }
   }
 
   if (!rawPlayers) {
     if (skipEaBase) {
       try {
-        dbgToast("🌐 Conectando à API nativa da ESPN...", "#00aaff");
+        dbgToast("Conectando à API nativa da ESPN...", "#00aaff");
         rawPlayers = await fetchSquadFromESPN(teamName, resolvedLeague);
         usedSource = "ESPN Live API (Gratuito)";
       } catch (espnErr) {
         lastFetchError = espnErr;
         try {
-          dbgToast("🌐 Tentando TheSportsDB...", "#00aaff");
+          dbgToast("Tentando TheSportsDB...", "#00aaff");
           rawPlayers = await fetchSquadFromTheSportsDB(teamName);
           usedSource = "TheSportsDB (Gratuito)";
         } catch (tsdbErr) {
@@ -1377,13 +1377,13 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
       }
     } else {
       try {
-        dbgToast("🌐 Buscando elenco gratuito...", "#00aaff");
+        dbgToast("Buscando elenco gratuito...", "#00aaff");
         rawPlayers = await fetchSquadFromTheSportsDB(teamName);
         usedSource = "TheSportsDB (Gratuito)";
       } catch (tsdbErr) {
         lastFetchError = tsdbErr;
         try {
-          dbgToast("🌐 Conectando à base ao vivo da ESPN...", "#00aaff");
+          dbgToast("Conectando à base ao vivo da ESPN...", "#00aaff");
           rawPlayers = await fetchSquadFromESPN(teamName, resolvedLeague);
           usedSource = "ESPN Live API (Gratuito)";
         } catch (espnErr) {
@@ -1440,7 +1440,7 @@ export async function syncSquadWithAPI(teamName, baseTeamOvr = 75, options = {})
           const path = require("path");
           const dbPath = path.join(process.cwd(), "database", "players.db");
           db = new Database(dbPath, { readonly: true });
-          dbgToast("📂 Conectado ao Banco de Dados SQLite", "#00ff88");
+          dbgToast("Conectado ao Banco de Dados SQLite", "#00ff88");
         } catch (dbErr) {
           console.warn("Erro ao abrir SQLite, tentando fallback CSV:", dbErr);
         }

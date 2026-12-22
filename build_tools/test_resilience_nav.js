@@ -3056,3 +3056,22 @@ test("Decimais em pt-BR: vírgula nas notas do histórico e xG com duas casas no
   const syncSrc = fs.readFileSync(path.resolve(__dirname, "../script/core/squadSync.js"), "utf8");
   assert.doesNotMatch(syncSrc, /realRating\.toFixed\(2\)\s*→/, "nota de log de sync deve usar vírgula decimal");
 });
+
+test("UI sem emojis: index.html, css/ e módulos fora de simCore não contêm emojis pictográficos", () => {
+  const root = path.resolve(__dirname, "..");
+  const walk = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const full = path.join(dir, e.name);
+      return e.isDirectory() ? walk(full) : [full];
+    });
+  const files = [
+    path.join(root, "index.html"),
+    ...walk(path.join(root, "css")).filter((f) => f.endsWith(".css")),
+    ...walk(path.join(root, "script")).filter((f) => f.endsWith(".js") && !f.endsWith("simCore.js")),
+  ];
+  const emojiRe = /\p{Extended_Pictographic}/u;
+  for (const file of files) {
+    const src = fs.readFileSync(file, "utf8");
+    assert.doesNotMatch(src, emojiRe, `emoji encontrado em ${path.relative(root, file)}`);
+  }
+});

@@ -1421,7 +1421,7 @@ test("A3: 0x0 só no trilho; narração com o mais novo em cima, acréscimo do 1
   // Mais novo em cima, com minuto, ícone e texto em colunas.
   const feed = elements.simLog._children;
   assert.match(feed[0].innerHTML, /Fim de Papo/, "o último lance fica no topo");
-  assert.match(feed[0].innerHTML, /^<span class="log-min">90(\+\d+)?'<\/span><span class="log-icon" aria-hidden="true">📣<\/span><span class="log-text">/);
+  assert.match(feed[0].innerHTML, /^<span class="log-min">90(\+\d+)?'<\/span><span class="log-icon" aria-hidden="true"><svg[^>]*class="ui-svg-icon"[^>]*>.*<\/svg><\/span><span class="log-text">/);
   assert.match(feed[0].className, /log-special/, "apito final destacado");
   const goal = feed.find((el) => el.dataset.kind === "gol");
   if (goal) assert.match(goal.className, /log-special side-(user|opp)/, "gol destacado com fio na cor do time");
@@ -1719,4 +1719,15 @@ test("Banco (regressão pointer capture): toque seleciona sem capturar ponteiro,
     sim.stop();
     elements.simOpponentSelect.value = "liverpool.json";
   }
+});
+
+test("Narração e Banco renderizados usam ícones SVG (sem emojis pictográficos no DOM)", async () => {
+  await runBotafogo(424242);
+  const emojiRe = /\p{Extended_Pictographic}/u;
+  for (const el of elements.simLog._children) {
+    assert.doesNotMatch(el.innerHTML || "", emojiRe, `emoji no log renderizado: ${el.innerHTML}`);
+  }
+  assert.doesNotMatch(elements.simMiniPitch.innerHTML || "", emojiRe, "emoji no mini-campo");
+  assert.doesNotMatch(elements.subOutList.innerHTML || "", emojiRe, "emoji na lista de titulares");
+  assert.doesNotMatch(elements.simTimeline.innerHTML || "", emojiRe, "emoji na linha do tempo");
 });

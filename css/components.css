@@ -226,6 +226,12 @@
   border-color: var(--info) !important;
 }
 
+.ui-svg-icon {
+  display: inline-block;
+  vertical-align: -0.15em;
+  flex-shrink: 0;
+}
+
 .playstyle-option {
   position: relative;
   display: block;

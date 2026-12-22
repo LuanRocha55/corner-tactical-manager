@@ -883,7 +883,7 @@ export function saveTacticsToLocal() {
 }
 
 export async function initSystem(initialSquad) {
-  dbgToast("📂 Carregando dados do save...", "#333");
+  dbgToast("Carregando dados do save...", "#333");
   try {
     Object.keys(matchInfo).forEach((k) => delete matchInfo[k]);
     activePlayerId = null;
@@ -958,11 +958,11 @@ export async function initSystem(initialSquad) {
       formations = {};
     }
 
-    dbgToast("✅ Sistema pronto!", "#1a5c2a");
+    dbgToast("Sistema pronto!", "#1a5c2a");
     return true;
   } catch (err) {
     console.error("Erro no initSystem:", err);
-    dbgToast("❌ Erro ao iniciar: " + err.message, "#8b0000");
+    dbgToast("Erro ao iniciar: " + err.message, "#8b0000");
     return err.message;
   }
 }
@@ -1127,7 +1127,7 @@ function buildSeasonRollover(year, league, coach) {
   const savedDate = coach?.currentDate
     ? formatGameDateShort(coach.currentDate)
     : getSeasonStartDate(nextYear, coach?.calendarType || (europeanCalendar ? "eu" : "br"));
-  for (const p of retired) evolutionLog.push("🏁 <strong>" + escapeHtml(p.name) + "</strong> se aposentou.");
+  for (const p of retired) evolutionLog.push(`<svg class="ui-svg-icon" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 21V4M5 4h12v9H5M9 4v9M13 4v9M5 8.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> <strong>` + escapeHtml(p.name) + "</strong> se aposentou.");
   for (const p of roster) {
     if (retired.includes(p)) continue;
     const prevAge = Number(p.age) || 25;
@@ -1161,11 +1161,11 @@ function buildSeasonRollover(year, league, coach) {
     if (Math.abs(diffNum) > 0.1) {
       if (diffNum > 0)
         evolutionLog.push(
-          `📈 <span style="color: var(--accent);">Evoluiu:</span> <strong>${safeName}</strong> (+${diffNum}).`,
+          `<svg class="ui-svg-icon" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6" fill="none" stroke="var(--accent, #2ee59d)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> <span style="color: var(--accent);">Evoluiu:</span> <strong>${safeName}</strong> (+${diffNum}).`,
         );
       else
         evolutionLog.push(
-          `📉 <span style="color: var(--danger);">Declinou:</span> <strong>${safeName}</strong> (${diffNum}).`,
+          `<svg class="ui-svg-icon" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8M15 17h6v-6" fill="none" stroke="var(--danger, #e5484d)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> <span style="color: var(--danger);">Declinou:</span> <strong>${safeName}</strong> (${diffNum}).`,
         );
     }
 
@@ -1211,7 +1211,7 @@ function buildSeasonRollover(year, league, coach) {
     (catalogCountry && !["América do Sul", "Europa", "Internacional"].includes(catalogCountry) ? catalogCountry : "");
   const { nextSquad, promoted, emergency } = promoteAcademyPlayers(roster, retired, nextYear, league?.gender, clubCountry);
   for (const p of promoted) {
-    evolutionLog.push("🌱 <strong>" + escapeHtml(p.name) + "</strong> subiu da base (" + p.aptitude[0] + ").");
+    evolutionLog.push(`<svg class="ui-svg-icon" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21V11M12 13c-4 0-7-2.5-7-6 3.5 0 7 2 7 6zM12 11c0-4 3-6.5 7-6.5 0 3.5-3 6.5-7 6.5z" fill="none" stroke="var(--accent, #2ee59d)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> <strong>` + escapeHtml(p.name) + "</strong> subiu da base (" + p.aptitude[0] + ").");
   }
   const prospects = promoted.map((p) =>
     escapeHtml(p.name) + " (" + p.aptitude[0] + ", " + p.age + " anos) · potencial estimado " + formatAcademyPotential(p),
@@ -1229,7 +1229,7 @@ function buildSeasonRollover(year, league, coach) {
   });
   if (emergency.length) {
     for (const p of emergency) {
-      evolutionLog.push("✍️ <strong>" + escapeHtml(p.name) + "</strong> chegou como reforço emergencial.");
+      evolutionLog.push(`<svg class="ui-svg-icon" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> <strong>` + escapeHtml(p.name) + "</strong> chegou como reforço emergencial.");
     }
     messages.push({
       id: "emergency-signings-" + nextYear,
@@ -1324,7 +1324,7 @@ export async function advanceSeason({ showModal = true, league } = {}) {
         icon: r.met ? "check-circle" : "alert-triangle",
         color: r.met ? "var(--accent)" : "#ff4444",
         title: `Objetivo de Temporada (fim): ${r.label}`,
-        desc: r.met ? "Cumprido ✅" : "Não cumprido ❌",
+        desc: r.met ? "Cumprido" : "Não cumprido",
         longDesc: `<strong>${r.label}</strong> — ${r.target}.<br>Situação: ${r.met ? "Cumprido" : "Não cumprido"}.<br>${r.note}`,
         actionLabel: "VER OBJETIVOS",
         actionView: "inbox",

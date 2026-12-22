@@ -21,7 +21,7 @@ export async function main() {
   _mainCalled = true;
   installLogger();
   logInfo("INIT", "Sistema inicializado");
-  dbgToast("⚙️ Iniciando sistema...", "#333");
+  dbgToast("Iniciando sistema...", "#333");
   try {
     Storage.requestPersistence().catch(() => {});
     // 0. Inicialização de Slots (MIGRAÇÃO)
@@ -46,13 +46,13 @@ export async function main() {
     // 1. Carrega os times
     let teams = [];
     try {
-      dbgToast("📋 Carregando lista de times...", "#333");
+      dbgToast("Carregando lista de times...", "#333");
       teams = await loadTeams();
       logInfo("INIT", `Times carregados: ${teams.length}`);
-      dbgToast(`✅ ${teams.length} times carregados`, "#1a5c2a");
+      dbgToast(`${teams.length} times carregados`, "#1a5c2a");
     } catch (e) {
       logError("INIT", "Erro ao carregar times", { message: e?.message });
-      dbgToast("⚠️ Erro ao carregar times: " + e.message, "#8b4000");
+      dbgToast("Erro ao carregar times: " + e.message, "#8b4000");
     }
 
     // 2. Inicializa os eventos do menu
@@ -92,16 +92,16 @@ export async function main() {
       if (coach) await updateDashboardCoach(coach);
       render();
       endBootJump();
-      dbgToast("🚀 Carreira iniciada!", "#1a5c2a");
+      dbgToast("Carreira iniciada!", "#1a5c2a");
     } else {
       showScreen("mainMenuScreen");
-      dbgToast("🆕 Menu pronto!", "#1a5c2a");
+      dbgToast("Menu pronto!", "#1a5c2a");
     }
   } catch (error) {
     endBootJump();
     logError("INIT", "Erro crítico no Main", { message: error?.message, stack: error?.stack });
     showToast(`Erro crítico ao iniciar: ${error.message}`, "error", 6000);
-    dbgToast("❌ ERRO CRÍTICO: " + error.message, "#8b0000", 30000);
-    console.error("❌ Erro crítico no Main:", error);
+    dbgToast("ERRO CRÍTICO: " + error.message, "#8b0000", 30000);
+    console.error("Erro crítico no Main:", error);
   }
 }

@@ -674,8 +674,8 @@ export function mountMatchStage(deps) {
     if (captionEl) {
       const label =
         evt.kind === EVENT_KINDS.GOL
-          ? `⚽ GOL — ${evt.scorer || ""}`
-          : `🟥 EXPULSÃO — ${evt.player || ""}`;
+          ? `GOL — ${evt.scorer || ""}`
+          : `EXPULSÃO — ${evt.player || ""}`;
       captionEl.textContent = label;
     }
   }

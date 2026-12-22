@@ -191,7 +191,7 @@ function triggerJsonFileImport() {
 }
 
 async function openSettingsModal() {
-  dbgToast("⚙️ Abrindo configurações...", "#333");
+  dbgToast("Abrindo configurações...", "#333");
   const currentKey = localStorage.getItem("FUT_API_KEY") || "";
   const errCount = AppLogger.getErrorCount();
   const activeTeamFile = await Storage.getCurrentTeamFile();
@@ -287,7 +287,7 @@ async function openSettingsModal() {
     const confirmReset = await showCustomModal(
       `
       <div style="text-align:center; padding: 10px;">
-        <div style="color: #ff4444; font-size: 3rem; margin-bottom: 15px;">⚠️</div>
+        <div style="color: #ff4444; margin-bottom: 15px;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path d="M12 3L2 20h20L12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5M12 17h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></div>
         <h2 style="color: #fff; margin-bottom: 10px;">TEM CERTEZA?</h2>
         <p style="color: #aaa; margin-bottom: 20px; line-height: 1.5;">Esta ação apagará <strong>todos os seus saves</strong>, carreiras e configurações permanentemente. Não há como desfazer.</p>
       </div>
@@ -297,7 +297,7 @@ async function openSettingsModal() {
     );
 
     if (confirmReset) {
-      dbgToast("🧨 Resetando sistema...", "#8b0000");
+      dbgToast("Resetando sistema...", "#8b0000");
       localStorage.clear();
       await Storage.clearAll();
       window.location.reload();
@@ -862,16 +862,16 @@ export function initCareerEvents(teams) {
   const newGameBtn = document.getElementById("menuNewGameBtn");
   if (newGameBtn)
     newGameBtn.onclick = () => {
-      dbgToast("🆕 Indo para criação do treinador...", "#1a3a5c");
+      dbgToast("Indo para criação do treinador...", "#1a3a5c");
       showScreen("coachCreationScreen");
     };
 
   const loadGameBtn = document.getElementById("menuLoadGameBtn");
   if (loadGameBtn)
     loadGameBtn.onclick = async () => {
-      dbgToast("📂 Abrindo gerenciador de saves...", "#333");
+      dbgToast("Abrindo gerenciador de saves...", "#333");
       const slots = await Storage.getSlots();
-      dbgToast(`💾 Encontrados ${slots.length} slots`, "#333");
+      dbgToast(`Encontrados ${slots.length} slots`, "#333");
       let slotsHtml = `
       <div class="load-game-modal">
         <h3 style="color:var(--text); margin: 0 0 18px 0; text-align: center;">Carregar Carreira</h3>
@@ -1008,7 +1008,7 @@ export function initCareerEvents(teams) {
         await showCustomModal("Por favor, digite o nome do treinador.", "alert", "btn-warning");
         return;
       }
-      dbgToast("⚽ Indo para seleção de time...", "#1a3a5c");
+      dbgToast("Indo para seleção de time...", "#1a3a5c");
       const loadedTeams = Array.isArray(teams) && teams.length > 0 ? teams : await loadTeams();
       if (!loadedTeams || loadedTeams.length === 0) {
         await showCustomModal(

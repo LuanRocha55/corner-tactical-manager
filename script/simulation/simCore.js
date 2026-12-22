@@ -63,6 +63,7 @@ import {
   getMatchNoteColor,
   getTeamLogoHTML,
   getTeamKitColors,
+  uiIcon,
 } from "../ui/uiGraphics.js";
 import {
   renderPosPill,
@@ -258,7 +259,7 @@ export async function openMatchSimulation(options = {}) {
       if (currentPlaystyle === btn.dataset.style) return;
       currentPlaystyle = btn.dataset.style;
       updateTacticButtons();
-      tacticalNote(`📋 Estilo: <strong>${escapeHtml(btn.innerText.trim())}</strong>.`);
+      tacticalNote(`${uiIcon("clipboard", 13)} Estilo: <strong>${escapeHtml(btn.innerText.trim())}</strong>.`);
       refreshTacticsWarning();
     };
   });
@@ -279,7 +280,7 @@ export async function openMatchSimulation(options = {}) {
       const fragment = tacticsChangeFragments({ [key]: userTactics[key] })[0];
       const label = { posture: "Postura", pressure: "Pressão", rhythm: "Ritmo", marking: "Marcação" }[key];
       tacticalNote(
-        `📋 ${fragment ? escapeHtml(fragment.charAt(0).toUpperCase() + fragment.slice(1)) : `${label} no padrão`}.`,
+        `${uiIcon("clipboard", 13)} ${fragment ? escapeHtml(fragment.charAt(0).toUpperCase() + fragment.slice(1)) : `${label} no padrão`}.`,
       );
       refreshTacticsWarning();
     };
@@ -288,7 +289,7 @@ export async function openMatchSimulation(options = {}) {
 
   // Reset silencioso da UI antes de exibir a tela de simulação
   logContainer.innerHTML =
-    "<div class='log-entry log-neutral log-status'><span class='log-min'></span><span class='log-icon'>📣</span><span class='log-text'>Carregando informações da partida...</span></div>";
+    `<div class='log-entry log-neutral log-status'><span class='log-min'></span><span class='log-icon'>${uiIcon("whistle", 14)}</span><span class='log-text'>Carregando informações da partida...</span></div>`;
   if (timeEl) timeEl.innerText = "00'";
   if (scoreEl) scoreEl.innerText = "0 x 0";
   startBtn.style.display = "none";
@@ -503,11 +504,11 @@ export async function openMatchSimulation(options = {}) {
     opponentSelect.onchange = async (e) => {
       startBtn.style.display = "none";
       logContainer.innerHTML =
-        "<div class='log-entry log-neutral log-status'><span class='log-min'></span><span class='log-icon'>📣</span><span class='log-text'>Escaneando dados do arquivo JSON...</span></div>";
+        `<div class='log-entry log-neutral log-status'><span class='log-min'></span><span class='log-icon'>${uiIcon("whistle", 14)}</span><span class='log-text'>Escaneando dados do arquivo JSON...</span></div>`;
       currentOpponent = await loadOpponentData(e.target.value);
       updateUI();
       logContainer.innerHTML =
-        "<div class='log-entry log-neutral log-status'><span class='log-min'></span><span class='log-icon'>📣</span><span class='log-text'>Arquivos do adversário carregados! Aguardando o apito inicial...</span></div>";
+        `<div class='log-entry log-neutral log-status'><span class='log-min'></span><span class='log-icon'>${uiIcon("whistle", 14)}</span><span class='log-text'>Arquivos do adversário carregados! Aguardando o apito inicial...</span></div>`;
       startBtn.disabled = false;
       startBtn.style.opacity = "1";
       startBtn.style.display = "block";
@@ -515,7 +516,7 @@ export async function openMatchSimulation(options = {}) {
   }
 
   logContainer.innerHTML =
-    "<div class='log-entry log-neutral log-status'><span class='log-min'></span><span class='log-icon'>📣</span><span class='log-text'>Equipes perfiladas. Aguardando o apito do árbitro...</span></div>";
+    `<div class='log-entry log-neutral log-status'><span class='log-min'></span><span class='log-icon'>${uiIcon("whistle", 14)}</span><span class='log-text'>Equipes perfiladas. Aguardando o apito do árbitro...</span></div>`;
   startBtn.innerText = "Apito Inicial";
   startBtn.disabled = false;
   startBtn.style.opacity = "1";
@@ -963,7 +964,7 @@ export async function openMatchSimulation(options = {}) {
     if (!tacticsWarningEl) return;
     const notes = [...tacticsConflicts(currentPlaystyle, userTactics), formationNote].filter(Boolean);
     tacticsWarningEl.style.display = notes.length ? "block" : "none";
-    tacticsWarningEl.innerHTML = notes.map((n) => `⚠ ${escapeHtml(n)}`).join("<br>");
+    tacticsWarningEl.innerHTML = notes.map((n) => `${uiIcon("alert", 13)} ${escapeHtml(n)}`).join("<br>");
   };
   refreshTacticsWarning();
 
@@ -1013,7 +1014,7 @@ export async function openMatchSimulation(options = {}) {
       selectedOutIdx = -1;
       swapTargetIdx = -1;
       syncHomePlayedPos();
-      tacticalNote(`📋 Formação: <strong>${currentFormation}</strong>.`);
+      tacticalNote(`${uiIcon("clipboard", 13)} Formação: <strong>${currentFormation}</strong>.`);
       refreshTacticsWarning();
       renderSubLists(true);
     };
@@ -1035,7 +1036,7 @@ export async function openMatchSimulation(options = {}) {
   if (arrangeBtn) {
     arrangeBtn.onclick = () => {
       miniPitchSpots = {};
-      tacticalNote(`📋 Campinho arrumado no <strong>${escapeHtml(currentFormation)}</strong>.`);
+      tacticalNote(`${uiIcon("clipboard", 13)} Campinho arrumado no <strong>${escapeHtml(currentFormation)}</strong>.`);
       renderSubLists(true);
     };
   }
@@ -1055,8 +1056,8 @@ export async function openMatchSimulation(options = {}) {
         .map((p, i) => (p && !p.isExpelled && before.get(p.id) !== slots[i]?.pos ? `${p.name} ${before.get(p.id) || "?"}→${slots[i]?.pos || "?"}` : ""))
         .filter(Boolean);
       tacticalNote(moved.length
-        ? `📋 Auto-escalar no ${escapeHtml(currentFormation)} (sem gastar substituição): ${escapeHtml(moved.join(", "))}.`
-        : `📋 Auto-escalar: os 11 já estão nas melhores vagas do ${escapeHtml(currentFormation)}.`);
+        ? `${uiIcon("clipboard", 13)} Auto-escalar no ${escapeHtml(currentFormation)} (sem gastar substituição): ${escapeHtml(moved.join(", "))}.`
+        : `${uiIcon("clipboard", 13)} Auto-escalar: os 11 já estão nas melhores vagas do ${escapeHtml(currentFormation)}.`);
       refreshTacticsWarning();
       renderSubLists(true);
     };
@@ -1107,7 +1108,7 @@ export async function openMatchSimulation(options = {}) {
           subPreviewEl.classList.remove("ready");
           subPreviewEl.innerHTML = msg;
         }
-        tacticalNote(`⚠️ ${msg}`);
+        tacticalNote(`${uiIcon("alert", 13)} ${msg}`);
       };
       const ids = homeActivePlayers.filter((p) => p && !p.isExpelled).map((p) => p.id);
       if (ids.length !== 11) {
@@ -1136,7 +1137,7 @@ export async function openMatchSimulation(options = {}) {
       );
       if (!ok) return;
       pendingTactic = { name: currentFormation, slots: base, ids };
-      tacticalNote(`💾 Tática do clube: <strong>${escapeHtml(currentFormation)}</strong> com os 11 em campo. Grava ao fim da partida e a Prancheta abre igual.`);
+      tacticalNote(`${uiIcon("save", 13)} Tática do clube: <strong>${escapeHtml(currentFormation)}</strong> com os 11 em campo. Grava ao fim da partida e a Prancheta abre igual.`);
     };
   }
 
@@ -1253,7 +1254,7 @@ export async function openMatchSimulation(options = {}) {
       preview.classList.add("ready");
       const a = describePositionMove(outP, slots[swapTargetIdx]?.pos);
       const b = describePositionMove(swapP, slots[selectedOutIdx]?.pos);
-      const line = (m) => (m.outOfPosition ? `<span class="sim-warn">⚠ ${escapeHtml(m.text)}</span>` : escapeHtml(m.text));
+      const line = (m) => (m.outOfPosition ? `<span class="sim-warn">${uiIcon("alert", 12)} ${escapeHtml(m.text)}</span>` : escapeHtml(m.text));
       preview.innerHTML = `<strong>Troca de posição</strong> (não conta substituição):<br>${line(a)}<br>${line(b)}`;
       return;
     }
@@ -1261,7 +1262,7 @@ export async function openMatchSimulation(options = {}) {
       preview.classList.add("ready");
       const slotPos = slots[selectedOutIdx]?.pos;
       const move = describePositionMove(inP, slotPos);
-      preview.innerHTML = `<strong>Ajuste antes do apito</strong> (não conta substituição): sai <strong>${escapeHtml(outP.name)}</strong>, entra <strong>${escapeHtml(inP.name)}</strong> no ${escapeHtml(slotPos || "?")}.<br>${move.outOfPosition ? `<span class="sim-warn">⚠ ${escapeHtml(move.text)}</span>` : escapeHtml(move.text)}${outP.captain ? `<br><span class="sim-warn">${escapeHtml(outP.name)} é o capitão: escolha o novo depois da troca.</span>` : ""}`;
+      preview.innerHTML = `<strong>Ajuste antes do apito</strong> (não conta substituição): sai <strong>${escapeHtml(outP.name)}</strong>, entra <strong>${escapeHtml(inP.name)}</strong> no ${escapeHtml(slotPos || "?")}.<br>${move.outOfPosition ? `<span class="sim-warn">${uiIcon("alert", 12)} ${escapeHtml(move.text)}</span>` : escapeHtml(move.text)}${outP.captain ? `<br><span class="sim-warn">${escapeHtml(outP.name)} é o capitão: escolha o novo depois da troca.</span>` : ""}`;
       return;
     }
     if (homeSubs >= 5 && kickedOff) {
@@ -1276,7 +1277,7 @@ export async function openMatchSimulation(options = {}) {
       const effect = describeSubstitutionEffect(outP, inP, slotPos);
       const warns = effect.lines.filter((line) => /^(Setor trocado|Lado trocado)|improvisado/.test(line));
       const notes = [
-        ...warns.map((line) => `<span class="sim-warn">⚠ ${escapeHtml(line)}</span>`),
+        ...warns.map((line) => `<span class="sim-warn">${uiIcon("alert", 12)} ${escapeHtml(line)}</span>`),
         outP.captain ? `<span class="sim-warn">${escapeHtml(outP.name)} é o capitão: a braçadeira não passa sozinha, escolha o novo depois da troca.</span>` : "",
       ].filter(Boolean);
       preview.classList.toggle("ready", notes.length > 0);
@@ -1295,7 +1296,7 @@ export async function openMatchSimulation(options = {}) {
       const lines = [
         fortes ? `Fortes: ${escapeHtml(fortes)}` : "",
         move.outOfPosition
-          ? `<span class="sim-warn">⚠ Ocupa ${escapeHtml(slotPos)}, natural ${escapeHtml(natural)}: fora de posição, OVR ${move.ovr} → ~${move.estOvr}</span>`
+          ? `<span class="sim-warn">${uiIcon("alert", 12)} Ocupa ${escapeHtml(slotPos)}, natural ${escapeHtml(natural)}: fora de posição, OVR ${move.ovr} → ~${move.estOvr}</span>`
           : "",
         "Escolha um reserva (ou arraste um sobre ele) ou outro titular para trocar de posição.",
       ].filter(Boolean);
@@ -1359,15 +1360,15 @@ export async function openMatchSimulation(options = {}) {
           homeActivePlayers[selectedOutIdx] = homeActivePlayers[slotIdx];
           homeActivePlayers[slotIdx] = movedPlayer;
           clearSelection();
-          tacticalNote(`📋 ${escapeHtml(movedPlayer.name)} cobre a vaga de ${escapeHtml(slotPos)}.`);
+          tacticalNote(`${uiIcon("clipboard", 13)} ${escapeHtml(movedPlayer.name)} cobre a vaga de ${escapeHtml(slotPos)}.`);
           renderSubLists(true);
           checkSubButton();
         } else if (preview) {
           preview.classList.add("ready");
           preview.innerHTML =
             selectedInIdx !== -1
-              ? `🟥 Posição vaga (<strong>${escapeHtml(slotPos)}</strong>): toque primeiro em 1 jogador ativo que vai sair; o reserva assumirá a vaga aberta se for compatível.`
-              : `🟥 Vaga aberta em <strong>${escapeHtml(slotPos)}</strong>. Toque em 1 jogador ativo e depois aqui para cobrir a posição, ou selecione 1 titular + 1 reserva.`;
+              ? `${uiIcon("card-red", 12)} Posição vaga (<strong>${escapeHtml(slotPos)}</strong>): toque primeiro em 1 jogador ativo que vai sair; o reserva assumirá a vaga aberta se for compatível.`
+              : `${uiIcon("card-red", 12)} Vaga aberta em <strong>${escapeHtml(slotPos)}</strong>. Toque em 1 jogador ativo e depois aqui para cobrir a posição, ou selecione 1 titular + 1 reserva.`;
         }
         return;
       }
@@ -1698,12 +1699,12 @@ export async function openMatchSimulation(options = {}) {
         .map(({ p, slotIdx, slot }) => {
           if (!p) return "";
           if (p.isExpelled) {
-            return `<div class="sub-list-item expelled-player" data-idx="${slotIdx}" title="Posição vaga (${escapeHtml(slot.pos)})">${renderPosPill(slot.pos, true)}<span class="sub-name">🟥 VAGA ABERTA</span></div>`;
+            return `<div class="sub-list-item expelled-player" data-idx="${slotIdx}" title="Posição vaga (${escapeHtml(slot.pos)})">${renderPosPill(slot.pos, true)}<span class="sub-name">${uiIcon("card-red", 12)} VAGA ABERTA</span></div>`;
           }
           const markers = [
-            p.captain ? `<span title="Capitão">©</span>` : "",
-            homeCards.some((c) => c.id === p.id && c.type === "yellow") ? `<span title="Amarelado">🟨</span>` : "",
-            homeInjuriesList.some((inj) => inj.id === p.id) ? `<span title="Lesionado">✚</span>` : "",
+            p.captain ? `<span class="pc-captain" title="Capitão">C</span>` : "",
+            homeCards.some((c) => c.id === p.id && c.type === "yellow") ? `<span title="Amarelado">${uiIcon("card-yellow", 12)}</span>` : "",
+            homeInjuriesList.some((inj) => inj.id === p.id) ? `<span title="Lesionado">${uiIcon("medical", 12)}</span>` : "",
           ].join("");
           return playerRowHtml({
             idx: slotIdx,
@@ -1895,7 +1896,7 @@ export async function openMatchSimulation(options = {}) {
         formatScorers(awayScorers, awayGoalMinutes),
       );
       const ballEl = document.getElementById("simScorersBall");
-      if (ballEl) ballEl.innerText = homeScorers.length + awayScorers.length ? "⚽" : "";
+      if (ballEl) ballEl.innerHTML = homeScorers.length + awayScorers.length ? uiIcon("ball", 14) : "";
       renderTimeline();
       if (homeScorersDiv) homeScorersDiv.innerHTML = leftScorers;
       if (awayScorersDiv) awayScorersDiv.innerHTML = rightScorers;
@@ -2071,7 +2072,7 @@ export async function openMatchSimulation(options = {}) {
     homeActivePlayers[ia] = b;
     homeActivePlayers[ib] = a;
     syncHomePlayedPos();
-    tacticalNote(`📋 ${escapeHtml(a.name)} vai para ${escapeHtml(slots[ib]?.pos || "?")} e ${escapeHtml(b.name)} para ${escapeHtml(slots[ia]?.pos || "?")}.`);
+    tacticalNote(`${uiIcon("clipboard", 13)} ${escapeHtml(a.name)} vai para ${escapeHtml(slots[ib]?.pos || "?")} e ${escapeHtml(b.name)} para ${escapeHtml(slots[ia]?.pos || "?")}.`);
     return true;
   };
 
@@ -2137,11 +2138,11 @@ export async function openMatchSimulation(options = {}) {
     if (!pendingChanges.length) return;
     const queue = pendingChanges.splice(0);
     if (!isSimulationActive || minute >= 90) {
-      tacticalNote("⏳ Partida encerrada antes do fim do lance: as trocas marcadas não entraram.");
+      tacticalNote(`${uiIcon("clock", 13)} Partida encerrada antes do fim do lance: as trocas marcadas não entraram.`);
     } else {
       queue.forEach((c) => {
         const ok = c.kind === "swap" ? applySwap(c.a, c.b) : applySub(c.a, c.b);
-        if (!ok) tacticalNote(`⏳ Troca cancelada: ${escapeHtml(c.a.name)} ${c.a.isExpelled ? "foi expulso no lance" : "já não está em campo"}.`);
+        if (!ok) tacticalNote(`${uiIcon("clock", 13)} Troca cancelada: ${escapeHtml(c.a.name)} ${c.a.isExpelled ? "foi expulso no lance" : "já não está em campo"}.`);
       });
     }
     populateSubSelects(true);
@@ -2153,7 +2154,7 @@ export async function openMatchSimulation(options = {}) {
       // Lance em andamento: a troca fica marcada e vale quando ele terminar.
       const queueIt = (change, note) => {
         pendingChanges.push(change);
-        tacticalNote(`⏳ ${note}: entra quando o lance terminar.`);
+        tacticalNote(`${uiIcon("clock", 13)} ${note}: entra quando o lance terminar.`);
         clearSelection();
         populateSubSelects(true);
       };
@@ -2239,7 +2240,7 @@ export async function openMatchSimulation(options = {}) {
           syncHomePlayedPos();
           homePlayedIds.delete(outPlayer.id);
           homePlayedIds.add(inPlayer.id);
-          tacticalNote(`📋 Escalação: ${escapeHtml(inPlayer.name)} no lugar de ${escapeHtml(outPlayer.name)} (antes do apito, não conta troca).${captainNote}`);
+          tacticalNote(`${uiIcon("clipboard", 13)} Escalação: ${escapeHtml(inPlayer.name)} no lugar de ${escapeHtml(outPlayer.name)} (antes do apito, não conta troca).${captainNote}`);
           clearSelection();
           populateSubSelects(true);
           return;
@@ -2335,7 +2336,7 @@ export async function openMatchSimulation(options = {}) {
       host.innerHTML = kickedOff ? `<div class="mx-div" id="simTimelineNow">${escapeHtml(timelineNowText())}</div><div class="mx-tl-empty">Sem gols, cartões ou trocas ainda.</div>` : `<div class="mx-tl-empty">Gols, cartões e trocas aparecem aqui.</div>`;
       return;
     }
-    const icon = { g: "⚽", y: '<span class="mx-yc"></span>', r: '<span class="mx-yc red"></span>', sw: '<span class="mx-sw">⇄</span>' };
+    const tlIcon = { g: uiIcon("ball", 12), y: '<span class="mx-yc"></span>', r: '<span class="mx-yc red"></span>', sw: '<span class="mx-sw">⇄</span>' };
     const label = (e) =>
       e.type === "g"
         ? `<span class="mx-gl">${e.score}</span> ${escapeHtml(e.name)}`
@@ -2346,7 +2347,7 @@ export async function openMatchSimulation(options = {}) {
       const left = (e.side === "user") === isUserHome;
       const min = `<span class="mx-m${left ? "" : " r"}">${timelineMinute(e.m, e.first)}</span>`;
       const name = `<span class="${left ? "" : "a"}">${label(e)}</span>`;
-      const ic = `<span class="mx-ic2">${icon[e.type]}</span>`;
+      const ic = `<span class="mx-ic2">${tlIcon[e.type]}</span>`;
       return `<div class="mx-tlr">${left ? `${min}${name}${ic}<span></span><span></span>` : `<span></span><span></span>${ic}${name}${min}`}</div>`;
     };
     const desc = (a, b) => order(b, a);
@@ -2545,7 +2546,7 @@ export async function openMatchSimulation(options = {}) {
   // é uma linha simples; gol, expulsão, pênalti e apitos de fim de tempo ganham
   // destaque com fio na cor do time. Tudo decidido na hora do evento (minuto com
   // acréscimo do tempo certo), não quando o buffer do lance é revelado.
-  // Selos desenhados da narração (gol, cartões, chance, defesa e lesão); o resto segue emoji.
+  // Todos os selos da narração são SVG inline (zero emojis na tela).
   const LOG_SVG = {
     gol: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#fff" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5l3.4 2.5-1.3 4h-4.2l-1.3-4z" fill="currentColor"/><path d="M12 3v4.5M20.5 9.5l-5.1.5M17.5 19l-3.4-5M6.5 19l3.4-5M3.5 9.5l5.1.5" stroke="currentColor" stroke-width="1.3"/></svg>',
     amarelo: '<svg viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="15" rx="1.8" transform="rotate(12 12 11)" fill="#f5c518"/></svg>',
@@ -2555,10 +2556,18 @@ export async function openMatchSimulation(options = {}) {
     lesao: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5z"/></svg>',
   };
   const LOG_ICONS = {
-    ...LOG_SVG, trave: "🥅",
-    escanteio: "⚑", var: "📺", "erro-forcado": "🔥", exaustao: "😰", chance: "🎯",
-    "chute-para-fora": "↗", impedimento: "🚩", troca: "🔄", falta: "✋", apito: "📣",
-    narrador: "•",
+    ...LOG_SVG,
+    trave: uiIcon("goal-post", 14),
+    escanteio: uiIcon("corner-flag", 14),
+    var: uiIcon("var", 14),
+    "erro-forcado": uiIcon("flame", 14),
+    exaustao: uiIcon("fatigue", 14),
+    "chute-para-fora": uiIcon("arrow-out", 14),
+    impedimento: uiIcon("flag", 14),
+    troca: uiIcon("sub", 14),
+    falta: uiIcon("hand", 14),
+    apito: uiIcon("whistle", 14),
+    narrador: uiIcon("mic", 13),
   };
   const logMetaFor = (text, type, minuteForLabel) => {
     const ev = classifyLanceEvent(text, type);
@@ -2589,12 +2598,18 @@ export async function openMatchSimulation(options = {}) {
     el.dataset.kind = meta.kind;
     const sideCls = meta.special && meta.side ? ` side-${meta.side}` : "";
     el.className = `log-entry ${type}${meta.special ? " log-special" : ""}${sideCls}${logFilterMode === "key" && !isKey ? " sim-log-hidden" : ""}`;
-    // O ícone vai na coluna própria; o emoji do começo do texto não se repete.
-    // Lance sem tipo próprio usa o emoji do próprio texto, se houver.
-    const lead = text.match(/^\s*((?:\p{Extended_Pictographic}\uFE0F?)+)\s*/u);
-    const glyph = meta.kind === "narrador" && lead ? lead[1] : meta.icon;
-    const body = lead ? text.slice(lead[0].length) : text;
-    el.innerHTML = `<span class="log-min">${meta.label}</span><span class="log-icon" aria-hidden="true">${glyph}</span><span class="log-text">${body}</span>`;
+    // O ícone vai sempre na coluna própria como SVG; nenhum emoji é exibido na narração.
+    // O texto bruto segue preservado em logEntries (determinismo da impressão digital 424242).
+    const cleanText = String(text || "").replace(/\p{Extended_Pictographic}\uFE0F?/gu, "").replace(/^\s+/, "");
+    let glyph = meta.icon;
+    if (/^\s*✅/.test(text)) glyph = uiIcon("check", 14);
+    else if (/^\s*❌/.test(text)) glyph = uiIcon("x", 14);
+    else if (/^\s*📺/.test(text)) glyph = uiIcon("var", 14);
+    else if (/^\s*🟨/.test(text) && !/🟥/.test(text)) glyph = LOG_SVG.amarelo;
+    else if (/^\s*🟨🟥/.test(text)) glyph = uiIcon("card-yellow-red", 14);
+    else if (/^\s*🟥/.test(text)) glyph = LOG_SVG.vermelho;
+    else if (/^\s*🎙/.test(text)) glyph = uiIcon("mic", 13);
+    el.innerHTML = `<span class="log-min">${meta.label}</span><span class="log-icon" aria-hidden="true">${glyph}</span><span class="log-text">${cleanText}</span>`;
     // Mais novo em cima.
     if (typeof logContainer.prepend === "function") logContainer.prepend(el);
     else logContainer.appendChild(el);
@@ -3681,8 +3696,8 @@ export async function openMatchSimulation(options = {}) {
                 renderSubLists();
                 triggerMatchAlertPause(
                   isGoalkeeper(p)
-                    ? `🚨 <strong>GOLEIRO EXPULSO (${escapeHtml(p.name)})!</strong> Jogo pausado: escolha 1 jogador de linha no campo e seu goleiro reserva no Banco (ele entrará direto no GOL).`
-                    : `🟥 <strong>EXPULSÃO (${escapeHtml(p.name)})!</strong> Jogo pausado para reorganizar o time no campinho ou fazer substituições.`,
+                    ? `${uiIcon("card-red", 15)} <strong>GOLEIRO EXPULSO (${escapeHtml(p.name)})!</strong> Jogo pausado: escolha 1 jogador de linha no campo e seu goleiro reserva no Banco (ele entrará direto no GOL).`
+                    : `${uiIcon("card-red", 15)} <strong>EXPULSÃO (${escapeHtml(p.name)})!</strong> Jogo pausado para reorganizar o time no campinho ou fazer substituições.`,
                 );
               },
             );
@@ -3790,8 +3805,8 @@ export async function openMatchSimulation(options = {}) {
                   if (expelledByVar) {
                     triggerMatchAlertPause(
                       isGoalkeeper(p)
-                        ? `🚨 <strong>GOLEIRO EXPULSO (${escapeHtml(p.name)})!</strong> Jogo pausado: escolha 1 jogador de linha no campo e seu goleiro reserva no Banco (ele entrará direto no GOL).`
-                        : `🟥 <strong>EXPULSÃO (${escapeHtml(p.name)})!</strong> Jogo pausado para reorganizar o time no campinho ou fazer substituições.`,
+                        ? `${uiIcon("card-red", 15)} <strong>GOLEIRO EXPULSO (${escapeHtml(p.name)})!</strong> Jogo pausado: escolha 1 jogador de linha no campo e seu goleiro reserva no Banco (ele entrará direto no GOL).`
+                        : `${uiIcon("card-red", 15)} <strong>EXPULSÃO (${escapeHtml(p.name)})!</strong> Jogo pausado para reorganizar o time no campinho ou fazer substituições.`,
                     );
                   } else if (!isPaused && minute < 90 && !(isHalfTime && minute === 45 && startBtn?.style?.display !== "none")) {
                     scheduleSimInterval();
@@ -3825,8 +3840,8 @@ export async function openMatchSimulation(options = {}) {
                   renderSubLists();
                   triggerMatchAlertPause(
                     isGoalkeeper(p)
-                      ? `🚨 <strong>GOLEIRO EXPULSO (${escapeHtml(p.name)})!</strong> Jogo pausado: escolha 1 jogador de linha no campo e seu goleiro reserva no Banco (ele entrará direto no GOL).`
-                      : `🟥 <strong>EXPULSÃO (${escapeHtml(p.name)})!</strong> Jogo pausado para reorganizar o time no campinho ou fazer substituições.`,
+                      ? `${uiIcon("card-red", 15)} <strong>GOLEIRO EXPULSO (${escapeHtml(p.name)})!</strong> Jogo pausado: escolha 1 jogador de linha no campo e seu goleiro reserva no Banco (ele entrará direto no GOL).`
+                      : `${uiIcon("card-red", 15)} <strong>EXPULSÃO (${escapeHtml(p.name)})!</strong> Jogo pausado para reorganizar o time no campinho ou fazer substituições.`,
                   );
                 },
               );
@@ -4025,8 +4040,8 @@ export async function openMatchSimulation(options = {}) {
               const injSlotIdx = homeActivePlayers.indexOf(p);
               triggerMatchAlertPause(
                 homeSubs < 5
-                  ? `🚑 <strong>JOGO PAUSADO — LESÃO!</strong> ${escapeHtml(p.name)} se machucou e já está selecionado no campo. Escolha um reserva no Banco para substituí-lo ou clique em Retomar.`
-                  : `🚑 <strong>JOGO PAUSADO — LESÃO!</strong> ${escapeHtml(p.name)} se machucou (5 substituições já utilizadas). Ajuste o time ou clique em Retomar.`,
+                  ? `${uiIcon("medical", 15)} <strong>JOGO PAUSADO — LESÃO!</strong> ${escapeHtml(p.name)} se machucou e já está selecionado no campo. Escolha um reserva no Banco para substituí-lo ou clique em Retomar.`
+                  : `${uiIcon("medical", 15)} <strong>JOGO PAUSADO — LESÃO!</strong> ${escapeHtml(p.name)} se machucou (5 substituições já utilizadas). Ajuste o time ou clique em Retomar.`,
                 homeSubs < 5 ? injSlotIdx : -1,
               );
             } else {
@@ -4392,7 +4407,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
 
   const nationFlagHtml = (code, size = 20) => {
     const nat = getNationByCode(code);
-    if (!nat?.iso) return `<span style="font-size:0.85rem;">🌍</span>`;
+    if (!nat?.iso) return uiIcon("globe", 15);
     return `<img src="https://flagcdn.com/${size}x${Math.round(size * 0.75)}/${nat.iso}.png" alt="${escapeHtml(nat.code)}" onerror="this.style.display='none'" style="width:${size}px;height:auto;border-radius:2px;vertical-align:middle;">`;
   };
 
@@ -4640,7 +4655,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
         <div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);border-radius:10px;padding:18px;text-align:center;">
           <div style="font-size:0.75rem;color:#fbbf24;text-transform:uppercase;font-weight:800;">Campeão Definido</div>
           <div style="margin-top:8px;font-size:1.15rem;font-weight:900;display:inline-flex;align-items:center;gap:8px;">
-            ${nationFlagHtml(ctx.confedChampion, 24)} ${nationLabel(ctx.confedChampion)} 🏆
+            ${nationFlagHtml(ctx.confedChampion, 24)} ${nationLabel(ctx.confedChampion)} ${uiIcon("trophy", 20)}
           </div>
         </div>
       `;
@@ -4912,7 +4927,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
       simBtn.innerText = "Simulando Jogos...";
 
       const coachLogEl = document.getElementById("coachLogEl");
-      coachLogEl.innerHTML = `<div>⚽ <strong>0' Apita o árbitro! Rola a bola na Data FIFA!</strong></div>`;
+      coachLogEl.innerHTML = `<div>${uiIcon("ball", 13)} <strong>0' Apita o árbitro! Rola a bola na Data FIFA!</strong></div>`;
 
       const stepResults = [];
       for (const m of stepAllMatches) {
@@ -4938,13 +4953,13 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
       userRes.homeGoals.forEach((g) => {
         events.push({
           min: g.min,
-          text: `⚽ <strong>GOL (${escapeHtml(userRes.homeName)})!</strong> ${escapeHtml(g.scorer)} marca aos ${g.min}'!`,
+          text: `${uiIcon("ball", 13)} <strong>GOL (${escapeHtml(userRes.homeName)})!</strong> ${escapeHtml(g.scorer)} marca aos ${g.min}'!`,
         });
       });
       userRes.awayGoals.forEach((g) => {
         events.push({
           min: g.min,
-          text: `⚽ <strong>GOL (${escapeHtml(userRes.awayName)})!</strong> ${escapeHtml(g.scorer)} marca aos ${g.min}'!`,
+          text: `${uiIcon("ball", 13)} <strong>GOL (${escapeHtml(userRes.awayName)})!</strong> ${escapeHtml(g.scorer)} marca aos ${g.min}'!`,
         });
       });
 
@@ -4956,7 +4971,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
       [18, 49, 74].forEach((mMin, i) => {
         events.push({
           min: mMin,
-          text: `⏱️ ${mMin}' &bull; ${narratives[i]}`,
+          text: `${uiIcon("clock", 12)} ${mMin}' &bull; ${narratives[i]}`,
         });
       });
       events.sort((a, b) => a.min - b.min);
@@ -4987,7 +5002,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
 
       document.getElementById("coachScoreEl").innerHTML =
         formatMatchScoreStr(userRes);
-      coachLogEl.innerHTML += `<div style="color:var(--warning);font-weight:bold;text-align:center;padding:8px 0;">🎉 FIM DE JOGO!</div>`;
+      coachLogEl.innerHTML += `<div style="color:var(--warning);font-weight:bold;text-align:center;padding:8px 0;">${uiIcon("trophy", 15)} FIM DE JOGO!</div>`;
       coachLogEl.scrollTop = coachLogEl.scrollHeight;
 
       stepResults.forEach(({ m, res }) => {
@@ -5067,7 +5082,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
 
   async function finishFIFADate() {
     renderHeader();
-    container.innerHTML += `<div style="text-align:center; padding: 20px; color:#888;"><span style="font-size:1.5rem;">⚙️</span><br>Atualizando Ranking FIFA, histórico e retorno dos convocados...</div>`;
+    container.innerHTML += `<div style="text-align:center; padding: 20px; color:#888;"><div style="margin-bottom:6px;">${uiIcon("gear", 24)}</div>Atualizando Ranking FIFA, histórico e retorno dos convocados...</div>`;
 
     const yearNum = parseInt(
       String(coachInfo.currentDate || "2024").split("-")[0],

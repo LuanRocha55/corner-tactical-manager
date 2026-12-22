@@ -412,7 +412,7 @@ export function initLeagueEvents() {
 
         let reportHTML = `
           <div style="text-align: center; margin-bottom: 20px;">
-            <h2 style="color: var(--warning); margin: 0;">🏆 Fim de Temporada!</h2>
+            <h2 style="color: var(--warning); margin: 0;"><svg class="ui-svg-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M9 20h6M10 17h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg> Fim de Temporada!</h2>
             <p style="color: #ccc; font-size: 0.9rem; margin-top: 5px;">Confira o resumo do ano no futebol nacional.</p>
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
@@ -472,11 +472,11 @@ export function initLeagueEvents() {
         }
         await autoInitLeague();
         await renderLeagueData();
-        showCustomModal("🚀 Campeonatos gerados com sucesso!", "alert", "btn-primary");
+        showCustomModal("Campeonatos gerados com sucesso!", "alert", "btn-primary");
       } catch (e) {
         console.error(e);
         showCustomModal(
-          "❌ Erro ao gerar campeonato: " + escapeHtml(e.message),
+          "Erro ao gerar campeonato: " + escapeHtml(e.message),
           "alert",
           "btn-danger",
         );

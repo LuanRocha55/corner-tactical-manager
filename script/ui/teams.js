@@ -110,13 +110,13 @@ const LEAGUE_COLORS = {
   "UEFA Champions League": "#003399",
 };
 
-const LEAGUE_EMOJIS = {
-  "Premier League": "🦁",
-  "LaLiga EA Sports": "🏆",
-  Bundesliga: "🛡️",
-  "Serie A TIM": "⭐",
-  "Ligue 1 Uber Eats": "💎",
-  "Brasileirão Série A": "🇧🇷",
+const LEAGUE_ICON_NAMES = {
+  "Premier League": "crown",
+  "LaLiga EA Sports": "trophy",
+  Bundesliga: "shield",
+  "Serie A TIM": "star",
+  "Ligue 1 Uber Eats": "gem",
+  "Brasileirão Série A": "trophy",
 };
 
 let _setupSyncWired = false;
@@ -375,7 +375,7 @@ export function renderVisualTeams(teams) {
   if (!container) return;
 
   if (!teams || teams.length === 0) {
-    dbgToast("⚠️ Lista de times está vazia. Verifique data/teamsList.json", "#8b4000");
+    dbgToast("Lista de times está vazia. Verifique data/teamsList.json", "#8b4000");
     console.error("renderVisualTeams: teams list is empty");
     return;
   }
@@ -468,14 +468,14 @@ export function renderVisualTeams(teams) {
     const maleBtn = document.getElementById("selectMaleBtn");
     maleBtn.onclick = (e) => {
       e.preventDefault();
-      dbgToast("⚡ Abrindo Universo Masculino...", "var(--accent)");
+      dbgToast("Abrindo Universo Masculino...", "var(--accent)");
       showLeagueGrid("male");
     };
 
     const femaleBtn = document.getElementById("selectFemaleBtn");
     femaleBtn.onclick = (e) => {
       e.preventDefault();
-      dbgToast("💖 Abrindo Universo Feminino...", "#f43f5e");
+      dbgToast("Abrindo Universo Feminino...", "#f43f5e");
       showLeagueGrid("female");
     };
   }
@@ -594,7 +594,7 @@ export function renderVisualTeams(teams) {
               onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
               onload="if(this.naturalWidth>1){this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';}">
             <div class="league-logo-fallback ts-league-logo-fallback" style="display:flex;">
-              ${LEAGUE_EMOJIS[l] || escapeHtml(initials)}
+              ${LEAGUE_ICON_NAMES[l] ? `<i data-lucide="${LEAGUE_ICON_NAMES[l]}" style="width:20px;height:20px;"></i>` : escapeHtml(initials)}
             </div>
           </div>
           <div class="ts-league-name">${escapeHtml(displayName)}</div>
@@ -828,8 +828,8 @@ export async function finalizeCareerSetup(selectedTeam) {
   if (_isCreatingCareer) return;
   _isCreatingCareer = true;
   showToast(`Criando carreira com ${selectedTeam.name}...`, "info", 4000);
-  dbgToast(`🏟️ Selecionado: ${selectedTeam.name}`, "var(--accent)");
-  dbgToast("💾 Criando novo save...", "#1a3a5c");
+  dbgToast(`Selecionado: ${selectedTeam.name}`, "var(--accent)");
+  dbgToast("Criando novo save...", "#1a3a5c");
   let progressUI = null;
   try {
     const coachName = document.getElementById("setupCoachName").value;
@@ -875,7 +875,7 @@ export async function finalizeCareerSetup(selectedTeam) {
         },
       );
       await Storage.saveCustomSquads(syncRes.customSquads || {});
-      dbgToast(`🌍 ${syncRes.updatedCount} clubes sincronizados no save!`, "#00aaff");
+      dbgToast(`${syncRes.updatedCount} clubes sincronizados no save!`, "#00aaff");
     } else if (syncMode === "league_api") {
       progressUI = createSyncProgressOverlay(
         `Sincronizando Liga (${getLeagueDisplayName(selectedTeam.league || "")})`,
@@ -900,7 +900,7 @@ export async function finalizeCareerSetup(selectedTeam) {
         },
       });
       await Storage.saveCustomSquads(apiRes.customSquads || {});
-      dbgToast(`🌐 ${apiRes.syncedCount}/${apiRes.totalLeagueTeams} clubes sincronizados na liga!`, "#00aaff");
+      dbgToast(`${apiRes.syncedCount}/${apiRes.totalLeagueTeams} clubes sincronizados na liga!`, "#00aaff");
     }
 
     // 3. Carregar elenco real do clube escolhido (preferindo elenco sincronizado se houver)
@@ -971,10 +971,10 @@ export async function finalizeCareerSetup(selectedTeam) {
 
     // 5. Inicialização da liga (usando OVRs atualizados dos elencos do save)
     progressUI?.update(96, "Gerando campeonato e copas...", "Quase pronto");
-    dbgToast("🏆 Gerando campeonato...", "#333");
+    dbgToast("Gerando campeonato...", "#333");
     await autoInitLeague();
 
-    dbgToast("🔄 Reiniciando sistema...", "#333");
+    dbgToast("Reiniciando sistema...", "#333");
     progressUI?.close();
 
     // 6. Define flag para pular o menu e recarrega
@@ -987,7 +987,7 @@ export async function finalizeCareerSetup(selectedTeam) {
   } catch (e) {
     progressUI?.close();
     _isCreatingCareer = false;
-    dbgToast("❌ Erro ao salvar carreira: " + e.message, "#8b0000", 20000);
+    dbgToast("Erro ao salvar carreira: " + e.message, "#8b0000", 20000);
     console.error("Erro no finalizeCareerSetup:", e);
     await showCustomModal(
       `Erro ao criar carreira: ${String(e.message || "Erro desconhecido").replace(/</g, "&lt;")}`,

@@ -154,7 +154,7 @@ export function halftimeDecisionPrompt(homeScore, awayScore) {
       : diff > 0
         ? "você está vencendo: considere postura defensiva para fechar o jogo"
         : "tudo igual: ajuste postura, pressão ou ritmo se quiser mudar o jogo";
-  return `⏸️ INTERVALO (45'): decisão tática — ${suggestion} (o efeito é imediato na volta). Ou ignore e toque em "Rolar a Bola" para voltar como está.`;
+  return `INTERVALO (45'): decisão tática — ${suggestion} (o efeito é imediato na volta). Ou ignore e toque em "Rolar a Bola" para voltar como está.`;
 }
 
 // Mesma tabela de papéis de simTactics.getRole (mantida local para este

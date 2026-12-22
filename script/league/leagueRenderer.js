@@ -17,6 +17,7 @@ import {
   normalizeTeamName,
   getCompetitionLogoHTML,
   getMatchNoteColor,
+  uiIcon,
 } from "../ui/uiGraphics.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "../ui/teams.js";
 import { getLeagueDisplayName, isFemaleLeague } from "../core/leagueCatalog.js";
@@ -834,7 +835,7 @@ export async function renderContinental() {
   const title = document.getElementById("continentalTitle");
   if (!container) return;
   if (!data || !data.continentalCup) {
-    if (title) title.textContent = "🌍 Copa Continental";
+    if (title) title.innerHTML = `${uiIcon("globe", 18)} <span>Copa Continental</span>`;
     container.innerHTML =
       `<div class="league-empty-state">Crie uma nova Liga para gerar a Copa Continental!</div>`;
     return;
@@ -859,7 +860,7 @@ export async function renderContinental() {
     const winnerName = getTeamName(data.continentalCup.winner);
     const banner = document.createElement("div");
     banner.className = "cup-champion-banner";
-    banner.innerHTML = `<span>🏆 O <strong>${escapeHtml(normalizeTeamName(winnerName))}</strong> é o Campeão da ${escapeHtml(normalizeTeamName(data.continentalCup.name))}!</span>`;
+    banner.innerHTML = `<span>${uiIcon("trophy", 16)} O <strong>${escapeHtml(normalizeTeamName(winnerName))}</strong> é o Campeão da ${escapeHtml(normalizeTeamName(data.continentalCup.name))}!</span>`;
     container.appendChild(banner);
   }
 
@@ -1019,7 +1020,7 @@ export async function renderCup() {
   const cupTitleEl = document.querySelector("#leagueCupContent .league-panel-title");
   if (!container) return;
   if (!data || !data.cup) {
-    if (cupTitleEl) cupTitleEl.textContent = "🏆 Chaveamento da Copa";
+    if (cupTitleEl) cupTitleEl.innerHTML = `${uiIcon("trophy", 18)} <span>Chaveamento da Copa</span>`;
     container.innerHTML =
       `<div class="league-empty-state">Crie uma nova Liga para gerar a Copa Nacional!</div>`;
     return;
@@ -1047,7 +1048,7 @@ export async function renderCup() {
     const winnerName = getTeamName(data.cup.winner);
     const banner = document.createElement("div");
     banner.className = "cup-champion-banner";
-    banner.innerHTML = `<span>🏆 O <strong>${escapeHtml(normalizeTeamName(winnerName))}</strong> é o Campeão da ${escapeHtml(cupName)}!</span>`;
+    banner.innerHTML = `<span>${uiIcon("trophy", 16)} O <strong>${escapeHtml(normalizeTeamName(winnerName))}</strong> é o Campeão da ${escapeHtml(cupName)}!</span>`;
     container.appendChild(banner);
   }
 

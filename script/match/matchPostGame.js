@@ -1,5 +1,5 @@
 import { Storage } from "../core/appStorage.js";
-import { getMatchNoteColor, getTeamLogoHTML } from "../ui/uiGraphics.js";
+import { getMatchNoteColor, getTeamLogoHTML, uiIcon } from "../ui/uiGraphics.js";
 import { renderApp, switchMainView } from "../ui/uiMain.js";
 import {
   simulateCurrentRound,
@@ -674,7 +674,7 @@ export const handleMatchPostGame = async ({
         </div>
         <div class="mx-hc">
           <div class="mx-hscore">${leftScore} × ${rightScore}</div>${penLine}
-          <div class="mx-mvp" title="Melhor em campo"><span>★ MVP</span><b>${escapeHtml(overallBest.name)}</b><span class="mx-note" style="background: ${mvpColor};">${mvpVal.toFixed(1).replace(".", ",")}</span></div>
+          <div class="mx-mvp" title="Melhor em campo"><span>${uiIcon("star", 12)} MVP</span><b>${escapeHtml(overallBest.name)}</b><span class="mx-note" style="background: ${mvpColor};">${mvpVal.toFixed(1).replace(".", ",")}</span></div>
         </div>
         <div class="mx-hs r">
           <div class="mx-hid"><span class="mx-hcrest">${getTeamLogoHTML(rightName, displayCompTitle, 52)}</span><div><b>${escapeHtml(rightName)}</b><small>Visitante${userTag(rightName)}</small></div></div>
