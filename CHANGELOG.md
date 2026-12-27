@@ -1,6 +1,29 @@
 # Changelog - Corner Tactical Manager
 
-## Em desenvolvimento
+## 3.11.1
+
+### Partida: acréscimos e adversário mais ativo
+- Acréscimos reais nos dois tempos: o jogo segue em 45+X' e 90+X', e o intervalo e o apito final saem só quando o relógio chega lá. *Finalizar* aparece só no fim real.
+- O adversário faz substituições por lesão, por desgaste e por placar e minuto, nunca depois dos 90'.
+- Faltas e escanteios em volume mais realista, com gerador próprio que não gasta sorteio da partida.
+- Descanso mínimo de 3 dias entre partidas, inclusive em saves antigos.
+- **Nova impressão digital da semente 424242:** Vasco x Botafogo passa de 2x1 com 1217 sorteios para 3x0 com 1364, por causa das mudanças acima. A referência em `build_tools/fixtures/fingerprint_424242.json` foi regravada.
+
+### Notas, MVP e narração
+- MVP igual na tela de pós-jogo, no Inbox e no histórico; as notas mantêm a posição tática do pré-jogo.
+- Quem sai fica com a nota do momento da troca; quem entra tem o resultado ponderado pelos minutos em campo. Assistências e cartões contam na nota do adversário.
+- Gol narrado com o assistente, sem assistência em gol de falta ou de rebote; singular e plural corretos; alerta de exaustão só para quem está desgastado.
+
+### Elenco, ficha e scouting
+- Habilidades específicas e perfil técnico no elenco e na ficha, e também no Mercado, nas Ligas e nas Seleções.
+- Coluna de jogos ordenável no Elenco, com a tabela sem rolagem horizontal em 1366x768; ficha do jogador em grade 2x3.
+- Banco: seleção de titulares, troca de posição e braçadeira corrigidas no campinho.
+- Seleções: selo TIT/RES, laterais na convocação automática e nome curto corrigidos.
+- Adversário vindo da API: OVR sem travar em 84, XI balanceado e técnico preenchido.
+
+### Interface
+- Ícones SVG e Lucide no lugar de todos os emojis, vírgula decimal em notas, xG e relatórios, e indicador de casa e fora (C/F) no Painel e na Liga.
+- Perfil do treinador sem rolagem e com contraste corrigido; nomes do mesmo tamanho nas duas colunas de notas.
 
 ### Telas da partida e Painel no layout da referência de 16/12
 - Pré-jogo, Jogo, Banco, Pós-jogo e Painel refeitos a partir das maquetes, responsivos em 1366x768 e 1920x1080 sem rolagem de página, com a faixa usando a imagem do tema da competição.

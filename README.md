@@ -152,7 +152,7 @@ Ou, com Python instalado: `python3 -m http.server` na pasta do projeto e abra `h
 O jogo também roda no **GitHub Pages**, publicado a partir da branch `main`.
 
 ### Publicar uma nova versão
-A versão de cache do jogo fica só em `script/core/appVersion.js` (`APP_VERSION`, hoje `3.11.0`). A cada deploy:
+A versão de cache do jogo fica só em `script/core/appVersion.js` (`APP_VERSION`, hoje `3.11.1`). A cada deploy:
 
 1. Mude `APP_VERSION`.
 2. Rode `npm run version:sync`. Ele atualiza o `?v=` dos CSS e scripts e o rótulo de versão do rodapé no `index.html`, e regenera o import map que versiona cada módulo de `script/`.
@@ -238,9 +238,9 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 
 ```bash
 npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
-npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 81 testes
+npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 89 testes
 npm run test:rng     # determinismo do RNG de partidas e da carreira, impressão digital 424242 — 13 testes
-npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 85 testes
+npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 91 testes
 npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 26 testes
 npm run test:squad-groups   # grupos do elenco (principal e banco) — 12 testes
 ```
@@ -259,11 +259,15 @@ O `index.html` inclui um monitor de inicialização que detecta abertura incorre
 
 ## Changelog
 
-### 3.11.0 (atual)
+### 3.11.1 (atual)
 * **Telas dedicadas da partida:** Pré-jogo → Jogo → Banco → Pós-jogo (no lugar do modal), com tema da competição, fluxo da partida, linha do tempo, notas SofaScore dos dois times e impacto na tabela/agregado.
 * **Painel e navegação:** Painel reorganizado e botão *Jogar* único no canto direito do cabeçalho.
+* **Partida:** acréscimos reais nos dois tempos, adversário com substituições táticas e por desgaste, e descanso mínimo de 3 dias entre jogos. A referência da semente `424242` mudou de 2x1 para 3x0.
+* **Elenco e scouting:** habilidades específicas e perfil técnico no elenco, na ficha, no Mercado, nas Ligas e nas Seleções, e coluna de jogos ordenável.
+* **Correções de playtest:** calibração de OVR da API nativa (sem travar em 84), XI balanceado, técnico do adversário preenchido, bloqueio de substituições da IA aos 90+, MVP unificado entre pós-jogo/Inbox/histórico, posições táticas preservadas do pré-jogo ao pós-jogo, perfil do treinador sem rolagem e com contraste corrigido, concordância singular/plural na narração, alerta de exaustão restrito a desgaste real, volume realista de faltas e escanteios sem gastar sorteio da partida e vírgula decimal padronizada.
+
+### 3.11.0
 * **Camada visual da partida:** palco determinístico com semente visual isolada, especiais de gol/expulsão e relógio minuto a minuto.
-* **Correções de playtest (locais):** calibração de OVR da API nativa (sem travar em 84), XI balanceado, técnico do adversário preenchido, bloqueio de substituições da IA aos 90+, MVP unificado entre pós-jogo/Inbox/histórico, posições táticas preservadas do pré-jogo ao pós-jogo, perfil do treinador sem rolagem e com contraste corrigido, concordância singular/plural na narração, alerta de exaustão restrito a desgaste real, volume realista de faltas e escanteios preservando `424242` e vírgula decimal padronizada.
 
 ### 3.10.0
 * Elenco principal de 23 relacionados + Time B (`squadGroups.js`) e estabilidade de alturas/scrollbars nas telas.

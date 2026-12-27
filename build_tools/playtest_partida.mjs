@@ -496,7 +496,7 @@ async function playtestFatia3() {
   see("narrador sem número zerado", zeros.length === 0, `${L.filter((e) => /Narrador:/.test(e.text)).length} comentários do narrador, ${zeros.length} com número zerado`);
   const goalsLeft = elements.simHomeScorers.innerHTML.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
   see("artilheiros com minuto", snap.homeScorers.every((n) => new RegExp(`${n} \\d+`).test(goalsLeft)), `"${goalsLeft}"`);
-  see("relógio encerrado", elements.simTime.innerText === "Encerrado · 90'", `"${elements.simTime.innerText}"`);
+  see("relógio encerrado", /^Encerrado · 90(\+\d+)?'$/.test(elements.simTime.innerText), `"${elements.simTime.innerText}"`);
   sim.stop();
 
   // Fora de casa: mandante primeiro.
