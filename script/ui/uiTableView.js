@@ -307,10 +307,10 @@ export function renderTable() {
       <td style="text-align: center; font-weight: bold; color: ${p.avgRating ? getMatchNoteColor(p.avgRating) : "#666"};">${p.avgRating ? p.avgRating.toFixed(1).replace(".", ",") : "--"}</td>
       <td>${p.age || "--"}</td>
       <td style="white-space: nowrap;">${escapeHtml(p.foot || "--")}</td>
-      <td><span class="roster-nat-chip" title="${escapeHtml(natDisplay)}" style="font-size: 0.68rem; border: 1px solid #444; padding: 2px 4px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px;">${flagHtml}${escapeHtml(natDisplay)}</span></td>
+      <td><span class="roster-nat-chip" title="${escapeHtml(natDisplay)}" style="font-size: 0.7rem; border: 1px solid #444; padding: 2px 4px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px;">${flagHtml}${escapeHtml(natDisplay)}</span></td>
       <td class="roster-skills-cell">${renderSpecificSkillPills(p, { limit: 3, showArchetype: true, showWeakFoot: true, compact: true })}${formatPlayerPlaystylesPt(p, "") ? `<div class="spec-style-sub">${escapeHtml(formatPlayerPlaystylesPt(p, ""))}</div>` : ""}</td>
       <td style="white-space: nowrap;">
-        <span style="font-size: 0.62rem; padding: 2px 5px; border-radius: 4px; font-weight: 800; border: 1px solid ${p.status === "titular" ? "var(--accent)" : "#555"}; color: ${p.status === "titular" ? "var(--accent)" : "#888"};">
+        <span style="font-size: 0.7rem; padding: 2px 5px; border-radius: 4px; font-weight: 800; border: 1px solid ${p.status === "titular" ? "var(--accent)" : "#555"}; color: ${p.status === "titular" ? "var(--accent)" : "#888"};">
           ${escapeHtml(statusText)}
         </span>
       </td>
@@ -318,10 +318,10 @@ export function renderTable() {
         ${formatMoney(getPlayerMarketValue(p))}
       </td>
       <td class="roster-group-cell" style="text-align: center; white-space: nowrap;">
-        <span style="font-size: 0.62rem; padding: 2px 5px; border-radius: 4px; font-weight: 800; border: 1px solid ${isB ? "#555" : "var(--accent)"}; color: ${isB ? "#888" : "var(--accent)"};">
+        <span style="font-size: 0.7rem; padding: 2px 5px; border-radius: 4px; font-weight: 800; border: 1px solid ${isB ? "#555" : "var(--accent)"}; color: ${isB ? "#888" : "var(--accent)"};">
           ${isB ? "TIME B" : "PRINCIPAL"}
         </span>
-        <button type="button" class="group-toggle-btn btn-secondary" data-player-id="${p.id}" title="${isB ? "Subir para o Principal" : "Descer para o Time B"}" style="margin-left: 4px; padding: 2px 6px; font-size: 0.64rem;">${isB ? "Subir" : "Descer"}</button>
+        <button type="button" class="group-toggle-btn btn-secondary" data-player-id="${p.id}" title="${isB ? "Subir para o Principal" : "Descer para o Time B"}" style="margin-left: 4px; padding: 2px 6px; font-size: 0.7rem;">${isB ? "Subir" : "Descer"}</button>
       </td>
     `;
     tr.onclick = () => openMenu(p.id);

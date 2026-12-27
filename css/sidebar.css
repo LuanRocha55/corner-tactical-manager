@@ -17,7 +17,7 @@
 }
 
 .sidebar label {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   color: var(--text-muted);
   display: block;
   margin-top: 12px;
@@ -70,7 +70,7 @@
 .info-item label {
   margin-top: 0;
   margin-bottom: 6px;
-  font-size: 0.6rem;
+  font-size: 0.7rem;
   color: var(--text-dim);
   text-transform: uppercase;
   font-weight: 800;
@@ -151,7 +151,7 @@
 }
 
 .stat-vs {
-  font-size: 0.6rem;
+  font-size: 0.7rem;
   color: var(--text-dim);
   font-weight: 800;
 }

@@ -157,7 +157,7 @@
   gap: 10px;
   padding: 6px 14px;
   color: var(--text-dim);
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -704,7 +704,7 @@
 }
 
 .continental-qual-tag {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -722,7 +722,7 @@
 }
 
 .continental-group-table th {
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   color: var(--text-dim);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -856,7 +856,7 @@
 .fixture-comp-badge {
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -883,7 +883,7 @@
 .fixture-venue-badge {
   padding: 2px 7px;
   border-radius: 999px;
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -904,7 +904,7 @@
 .fixture-status-pill {
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 0.66rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1111,7 +1111,7 @@
 }
 
 .season-history-scorer-label {
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;

@@ -4692,11 +4692,11 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
           ? "rgba(245,158,11,0.22);color:#fbbf24"
           : "rgba(148,163,184,0.18);color:#cbd5e1";
         return `
-          <span style="display:inline-flex;align-items:center;gap:6px;background:#161616;border:1px solid #2b2b2b;border-radius:999px;padding:4px 10px;font-size:0.75rem;">
+          <span style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:999px;padding:4px 10px;font-size:0.75rem;">
             ${nationFlagHtml(c.nation.code, 16)}
             <strong>${escapeHtml(c.player.name)}</strong>
             <span style="color:#888;">(${escapeHtml(c.nation.code)})</span>
-            <span style="padding:1px 6px;border-radius:999px;font-size:0.65rem;font-weight:700;background:${tagBg};">${roleTag}</span>
+            <span style="padding:1px 6px;border-radius:999px;font-size:0.7rem;font-weight:700;background:${tagBg};">${roleTag}</span>
           </span>
         `;
       })
@@ -4869,7 +4869,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
         const btn = document.createElement("button");
         btn.type = "button";
         const isActive = activeConfedFilter === key;
-        btn.style.cssText = `padding:6px 12px;border-radius:999px;border:1px solid ${isActive ? "var(--accent)" : "#2a2a2a"};background:${isActive ? "rgba(245,158,11,0.18)" : "#151515"};color:${isActive ? "var(--accent)" : "#bbb"};font-size:0.74rem;font-weight:700;cursor:pointer;`;
+        btn.style.cssText = `padding:6px 12px;border-radius:999px;border:1px solid ${isActive ? "var(--accent)" : "#2a2a2a"};background:${isActive ? "rgba(245,158,11,0.18)" : "var(--surface-2)"};color:${isActive ? "var(--accent)" : "#bbb"};font-size:0.74rem;font-weight:700;cursor:pointer;`;
         btn.textContent =
           key === "ALL" ? "Todas Confederações" : CONFEDERATIONS[key].shortName;
         btn.onclick = () => {
@@ -4886,7 +4886,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
         const btn = document.createElement("button");
         btn.type = "button";
         const isActive = activeConfedFilter === key;
-        btn.style.cssText = `padding:6px 12px;border-radius:999px;border:1px solid ${isActive ? "var(--accent)" : "#2a2a2a"};background:${isActive ? "rgba(245,158,11,0.18)" : "#151515"};color:${isActive ? "var(--accent)" : "#bbb"};font-size:0.74rem;font-weight:700;cursor:pointer;`;
+        btn.style.cssText = `padding:6px 12px;border-radius:999px;border:1px solid ${isActive ? "var(--accent)" : "#2a2a2a"};background:${isActive ? "rgba(245,158,11,0.18)" : "var(--surface-2)"};color:${isActive ? "var(--accent)" : "#bbb"};font-size:0.74rem;font-weight:700;cursor:pointer;`;
         btn.textContent = CONFEDERATIONS[key].shortName;
         btn.onclick = () => {
           activeConfedFilter = key;
@@ -4930,7 +4930,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
         const matchEl = document.createElement("div");
         matchEl.id = `spectator-match-${idx}`;
         matchEl.style.cssText = `
-          background: #151515;
+          background: var(--surface-2);
           border: 1px solid ${m.played ? "rgba(245, 158, 11, 0.35)" : "rgba(255,255,255,0.06)"};
           border-radius: 8px;
           padding: 10px 16px;
@@ -4941,7 +4941,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
         `;
         const confTag =
           m.confed && CONFEDERATIONS[m.confed]
-            ? `<span style="font-size:0.65rem;color:#888;border:1px solid #2b2b2b;border-radius:4px;padding:1px 5px;margin-right:6px;">${escapeHtml(CONFEDERATIONS[m.confed].shortName)}</span>`
+            ? `<span style="font-size:0.7rem;color:#888;border:1px solid var(--border-strong);border-radius:4px;padding:1px 5px;margin-right:6px;">${escapeHtml(CONFEDERATIONS[m.confed].shortName)}</span>`
             : "";
         const scoreContent = m.played ? formatMatchScoreStr(m.score) : "VS";
         const rowHtml = `
@@ -5111,7 +5111,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
       .slice(0, 11)
       .map(
         (p) =>
-          `<span style="background:#181818;border:1px solid #292929;border-radius:6px;padding:2px 7px;font-size:0.7rem;"><strong style="color:var(--accent);">${escapeHtml(p.assignedPos || p.aptitude?.[0] || "MC")}</strong> ${escapeHtml(p.name)}</span>`,
+          `<span style="background:var(--surface-2);border:1px solid #292929;border-radius:6px;padding:2px 7px;font-size:0.7rem;"><strong style="color:var(--accent);">${escapeHtml(p.assignedPos || p.aptitude?.[0] || "MC")}</strong> ${escapeHtml(p.name)}</span>`,
       )
       .join("");
 
@@ -5122,11 +5122,11 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
 
     const leftPanel = document.createElement("div");
     leftPanel.style.cssText =
-      "background: #111; border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px;";
+      "background: var(--surface-2); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px;";
     panelGrid.appendChild(leftPanel);
 
     leftPanel.innerHTML = `
-      <h3 style="color: var(--accent); margin: 0; font-size: 1rem; text-transform: uppercase; font-weight: 800; text-align: center; border-bottom: 1px solid #222; padding-bottom: 8px;">
+      <h3 style="color: var(--accent); margin: 0; font-size: 1rem; text-transform: uppercase; font-weight: 800; text-align: center; border-bottom: 1px solid var(--border-strong); padding-bottom: 8px;">
         SEU CONFRONTO &bull; ${escapeHtml(ctx.title)}
       </h3>
       <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0;">
@@ -5140,20 +5140,20 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
           <div style="font-weight: bold; font-size: 1.05rem; color: ${userMatch.awayCode === userNatCode ? "var(--accent)" : "#fff"};">${nationLabel(userMatch.awayCode)}</div>
         </div>
       </div>
-      <div style="background:#0b0b0b;border:1px solid #1f1f1f;border-radius:8px;padding:8px;">
-        <div style="font-size:0.68rem;color:#888;text-transform:uppercase;font-weight:700;margin-bottom:5px;">Escalação Titular (${escapeHtml(intlData.userFormation || "4-3-3")} &bull; OVR ${userPack.avgOvr})</div>
+      <div style="background:#0b0b0b;border:1px solid var(--surface-2);border-radius:8px;padding:8px;">
+        <div style="font-size:0.7rem;color:#888;text-transform:uppercase;font-weight:700;margin-bottom:5px;">Escalação Titular (${escapeHtml(intlData.userFormation || "4-3-3")} &bull; OVR ${userPack.avgOvr})</div>
         <div style="display:flex;flex-wrap:wrap;gap:4px;">${startersStrip}</div>
       </div>
-      <div id="coachLogEl" style="background:#090909; border:1px solid #222; border-radius:8px; height:120px; overflow-y:auto; padding:10px; font-size:0.82rem; color:#ccc; display:flex; flex-direction:column; gap:4px; line-height:1.4;">
+      <div id="coachLogEl" style="background:#090909; border:1px solid var(--border-strong); border-radius:8px; height:120px; overflow-y:auto; padding:10px; font-size:0.82rem; color:#ccc; display:flex; flex-direction:column; gap:4px; line-height:1.4;">
         <div style="color: #666; text-align: center; margin-top: 34px;">Aguardando apito inicial...</div>
       </div>
     `;
 
     const rightPanel = document.createElement("div");
     rightPanel.style.cssText =
-      "background: #0d0d0d; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px;";
+      "background: var(--surface-2); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px;";
     panelGrid.appendChild(rightPanel);
-    rightPanel.innerHTML = `<h4 style="margin:0 0 4px 0; color:#888; font-size:0.78rem; text-transform:uppercase; font-weight:bold; border-bottom: 1px solid #222; padding-bottom: 5px;">OUTROS CONFRONTOS DA RODADA</h4>`;
+    rightPanel.innerHTML = `<h4 style="margin:0 0 4px 0; color:#888; font-size:0.78rem; text-transform:uppercase; font-weight:bold; border-bottom: 1px solid var(--border-strong); padding-bottom: 5px;">OUTROS CONFRONTOS DA RODADA</h4>`;
 
     const rightMatchesList = document.createElement("div");
     rightMatchesList.style.cssText =
@@ -5164,7 +5164,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     otherMatches.forEach((m, idx) => {
       const matchEl = document.createElement("div");
       matchEl.style.cssText =
-        "background: #151515; border-radius: 6px; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 700;";
+        "background: var(--surface-2); border-radius: 6px; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 700;";
       matchEl.innerHTML = `
         <span style="flex:1;text-align:right;padding-right:5px;">${nationLabel(m.homeCode)}</span>
         <span id="aside-score-${idx}" style="color:var(--accent);min-width:48px;text-align:center;">VS</span>

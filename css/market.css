@@ -13,7 +13,7 @@
 }
 .mk .over { color: #ffb23e; }
 .mk .mu { color: var(--mx-m); }
-.mk .sm { font-size: calc(11.5 * var(--k)); }
+.mk .sm { font-size: max(10.5px, calc(11.5 * var(--k))); }
 .mk .r { text-align: right; }
 .mk .c { text-align: center; }
 
@@ -25,7 +25,7 @@
   align-items: center;
   padding: calc(10 * var(--k)) calc(18 * var(--k));
 }
-.mk .mk-bud > div > span { display: block; font-size: calc(11.5 * var(--k)); color: var(--mx-m); font-weight: 600; }
+.mk .mk-bud > div > span { display: block; font-size: max(10.5px, calc(11.5 * var(--k))); color: var(--mx-m); font-weight: 600; }
 .mk .mk-bud > div > b { font-size: calc(19 * var(--k)); line-height: 1.15; white-space: nowrap; }
 .mk .mk-bud small { font-size: calc(12 * var(--k)); color: var(--mx-m); font-weight: 600; margin-left: calc(5 * var(--k)); }
 /* Aviso da janela em amarelo (decisão de paleta do Luan; a maquete usava roxo). */
@@ -58,9 +58,9 @@
 .mk .mk-fil { overflow-y: auto; }
 .mk h3 { margin: 0; font-size: calc(12 * var(--k)); letter-spacing: 0.6px; color: var(--mx-m); font-weight: 700; display: flex; align-items: center; }
 .mk h3 button { margin-left: auto; font-size: calc(12 * var(--k)); color: var(--mx-g); font-weight: 700; background: none; border: 0; }
-.mk .f label { display: block; font-size: calc(11.5 * var(--k)); color: var(--mx-m); font-weight: 700; margin: 0 0 calc(5 * var(--k)); text-transform: none; letter-spacing: 0; }
+.mk .f label { display: block; font-size: max(10.5px, calc(11.5 * var(--k))); color: var(--mx-m); font-weight: 700; margin: 0 0 calc(5 * var(--k)); text-transform: none; letter-spacing: 0; }
 .mk .chips { display: flex; flex-wrap: wrap; gap: calc(5 * var(--k)); }
-.mk .mk-chip { padding: calc(5 * var(--k)) calc(9 * var(--k)); border-radius: calc(7 * var(--k)); font-size: calc(11.5 * var(--k)); font-weight: 700; color: var(--mx-m); border: 1px solid var(--mx-ln); background: none; width: auto; }
+.mk .mk-chip { padding: calc(5 * var(--k)) calc(9 * var(--k)); border-radius: calc(7 * var(--k)); font-size: max(10.5px, calc(11.5 * var(--k))); font-weight: 700; color: var(--mx-m); border: 1px solid var(--mx-ln); background: none; width: auto; }
 .mk .mk-chip:hover { color: var(--mx-t); border-color: #2ee59d55; }
 .mk .mk-chip.on { background: var(--mx-g); color: #05211a; border-color: var(--mx-g); }
 .mk .mk-chip.st.on { background: #2ee59d1f; color: var(--mx-g); border-color: #2ee59d66; }
@@ -90,14 +90,14 @@
 .mk .mk-rng input::-webkit-slider-runnable-track { background: none; }
 .mk .mk-rng input::-webkit-slider-thumb { appearance: none; pointer-events: auto; cursor: pointer; width: calc(15 * var(--k)); height: calc(15 * var(--k)); border-radius: 50%; background: #fff; border: calc(3 * var(--k)) solid var(--mx-g); }
 .mk .mk-rng input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #2ee59d55; }
-.mk .rv { display: flex; justify-content: space-between; font-size: calc(11.5 * var(--k)); font-weight: 700; }
+.mk .rv { display: flex; justify-content: space-between; font-size: max(10.5px, calc(11.5 * var(--k))); font-weight: 700; }
 
 /* Abas */
 .mk .mk-rt { display: flex; align-items: center; gap: calc(6 * var(--k)); border-bottom: 1px solid var(--mx-ln); margin: calc(-4 * var(--k)) calc(-16 * var(--k)) 0; padding: 0 calc(16 * var(--k)); flex: none; }
 .mk .mk-rt button { padding: calc(8 * var(--k)) calc(12 * var(--k)); font-size: calc(13 * var(--k)); font-weight: 700; color: var(--mx-m); background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; width: auto; border-radius: 0; }
 .mk .mk-rt button:hover { color: var(--mx-t); }
 .mk .mk-rt button.on { color: var(--mx-t); border-color: var(--mx-g); }
-.mk .mk-rt b { background: #ffffff14; border-radius: calc(8 * var(--k)); padding: 0 calc(6 * var(--k)); font-size: calc(11 * var(--k)); margin-left: calc(5 * var(--k)); }
+.mk .mk-rt b { background: #ffffff14; border-radius: calc(8 * var(--k)); padding: 0 calc(6 * var(--k)); font-size: max(10.5px, calc(11 * var(--k))); margin-left: calc(5 * var(--k)); }
 .mk .mk-rt b.y { background: var(--mx-y); color: #1a1400; }
 .mk .mk-rt em { margin-left: auto; font-style: normal; font-size: calc(12 * var(--k)); color: var(--mx-m); }
 .mk .mk-body { display: flex; flex-direction: column; gap: calc(10 * var(--k)); min-height: 0; flex: 1; }
@@ -109,21 +109,21 @@
 
 /* Tabelas */
 .mk table { width: 100%; border-collapse: collapse; font-size: calc(12.5 * var(--k)); background: none; }
-.mk th { position: sticky; top: 0; z-index: 1; background: var(--mx-p1); font-size: calc(11 * var(--k)); color: var(--mx-m); font-weight: 700; text-align: left; padding: 0 calc(6 * var(--k)) calc(6 * var(--k)); white-space: nowrap; text-transform: none; letter-spacing: 0; border: 0; }
+.mk th { position: sticky; top: 0; z-index: 1; background: var(--mx-p1); font-size: max(10.5px, calc(11 * var(--k))); color: var(--mx-m); font-weight: 700; text-align: left; padding: 0 calc(6 * var(--k)) calc(6 * var(--k)); white-space: nowrap; text-transform: none; letter-spacing: 0; border: 0; }
 .mk th.r { text-align: right; }
 .mk th.c { text-align: center; }
 .mk th button { background: none; border: 0; padding: 0; color: inherit; font: inherit; width: auto; }
 .mk th button:hover,
 .mk th.s { color: var(--mx-t); }
-.mk th.s button::after { content: " ▼"; font-size: calc(9 * var(--k)); color: var(--mx-g); }
+.mk th.s button::after { content: " ▼"; font-size: max(10.5px, calc(9 * var(--k))); color: var(--mx-g); }
 .mk th.s.up button::after { content: " ▲"; }
 .mk td { padding: calc(6 * var(--k)) calc(6 * var(--k)); border: 0; border-top: 1px solid var(--mx-ln); white-space: nowrap; background: none; }
 .mk tr.cl { cursor: pointer; }
 .mk tr.cl:hover td { background: #ffffff08; }
 .mk .pn { display: flex; align-items: center; gap: calc(9 * var(--k)); }
 .mk .pn b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; max-width: calc(180 * var(--k)); }
-.mk .mk-pos { font-size: calc(10.5 * var(--k)); font-weight: 800; width: calc(34 * var(--k)); text-align: center; padding: calc(2 * var(--k)) 0; border-radius: calc(5 * var(--k)); background: #ffffff12; color: #c3cede; flex: none; }
-.mk .mk-ovr { font-size: calc(11.5 * var(--k)); font-weight: 800; padding: calc(1 * var(--k)) calc(6 * var(--k)); border-radius: calc(4 * var(--k)); color: #111; background: var(--ovr-bronze); }
+.mk .mk-pos { font-size: max(10.5px, calc(10.5 * var(--k))); font-weight: 800; width: calc(34 * var(--k)); text-align: center; padding: calc(2 * var(--k)) 0; border-radius: calc(5 * var(--k)); background: #ffffff12; color: #c3cede; flex: none; }
+.mk .mk-ovr { font-size: max(10.5px, calc(11.5 * var(--k))); font-weight: 800; padding: calc(1 * var(--k)) calc(6 * var(--k)); border-radius: calc(4 * var(--k)); color: #111; background: var(--ovr-bronze); }
 .mk .mk-ovr.gold { background: var(--ovr-gold); }
 .mk .mk-ovr.silver { background: var(--ovr-silver); }
 .mk .mk-ovr.blue { background: var(--ovr-blue); color: #fff; }
@@ -134,10 +134,10 @@
 .mk .gn { font-size: calc(12 * var(--k)); font-weight: 800; color: var(--mx-g); }
 .mk .gn.z { color: var(--mx-m); }
 .mk .gn.n { color: #ff8a8d; }
-.mk .pv { font-size: calc(10.5 * var(--k)); font-weight: 700; margin-left: calc(5 * var(--k)); padding: calc(1 * var(--k)) calc(4 * var(--k)); border-radius: calc(4 * var(--k)); }
+.mk .pv { font-size: max(10.5px, calc(10.5 * var(--k))); font-weight: 700; margin-left: calc(5 * var(--k)); padding: calc(1 * var(--k)) calc(4 * var(--k)); border-radius: calc(4 * var(--k)); }
 .mk .pv.up { color: #ff8a8d; background: #e5484d1f; }
 .mk .pv.dn { color: var(--mx-g); background: #2ee59d1a; }
-.mk .tg { font-size: calc(11 * var(--k)); font-weight: 700; padding: calc(2 * var(--k)) calc(7 * var(--k)); border-radius: calc(6 * var(--k)); }
+.mk .tg { font-size: max(10.5px, calc(11 * var(--k))); font-weight: 700; padding: calc(2 * var(--k)) calc(7 * var(--k)); border-radius: calc(6 * var(--k)); }
 .mk .sv { background: #2ee59d1a; color: var(--mx-g); }
 .mk .se { background: #3b82f61f; color: #7fb0ff; }
 .mk .sf { background: #f5c5181a; color: var(--mx-y); }
@@ -147,7 +147,7 @@
 .mk .star:hover { color: var(--mx-t); }
 .mk .star.on { color: var(--mx-y); }
 .mk .dl { color: var(--mx-y); font-weight: 700; }
-.mk .sec { font-size: calc(11.5 * var(--k)); font-weight: 700; color: var(--mx-m); letter-spacing: 0.4px; display: flex; align-items: center; gap: calc(8 * var(--k)); margin: calc(18 * var(--k)) 0 calc(8 * var(--k)); }
+.mk .sec { font-size: max(10.5px, calc(11.5 * var(--k))); font-weight: 700; color: var(--mx-m); letter-spacing: 0.4px; display: flex; align-items: center; gap: calc(8 * var(--k)); margin: calc(18 * var(--k)) 0 calc(8 * var(--k)); }
 .mk .sec:first-child { margin-top: 0; }
 .mk .sec b { color: var(--mx-t); }
 .mk .mk-bt { font-size: calc(12 * var(--k)); font-weight: 800; padding: calc(5 * var(--k)) calc(11 * var(--k)); border-radius: calc(7 * var(--k)); border: 1.5px solid var(--mx-g); color: var(--mx-g); background: none; display: inline-block; width: auto; white-space: nowrap; }
@@ -171,9 +171,9 @@
 .mk .rk { grid-template-columns: calc(22 * var(--k)) 1fr auto; align-items: center; }
 .mk .fi .vv,
 .mk .rk .vv { text-align: right; font-weight: 800; }
-.mk .ar { color: var(--mx-m); font-size: calc(11.5 * var(--k)); display: flex; align-items: center; gap: calc(6 * var(--k)); }
+.mk .ar { color: var(--mx-m); font-size: max(10.5px, calc(11.5 * var(--k))); display: flex; align-items: center; gap: calc(6 * var(--k)); }
 .mk .rk .ar { grid-column: 2 / -1; }
-.mk .fi .ty { text-align: right; font-size: calc(11.5 * var(--k)); color: var(--mx-m); }
+.mk .fi .ty { text-align: right; font-size: max(10.5px, calc(11.5 * var(--k))); color: var(--mx-m); }
 .mk .rk .n { font-size: calc(15 * var(--k)); font-weight: 800; color: var(--mx-m); }
 .mk .rk:nth-child(-n + 4) .n { color: var(--mx-y); }
 
@@ -191,7 +191,7 @@
 .mk .hd .x:hover { color: var(--mx-t); }
 .mk .stp { display: flex; gap: calc(8 * var(--k)); }
 .mk .stp > span { flex: 1; font-size: calc(12.5 * var(--k)); font-weight: 700; padding: calc(6 * var(--k)) calc(10 * var(--k)); border-radius: calc(8 * var(--k)); border: 1px solid var(--mx-ln); color: var(--mx-m); display: flex; gap: calc(7 * var(--k)); align-items: center; }
-.mk .stp b { width: calc(18 * var(--k)); height: calc(18 * var(--k)); border-radius: 50%; display: grid; place-items: center; font-size: calc(10.5 * var(--k)); background: #ffffff14; }
+.mk .stp b { width: calc(18 * var(--k)); height: calc(18 * var(--k)); border-radius: 50%; display: grid; place-items: center; font-size: max(10.5px, calc(10.5 * var(--k))); background: #ffffff14; }
 .mk .stp .on { border-color: var(--mx-g); color: var(--mx-t); }
 .mk .stp .on b { background: var(--mx-g); color: #05211a; }
 .mk .stp .off { opacity: 0.5; }
@@ -204,8 +204,8 @@
 .mk .hs:empty { display: none; }
 .mk .hl { display: grid; grid-template-columns: calc(64 * var(--k)) 1fr; gap: calc(10 * var(--k)); align-items: center; font-size: calc(12.5 * var(--k)); padding: calc(7 * var(--k)) calc(10 * var(--k)); border-radius: calc(8 * var(--k)); background: #ffffff08; flex: none; }
 .mk .hl.me { background: #2ee59d10; }
-.mk .hl .w { font-size: calc(11.5 * var(--k)); color: var(--mx-m); font-weight: 700; }
-.mk .sig { font-size: calc(11 * var(--k)); font-weight: 800; padding: calc(1 * var(--k)) calc(6 * var(--k)); border-radius: calc(5 * var(--k)); margin-left: calc(6 * var(--k)); }
+.mk .hl .w { font-size: max(10.5px, calc(11.5 * var(--k))); color: var(--mx-m); font-weight: 700; }
+.mk .sig { font-size: max(10.5px, calc(11 * var(--k))); font-weight: 800; padding: calc(1 * var(--k)) calc(6 * var(--k)); border-radius: calc(5 * var(--k)); margin-left: calc(6 * var(--k)); }
 .mk .sig.lg { background: #e5484d26; color: #ff8a8d; }
 .mk .sig.pt { background: #f5c51826; color: var(--mx-y); }
 .mk .sig.ql { background: #2ee59d26; color: var(--mx-g); }
@@ -225,7 +225,7 @@
 .mk .hex { width: calc(230 * var(--k)); height: calc(230 * var(--k)); display: grid; place-items: center; font-size: calc(12 * var(--k)); }
 .mk .hex svg { width: 100%; height: 100%; }
 .mk .kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: calc(10 * var(--k)); }
-.mk .kv span { display: block; font-size: calc(11.5 * var(--k)); color: var(--mx-m); font-weight: 600; }
+.mk .kv span { display: block; font-size: max(10.5px, calc(11.5 * var(--k))); color: var(--mx-m); font-weight: 600; }
 .mk .kv b { font-size: calc(15 * var(--k)); }
 .mk .fm { display: flex; gap: calc(5 * var(--k)); }
 .mk .fm i { font-style: normal; font-size: calc(12 * var(--k)); font-weight: 800; padding: calc(2 * var(--k)) calc(6 * var(--k)); border-radius: calc(5 * var(--k)); color: #05211a; }

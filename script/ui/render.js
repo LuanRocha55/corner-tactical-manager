@@ -510,7 +510,7 @@ export async function renderTeamStats(compFilter = "all") {
     filtersEl.innerHTML = compLabels
       .map(
         (c) =>
-          `<button type="button" data-comp="${c.key}" style="padding: 6px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; cursor: pointer; border: 1px solid ${compFilter === c.key ? "var(--accent)" : "#333"}; background: ${compFilter === c.key ? "rgba(0,255,136,0.14)" : "#151515"}; color: ${compFilter === c.key ? "var(--accent)" : "#aaa"}; transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;">${c.label}</button>`,
+          `<button type="button" data-comp="${c.key}" style="padding: 6px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; cursor: pointer; border: 1px solid ${compFilter === c.key ? "var(--accent)" : "var(--border-strong)"}; background: ${compFilter === c.key ? "rgba(0,255,136,0.14)" : "var(--surface-2)"}; color: ${compFilter === c.key ? "var(--accent)" : "#aaa"}; transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;">${c.label}</button>`,
       )
       .join("");
     filtersEl.querySelectorAll("button").forEach((btn) => {
@@ -575,10 +575,10 @@ export async function renderTeamStats(compFilter = "all") {
       .join("");
 
     const kpiBox = (lbl, val, color = "#fff", sub = "") => `
-      <div style="background:#141414; border:1px solid #2b2b2b; border-radius:10px; padding:10px 14px; display:flex; flex-direction:column; gap:3px;">
-        <span style="font-size:0.64rem; color:#777; text-transform:uppercase; font-weight:800; letter-spacing:0.6px;">${lbl}</span>
+      <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 14px; display:flex; flex-direction:column; gap:3px;">
+        <span style="font-size:0.7rem; color:#777; text-transform:uppercase; font-weight:800; letter-spacing:0.6px;">${lbl}</span>
         <strong style="font-size:1.15rem; color:${color}; font-weight:900;">${val}</strong>
-        ${sub ? `<span style="font-size:0.68rem; color:#666;">${sub}</span>` : ""}
+        ${sub ? `<span style="font-size:0.7rem; color:#666;">${sub}</span>` : ""}
       </div>
     `;
 
@@ -589,8 +589,8 @@ export async function renderTeamStats(compFilter = "all") {
         ${kpiBox("Clean Sheets", `${cleanSheets}`, "#22d3ee", "Jogos sem sofrer gols")}
         ${kpiBox('<span class="keep-case">xG</span> Médio (Pr / Co)', `${avgXG} / ${avgXGA}`, "var(--warning)", "Expectativa por jogo")}
         ${kpiBox("Posse Média", `${avgPoss}`, "#00aaff", xgMatches > 0 ? `${xgMatches} jogos com dados` : "Sem dados ainda")}
-        <div style="background:#141414; border:1px solid #2b2b2b; border-radius:10px; padding:10px 14px; display:flex; flex-direction:column; gap:6px;">
-          <span style="font-size:0.64rem; color:#777; text-transform:uppercase; font-weight:800; letter-spacing:0.6px;">Forma Recente</span>
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 14px; display:flex; flex-direction:column; gap:6px;">
+          <span style="font-size:0.7rem; color:#777; text-transform:uppercase; font-weight:800; letter-spacing:0.6px;">Forma Recente</span>
           <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">${formBadges || '<span style="font-size:0.75rem; color: #8a8a8a;">Sem jogos</span>'}</div>
         </div>
       </div>
@@ -648,7 +648,7 @@ export async function renderTeamStats(compFilter = "all") {
         <td style="font-weight: bold; color: ${i < 3 ? "var(--warning)" : "#aaa"}; width: 40px;">${i + 1}º</td>
         <td style="text-align: left; font-weight: bold; color: #fff;">
           ${escapeHtml(p.name)}
-          <span style="font-size: 0.65rem; color: #888; margin-left: 5px; font-weight: normal;">${escapeHtml(p.aptitude?.[0] || "?")}</span>
+          <span style="font-size: 0.7rem; color: #888; margin-left: 5px; font-weight: normal;">${escapeHtml(p.aptitude?.[0] || "?")}</span>
         </td>
         <td style="font-weight: 900; color: ${displayColor}; font-size: 1.05rem; width: 64px;">${val}</td>
       `;
@@ -1752,7 +1752,7 @@ export async function renderInbox(
             <div class="inbox-reader-meta-row">
               <span>${escapeHtml(selectedDate)}</span>
               <span>·</span>
-              <span style="text-transform: uppercase; font-size: 0.68rem; font-weight: 800; color: ${selectedColor};">${escapeHtml(selectedCatMeta.label)}</span>
+              <span style="text-transform: uppercase; font-size: 0.7rem; font-weight: 800; color: ${selectedColor};">${escapeHtml(selectedCatMeta.label)}</span>
             </div>
           </div>
         </div>
@@ -1772,13 +1772,13 @@ export async function renderInbox(
         </div>
       ${
         selectedItem._isEventChoice
-          ? `<div class="inbox-event-choices" style="margin-top:18px;border:1px solid var(--border);border-radius:10px;background:#1a1a1a;padding:14px;">
+          ? `<div class="inbox-event-choices" style="margin-top:18px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);padding:14px;">
               <div style="font-size:0.78rem;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">Escolha sua decisão</div>
               <div id="eventChoiceButtons" style="display:flex;flex-direction:column;gap:6px;">
                 ${(selectedItem._choices || [])
                   .map(
                     (c) =>
-                      `<button type="button" class="event-choice-btn" data-idx="${c.idx}" style="display:block;width:100%;margin:0;padding:10px 14px;background:#222;border:1px solid ${c.default ? "var(--accent)" : "#444"};color:#fff;border-radius:8px;cursor:pointer;text-align:left;${c.default ? "border-left:4px solid var(--accent);" : ""}">${c.default ? "PADRÃO  " : ""}${escapeHtml(c.label)}</button>`,
+                      `<button type="button" class="event-choice-btn" data-idx="${c.idx}" style="display:block;width:100%;margin:0;padding:10px 14px;background:var(--surface-2);border:1px solid ${c.default ? "var(--accent)" : "#444"};color:#fff;border-radius:8px;cursor:pointer;text-align:left;${c.default ? "border-left:4px solid var(--accent);" : ""}">${c.default ? "PADRÃO  " : ""}${escapeHtml(c.label)}</button>`,
                   )
                   .join("")}
               </div>
@@ -1922,7 +1922,7 @@ export async function renderPlayerDetail(playerId) {
   const formDeltaStr = formNum !== 0 ? `${formNum > 0 ? "+" : ""}${(formNum * 1.5).toFixed(1).replace(".", ",")}` : "";
   const formBadgeHtml =
     formNum !== 0
-      ? `<span style="background: rgba(255,255,255,0.06); border: 1px solid #333; color: #bbb; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;">${getFormHTML(p.form)} Base ${Math.round(p.baseOvr ?? pRating)} (${formDeltaStr})</span>`
+      ? `<span style="background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: #bbb; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;">${getFormHTML(p.form)} Base ${Math.round(p.baseOvr ?? pRating)} (${formDeltaStr})</span>`
       : `<span style="display: inline-flex; align-items: center;">${getFormHTML(p.form)}</span>`;
   const mainPos = p.aptitude?.[0] || "CA";
   const styleText = formatPlayerPlaystylesPt(p, "--");
@@ -1951,12 +1951,12 @@ export async function renderPlayerDetail(playerId) {
   const statTile = (value, label, color = "#fff") => `
                <div style="text-align: center; background: rgba(255,255,255,0.02); padding: 11px 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.04);">
                  <div style="color: ${color}; font-size: 1.35rem; font-weight: 900;">${value}</div>
-                 <div style="color: #8a8a8a; font-size: 0.61rem; text-transform: uppercase; margin-top: 4px;">${label}</div>
+                 <div style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase; margin-top: 4px;">${label}</div>
                </div>`;
-  const detailLabel = (text) => `<label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase; display: block; margin-bottom: 5px;">${text}</label>`;
+  const detailLabel = (text) => `<label style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase; display: block; margin-bottom: 5px;">${text}</label>`;
 
   container.innerHTML = `
-    <div style="height: 100%; display: flex; flex-direction: column; background: #080808; border-radius: 15px; overflow: hidden; border: 1px solid var(--border);">
+    <div style="height: 100%; display: flex; flex-direction: column; background: var(--surface); border-radius: 15px; overflow: hidden; border: 1px solid var(--border);">
       
       <!-- Top Bar: Nome e Botão Voltar -->
       <div class="player-detail-header">
@@ -1973,7 +1973,7 @@ export async function renderPlayerDetail(playerId) {
             </div>
           </div>
         </div>
-        ${backButtonHtml(getBackTarget("dashboard"), { id: "playerDetailBackBtn", className: "player-detail-back", onclick: "window.goBackView('dashboard')", style: "background: #222; border: 1px solid #333; color: #fff; min-width: 112px; height: 42px; padding: 0 16px; border-radius: 8px; cursor: pointer; flex-shrink: 0;" })}
+        ${backButtonHtml(getBackTarget("dashboard"), { id: "playerDetailBackBtn", className: "player-detail-back", onclick: "window.goBackView('dashboard')", style: "background: var(--surface-2); border: 1px solid var(--border); color: #fff; min-width: 112px; height: 42px; padding: 0 16px; border-radius: 8px; cursor: pointer; flex-shrink: 0;" })}
       </div>
 
       <!-- Main Content: Grade 2x3 Alinhada -->
@@ -2033,9 +2033,9 @@ export async function renderPlayerDetail(playerId) {
            ${
              compRows.length
                ? `<table id="detailCompStats" style="width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 0.8rem; color: #bbb;">
-               <thead><tr style="color: #8a8a8a; font-size: 0.62rem; text-transform: uppercase; text-align: right;"><th style="text-align: left; padding: 4px 0;">Competição</th><th>J</th><th>G</th><th>A</th><th>Nota</th><th>CA</th><th>CV</th></tr></thead>
+               <thead><tr style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase; text-align: right;"><th style="text-align: left; padding: 4px 0;">Competição</th><th>J</th><th>G</th><th>A</th><th>Nota</th><th>CA</th><th>CV</th></tr></thead>
                <tbody>${compRows
-                 .map(([key, cs]) => `<tr style="text-align: right; border-top: 1px solid #222;"><td style="text-align: left; padding: 5px 0; color: #fff;">${escapeHtml(COMP_LABEL[key] || key)}</td><td>${cs.matches}</td><td>${Number(cs.goals) || 0}</td><td>${Number(cs.assists) || 0}</td><td style="color: ${getMatchNoteColor(cs.sumRatings / cs.matches)}; font-weight: 700;">${(cs.sumRatings / cs.matches).toFixed(1).replace(".", ",")}</td><td>${Number(cs.yellowCards) || 0}</td><td>${Number(cs.redCards) || 0}</td></tr>`)
+                 .map(([key, cs]) => `<tr style="text-align: right; border-top: 1px solid var(--border);"><td style="text-align: left; padding: 5px 0; color: #fff;">${escapeHtml(COMP_LABEL[key] || key)}</td><td>${cs.matches}</td><td>${Number(cs.goals) || 0}</td><td>${Number(cs.assists) || 0}</td><td style="color: ${getMatchNoteColor(cs.sumRatings / cs.matches)}; font-weight: 700;">${(cs.sumRatings / cs.matches).toFixed(1).replace(".", ",")}</td><td>${Number(cs.yellowCards) || 0}</td><td>${Number(cs.redCards) || 0}</td></tr>`)
                  .join("")}</tbody>
              </table>`
                : ""
@@ -2056,24 +2056,24 @@ export async function renderPlayerDetail(playerId) {
           <h4 class="player-detail-title">Contrato</h4>
           <div style="display: flex; flex-direction: column; gap: 14px; flex: 1;">
             <div>
-              <label style="color: #8a8a8a; font-size: 0.62rem; text-transform: uppercase; display: block; margin-bottom: 4px;">Valor de Mercado</label>
+              <label style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase; display: block; margin-bottom: 4px;">Valor de Mercado</label>
               <div style="color: var(--accent); font-size: 1.45rem; font-weight: 900;">${formatMoney(getPlayerMarketValue(p))}</div>
             </div>
             <div class="pd-push-bottom" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px;">
               <div>
-                <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase;">Mercado</label>
+                <label style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase;">Mercado</label>
                 <div style="color: #fff; font-size: 0.84rem; font-weight: bold; margin-top: 2px;">${p.loan ? `EMPRESTADO ATÉ ${formatGameDateShort(p.loan.until)}` : p.transferStatus === "transfer" ? "À VENDA" : p.transferStatus === "loan" ? "EMPRÉSTIMO" : "INTOCÁVEL"}</div>
               </div>
               <div>
-                <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase;">Vínculo</label>
+                <label style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase;">Vínculo</label>
                 <div style="color: #fff; font-size: 0.84rem; font-weight: bold; margin-top: 2px;">${Math.floor((p.contractMonths ?? 24) / 12)}a ${(p.contractMonths ?? 24) % 12}m</div>
               </div>
               <div>
-                <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase;">Estilo</label>
+                <label style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase;">Estilo</label>
                 <div style="color: var(--warning); font-size: 0.84rem; font-weight: bold; margin-top: 2px;">${escapeHtml(styleText)}</div>
               </div>
               <div>
-                <label style="color: #8a8a8a; font-size: 0.6rem; text-transform: uppercase;">Salário</label>
+                <label style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase;">Salário</label>
                 <div style="color: #fff; font-size: 0.84rem; font-weight: bold; margin-top: 2px;">${formatMoney(getPlayerMonthlyWage(p))} /mês</div>
               </div>
             </div>
@@ -2091,11 +2091,11 @@ export async function renderPlayerDetail(playerId) {
                 ? `<button id="detailSetCaptainBtn" disabled style="background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.5); color: #fbbf24; padding: 11px; border-radius: 10px; font-weight: 800; font-size: 0.78rem; cursor: default;"><span class="pc-captain" aria-hidden="true">C</span> ATUAL CAPITÃO DA EQUIPE</button>`
                 : p.status === "titular"
                   ? `<button id="detailSetCaptainBtn" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.45); color: #fbbf24; padding: 11px; border-radius: 10px; font-weight: 800; font-size: 0.78rem; cursor: pointer;"><span class="pc-captain" aria-hidden="true">C</span> DEFINIR COMO CAPITÃO</button>`
-                  : `<button id="detailSetCaptainBtn" disabled style="background: #161616; border: 1px solid #2b2b2b; color: #666; padding: 11px; border-radius: 10px; font-weight: 700; font-size: 0.75rem; cursor: not-allowed;">ESCALE COMO TITULAR PARA SER CAPITÃO</button>`
+                  : `<button id="detailSetCaptainBtn" disabled style="background: var(--surface); border: 1px solid var(--border); color: #666; padding: 11px; border-radius: 10px; font-weight: 700; font-size: 0.75rem; cursor: not-allowed;">ESCALE COMO TITULAR PARA SER CAPITÃO</button>`
             }
             <button id="detailSellBtn" class="btn-primary" style="padding: 13px; font-weight: 900; font-size: 0.84rem; border-radius: 10px;">VENDER AGORA (80%)</button>
             <div>
-              <select id="detailMarketStatusSelect" ${p.loan ? "disabled" : ""} style="width: 100%; padding: 11px; background: #1a1a1a; border: 1px solid #333; color: #fff; border-radius: 10px; outline: none; font-size: 0.84rem;">
+              <select id="detailMarketStatusSelect" ${p.loan ? "disabled" : ""} style="width: 100%; padding: 11px; background: var(--surface-2); border: 1px solid var(--border); color: #fff; border-radius: 10px; outline: none; font-size: 0.84rem;">
                 <option value="none" ${p.transferStatus === "none" ? "selected" : ""}>Status: Intocável</option>
                 <option value="transfer" ${p.transferStatus === "transfer" ? "selected" : ""}>Status: Listar Venda</option>
                 <option value="loan" ${p.transferStatus === "loan" ? "selected" : ""}>Status: Listar Empréstimo</option>
@@ -2155,7 +2155,7 @@ export async function renderPlayerDetail(playerId) {
           <span style="font-size: 0.7rem; color: #888; font-weight: 800; letter-spacing: 0.5px;">${s.label}</span>
           <span style="font-size: 0.85rem; color: #fff; font-weight: 900;">${val}</span>
         </div>
-        <div style="width: 100%; height: 7px; background: #1a1a1a; border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.03);">
+        <div style="width: 100%; height: 7px; background: var(--surface-2); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.03);">
           <div style="width: ${val}%; height: 100%; background: ${barColor}; border-radius: 4px; box-shadow: 0 0 12px color-mix(in srgb, ${barColor} 40%, transparent);"></div>
         </div>
       </div>
@@ -2300,7 +2300,7 @@ export async function renderTraining() {
         const active = pl.key === activePlanKey;
         return `
           <button type="button" class="team-plan-btn" data-plan="${pl.key}" title="${escapeHtml(pl.desc)}"
-            style="padding:7px 12px;border-radius:10px;border:1px solid ${active ? "#f59e0b" : "#2b2b2b"};background:${active ? "rgba(245,158,11,0.16)" : "#161616"};color:${active ? "#fbbf24" : "#bbb"};font-size:0.75rem;font-weight:800;cursor:${trainingUsed ? "not-allowed" : "pointer"};width:auto;margin:0;" ${trainingUsed ? "disabled" : ""}>
+            style="padding:7px 12px;border-radius:10px;border:1px solid ${active ? "#f59e0b" : "var(--border-strong)"};background:${active ? "rgba(245,158,11,0.16)" : "var(--surface-2)"};color:${active ? "#fbbf24" : "#bbb"};font-size:0.75rem;font-weight:800;cursor:${trainingUsed ? "not-allowed" : "pointer"};width:auto;margin:0;" ${trainingUsed ? "disabled" : ""}>
             ${escapeHtml(pl.label)}
           </button>
         `;
@@ -2354,10 +2354,10 @@ export async function renderTraining() {
       slotEl.innerHTML = `
         <div style="font-weight: 800; color: #8a8a8a; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px;">Slot 0${i + 1}</div>
         <div style="margin: auto 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #8a8a8a;">
-          <i data-lucide="user-plus" style="width: 2.5rem; height: 2.5rem; color: #333;"></i>
+          <i data-lucide="user-plus" style="width: 2.5rem; height: 2.5rem; color: var(--border-strong);"></i>
           <span style="font-size: 0.85rem; font-weight: 600;">Nenhum jogador escalado</span>
         </div>
-        <select data-slot="${i}" class="slot-player-select" style="width: 100%; padding: 10px; background: #1a1a1a; border: 1px solid #333; color: #fff; border-radius: 8px; font-size: 0.85rem; outline: none; cursor: pointer;" ${trainingUsed ? "disabled" : ""}>
+        <select data-slot="${i}" class="slot-player-select" style="width: 100%; padding: 10px; background: var(--surface-2); border: 1px solid var(--border); color: #fff; border-radius: 8px; font-size: 0.85rem; outline: none; cursor: pointer;" ${trainingUsed ? "disabled" : ""}>
           ${selectOptions}
         </select>
       `;
@@ -2394,12 +2394,12 @@ export async function renderTraining() {
         const targetPos = String(slot.focus).slice(4).toUpperCase();
         const posXp = Math.min(100, Number(player.posTrainXp?.[targetPos] || 0));
         xpHtml = `
-          <div style="margin-top:4px;background:#0d0d0d;border:1px solid #222;border-radius:8px;padding:7px 9px;text-align:left;">
-            <div style="display:flex;justify-content:space-between;font-size:0.68rem;color:#aaa;margin-bottom:4px;">
+          <div style="margin-top:4px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 9px;text-align:left;">
+            <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:#aaa;margin-bottom:4px;">
               <span>Adaptação <strong>${escapeHtml(targetPos)}</strong></span>
               <strong style="color:#38bdf8;">${posXp}%</strong>
             </div>
-            <div style="height:5px;background:#1f1f1f;border-radius:999px;overflow:hidden;">
+            <div style="height:5px;background:var(--surface-2);border-radius:999px;overflow:hidden;">
               <div style="width:${posXp}%;height:100%;background:#38bdf8;"></div>
             </div>
           </div>
@@ -2411,9 +2411,9 @@ export async function renderTraining() {
             const curXp = Math.min(99, Number(player.trainingXp?.[attr] || 0));
             const curStat = player.stats?.[attr] ?? 70;
             return `
-              <div style="display:flex;align-items:center;gap:6px;font-size:0.66rem;">
+              <div style="display:flex;align-items:center;gap:6px;font-size:0.7rem;">
                 <span style="width:62px;text-align:left;color:#999;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(STAT_LABELS[attr] || attr)} (${curStat})</span>
-                <div style="flex:1;height:4px;background:#1f1f1f;border-radius:999px;overflow:hidden;">
+                <div style="flex:1;height:4px;background:var(--surface-2);border-radius:999px;overflow:hidden;">
                   <div style="width:${curXp}%;height:100%;background:var(--accent);"></div>
                 </div>
                 <span style="width:28px;text-align:right;color:#777;">${curXp}%</span>
@@ -2421,7 +2421,7 @@ export async function renderTraining() {
             `;
           })
           .join("");
-        xpHtml = `<div style="display:flex;flex-direction:column;gap:4px;background:#0d0d0d;border:1px solid #222;border-radius:8px;padding:7px 9px;">${bars}</div>`;
+        xpHtml = `<div style="display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 9px;">${bars}</div>`;
       }
 
       slotEl.innerHTML = `
@@ -2438,7 +2438,7 @@ export async function renderTraining() {
           <div style="padding:0 12px;">${renderStaminaBar(fitVal, true)}</div>
         </div>
 
-        <div style="display: flex; flex-direction: column; gap: 6px; background: rgba(255,255,255,0.01); padding: 9px; border-radius: 10px; border: 1px solid #222;">
+        <div style="display: flex; flex-direction: column; gap: 6px; background: rgba(255,255,255,0.01); padding: 9px; border-radius: 10px; border: 1px solid var(--border);">
           <div style="display: flex; justify-content: space-between; font-size: 0.72rem;">
             <span style="color: #666;">Desenvolvimento:</span>
             <strong style="color: ${potentialColor};">${potential} (x${speedMult.toFixed(2).replace(".", ",")})</strong>
@@ -2456,8 +2456,8 @@ export async function renderTraining() {
         ${xpHtml}
 
         <div style="display: flex; flex-direction: column; gap: 5px; text-align: left; margin-top: auto;">
-          <label style="font-size: 0.68rem; color: #8a8a8a; font-weight: 800; text-transform: uppercase;">Foco do Treinamento</label>
-          <select data-slot="${i}" class="slot-focus-select" style="width: 100%; padding: 8px 10px; background: #1a1a1a; border: 1px solid #333; color: #fff; border-radius: 8px; font-size: 0.82rem; outline: none; cursor: pointer;" ${trainingUsed ? "disabled" : ""}>
+          <label style="font-size: 0.7rem; color: #8a8a8a; font-weight: 800; text-transform: uppercase;">Foco do Treinamento</label>
+          <select data-slot="${i}" class="slot-focus-select" style="width: 100%; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border); color: #fff; border-radius: 8px; font-size: 0.82rem; outline: none; cursor: pointer;" ${trainingUsed ? "disabled" : ""}>
             <option value="Fisico" ${slot.focus === "Fisico" ? "selected" : ""}>Físico (Sta, ${isGK ? "Vel, Alc" : "Fis, Vel"})</option>
             ${
               isGK
@@ -2493,7 +2493,7 @@ export async function renderTraining() {
     filtersEl.innerHTML = opts
       .map((o) => {
         const active = _trainingRosterFilter === o.key;
-        return `<button type="button" class="train-filter-btn" data-filter="${o.key}" style="padding:5px 11px;border-radius:999px;border:1px solid ${active ? "var(--accent)" : "#2b2b2b"};background:${active ? "rgba(0,255,136,0.12)" : "#171717"};color:${active ? "var(--accent)" : "#aaa"};font-size:0.72rem;font-weight:800;cursor:pointer;width:auto;margin:0;">${o.label}</button>`;
+        return `<button type="button" class="train-filter-btn" data-filter="${o.key}" style="padding:5px 11px;border-radius:999px;border:1px solid ${active ? "var(--accent)" : "var(--border-strong)"};background:${active ? "rgba(0,255,136,0.12)" : "var(--surface-2)"};color:${active ? "var(--accent)" : "#aaa"};font-size:0.72rem;font-weight:800;cursor:pointer;width:auto;margin:0;">${o.label}</button>`;
       })
       .join("");
     filtersEl.querySelectorAll(".train-filter-btn").forEach((btn) => {
@@ -2548,7 +2548,7 @@ export async function renderTraining() {
       let actionBtn = "";
       if (isInjured) {
         actionBtn = `
-          <span style="background: rgba(255, 68, 68, 0.14); color: #ff6666; border: 1px solid rgba(255, 68, 68, 0.3); padding: 4px 8px; border-radius: 8px; font-size: 0.68rem; font-weight: bold;">
+          <span style="background: rgba(255, 68, 68, 0.14); color: #ff6666; border: 1px solid rgba(255, 68, 68, 0.3); padding: 4px 8px; border-radius: 8px; font-size: 0.7rem; font-weight: bold;">
             DM (Lesão)
           </span>
         `;
@@ -2574,7 +2574,7 @@ export async function renderTraining() {
 
       const tr = document.createElement("tr");
       tr.style.cssText =
-        "border-bottom: 1px solid #222; transition: background 0.2s;";
+        "border-bottom: 1px solid var(--border); transition: background 0.2s;";
       tr.onmouseover = () => (tr.style.background = "rgba(255,255,255,0.01)");
       tr.onmouseout = () => (tr.style.background = "transparent");
 
@@ -2729,7 +2729,7 @@ export async function renderTraining() {
           <div style="text-align: center; max-width: 520px; max-height: 500px; overflow-y: auto; padding-right: 5px;">
           <div style="margin-bottom: 6px; color: #f59e0b;">${uiIcon("bolt", 34)}</div>
           <h2 style="color: #fff; margin-bottom: 12px; font-weight: 900; letter-spacing: -0.5px;">BOLETIM DE <span style="color: #f59e0b;">EVOLUÇÃO</span></h2>
-          <div style="background:#141414;border:1px solid #2b2b2b;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:0.8rem;color:#cbd5e1;">
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:0.8rem;color:#cbd5e1;">
             <strong>Plano ${escapeHtml(teamReport.planLabel)}:</strong> ${staminaTag} aplicada em ${teamReport.affectedCount} atletas disponíveis.
             ${moralTxt}
           </div>
@@ -2771,8 +2771,8 @@ export async function renderTraining() {
               .join("");
 
             reportHtml += `
-              <div style="background: #111; border: 1px solid var(--border); border-radius: 12px; padding: 14px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222; padding-bottom: 8px; margin-bottom: 8px;">
+              <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 8px;">
                   <strong style="color: #fff; font-size: 0.95rem;">${escapeHtml(log.playerName)}</strong>
                   <span style="background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); color: var(--accent); padding: 2px 8px; border-radius: 8px; font-size: 0.7rem; font-weight: 900;">
                     OVR ${Math.round(p?.ovr ?? p?.rating ?? 75)}
@@ -2840,7 +2840,7 @@ export async function renderFinances(categoryFilter = "all") {
   const formatVal = (v) => formatMoney(v);
 
   const statCard = (label, value, color, icon, sub = "") => `
-    <div style="background:#111; border:1px solid color-mix(in srgb, ${color} 22%, transparent); border-radius:14px; padding:18px 20px; display:flex; flex-direction:column; gap:6px; position:relative; overflow:hidden;">
+    <div style="background:var(--surface); border:1px solid color-mix(in srgb, ${color} 22%, transparent); border-radius:14px; padding:18px 20px; display:flex; flex-direction:column; gap:6px; position:relative; overflow:hidden;">
       <div style="position:absolute; top:12px; right:14px; opacity:0.1; color:${color};"><i data-lucide="${icon}" style="width: 3rem; height: 3rem;"></i></div>
       <div style="font-size:0.7rem; color:#777; text-transform:uppercase; letter-spacing:1.2px; font-weight:800;">${label}</div>
       <div style="font-size:1.65rem; font-weight:900; color:${color}; letter-spacing:-0.5px;">${value}</div>
@@ -2866,14 +2866,14 @@ export async function renderFinances(categoryFilter = "all") {
     const sign = isRev ? "+" : "-";
     const catLabel = FINANCE_CATEGORIES[t.category || "other"] || "Outros";
     return `
-      <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:#0d0d0d; border-radius:10px; border:1px solid #1a1a1a; gap:12px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:var(--surface); border-radius:10px; border:1px solid var(--surface-2); gap:12px;">
         <div style="display:flex; align-items:center; gap:12px; min-width:0;">
           <div style="width:9px; height:9px; border-radius:50%; background:${color}; flex-shrink:0;"></div>
           <div style="min-width:0;">
             <div style="font-size:0.9rem; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(t.desc || "Transação")}</div>
             <div style="font-size:0.72rem; color:#666; margin-top:3px; display:flex; align-items:center; gap:8px;">
               <span>${escapeHtml(t.date || "")}</span>
-              <span style="background:#1a1a1a; border:1px solid #2b2b2b; color:#999; padding:1px 6px; border-radius:4px; font-size:0.62rem; font-weight:800; text-transform:uppercase;">${catLabel}</span>
+              <span style="background:var(--surface-2); border:1px solid var(--border); color:#999; padding:1px 6px; border-radius:4px; font-size:0.7rem; font-weight:800; text-transform:uppercase;">${catLabel}</span>
             </div>
           </div>
         </div>
@@ -2893,7 +2893,7 @@ export async function renderFinances(categoryFilter = "all") {
   ]
     .map(
       (c) =>
-        `<button type="button" class="fin-cat-btn" data-cat="${c.key}" style="padding: 5px 11px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; cursor: pointer; border: 1px solid ${categoryFilter === c.key ? "var(--accent)" : "#2f2f2f"}; background: ${categoryFilter === c.key ? "rgba(0,255,136,0.12)" : "#171717"}; color: ${categoryFilter === c.key ? "var(--accent)" : "#888"};">${c.label}</button>`,
+        `<button type="button" class="fin-cat-btn" data-cat="${c.key}" style="padding: 5px 11px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; cursor: pointer; border: 1px solid ${categoryFilter === c.key ? "var(--accent)" : "var(--border-strong)"}; background: ${categoryFilter === c.key ? "rgba(0,255,136,0.12)" : "var(--surface-2)"}; color: ${categoryFilter === c.key ? "var(--accent)" : "#888"};">${c.label}</button>`,
     )
     .join("");
 
@@ -2901,7 +2901,7 @@ export async function renderFinances(categoryFilter = "all") {
     <div style="max-width:1120px; margin:0 auto; padding:22px; display:flex; flex-direction:column; gap:20px;">
 
       <!-- Header -->
-      <div style="display:flex; align-items:center; justify-content:space-between; background:#111; padding:20px 26px; border-radius:16px; border:1px solid var(--border);">
+      <div style="display:flex; align-items:center; justify-content:space-between; background:var(--surface); padding:20px 26px; border-radius:16px; border:1px solid var(--border);">
         <div style="display:flex; align-items:center; gap:16px;">
           <div style="width:52px; height:52px; background:rgba(34,211,238,0.1); border-radius:50%; display:flex; align-items:center; justify-content:center; border:1px solid rgba(34,211,238,0.25);">
             <i data-lucide="landmark" style="width:28px; height:28px; color:#22d3ee;"></i>
@@ -2911,7 +2911,7 @@ export async function renderFinances(categoryFilter = "all") {
             <div style="font-size:0.8rem; color:#666; margin-top:4px; text-transform:uppercase; letter-spacing:1.3px; font-weight:700;">Balanço & Projeção • ${escapeHtml(coachInfo.teamName || "")}</div>
           </div>
         </div>
-        ${backButtonHtml("dashboard", { id: "financeBackBtn", className: "finance-back", onclick: "window.switchMainView('dashboard')", style: "background:#1a1a1a; border:1px solid #333; color:#888; padding:10px 20px; border-radius:10px; cursor:pointer; font-size:0.82rem;" })}
+        ${backButtonHtml("dashboard", { id: "financeBackBtn", className: "finance-back", onclick: "window.switchMainView('dashboard')", style: "background:var(--surface-2); border:1px solid var(--border); color:#888; padding:10px 20px; border-radius:10px; cursor:pointer; font-size:0.82rem;" })}
       </div>
 
       <!-- KPI Cards -->
@@ -2924,15 +2924,15 @@ export async function renderFinances(categoryFilter = "all") {
       </div>
 
       <!-- Demonstrativo por Categoria -->
-      <div style="background:#111; border:1px solid var(--border); border-radius:14px; padding:18px 22px;">
+      <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px 22px;">
         <h3 style="margin:0 0 14px 0; font-size:0.76rem; color:#777; text-transform:uppercase; letter-spacing:1.4px; font-weight:800;">Balanço por Categoria</h3>
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:10px;">
           ${catTotals
             .map((c) => {
               const col = c.net > 0 ? "var(--accent)" : c.net < 0 ? "#ff4444" : "#666";
               const s = c.net > 0 ? "+" : "";
-              return `<div style="background:#161616; border:1px solid #252525; border-radius:10px; padding:10px 12px;">
-                <div style="font-size:0.65rem; color:#777; font-weight:800; text-transform:uppercase;">${c.label}</div>
+              return `<div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 12px;">
+                <div style="font-size:0.7rem; color:#777; font-weight:800; text-transform:uppercase;">${c.label}</div>
                 <div style="font-size:1.05rem; font-weight:900; color:${col}; margin-top:4px;">${s}${formatVal(c.net)}</div>
               </div>`;
             })
@@ -2941,7 +2941,7 @@ export async function renderFinances(categoryFilter = "all") {
       </div>
 
       <!-- Histórico de Transações com Filtro -->
-      <div style="background:#111; border:1px solid var(--border); border-radius:14px; padding:20px 24px; flex:1;">
+      <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px 24px; flex:1;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
           <h3 style="margin:0; font-size:0.78rem; color:#777; text-transform:uppercase; letter-spacing:1.5px; font-weight:800;">Extrato de Transações (${filteredTransactions.length})</h3>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">${catFiltersHtml}</div>

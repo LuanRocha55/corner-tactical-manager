@@ -15,6 +15,17 @@ import { getTeamLogoHTML, normalizeTeamName } from "./uiGraphics.js";
 import { getCompetitionTheme } from "./competitionTheme.js";
 import { escapeHtml, formatMoney, parseGameDate, toGameDateStr, isTransferWindowOpen } from "../core/appUtils.js";
 
+// "FC Bayern München" vira "Bayern München", nunca "FC"; "São Paulo" fica inteiro.
+const CLUB_TOKENS = /^(?:\d+\.|a?fc|cf|ac|as|sc|sv|ss|ssc|us|ud|cd|ca|cr|ec|se|rc|rcd|tsg|tsv|vfb|vfl|bsc|bk|if|fk|nk|sk|kv|krc|club|clube)$/i;
+export function shortClubName(name) {
+  const all = String(name || "").trim().split(/\s+/);
+  const words = [...all];
+  while (words.length > 1 && CLUB_TOKENS.test(words[0])) words.shift();
+  while (words.length > 1 && CLUB_TOKENS.test(words.at(-1))) words.pop();
+  while (words.length > 1 && (words.join(" ").length > 18 || /^(?:da|de|do|dos|das|di|&|e)$/i.test(words.at(-1)))) words.pop();
+  return words.join(" ");
+}
+
 const WD = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const MO = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const MONTHS = ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
@@ -230,7 +241,7 @@ function nextMatchHtml({ fixture, next, info, userT, oppT, fifaToday, myTeam }) 
   if (fav) {
     const [ph, pa] = favoritism(h.avg, a.avg);
     const seg = (t, p) => `<${t.side === "user" ? "u" : "i"} style="width:${p}%"></${t.side === "user" ? "u" : "i"}>`;
-    const short = (t) => esc(t.name.split(/\s+/)[0]);
+    const short = (t) => esc(shortClubName(t.name));
     fav.innerHTML = `<span class="fl">Favoritismo <em>· pela força do elenco e o mando de campo</em></span><span title="${esc(h.name)}">${short(h)} <small>${ph}%</small></span><div class="tr" role="img" aria-label="${esc(`${h.name} ${ph}%, ${a.name} ${pa}%`)}">${seg(h, ph)}${seg(a, pa)}</div><span title="${esc(a.name)}"><small>${pa}%</small> ${short(a)}</span>`;
   }
 }
@@ -267,7 +278,7 @@ export async function renderPainel(info) {
   // Jogar do cabeçalho: "· Vitória × Vasco · fora", como na maquete.
   const playMatch = document.getElementById("headerPlayMatch");
   if (playMatch) {
-    const short = (n) => esc(String(n || "").split(/\s+/)[0]);
+    const short = (n) => esc(shortClubName(n));
     playMatch.innerHTML = fifaToday
       ? ` · ${esc(shortEvent(fifaToday.name))}`
       : fixture

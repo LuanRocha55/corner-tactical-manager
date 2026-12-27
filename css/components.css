@@ -11,7 +11,7 @@
 .pos-chip {
   padding: 4px 8px;
   border-radius: 6px;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 700;
   cursor: pointer;
   background: var(--surface-2);
@@ -75,7 +75,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.6rem;
+  font-size: 0.7rem;
   z-index: 10;
 }
 
@@ -247,7 +247,7 @@
 }
 
 .spec-archetype {
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   font-weight: 800;
   color: #f8fafc;
   background: rgba(56, 189, 248, 0.14);
@@ -258,7 +258,7 @@
 }
 
 .spec-pill {
-  font-size: 0.63rem;
+  font-size: 0.7rem;
   font-weight: 600;
   color: #cbd5e1;
   background: rgba(255, 255, 255, 0.05);
@@ -304,7 +304,7 @@
 }
 
 .spec-style-sub {
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   color: #94a3b8;
   margin-top: 2px;
   white-space: nowrap;
@@ -377,7 +377,7 @@
 }
 
 .spec-cat-title {
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -495,7 +495,7 @@
 .sync-mode-badge {
   background: linear-gradient(135deg, var(--accent), var(--accent-strong));
   color: var(--on-accent);
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 800;
   padding: 3px 8px;
   border-radius: 999px;
@@ -584,7 +584,7 @@ option {
 
 .badge-btn {
   cursor: pointer;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 700;
   padding: 5px 9px;
   border-radius: 6px;
@@ -640,7 +640,7 @@ option {
 }
 
 .stat-mini-box label {
-  font-size: 0.56rem;
+  font-size: 0.7rem;
   color: var(--text-dim);
   font-weight: 800;
   margin-bottom: 2px;
@@ -684,7 +684,7 @@ option {
   color: var(--text);
   padding: 1px 5px;
   border-radius: 4px;
-  font-size: 0.52rem;
+  font-size: 0.7rem;
   font-weight: 700;
   white-space: nowrap;
   margin-top: 2px;
@@ -774,7 +774,7 @@ option {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   font-weight: 800;
   color: var(--text);
   background: var(--surface-3);
@@ -872,7 +872,7 @@ option {
 .pc-captain {
   background: var(--warning);
   color: var(--on-action);
-  font-size: 0.55rem;
+  font-size: 0.7rem;
   font-weight: 900;
   width: 15px;
   height: 15px;
@@ -906,7 +906,7 @@ option {
   transform: translateX(-50%);
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   font-weight: 900;
   padding: 2px 8px;
   border-radius: 999px;
@@ -940,7 +940,7 @@ option {
 }
 
 .reserve-card-meta {
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   color: var(--text-muted);
   margin-top: 4px;
 }
@@ -953,7 +953,7 @@ option {
 }
 
 .player-card-pos {
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   font-weight: 800;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -1057,7 +1057,7 @@ option {
 .player-card .captain-armband-mini {
   background: var(--warning);
   color: var(--on-action);
-  font-size: 0.55rem;
+  font-size: 0.7rem;
   font-weight: 900;
   width: 14px;
   height: 14px;
@@ -1073,7 +1073,7 @@ option {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   background: transparent;
   border: none;
   margin: 0 4px;
@@ -1097,7 +1097,7 @@ option {
     height: 18px;
   }
   .player-card-pos {
-    font-size: 0.58rem;
+    font-size: 0.7rem;
   }
   .player-card-ovr {
     font-size: 0.74rem;
@@ -1105,7 +1105,7 @@ option {
     min-width: 24px;
   }
   .player-card-name {
-    font-size: 0.68rem;
+    font-size: 0.7rem;
   }
 }
 
@@ -1171,13 +1171,19 @@ option {
     display: none;
   }
 }
+/* Quatro defensores com foto não cabem em pé num campo de até 760px (1920x1080). */
+@container pitch (max-height: 760px) {
+  .player-card-photo {
+    display: none;
+  }
+}
 @container pitch (max-width: 900px) {
   .player-card {
     max-width: min(96px, 11.5cqw);
     min-width: 60px;
   }
   .player-card-name {
-    font-size: 0.64rem;
+    font-size: 0.7rem;
   }
 }
 
@@ -1354,7 +1360,7 @@ svg.empty-state-icon {
   border-radius: 4px;
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
 }
 
