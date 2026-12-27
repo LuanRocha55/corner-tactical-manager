@@ -232,7 +232,7 @@ input[type="range"]::-webkit-slider-runnable-track {
   gap: 10px;
   overflow-x: auto;
   overflow-y: hidden;
-  min-height: 178px;
+  min-height: 150px;
   /* Folga para o hover (translateY -3px) e a sombra não serem cortados */
   padding-top: 4px;
   padding-bottom: 8px;
@@ -252,8 +252,8 @@ input[type="range"]::-webkit-slider-runnable-track {
   align-items: center;
   justify-content: center;
   text-align: center;
-  min-width: 130px;
-  max-width: 150px;
+  min-width: 146px;
+  max-width: 164px;
   flex-shrink: 0;
   user-select: none;
 }
@@ -279,7 +279,7 @@ input[type="range"]::-webkit-slider-runnable-track {
     padding: 10px 16px;
   }
   .reserve-item {
-    min-width: 112px;
+    min-width: 134px;
     padding: 10px;
   }
 }

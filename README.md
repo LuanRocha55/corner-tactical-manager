@@ -267,7 +267,7 @@ O `index.html` inclui um monitor de inicialização que detecta abertura incorre
 * **Telas dedicadas da partida:** Pré-jogo → Jogo → Banco → Pós-jogo (no lugar do modal), com tema da competição, fluxo da partida, linha do tempo, notas SofaScore dos dois times e impacto na tabela/agregado.
 * **Painel e navegação:** Painel reorganizado e botão *Jogar* único no canto direito do cabeçalho.
 * **Partida:** acréscimos reais nos dois tempos, adversário com substituições táticas e por desgaste, e descanso mínimo de 3 dias entre jogos. A referência da semente `424242` mudou de 2x1 para 3x0.
-* **Elenco e scouting:** habilidades específicas e perfil técnico no elenco, na ficha, no Mercado, nas Ligas e nas Seleções, e coluna de jogos ordenável.
+* **Elenco e scouting:** habilidades específicas e perfil técnico na ficha, no Mercado, nas Ligas e nas Seleções, e coluna de jogos ordenável.
 * **Correções de playtest:** calibração de OVR da API nativa (sem travar em 84), XI balanceado, técnico do adversário preenchido, bloqueio de substituições da IA aos 90+, MVP unificado entre pós-jogo/Inbox/histórico, posições táticas preservadas do pré-jogo ao pós-jogo, perfil do treinador sem rolagem e com contraste corrigido, concordância singular/plural na narração, alerta de exaustão restrito a desgaste real, volume realista de faltas e escanteios sem gastar sorteio da partida e vírgula decimal padronizada.
 
 ### 3.11.0

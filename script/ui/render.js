@@ -8,6 +8,7 @@ import {
   renderOvrBadge,
   formatOvr,
   renderStaminaBar,
+  renderTopSkills,
   renderStatusBadges,
   renderMatchNoteBadge,
   renderDetailedSkillsGrid,
@@ -429,8 +430,8 @@ export function renderBench(reservas, benchSortValue) {
         ${renderStatusBadges(p, { showForm: true, showCaptain: true, showMatchStatus: true })}
         ${renderOvrBadge(pRating, 1)}
       </div>
-      <svg class="player-silhouette" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
       <div class="reserve-card-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+      ${renderTopSkills(p)}
       ${renderStaminaBar(fitLevel)}
       <div class="reserve-card-meta">Nº ${p.number || "--"} | ${p.age || "--"}A | <span style="color:var(--accent); font-weight:bold;">${formatMoney(getPlayerMarketValue(p))}</span></div>
     `;
@@ -816,13 +817,11 @@ export function renderPitchPlayers(titulares, format, squad) {
         ${renderStatusBadges(p, { showForm: true, showCaptain: false, showMatchStatus: false })}
         ${renderOvrBadge(displayRating, 1)}
       </div>
-      <div class="player-card-photo">
-        <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-      </div>
       <div class="player-card-name-row">
         <div class="player-card-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
         ${renderStatusBadges(p, { showForm: false, showCaptain: true, showMatchStatus: true })}
       </div>
+      ${renderTopSkills(p)}
       ${renderStaminaBar(fitLevel)}
     `;
 
@@ -1059,7 +1058,7 @@ export async function updateDashboardCoach(info) {
   if (styleEl) styleEl.innerText = `DNA: ${formatTacticalStylePt(info.playstyle)}`;
   if (teamEl) teamEl.innerText = normalizeTeamName(info.teamName) || "--";
   if (teamLogoEl && info.teamName) {
-    teamLogoEl.innerHTML = getTeamLogoHTML(info.teamName, "", 32);
+    teamLogoEl.innerHTML = getTeamLogoHTML(info.teamName, "", 38);
     loadBadgesLazy();
   }
 

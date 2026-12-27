@@ -313,22 +313,19 @@
   gap: calc(12 * var(--k));
 }
 .mx-crest {
-  width: calc(52 * var(--k));
-  height: calc(52 * var(--k));
-  border-radius: calc(12 * var(--k));
+  width: calc(60 * var(--k));
+  height: calc(60 * var(--k));
   display: grid;
   place-items: center;
   flex: none;
-  background: #ffffff0d;
-  border: 1px solid var(--mx-ln);
 }
 .mx-crest > div {
   width: 100% !important;
   height: 100% !important;
 }
 .mx-crest img {
-  width: 84% !important;
-  height: 84% !important;
+  width: 100% !important;
+  height: 100% !important;
 }
 .mx-id h2 {
   margin: 0;
@@ -1714,14 +1711,15 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: calc(5 * var(--k));
+  gap: calc(4 * var(--k));
 }
 .mx-reslist .sub-list-item {
   background: var(--mx-p2);
   border: 1px solid transparent;
   border-radius: calc(7 * var(--k));
-  padding: calc(5 * var(--k)) calc(8 * var(--k));
+  padding: calc(3 * var(--k)) calc(8 * var(--k));
   font-size: calc(13 * var(--k));
+  line-height: 1.2;
   color: var(--mx-t);
   flex: none;
   gap: 0;
@@ -1735,8 +1733,8 @@
 }
 .mx-reslist .sim-sub-row {
   display: grid;
-  grid-template-columns: calc(32 * var(--k)) minmax(0, 1fr) auto auto calc(38 * var(--k));
-  gap: calc(6 * var(--k));
+  grid-template-columns: calc(32 * var(--k)) minmax(0, 1fr) auto calc(38 * var(--k));
+  gap: 0 calc(6 * var(--k));
   align-items: center;
 }
 .mx-reslist .pc-pos {
@@ -1755,14 +1753,32 @@
   color: var(--mx-m);
   font-weight: 600;
 }
+/* Habilidades embaixo do nome: os rótulos por extenso não cabem ao lado. */
+.mx-reslist .sim-sub-row > :not(.sub-name, .sim-sub-attrs) {
+  grid-row: 1 / 3;
+}
 .mx-reslist .sim-sub-attrs {
+  grid-area: 2 / 2;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   font-size: max(10.5px, calc(10 * var(--k)));
   color: var(--mx-m);
   gap: calc(3 * var(--k));
   font-weight: 500;
 }
+.mx-reslist .sim-sub-attr {
+  display: flex;
+  gap: calc(3 * var(--k));
+  min-width: 0;
+}
+/* Sem espaço, quem encurta é o nome da habilidade; o número fica sempre visível. */
+.mx-reslist .sim-sub-attr > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .mx-reslist .sim-sub-attr + .sim-sub-attr::before {
-  content: "· ";
+  content: "·";
 }
 .mx-reslist .sim-sub-ovr-label {
   display: none;
@@ -2292,8 +2308,8 @@
   text-align: right;
 }
 .pn-tm .mx-crest {
-  width: calc(50 * var(--k));
-  height: calc(50 * var(--k));
+  width: calc(60 * var(--k));
+  height: calc(60 * var(--k));
 }
 .pn-tm h2 {
   margin: 0;
@@ -2571,30 +2587,22 @@
 }
 .pn-cd .cr {
   position: absolute;
-  right: calc(6 * var(--k));
+  right: calc(5 * var(--k));
   top: calc(4 * var(--k));
-  width: calc(20 * var(--k));
-  height: calc(20 * var(--k));
-  border-radius: calc(6 * var(--k));
-  background: #fff;
-  box-shadow: 0 2px 6px #0007;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
+  width: calc(28 * var(--k));
+  height: calc(28 * var(--k));
 }
 .pn-cd .cr > div {
   width: 100% !important;
   height: 100% !important;
 }
 .pn-cd .cr img {
-  width: 86% !important;
-  height: 86% !important;
+  width: 100% !important;
+  height: 100% !important;
 }
 .pn-cd .cr .team-badge-fallback {
   width: 100% !important;
   height: 100% !important;
-  border-radius: 0 !important;
   font-size: max(10.5px, calc(7 * var(--k))) !important;
 }
 .pn-cd .sc {

@@ -78,7 +78,7 @@ import {
   sortByDisplayPosition,
   renderMatchNoteBadge,
   renderStaminaBar,
-  topAttributes,
+  bestSpecificSkills,
   getStaminaColor,
 } from "../ui/cardComponents.js";
 import { playSound as playSoundRaw, soundGoal, soundMiss, soundWhistle } from "./audio.js";
@@ -1265,7 +1265,7 @@ export async function openMatchSimulation(options = {}) {
     }
     const other = swapP || inP;
     const inMeta = other
-      ? [fitHtml(other), ...topAttributes(other, 2).map((a) => `${escapeHtml(a.label)} <b>${a.val}</b>`)].join(" ")
+      ? [fitHtml(other), ...bestSpecificSkills(other).map((a) => `${escapeHtml(a.label)} <b>${a.val}</b>`)].join(" ")
       : "";
     const inPos = swapP ? slots[selectedOutIdx]?.pos : inP?.aptitude?.[0];
     if (swapOutEl) swapOutEl.innerHTML = swapCardHtml("Sai", outP, slots[selectedOutIdx]?.pos, outMeta, "Toque num titular no campo");
@@ -1325,7 +1325,7 @@ export async function openMatchSimulation(options = {}) {
       const slotPos = slots[selectedOutIdx]?.pos || "?";
       const natural = outP.aptitude?.[0] || "?";
       const move = describePositionMove(outP, slotPos);
-      const fortes = topAttributes(outP, 2).map((a) => `${a.label} ${a.val}`).join(" · ");
+      const fortes = bestSpecificSkills(outP).map((a) => `${a.label} ${a.val}`).join(" · ");
       // Nome, posição e energia já estão no cartão SAI: aqui só o que ele não mostra.
       const lines = [
         fortes ? `Fortes: ${escapeHtml(fortes)}` : "",
@@ -1668,13 +1668,13 @@ export async function openMatchSimulation(options = {}) {
     if (selectedInIdx !== -1 && homeBench[selectedInIdx]?.substitutedOut) selectedInIdx = -1;
 
     // Mesmo cartão compacto (uma linha) para titular e reserva: posição, nome
-    // inteiro (quebra linha, marcadores fora do nome), 2 melhores atributos, OVR e energia.
+    // inteiro (quebra linha, marcadores fora do nome), 2 melhores habilidades, OVR e energia.
     const playerRowHtml = ({ idx, p, pos, selected, classes = "", style = "", tag = "", markers = "", title = "", energyLabel = "ENERGIA" }) => {
       const fit = Math.floor(p.currentStamina ?? 100);
       const realOvr = Number(p.ovr ?? p.rating) || 75;
       const safeName = escapeHtml(p.name);
-      const attrs = topAttributes(p)
-        .map((a) => `<span class="sim-sub-attr" title="${escapeHtml(a.label)} ${a.val}">${escapeHtml(a.label)} <b>${a.val}</b></span>`)
+      const attrs = bestSpecificSkills(p)
+        .map((a) => `<span class="sim-sub-attr" title="${escapeHtml(a.label)} ${a.val}"><span>${escapeHtml(a.label)}</span> <b>${a.val}</b></span>`)
         .join("");
       return `<div class="sub-list-item ${selected ? "selected" : ""} ${classes}" data-idx="${idx}" tabindex="0" role="button" aria-pressed="${selected ? "true" : "false"}"${style ? ` style="${style}"` : ""} title="${title || safeName}">
           <div class="sim-sub-row">

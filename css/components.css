@@ -611,15 +611,6 @@ option {
   color: var(--text);
 }
 
-.player-silhouette {
-  width: 45px;
-  height: 45px;
-  margin: 10px 0;
-  fill: var(--text-dim);
-  background: var(--surface-2);
-  border-radius: 50%;
-  border: 1px solid var(--border);
-}
 
 /* Simulation View Specifics */
 .stat-mini-box {
@@ -711,25 +702,6 @@ option {
   transition: transform 0.25s var(--ease), border-color 0.25s ease,
     box-shadow 0.25s ease, background-color 0.25s ease;
   user-select: none;
-}
-
-.player-card-photo {
-  width: 38px;
-  height: 38px;
-  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--text-muted) 14%, transparent), color-mix(in srgb, var(--bg-elevated) 60%, transparent));
-  border-radius: 50%;
-  margin: 2px auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid color-mix(in srgb, var(--text-muted) 22%, transparent);
-  overflow: hidden;
-}
-
-.player-card-photo svg {
-  width: 26px;
-  height: 26px;
-  fill: color-mix(in srgb, var(--text) 34%, transparent);
 }
 
 .player-card:hover {
@@ -987,7 +959,6 @@ option {
   flex: 1;
   min-width: 0;
   max-width: 100%;
-  min-height: 27px;
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--text);
@@ -1000,6 +971,34 @@ option {
   line-height: 1.1;
   word-break: break-word;
   text-shadow: 0 1px 3px color-mix(in srgb, var(--shadow-color) 90%, transparent);
+}
+
+/* Duas melhores habilidades: nome à esquerda, número à direita. */
+.top-skills {
+  width: 100%;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+.top-skills > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.top-skills span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.top-skills b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.reserve-item .top-skills {
+  margin: 6px 0;
+  font-size: 0.76rem;
+  line-height: 1.35;
 }
 
 .player-card-status-icons {
@@ -1087,15 +1086,6 @@ option {
     gap: 2px;
     border-radius: 10px;
   }
-  .player-card-photo {
-    width: 28px;
-    height: 28px;
-    margin: 1px auto;
-  }
-  .player-card-photo svg {
-    width: 18px;
-    height: 18px;
-  }
   .player-card-pos {
     font-size: 0.7rem;
   }
@@ -1114,9 +1104,6 @@ option {
     padding: 3px 6px;
     min-width: 68px;
     max-width: 96px;
-  }
-  .player-card-photo {
-    display: none;
   }
 }
 
@@ -1162,19 +1149,20 @@ option {
    jogadores da mesma linha não se sobreponham em formações com 5 na linha. */
 @container pitch (max-height: 620px) {
   .player-card {
-    max-width: min(108px, 12cqw);
+    max-width: min(116px, 12cqw);
     min-width: 64px;
-    padding: 3px 6px;
-    gap: 2px;
+    padding: 1px 6px 2px;
+    gap: 0;
   }
-  .player-card-photo {
-    display: none;
+  /* Linha de quatro num notebook: 74px entre um defensor e outro. */
+  .player-card-name-row {
+    margin: 1px 0 0;
   }
-}
-/* Quatro defensores com foto não cabem em pé num campo de até 760px (1920x1080). */
-@container pitch (max-height: 760px) {
-  .player-card-photo {
-    display: none;
+  .player-card-name {
+    -webkit-line-clamp: 1;
+  }
+  .player-card .top-skills {
+    line-height: 1.1;
   }
 }
 @container pitch (max-width: 900px) {

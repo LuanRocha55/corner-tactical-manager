@@ -16,6 +16,11 @@
 - Cada tipo de lance tem várias frases, que só se repetem depois de todas usadas. O gol diz o que mudou no placar, e o intervalo e o apito final comentam o resultado.
 - Placares, sorteios e estatísticas não mudam. A referência 424242 foi regravada só por causa do texto dos gols.
 
+### Elenco, Prancheta e escolha de time
+- Elenco sem a coluna *Perfil & Habilidades*, que fica só no perfil do jogador. *Grupo* perdeu a etiqueta e ganhou um botão maior de subir ou descer; a célula inteira responde ao clique.
+- As cartas da Prancheta, do banco de reservas e do Banco da partida mostram as duas habilidades específicas de maior nota do jogador, no lugar dos atributos.
+- Escolha de campeonato e de time com uma caixa só por cartão, e escudos maiores nela, na Liga, no Painel, no Mercado e no pré-jogo.
+
 ### Telas no desktop
 - Letra mínima legível em todas as telas, e as telas em coluna crescem com a janela em 1920x1080.
 - Elenco inteiro em 1366x768, cartas da Prancheta sem sobreposição, OVR visível nas ligas com quatro fileiras de clubes e nome curto correto no Painel ("Bayern München", não "FC").
