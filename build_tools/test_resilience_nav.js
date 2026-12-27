@@ -548,8 +548,8 @@ test("Navigation: switchMainView alterna corretamente todas as 13 telas, header/
     assert.equal(mockDom.mainContent.scrollTop, 0);
 
     for (const [otherView, otherElId] of Object.entries(viewToElementId)) {
-      // O Painel de 16/12 é uma grade sem rolagem, como as telas da partida.
-      const expectedDisplay = otherView === view ? (view === "dashboard" ? "grid" : "block") : "none";
+      // Painel (16/12) e Mercado (17/12) são grades sem rolagem, como as telas da partida.
+      const expectedDisplay = otherView === view ? (["dashboard", "transfer"].includes(view) ? "grid" : "block") : "none";
       assert.equal(
         mockDom.byId.get(otherElId).style.display,
         expectedDisplay,
@@ -2158,7 +2158,7 @@ test("Graves: Voltar com regra única (ícone, rótulo com destino e destino pre
   }
   // Os Voltar estáticos do index.html usam a mesma seta e dizem o destino.
   const staticBacks = [...sources["index.html"].matchAll(/<button[^>]*\bbtn-back\b[^>]*>([\s\S]*?)<\/button>/g)];
-  assert.ok(staticBacks.length >= 6, `poucos botões Voltar padronizados: ${staticBacks.length}`);
+  assert.ok(staticBacks.length >= 5, `poucos botões Voltar padronizados: ${staticBacks.length}`);
   for (const [, inner] of staticBacks) {
     assert.match(inner, /data-lucide="arrow-left"/);
     assert.match(inner, /Voltar (?:ao|à|aos|às) /);
@@ -2168,7 +2168,6 @@ test("Graves: Voltar com regra única (ícone, rótulo com destino e destino pre
 
   assert.equal(BackNav.backLabel("dashboard"), "Voltar ao Painel");
   assert.equal(BackNav.backLabel("table"), "Voltar ao Elenco");
-  assert.equal(BackNav.backLabel("marketSearch"), "Voltar à Busca");
 
   // Perfil do jogador: o rótulo mostra a tela de origem, a mesma que goBackView usa.
   ViewsMod.resetViewState();
@@ -2178,15 +2177,8 @@ test("Graves: Voltar com regra única (ícone, rótulo com destino e destino pre
   ViewsMod.goBackView("dashboard");
   assert.equal(ViewsMod.getCurrentView(), "table");
 
-  // Mercado: em Minhas Vendas o Voltar vai para a busca; ao reabrir o Mercado, volta ao Painel.
-  const marketBack = mockDom.byId.get("navTransferDashboardBtn");
-  BackNav.setBackButton(marketBack, "marketSearch");
-  assert.equal(marketBack.dataset.backTo, "marketSearch");
-  assert.match(marketBack.innerHTML, /Voltar à Busca/);
-  ViewsMod.switchMainView("transfer");
-  assert.equal(marketBack.dataset.backTo, "dashboard");
-  assert.match(marketBack.innerHTML, /Voltar ao Painel/);
-  assert.match(sources["script/ui/uiEvents.js"], /backTo === "marketSearch"[\s\S]{0,120}transferTabBuyBtn/);
+  // Mercado (17/12): sem Voltar próprio, sai pelas abas do cabeçalho como o Painel.
+  assert.doesNotMatch(sources["index.html"], /navTransferDashboardBtn/);
 });
 
 test("Graves: Painel abre sem piscar o menu e o cabeçalho não muda de lugar", () => {
@@ -2311,11 +2303,11 @@ test("Baixos: xG, dinheiro, OVR inteiro, pós-jogo na ordem do placar, saída ú
   assert.match(html, /<span class="nowrap">Corner Tactical Manager<\/span> &bull; <span class="nowrap">Simulador Tático de Futebol<\/span>/);
   assert.match(css, /\.subtitle-main {\s*text-wrap: balance;/);
 
-  // Mercado: estado vazio padrão (busca inicial, filtros sem resultado, sem vendas, sem propostas).
+  // Mercado: toda lista vazia diz o que aconteceu e o que fazer.
   assert.match(Cards.renderEmptyState("search", "Nada"), /class="empty-state"[\s\S]*Nada/);
   assert.match(html, /id="transferResultsList"[\s\S]{0,400}class="empty-state"/);
-  const market = read("script/core/transferMarket.js");
-  assert.ok((market.match(/renderEmptyState\(/g) || []).length >= 4);
+  const market = read("script/ui/marketView.js");
+  assert.ok((market.match(/\bempty\("/g) || []).length >= 4);
 });
 
 test("Contratos: zerado sai de graça respeitando 11 atletas e goleiro; renovação custa 3 salários", async () => {
@@ -2473,9 +2465,9 @@ test("Sem clube: liberado vai para a lista do Mercado por 6 meses", async () => 
   const core = fs.readFileSync(path.resolve(__dirname, "../script/core/appCore.js"), "utf8");
   assert.match(core, /toFreeAgentEntries\(departedByContract, coach\.currentDate/);
   assert.match(core, /if \(monthsToClose > 0\) \{\s*coach\.freeAgents = pruneFreeAgents/);
-  const market = fs.readFileSync(path.resolve(__dirname, "../script/core/transferMarket.js"), "utf8");
-  assert.match(market, /Sem clube \(agentes livres\)/);
-  assert.match(market, /signFreeAgent\(p\.faId\)/);
+  const market = fs.readFileSync(path.resolve(__dirname, "../script/ui/marketView.js"), "utf8");
+  assert.match(market, /free: \["sf", "Sem clube"\]/);
+  assert.match(market, /signFreeAgent\(d\.free\)/);
   const editor = fs.readFileSync(path.resolve(__dirname, "../script/player/playerEditor.js"), "utf8");
   assert.match(editor, /contractMonths: FREE_AGENT_CONTRACT_MONTHS/);
 });

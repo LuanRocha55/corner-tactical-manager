@@ -14,6 +14,7 @@
     "test:tools": "node --test build_tools/test_pipeline.js",
     "test:app": "node --test build_tools/test_resilience_nav.js build_tools/test_ai_match_sim.js build_tools/test_selecoes_convocacao.mjs",
     "test:rng": "node --test build_tools/test_rng_determinism.mjs build_tools/test_fingerprint_424242.mjs",
+    "test:market": "node --test build_tools/test_market.mjs",
     "test:crests": "node --test build_tools/test_crests.mjs",
     "test:career-events": "node --test build_tools/test_career_events.mjs",
     "test:squad-groups": "node --test build_tools/test_squad_groups.mjs",

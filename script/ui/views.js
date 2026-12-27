@@ -6,7 +6,6 @@ import {
 } from "./render.js";
 import { setTableView } from "./uiTableView.js";
 import { showToast } from "./uiUtils.js";
-import { setBackButton } from "./backNav.js";
 
 const KNOWN_VIEWS = new Set([
   "dashboard",
@@ -209,22 +208,11 @@ export function switchMainView(viewName, options = {}) {
     renderTeamStats();
   } else if (resolvedView === "transfer") {
     if (sidebar) sidebar.style.display = "none";
-    if (transfer) transfer.style.display = "block";
+    if (transfer) transfer.style.display = "grid";
     if (bench) bench.style.display = "none";
 
-    // Resetar abas do Mercado para Comprar por padrão
-    const buySec = document.getElementById("marketBuySection");
-    const sellSec = document.getElementById("marketSellSection");
-    if (buySec) buySec.style.display = "grid";
-    if (sellSec) sellSec.style.display = "none";
-    const buyBtn = document.getElementById("transferTabBuyBtn");
-    const sellBtn = document.getElementById("transferTabSellBtn");
-    if (buyBtn) buyBtn.className = "btn-primary";
-    if (sellBtn) sellBtn.className = "btn-secondary";
-    setBackButton(document.getElementById("navTransferDashboardBtn"), "dashboard");
-
-    import("../core/transferMarket.js")
-      .then((m) => m.initTransferMarket())
+    import("./marketView.js")
+      .then((m) => m.openMarket(options))
       .catch(handleDynamicViewError);
   } else if (resolvedView === "negotiation") {
     if (sidebar) sidebar.style.display = "none";

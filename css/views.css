@@ -473,18 +473,6 @@
   overflow: hidden;
 }
 
-.market-buy-grid {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 20px;
-}
-
-.market-sell-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 25px;
-}
-
 .team-stats-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -626,13 +614,6 @@
   height: 4px;
 }
 
-.negotiation-grid {
-  display: grid;
-  grid-template-columns: minmax(270px, 340px) 1fr minmax(280px, 360px);
-  gap: 25px;
-  flex: 1;
-}
-
 .finance-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -649,9 +630,6 @@
       "skills    skills";
     padding: 14px;
   }
-  .negotiation-grid {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 @media (max-width: 1150px) {
@@ -661,15 +639,8 @@
 }
 
 @media (max-width: 1024px) {
-  .market-buy-grid,
-  .market-sell-grid {
-    grid-template-columns: 1fr;
-  }
   .finance-kpi-grid {
     grid-template-columns: repeat(2, 1fr);
-  }
-  .negotiation-grid {
-    grid-template-columns: 1fr;
   }
 }
 

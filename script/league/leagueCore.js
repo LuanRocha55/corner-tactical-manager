@@ -1,7 +1,8 @@
 import { careerRNG } from "../core/rng.js";
 import { simulateAiMatch, simulatePenaltyShootout } from "./aiMatchSim.js";
 import { Storage } from "../core/appStorage.js";
-import { applyMatchResults, squad } from "../core/appCore.js";
+import { applyMatchResults, saveToLocal, squad } from "../core/appCore.js";
+import { advanceMarketAndSave } from "../core/marketData.js";
 import { renderLeagueData, updateLeagueState } from "./leagueRenderer.js";
 import { LEAGUES } from "./leagueConfig.js";
 import { showCustomModal } from "../ui/uiModal.js";
@@ -1654,7 +1655,7 @@ export async function createNewLeague(
       coach.currentDate = getSeasonStartDate(baseYear, coach.calendarType || (isEuro ? "eu" : "br"));
       coach.weekDayOffset = 0;
       coach.trainingUsed = false;
-      await Storage.saveCoachInfo(coach);
+      await advanceMarketAndSave(coach, saveToLocal);
     }
   }
 

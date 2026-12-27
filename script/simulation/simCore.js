@@ -15,6 +15,7 @@ import { showCustomModal } from "../ui/uiModal.js";
 import { switchMainView } from "../ui/uiMain.js";
 import { setTableView } from "../ui/uiTableView.js";
 import { Storage } from "../core/appStorage.js";
+import { advanceMarketAndSave } from "../core/marketData.js";
 import { getNextUserFixture, getNationalCupName } from "../league/leagueMain.js";
 import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 import {
@@ -5410,7 +5411,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     d.setDate(d.getDate() + advanceDays);
     coachInfo.currentDate = toGameDateStr(d);
     coachInfo.trainingUsed = false;
-    await Storage.saveCoachInfo(coachInfo);
+    await advanceMarketAndSave(coachInfo, saveToLocal);
 
     if (userNatCode && coachRoundResults.length > 0) {
       const history = (await Storage.getMatchHistory()) || [];

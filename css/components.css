@@ -419,13 +419,6 @@
   border-radius: 999px;
 }
 
-.pc-market-card-expanded {
-  width: 100%;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
 .playstyle-option {
   position: relative;
   display: block;
@@ -950,26 +943,6 @@ option {
   font-size: 0.64rem;
   color: var(--text-muted);
   margin-top: 4px;
-}
-
-.pc-market-card {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px 16px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 6px;
-  box-shadow: var(--specular);
-  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
-}
-
-.pc-market-card:hover {
-  border-color: var(--accent);
-  background: var(--surface-3);
 }
 
 .player-card-header {

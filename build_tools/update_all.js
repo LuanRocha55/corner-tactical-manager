@@ -23,6 +23,8 @@ const {
   mergeBrasileiraoIntoRows,
 } = require("./organize_south_america.js");
 
+const { writeMarketIndex } = require("./build_market_index.js");
+
 function readCsvMetrics(csvPath) {
   if (!csvPath || !fs.existsSync(csvPath)) {
     return { playerCount: 0, topPlayers: [] };
@@ -325,6 +327,8 @@ async function runFullUpdate({
       cleanOrphans: !keepOrphans,
       dryRun,
     });
+    // Índice da tela de Mercado: só quando a base de verdade mudou (testes usam pasta temporária).
+    if (!dryRun && path.resolve(outDir) === path.resolve(__dirname, "../data/teams")) writeMarketIndex();
   }
 
   let sqliteResult;

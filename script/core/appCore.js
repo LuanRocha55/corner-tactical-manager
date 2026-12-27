@@ -13,10 +13,9 @@ import {
   maybeOfferMonthEvent,
 } from "./careerEvents.js";
 import { showCustomModal } from "../ui/uiModal.js";
+import { runMarketTick, postMarketNews } from "./marketData.js";
 import {
   calculateMarketValue,
-  isTransferWindowOpen,
-  getPlayerMarketValue,
   formatMoney,
   parseGameDate,
   toGameDateStr,
@@ -298,7 +297,7 @@ export function applyStatDeltaToOvr(p, prevCalc, nextCalc) {
   syncPlayerOvrFromForm(p);
 }
 
-function replaceUnavailableStarter(unavailablePlayer) {
+export function replaceUnavailableStarter(unavailablePlayer) {
   const idx = squad.indexOf(unavailablePlayer);
   if (idx === -1 || idx >= 11) return;
   const pos = unavailablePlayer.aptitude?.[0];
@@ -552,6 +551,8 @@ export async function applyMatchResults(
       let monthlyFin = null;
       for (let m = 0; m < monthsToClose; m++) {
         validSquad.forEach((p) => {
+          // Emprestado ao clube: quem manda no prazo é o empréstimo.
+          if (p.loan) return;
           if (p.contractMonths === undefined) p.contractMonths = 24;
           if (p.contractMonths > 0) p.contractMonths--;
           if (p.contractMonths === 6 || p.contractMonths === 1) {
@@ -594,59 +595,15 @@ export async function applyMatchResults(
         ensureCaptain();
       }
 
-      // Se a janela estiver aberta, chance de propostas para jogadores listados
-      if (isTransferWindowOpen(coach.currentDate, coach.calendarType || "eu")) {
-        if (!coach.proposals) coach.proposals = [];
-        const listedPlayers = validSquad.filter(
-          (p) => p.transferStatus && p.transferStatus !== "none",
-        );
-        const myTeamNorm = normalizeStr(coach.teamName || "");
-        const buyerClubs = [
-          "Real Madrid",
-          "Chelsea",
-          "Manchester City",
-          "Flamengo",
-          "Palmeiras",
-          "Al-Hilal",
-          "Juventus",
-          "PSG",
-          "Bayern",
-          "Liverpool",
-        ].filter((c) => normalizeStr(c) !== myTeamNorm);
-
-        listedPlayers.forEach((p, idx) => {
-          // Propostas com a semente da carreira (data + jogador).
-          const offerRng = careerRNG("proposal", coach.currentDate, p.id);
-          if (buyerClubs.length > 0 && offerRng.next() < 0.3) {
-            const club = buyerClubs[Math.floor(offerRng.next() * buyerClubs.length)];
-            const type = p.transferStatus === "transfer" ? "Compra" : "Empréstimo";
-            const variance = 0.9 + offerRng.next() * 0.2;
-            const mv = getPlayerMarketValue(p);
-            const offerValue =
-              type === "Empréstimo"
-                ? Math.round(mv * (0.15 + offerRng.next() * 0.1) * variance)
-                : Math.round(mv * variance);
-
-            if (!coach.proposals.some((pr) => pr.playerId === p.id && pr.from === club)) {
-              coach.proposals.push({
-                id: Date.now() + idx * 1000 + Math.floor(offerRng.next() * 1000),
-                playerId: p.id,
-                playerName: p.name,
-                from: club,
-                value: offerValue,
-                type: type,
-                date: coach.currentDate,
-              });
-            }
-          }
-        });
-      }
+      // Mercado: prazos, empréstimos, pré-contratos e propostas por quem está à venda.
+      const marketNews = await runMarketTick(coach);
       // Elenco antes do coach: quem saiu para "Sem clube" não pode ficar
       // gravado nos dois lugares se o app fechar entre as gravações.
       await saveToLocal();
       await Storage.saveCoachInfo(coach);
 
       const gameDateLabel = formatGameDateShort(coach.currentDate);
+      await postMarketNews(marketNews, coach);
 
       // Oferta de evento de decisão do mês (se houver agenda da temporada).
       if (monthsToClose > 0) {
