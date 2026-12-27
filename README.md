@@ -25,7 +25,7 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 ### Gerenciamento de Elenco
 * **Editor de atletas:** edição de atributos, posições, pé preferido, idade, nacionalidade e estilo de jogo.
 * **Análise visual:** gráficos de radar em Canvas API para comparação de atributos entre atletas.
-* **Mercado de transferências:** busca, negociação, compra e venda de atletas, com controle de orçamento: a oferta é limitada pelo saldo em caixa e a tela mostra a verba recomendada pela diretoria.
+* **Mercado de transferências:** busca e filtros sobre todos os clubes, comparação com o titular da posição, negociação em duas etapas (clube e jogador) com paciência e rodadas, empréstimo com opção de compra, pré-contrato, propostas recebidas, observados e movimentações dos outros clubes, dentro da verba da diretoria.
 * **Contratos:** em uma carreira nova, os vínculos iniciais variam de 12 a 48 meses pela semente da carreira. A renovação só pode ser proposta quando faltam 12 meses ou menos; se aceita, acrescenta 24 meses, aumenta o salário em 10% e cobra luvas de três salários mensais. A recusa não cobra luvas e fica registrada naquele mês: uma nova tentativa no mesmo mês não faz outro sorteio.
 * **Agentes livres:** ao vencer, o contrato libera o jogador para a lista *Sem clube (agentes livres)* do Mercado por seis meses, sem taxa de transferência. Ele pode ser recontratado sem taxa, preservando o salário anterior; a assinatura cobra luvas de três salários mensais e estabelece um novo contrato de 24 meses. Para manter ao menos 11 atletas e um goleiro, a saída é adiada em um mês quando necessário.
 * **Treinamento 2.0:** foco por setor (ataque, meio, defesa, goleiro, físico) ou por posição (`pos:XX`) para ensinar posições vizinhas, potencial de evolução por idade, plano semanal do time e sugestão automática dos melhores slots.
@@ -240,9 +240,13 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
 npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 89 testes
 npm run test:rng     # determinismo do RNG de partidas e da carreira, impressão digital 424242 — 13 testes
-npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 91 testes
+npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 92 testes
 npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 26 testes
 npm run test:squad-groups   # grupos do elenco (principal e banco) — 12 testes
+npm run test:market     # regras e save do Mercado — 19 testes
+npm run test:crests     # escudos de todos os clubes — 5 testes
+npm run test:narrator   # narração sem mudar o resultado — 5 testes
+node build_tools/playtest_mercado.mjs   # joga o fluxo do Mercado no Chrome
 ```
 O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado. O `test:app` falha se o `index.html` estiver desatualizado em relação a `APP_VERSION` (falta rodar `npm run version:sync`).
 

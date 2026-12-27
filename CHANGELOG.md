@@ -1,5 +1,25 @@
 # Changelog - Corner Tactical Manager
 
+## Não lançado
+
+### Mercado novo
+- Tela refeita pela maquete de 17/12: faixa de orçamento (verba, folha, vagas, crédito e prazo da janela, com aviso em amarelo), filtros por posição, OVR, preço e idade, abas *Comprar*, *Minhas vendas*, *Observados* e *Movimentações*, coluna *vs titular*, preço contra valor de mercado e sugestões para as posições mais fracas.
+- Negociação em duas etapas (clube e jogador), com rodadas e paciência; empréstimo com opção de compra; pré-contrato que fecha em julho; propostas recebidas pelos seus jogadores. Tudo fica no save, e saves antigos ganham os campos novos ao abrir.
+- Correção: aceitar uma proposta de *Empréstimo* vendia o jogador em definitivo. As vendas agora respeitam o elenco mínimo.
+
+### Escudos
+- Os 739 clubes têm fonte conferida; quase todos com 500 px ou mais. Antes, a maioria dependia de uma busca que estava desligada e mostrava só as iniciais.
+- Removida a regra de CSS que serrilhava toda imagem reduzida.
+- Escudos trocados corrigidos: Athletic Club, Gimnasia e GC Zürich.
+
+### Narração
+- Cada tipo de lance tem várias frases, que só se repetem depois de todas usadas. O gol diz o que mudou no placar, e o intervalo e o apito final comentam o resultado.
+- Placares, sorteios e estatísticas não mudam. A referência 424242 foi regravada só por causa do texto dos gols.
+
+### Telas no desktop
+- Letra mínima legível em todas as telas, e as telas em coluna crescem com a janela em 1920x1080.
+- Elenco inteiro em 1366x768, cartas da Prancheta sem sobreposição, OVR visível nas ligas com quatro fileiras de clubes e nome curto correto no Painel ("Bayern München", não "FC").
+
 ## 3.11.1
 
 ### Partida: acréscimos e adversário mais ativo
