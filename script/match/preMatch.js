@@ -208,7 +208,7 @@ function teamColHtml(t) {
   const best = t.xi.reduce((a, p) => (ovrOf(p, t.side) > ovrOf(a, t.side) ? p : a), t.xi[0]);
   const avg = t.xi.length ? Math.round(t.xi.reduce((s, p) => s + ovrOf(p, t.side), 0) / t.xi.length) : 0;
   const alerts = t.alerts?.length ? `<div><h4 class="mx-h4">Antes de começar</h4><div class="mx-alr">${t.alerts.map((a) => `<div><i></i>${escapeHtml(a)}</div>`).join("")}</div></div>` : "";
-  return `<div class="mx-id"><span class="mx-crest">${getTeamLogoHTML(t.name, "", 44)}</span><div><h2 title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</h2><small>${t.role}</small>${t.side === "user" ? '<span class="mx-mine">SEU TIME</span>' : ""}</div><span class="mx-fm">${escapeHtml(t.formation)}</span></div>
+  return `<div class="mx-id"><span class="mx-crest">${getTeamLogoHTML(t.name, "", 56)}</span><div><h2 title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</h2><small>${t.role}</small>${t.side === "user" ? '<span class="mx-mine">SEU TIME</span>' : ""}</div><span class="mx-fm">${escapeHtml(t.formation)}</span></div>
 <div class="mx-kvs"><div class="mx-kv"><span>OVR médio</span><b>${avg}</b></div><div class="mx-kv"><span>Destaque</span><b class="sm">${best ? `${escapeHtml(surname(best.name))} · ${ovrOf(best, t.side)}` : "—"}</b></div><div class="mx-kv"><span>Técnico</span><b class="sm${t.coach ? "" : " na"}">${escapeHtml(t.coach || "—")}</b></div><div class="mx-kv"><span>Posição${t.pos ? "" : "<small>sem jogos na temporada</small>"}</span><b${t.pos ? "" : ' class="na"'}>${t.pos ? `${t.pos}º` : "—"}</b></div></div>
 ${alerts}${formHtml(t.results)}${outsHtml(t.squad)}`;
 }

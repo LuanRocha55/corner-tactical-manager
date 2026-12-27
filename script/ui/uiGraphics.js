@@ -517,7 +517,7 @@ export function getTeamKitColors(teamName) {
   };
 }
 
-export function getTeamLogoHTML(teamName, leagueName = "", size = 24) {
+export function getTeamLogoHTML(teamName, leagueName = "", size = 28) {
   if (!teamName) return "";
   const realName = normalizeTeamName(teamName);
   const { color, borderCol } = getTeamKitColors(realName);

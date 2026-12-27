@@ -675,7 +675,7 @@ export async function renderLeagueData() {
       showCustomModal(
         `<div style="max-width: 720px; width: 100%; text-align: left;">
           <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
-            ${getTeamLogoHTML(clubLabel, currentDiv.name, 28)}
+            ${getTeamLogoHTML(clubLabel, currentDiv.name, 36)}
             <div>
               <strong style="font-size:1.05rem; color:#fff;">${escapeHtml(clubLabel)}</strong>
               <div style="font-size:0.75rem; color:#94a3b8;">${escapeHtml(getLeagueDisplayName(currentDiv.name))} · ${ordered.length} atletas</div>

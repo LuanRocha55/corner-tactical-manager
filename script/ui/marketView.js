@@ -89,7 +89,7 @@ export function parseMoney(text, unit = 1e6) {
 }
 
 /* ---------- peças ---------- */
-const crest = (name, league, size = 20) => `<span class="mk-cr" title="${esc(name || "")}">${getTeamLogoHTML(name, league, size)}</span>`;
+const crest = (name, league, size = 26) => `<span class="mk-cr" title="${esc(name || "")}">${getTeamLogoHTML(name, league, size)}</span>`;
 const pos = (p) => `<span class="mk-pos">${esc(p)}</span>`;
 const ovrTag = (v) => `<span class="mk-ovr ${getOvrBand(v)}">${v}</span>`;
 const bars = (n, cls = "") => `<span class="mk-int ${cls}" aria-hidden="true">${[1, 2, 3].map((k) => `<i class="${k <= n ? "on" : ""}"></i>`).join("")}</span>`;
@@ -420,7 +420,7 @@ async function drawWorld() {
   if (ui.tab !== "mov") return;
   const list = ui.worldLeague ? all.filter((t) => t.mine || t.fromLeague === league || t.toLeague === league) : all;
   const val = (t) => (t.value ? eu(t.value) : "Sem custo");
-  const route = (t) => `<span class="ar">${crest(t.from, t.fromLeague, 18)}${esc(t.from)} → ${crest(t.to, t.toLeague, 18)}${esc(t.to)}</span>`;
+  const route = (t) => `<span class="ar">${crest(t.from, t.fromLeague, 24)}${esc(t.from)} → ${crest(t.to, t.toLeague, 24)}${esc(t.to)}</span>`;
   const top = [...list].sort((a, b) => b.value - a.value).slice(0, 10);
   $(".mk-body").innerHTML = `<div class="hint">Negócios dos outros clubes nesta janela. Eles ainda não mudam o time que você enfrenta em campo.</div><div class="mv mk-scroll"><div class="fd"><h4>Últimas da janela<button type="button" class="mk-chip st ${ui.worldLeague ? "on" : ""}" aria-pressed="${ui.worldLeague}" data-act="myleague">Só a minha liga</button></h4>${
     list
@@ -514,7 +514,7 @@ async function openCard(row, full = false) {
     ? btn("Contratar sem taxa", `data-free="${esc(row.free)}"`, "y")
     : btn(ui.coach.market.talks[p.key]?.log?.length && !blocked ? "Continuar negociação" : st === "pre" ? "Propor pré-contrato" : "Fazer proposta", `data-act="talk" ${blocked || !canTalk ? "disabled" : ""}`, "y");
   const html = (body, detail) =>
-    `${dialogHead(row.free ? "" : crest(p.clubName, p.league, 34), `${esc(p.name)} · ${esc(p.positions.join("/"))}`, `${p.age} anos · ${row.free ? "Sem clube" : `${esc(p.clubName)} · ${esc(getLeagueDisplayName(p.league))}`} · ${STATUS[st][1]}`, `<span class="mk-ovr big ${getOvrBand(p.ovr)}">${p.ovr}</span>`)}
+    `${dialogHead(row.free ? "" : crest(p.clubName, p.league, 44), `${esc(p.name)} · ${esc(p.positions.join("/"))}`, `${p.age} anos · ${row.free ? "Sem clube" : `${esc(p.clubName)} · ${esc(getLeagueDisplayName(p.league))}`} · ${STATUS[st][1]}`, `<span class="mk-ovr big ${getOvrBand(p.ovr)}">${p.ovr}</span>`)}
  <div class="bd"><div class="hex">${body.hex}</div><div class="col"><div class="kv">${row.free ? kv("Contrato", "Livre") : kv("Contrato até", monYear(l.endMonth))}${kv("Valor de mercado", eu(l.value))}${kv("Preço pedido", price, over && st !== "pre" ? "over" : "")}${kv("Salário por mês", eu(l.wage))}</div>
  <div class="aft ${over && st !== "pre" ? "neg" : ""}">${notes.join(" ")}</div>${body.form}</div></div>${detail}
  <div class="ac"><span class="nt"></span>${btn(full ? "Ver resumo" : "Ver ficha completa", 'data-act="full"', "q")}${row.free ? "" : btn(watched ? "Observando" : "Observar", 'data-act="watch"', "q")}${action}</div>`;
@@ -594,7 +594,7 @@ function drawTalk(message = "") {
     : `Proposta ao ${esc(p.clubName)} · ${l.status === "loan" ? `pedem ${eu(l.loanFee)} pelo empréstimo` : `pedem ${eu(l.ask)}`}`;
   const dead = talk.stage === "dead" ? `<div class="aft neg">A conversa acabou. Tente de novo a partir de ${day(talkBlockedUntil(talk))}.</div>` : "";
   openDialog(
-    `${dialogHead(crest(p.clubName, p.league, 34), `${esc(p.name)} · ${esc(p.positions[0])}`, sub)}${steps(talk.stage === "club" ? 1 : 2, true)}${talk.stage === "dead" ? "" : patience(talk.stage === "club" ? "do outro clube" : "do jogador", talk.patience, talk.round)}<div class="hs">${log}</div>${dead}${form}<div class="aft" data-after hidden></div>${message ? `<div class="aft neg" role="alert">${message}</div>` : ""}<div class="ac"><span class="nt">${talk.stage === "dead" ? "" : "A resposta sai na hora"}</span>${actions}</div>`,
+    `${dialogHead(crest(p.clubName, p.league, 44), `${esc(p.name)} · ${esc(p.positions[0])}`, sub)}${steps(talk.stage === "club" ? 1 : 2, true)}${talk.stage === "dead" ? "" : patience(talk.stage === "club" ? "do outro clube" : "do jogador", talk.patience, talk.round)}<div class="hs">${log}</div>${dead}${form}<div class="aft" data-after hidden></div>${message ? `<div class="aft neg" role="alert">${message}</div>` : ""}<div class="ac"><span class="nt">${talk.stage === "dead" ? "" : "A resposta sai na hora"}</span>${actions}</div>`,
     "",
     `Negociação por ${p.name}`,
   );
@@ -683,7 +683,7 @@ function openOffer(propId, message = "") {
   const isLoan = prop.type !== TALK_FORMS.buy;
   const log = prop.log.length ? prop.log : [{ who: "club", value: prop.value }];
   openDialog(
-    `${dialogHead(crest(prop.from, "", 34), `${esc(player.name)} · ${esc(primaryPosition(player))}`, `Proposta do ${esc(prop.from)} · responder até ${day(prop.deadline)}`)}${steps(1, false)}${patience("do outro clube", prop.patience, prop.round)}<div class="hs">${log
+    `${dialogHead(crest(prop.from, "", 44), `${esc(player.name)} · ${esc(primaryPosition(player))}`, `Proposta do ${esc(prop.from)} · responder até ${day(prop.deadline)}`)}${steps(1, false)}${patience("do outro clube", prop.patience, prop.round)}<div class="hs">${log
       .map((x) => line(x.who === "me", x.who === "me" ? "Você" : "Clube", `${x.who === "me" ? "pede" : "oferece"} <b>${eu(x.value)}</b> · ${esc(prop.type.toLowerCase())}`, x.signal === "aceito" ? "aceito" : x.signal))
       .join("")}</div>${prop.option ? `<div class="hint">Opção de compra no fim do empréstimo: <b>${eu(prop.option)}</b>.</div>` : ""}<div class="of one"><div class="f"><label for="mkVal">Quanto você pede${isLoan ? " de taxa" : ""}</label><input id="mkVal" inputmode="decimal" value="${eu(prop.value * 1.1)}"></div></div><div class="aft" data-after hidden></div>${message ? `<div class="aft neg" role="alert">${message}</div>` : ""}<div class="ac"><span class="nt">A resposta sai na hora</span>${btn(`Aceitar ${eu(prop.value)}`, 'data-act="takeoffer"')}${btn("Recusar", 'data-act="reject"', "q")}${btn("Enviar pedido", 'data-act="counter"', "y")}</div>`,
     "",
