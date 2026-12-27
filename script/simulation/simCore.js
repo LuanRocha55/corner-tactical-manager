@@ -25,6 +25,11 @@ import {
   getMissPhrase,
   getSavePhrase,
   getOppSavePhrase,
+  getRandomPhrase,
+  goalContext,
+  homeCornerOutcomes,
+  awayCornerOutcomes,
+  say,
 } from "../match/narrator.js";
 import { handleMatchPostGame, computeFinalPlayerRating } from "../match/matchPostGame.js";
 import { startPenaltyShootout } from "../match/penalties.js";
@@ -2119,7 +2124,7 @@ export async function openMatchSimulation(options = {}) {
       lastAwaySubMinute = minute;
       recordSubstitution("away", outPlayer, inPlayer);
       addLog(
-        `🔄 SUBSTITUIÇÃO NO ADVERSÁRIO: Sai ${escapeHtml(outPlayer.name)} para a entrada de ${escapeHtml(inPlayer.name)}.`,
+        `🔄 ${say("oppSub", { out: escapeHtml(outPlayer.name), in: escapeHtml(inPlayer.name) }, matchRng)}`,
         "log-neutral",
       );
     }
@@ -2572,7 +2577,7 @@ export async function openMatchSimulation(options = {}) {
     const lower = plain.toLowerCase();
     const found = findPlayerInText(plain);
     let kind = "narrador";
-    if (/var/.test(lower) && /anul/.test(lower)) kind = "var";
+    if (/\bvar\b/.test(lower) && /anul/.test(lower)) kind = "var";
     else if (type === "log-card-red") kind = "vermelho";
     else if (type === "log-card-yellow") kind = "amarelo";
     else if (type === "log-injury") kind = "lesao";
@@ -2584,8 +2589,8 @@ export async function openMatchSimulation(options = {}) {
         /gooo|marca um belo gol|bota pra dentro|tomamos gol|para balançar a nossa rede|chuta cruzado pra marcar/.test(lower))
     )
       kind = "gol";
-    else if (/var/.test(lower)) kind = "var";
-    else if (/trave|traaaaave/.test(lower)) kind = "trave";
+    else if (/\bvar\b/.test(lower)) kind = "var";
+    else if (/\btrave|traaaaave/.test(lower)) kind = "trave";
     else if (
       /espalm|milagre|gigante|defesaça|defendeu|grande defesa|bloqueou|defesa que vale|se estica/.test(lower)
     )
@@ -2887,6 +2892,41 @@ export async function openMatchSimulation(options = {}) {
   const phraseAllowsAssist = (phrase) =>
     !/cobrança de falta|rebote/i.test(String(phrase || ""));
 
+  const boardText = () => {
+    const [leftName, rightName] = byVenue(userTeamName, currentOpponent.name);
+    return `${escapeHtml(leftName)} ${scoreText()} ${escapeHtml(rightName)}`;
+  };
+  const endKind = () => {
+    const diff = homeScore - awayScore;
+    return diff >= 3 ? "endBigWin" : diff > 0 ? "endWin" : diff === 0 ? "endDraw" : diff > -3 ? "endLoss" : "endBigLoss";
+  };
+  // Quem já esteve atrás no placar: distingue virada de "de novo na frente".
+  const trailed = { user: false, opp: false };
+  const goalNote = (side, scorer) => {
+    const mine = side === "user";
+    const [us, them] = mine ? [homeScore, awayScore] : [awayScore, homeScore];
+    const note = goalContext({
+      us,
+      them,
+      scorer: escapeHtml(scorer),
+      scorerGoals: (mine ? homeScorers : awayScorers).filter((n) => n === scorer).length,
+      wasBehind: trailed[side],
+      minute,
+      board: boardText(),
+    });
+    if (homeScore < awayScore) trailed.user = true;
+    if (awayScore < homeScore) trailed.opp = true;
+    return note;
+  };
+  // A causa tática entra na primeira vez; repetida a cada gol vira ruído.
+  const causesSaid = new Set();
+  const causeOnce = (side) => {
+    const cause = causalSuffix({ side, tactics: userTactics });
+    if (causesSaid.has(cause)) return "";
+    causesSaid.add(cause);
+    return cause;
+  };
+
   const registerHomeGoal = (jogador, { allowAssist = true, assistChance = 0.65 } = {}) => {
     homeScore++;
     homeScorers.push(jogador.name);
@@ -3030,11 +3070,11 @@ export async function openMatchSimulation(options = {}) {
 
     if (matchRng.next() < 0.3 && matchRng.int(0, 1)) {
       homeOffsides++;
-      addLog(`🚩 Impedimento: bandeira levantada no ataque do ${escapeHtml(userTeamName)}.`, "log-neutral");
+      addLog(`🚩 Impedimento: bandeira levantada no ataque do ${escapeHtml(userTeamName)}. ${say("offside", {}, matchRng)}`, "log-neutral");
     }
     if (matchRng.next() < 0.3 && matchRng.int(0, 1)) {
       awayOffsides++;
-      addLog(`🚩 Impedimento: bandeira levantada no ataque do ${escapeHtml(currentOpponent.name)}.`, "log-neutral");
+      addLog(`🚩 Impedimento: bandeira levantada no ataque do ${escapeHtml(currentOpponent.name)}. ${say("offside", {}, matchRng)}`, "log-neutral");
     }
 
     if (matchRng.next() < 0.6) {
@@ -3122,7 +3162,7 @@ export async function openMatchSimulation(options = {}) {
       clearInterval(simInterval);
       playSound(soundWhistle);
       addLog(
-        "Apita o árbitro! Fim do primeiro tempo. Os técnicos preparam suas broncas no vestiário!",
+        `Apita o árbitro! Fim do primeiro tempo: ${boardText()}. ${say(homeScore > awayScore ? "halfWin" : homeScore < awayScore ? "halfLoss" : "halfDraw", {}, matchRng)}`,
         "log-neutral",
         { label: htLabel },
       );
@@ -3157,7 +3197,7 @@ export async function openMatchSimulation(options = {}) {
         if (isSimulationActive) playSound(soundWhistle);
       }, 600);
       addLog(
-        "Fim de Papo! Aponta para o centro do gramado o juizão, termina o espetáculo! O placar reflete a emoção do jogo.",
+        `Fim de Papo! ${boardText()}. ${say(endKind(), {}, matchRng)}`,
         "log-neutral",
         { label: ftLabel },
       );
@@ -3472,7 +3512,7 @@ export async function openMatchSimulation(options = {}) {
         updateStatsUI();
         const goalPhrase =
           getHomeGoalPhrase(jogador.name, homeRedCards, awayRedCards, matchRng) +
-          causalSuffix({ side: "for", tactics: userTactics });
+          causeOnce("for");
         const goalEvt = {
           kind: EVENT_KINDS.GOL,
           level: LEVEL_SPECIAL,
@@ -3515,8 +3555,8 @@ export async function openMatchSimulation(options = {}) {
                   });
                   addLog(
                     assisterName
-                      ? `✅ GOL CONFIRMADO! Tudo legal na jogada (assistência de ${escapeHtml(assisterName)}), pode comemorar!`
-                      : "✅ GOL CONFIRMADO! Tudo legal na jogada, pode comemorar!",
+                      ? `✅ GOL CONFIRMADO! Tudo legal na jogada (assistência de ${escapeHtml(assisterName)}), pode comemorar!${goalNote("user", jogador.name)}`
+                      : `✅ GOL CONFIRMADO! Tudo legal na jogada, pode comemorar!${goalNote("user", jogador.name)}`,
                     "log-goal",
                   );
                 },
@@ -3539,8 +3579,8 @@ export async function openMatchSimulation(options = {}) {
             });
             addLog(
               assisterName
-                ? `${goalPhrase} Assistência de ${escapeHtml(assisterName)}!`
-                : goalPhrase,
+                ? `${goalPhrase} Assistência de ${escapeHtml(assisterName)}!${goalNote("user", jogador.name)}`
+                : goalPhrase + goalNote("user", jogador.name),
               "log-goal",
             );
           });
@@ -3562,7 +3602,7 @@ export async function openMatchSimulation(options = {}) {
           if (cornerRoll) {
             homeCorners++;
             updateStatsUI();
-            addLog("Escanteio para o nosso time!", "log-neutral");
+            addLog(say("cornerWon", {}, matchRng), "log-neutral");
 
             clearInterval(simInterval);
             setSimControlsDisabled(true);
@@ -3597,20 +3637,14 @@ export async function openMatchSimulation(options = {}) {
                       assistChance: 0.9,
                     });
                     addLog(
-                      `⚽ GOOOOOOOOOOOOOOOOOOOL! Na cobrança de escanteio${assisterName ? ` de ${escapeHtml(assisterName)}` : ""}, ${headerPlayer.name} sobe no terceiro andar e testa pro fundo das redes!`,
+                      `⚽ GOOOOOOOOOOOOOOOOOOOL! Na cobrança de escanteio${assisterName ? ` de ${escapeHtml(assisterName)}` : ""}, ${headerPlayer.name} sobe no terceiro andar e testa pro fundo das redes!${goalNote("user", headerPlayer.name)}`,
                       "log-goal",
                     );
                   },
                   { alreadyPaused: true },
                 );
               } else {
-                const cornerOutcomes = [
-                  "Cobrança na área... A zaga adversária sobe mais alto e afasta o perigo!",
-                  "Cruzamento fechado, mas o goleiro sai de soco e resolve a situação.",
-                  "A bola viaja na área, passa por todo mundo e sai em tiro de meta.",
-                  "Desvio de cabeça na primeira trave, mas a bola vai por cima do gol! Tiro de meta.",
-                ];
-                const cornerOutcome = pickNoRepeat(matchRng, cornerOutcomes, "corner");
+                const cornerOutcome = getRandomPhrase(homeCornerOutcomes, {}, matchRng, "corner");
                 addLog(cornerOutcome, "log-neutral");
                 if (cornerOutcome.includes("trave")) flashStageHighlight("trave", null);
               }
@@ -3694,7 +3728,7 @@ export async function openMatchSimulation(options = {}) {
             awayRedCards,
             homeRedCards,
             matchRng,
-          ) + causalSuffix({ side: "against", tactics: userTactics });
+          ) + causeOnce("against");
         if (/no escanteio/i.test(goalPhrase)) awayCorners++;
         const goalEvt = {
           kind: EVENT_KINDS.GOL,
@@ -3737,7 +3771,7 @@ export async function openMatchSimulation(options = {}) {
                     allowAssist: phraseAllowsAssist(goalPhrase),
                   });
                   addLog(
-                    `✅ GOL CONFIRMADO PELO VAR para o ${currentOpponent.name}${assisterName ? ` (assistência de ${escapeHtml(assisterName)})` : ""}. Que banho de água fria.`,
+                    `✅ GOL CONFIRMADO PELO VAR para o ${currentOpponent.name}${assisterName ? ` (assistência de ${escapeHtml(assisterName)})` : ""}. Que banho de água fria.${goalNote("opp", oppAttackerName)}`,
                     "log-foul",
                   );
                 },
@@ -3760,8 +3794,8 @@ export async function openMatchSimulation(options = {}) {
             });
             addLog(
               assisterName
-                ? `${goalPhrase} Assistência de ${escapeHtml(assisterName)}.`
-                : goalPhrase,
+                ? `${goalPhrase} Assistência de ${escapeHtml(assisterName)}.${goalNote("opp", oppAttackerName)}`
+                : goalPhrase + goalNote("opp", oppAttackerName),
               "log-foul",
             );
           });
@@ -3769,7 +3803,7 @@ export async function openMatchSimulation(options = {}) {
       } else if (matchRng.next() < 0.5) {
         updateStatsUI();
         addLog(
-          `${oppAttackerName} arrisca pelo ${currentOpponent.name}, mas a bola sai pela linha de fundo.`,
+          say("oppMiss", { player: oppAttackerName, away: currentOpponent.name }, matchRng),
           "log-neutral",
         );
       } else {
@@ -3783,7 +3817,7 @@ export async function openMatchSimulation(options = {}) {
           awayCorners++;
           updateStatsUI();
           addLog(
-            `O goleiro ${goleiro.name} espalma pela linha de fundo! Escanteio para o ${currentOpponent.name}.`,
+            say("oppCornerSaved", { away: currentOpponent.name }, matchRng),
             "log-neutral",
           );
 
@@ -3820,20 +3854,14 @@ export async function openMatchSimulation(options = {}) {
                     assistChance: 0.9,
                   });
                   addLog(
-                    `⚽ GOOOOOOOL! ${assisterName ? `${escapeHtml(assisterName)} cobra o escanteio na medida pelo ${currentOpponent.name}` : `O ${currentOpponent.name} cobra o escanteio na medida`} e ${headerPlayer.name} sobe livre para marcar!`,
+                    `⚽ GOOOOOOOL! ${assisterName ? `${escapeHtml(assisterName)} cobra o escanteio na medida pelo ${currentOpponent.name}` : `O ${currentOpponent.name} cobra o escanteio na medida`} e ${headerPlayer.name} sobe livre para marcar!${goalNote("opp", headerPlayer.name)}`,
                     "log-foul",
                   );
                 },
                 { alreadyPaused: true },
               );
             } else {
-              const cornerOutcomes = [
-                "Cobrança perigosa... Nossa zaga afasta de cabeça!",
-                "Cruzamento na área, mas o goleiro sobe firme e segura a bola.",
-                "A bola cruza toda a extensão da grande área e se perde pela linha de fundo.",
-                "Cabeçada do ataque adversário, mas a bola vai sem perigo por cima da meta.",
-              ];
-              addLog(pickNoRepeat(matchRng, cornerOutcomes, "corner"), "log-neutral");
+              addLog(getRandomPhrase(awayCornerOutcomes, {}, matchRng, "corner"), "log-neutral");
             }
           } finally {
             if (isSimulationActive) {
@@ -4052,13 +4080,13 @@ export async function openMatchSimulation(options = {}) {
             p.matchRating = Math.max(3.0, (p.matchRating || 6.0) - 0.5);
             homeCards.push(stampMinute({ id: p.id, name: p.name, type: "yellow" }));
             addLog(
-              `🟨 CARTÃO AMARELO! ${p.name} chega atrasado na marcação e é advertido pelo juiz.`,
+              `🟨 ${say("yellow", { player: p.name }, matchRng)}`,
               "log-card-yellow",
             );
             flashStageHighlight("amarelo", p.name);
           } else if (cardRand < 1) {
             addLog(
-              `Apita o árbitro! Falta de ${p.name}. Infração parando o jogo, mas sem necessidade de cartão.`,
+              say("foul", { player: p.name }, matchRng),
               "log-foul",
             );
           }
@@ -4192,13 +4220,13 @@ export async function openMatchSimulation(options = {}) {
           } else if (cardRand < 0.30) {
             awayCards.push(stampMinute({ id: p.id, name: p.name, type: "yellow" }));
             addLog(
-              `🟨 Falta tática de ${p.name} do ${currentOpponent.name}, que recebe o cartão amarelo.`,
+              `🟨 ${say("oppYellow", { player: p.name, away: currentOpponent.name }, matchRng)}`,
               "log-card-yellow",
             );
             flashStageHighlight("amarelo", p.name);
           } else if (cardRand < 1) {
             addLog(
-              `Falta marcada para o nosso time! ${p.name} do ${currentOpponent.name} comete a infração, apenas advertência verbal.`,
+              say("oppFoul", { player: p.name, away: currentOpponent.name }, matchRng),
               "log-foul",
             );
           }
@@ -4258,7 +4286,7 @@ export async function openMatchSimulation(options = {}) {
             if (isHome) homeFitnessTracker[p.id] = p.currentStamina;
             if ((minute >= 35 && p.currentStamina <= 75) || p.currentStamina <= 65) {
               addLog(
-                `😰 ${p.name} parece exausto em campo, respirando ofegante após uma sequência intensa.`,
+                `😰 ${say("tired", { player: p.name }, matchRng)}`,
                 "log-chance",
               );
               flashStageHighlight("exaustao", p.name);
@@ -4273,27 +4301,35 @@ export async function openMatchSimulation(options = {}) {
         const totalFouls = homeFouls + awayFouls;
         const totalCrosses = homeCrosses + awayCrosses;
         const totalOffsides = homeOffsides + awayOffsides;
+        const leader = homeScore > awayScore ? userTeamName : currentOpponent.name;
+        const late = minute >= 70;
+        const talk =
+          homeScore === awayScore
+            ? late
+              ? "O empate vai ficando no placar e quem errar agora paga caro."
+              : "Jogo muito estudado: ninguém quer dar o primeiro espaço."
+            : late
+              ? `O relógio joga a favor do ${leader}, que administra a vantagem.`
+              : `O ${leader} controla o jogo com o placar na mão.`;
+        // Mesmos oito assuntos e mesmo sorteio de sempre; "ok" cala o que desmentiria o jogo.
+        const recentAction = homeShots + awayShots !== shotsAtLanceStart || minute - lastShotMinute < 10;
         const statComments = [
-          `O jogo está muito disputado no meio-campo. A posse de bola no momento é de ${homePossession}% para nós e ${100 - homePossession}% para o adversário.`,
-          `As defesas estão levando a melhor até aqui. Já temos um total de ${pl(totalTackles, "desarme", "desarmes")} na partida.`,
-          `O toque de bola dita o ritmo! Nosso time já trocou ${pl(homePasses, "passe", "passes")}, enquanto o adversário acertou ${awayPasses}.`,
-          `Partida muito pegada! Já tivemos ${pl(totalFouls, "falta assinalada", "faltas assinaladas")} pelo árbitro ${currentReferee.name}.`,
-          `Pouca emoção nas áreas nestes últimos minutos... Vale lembrar que temos ${pl(homeShots, "finalização", "finalizações")} do nosso lado contra ${awayShots} deles.`,
-          `Muitas bolas alçadas na área! Já tivemos ${pl(totalCrosses, "cruzamento", "cruzamentos")} na partida.`,
-          `As linhas defensivas estão altas, com ${pl(totalOffsides, "impedimento assinalado", "impedimentos assinalados")} até agora.`,
-          `Nenhum dos times consegue criar grandes chances no momento. Jogo muito estudado taticamente pelas duas equipes.`,
+          { ok: true, say: homePossession >= 55
+            ? [`O jogo passa pelos nossos pés: ${homePossession}% de posse de bola.`, `Quem dita o jogo somos nós, com ${homePossession}% de posse.`]
+            : homePossession <= 45
+              ? [`O adversário tem mais a bola: ${100 - homePossession}% de posse para eles.`, `Corremos atrás da bola neste momento: só ${homePossession}% de posse.`]
+              : [`Meio-campo muito disputado: ${homePossession}% de posse para nós, ${100 - homePossession}% para eles.`, `Ninguém é dono da bola: posse de ${homePossession}% a ${100 - homePossession}%.`] },
+          { ok: totalTackles >= 3, say: [`As defesas estão levando a melhor até aqui: já são ${totalTackles} desarmes na partida.`, `Muita disputa no chão: ${homeTackles} desarmes nossos e ${awayTackles} deles.`] },
+          { ok: homePasses > 0 && awayPasses > 0, say: [`O toque de bola dita o ritmo: ${pl(homePasses, "passe nosso", "passes nossos")} contra ${awayPasses} do adversário.`, `Já trocamos ${pl(homePasses, "passe", "passes")} na partida; eles, ${awayPasses}.`] },
+          { ok: totalFouls >= 6, say: [`Partida muito pegada! Já são ${totalFouls} faltas marcadas por ${currentReferee.name}.`, `O apito não para: ${totalFouls} faltas até agora.`] },
+          { ok: !recentAction && homeShots > 0, say: [`Pouca emoção nas áreas nestes minutos. São ${pl(homeShots, "finalização nossa", "finalizações nossas")} contra ${awayShots} deles.`, `O jogo esfriou um pouco. Em finalizações, ${homeShots} nossas e ${awayShots} deles.`] },
+          { ok: totalCrosses >= 6, say: [`Muitas bolas alçadas na área: já são ${totalCrosses} cruzamentos.`, `O caminho tem sido pelos lados: ${totalCrosses} cruzamentos na partida.`] },
+          { ok: totalOffsides >= 3, say: [`As linhas defensivas estão altas: ${totalOffsides} impedimentos até agora.`, `O assistente trabalha bastante: ${totalOffsides} impedimentos marcados.`] },
+          { ok: !recentAction, say: [talk] },
         ];
         const comment = pickNoRepeat(matchRng, statComments, "statComments");
-        // Mesmo sorteio de sempre; só cala o comentário que desmentiria o jogo.
-        const recentAction = homeShots + awayShots !== shotsAtLanceStart || minute - lastShotMinute < 10;
-        const contradicts =
-          /(^|\D)0 (falta|faltas|desarme|desarmes|cruzamento|cruzamentos|impedimento|impedimentos|finalização|finalizações|passe|passes)\b|acertou 0\b/.test(comment) ||
-          (/^As defesas estão levando a melhor/.test(comment) && totalTackles < 3) ||
-          (/^Muitas bolas alçadas/.test(comment) && totalCrosses < 6) ||
-          (/^Partida muito pegada/.test(comment) && totalFouls < 6) ||
-          (/^As linhas defensivas estão altas/.test(comment) && totalOffsides < 3) ||
-          (/^(Pouca emoção|Nenhum dos times)/.test(comment) && recentAction);
-        if (!contradicts) addLog(`🎙️ Narrador: "${comment}"`, "log-neutral");
+        const spoken = comment.say[statTurn++ % comment.say.length];
+        if (comment.ok && !/(^|\D)0 (desarmes|passes)/.test(spoken)) addLog(`🎙️ Narrador: "${spoken}"`, "log-neutral");
       }
     }
     if (!whistleAtEnd && stoppageMinute === 0 && minute !== 45 && minute !== 90) {
@@ -4315,7 +4351,7 @@ export async function openMatchSimulation(options = {}) {
           if (homeCorners === homeCornersAtLanceStart) {
             homeCorners++;
             addLog(
-              "A defesa adversária corta pela linha de fundo — bola vai pra escanteio!",
+              say("cornerDeflected", {}, matchRng),
               "log-neutral",
             );
             auxStatsChanged = true;
@@ -4323,7 +4359,7 @@ export async function openMatchSimulation(options = {}) {
         } else if (awayCorners === awayCornersAtLanceStart) {
           awayCorners++;
           addLog(
-            `Nossa zaga desvia pela linha de fundo! Escanteio para o ${currentOpponent.name}.`,
+            say("oppCornerDeflected", { away: currentOpponent.name }, matchRng),
             "log-neutral",
           );
           auxStatsChanged = true;
@@ -4334,6 +4370,7 @@ export async function openMatchSimulation(options = {}) {
     renderSubLists();
   };
 
+  let statTurn = 0;
   let shotsAtLanceStart = 0;
   let homeCornersAtLanceStart = 0;
   let awayCornersAtLanceStart = 0;
@@ -4429,10 +4466,10 @@ export async function openMatchSimulation(options = {}) {
     renderClock();
     addLog(
       {
-        kickoff: "Autoriza o árbitro! Rola a pelota, começa a emoção de mais um grande jogo!",
-        "second-half": "Rola de novo a bola! Começa a etapa complementar e os 45 minutos finais!",
-        resume: "Bola rolando de novo! O jogo recomeça.",
-      }[restartKind],
+        kickoff: () => { const [home, away] = byVenue(userTeamName, currentOpponent.name); return say("kickoff", { home, away }, matchRng); },
+        "second-half": () => say("secondHalf", {}, matchRng),
+        resume: () => "Bola rolando de novo! O jogo recomeça.",
+      }[restartKind](),
       "log-neutral",
       // Retomada é ação do usuário: aparece na hora, fora do buffer do lance.
       { immediate: restartKind === "resume" },
