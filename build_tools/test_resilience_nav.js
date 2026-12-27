@@ -3319,7 +3319,13 @@ test("Elenco: coluna Jogos aparece e ordena corretamente, com habilidades espec�
     const rowsHtml = tbody.children.map((r) => r.innerHTML).join("\n");
     assert.match(rowsHtml, />3<\/td>/);
     assert.match(rowsHtml, />9<\/td>/);
-    assert.match(rowsHtml, /spec-archetype/);
+    // Habilidades ficam só no perfil; Grupo tem só o botão, sem etiqueta repetindo a aba.
+    assert.doesNotMatch(rowsHtml, /spec-archetype|spec-pill|TIME B</);
+    assert.doesNotMatch(indexHtml, /data-sort="playstyle"/);
+    const cells = tbody.children[0].innerHTML.match(/<td/g).length;
+    const thead = indexHtml.slice(0, indexHtml.indexOf('id="rosterTableBody"'));
+    assert.equal(cells, thead.slice(thead.lastIndexOf("<thead")).match(/<th[ >]/g).length, "uma célula por coluna");
+    assert.match(rowsHtml, /group-toggle-btn[^>]*title="Descer para o Time B"/);
     assert.doesNotMatch(rowsHtml, emojiRe, "linhas do elenco sem emojis");
   } finally {
     tbody.appendChild = origAppend;

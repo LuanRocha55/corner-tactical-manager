@@ -428,21 +428,18 @@
   white-space: nowrap;
 }
 
-#tableView .roster-table .roster-skills-cell {
-  width: 215px;
-  max-width: 225px;
-}
-
-#tableView .roster-table .roster-skills-cell .spec-skills-wrap.is-compact {
-  gap: 2px 3px;
-}
-
-#tableView .roster-table .roster-skills-cell .spec-style-sub {
-  max-width: 210px;
-}
-
 #tableView .roster-table .roster-group-cell {
   white-space: nowrap;
+  text-align: center;
+  padding: 4px 6px;
+}
+
+#tableView .roster-table .group-toggle-btn {
+  min-width: 104px;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 0.8rem;
+  font-weight: 800;
 }
 
 #tableView .roster-table .roster-value-cell {
@@ -1097,7 +1094,7 @@
   box-shadow: 0 0 10px rgba(16, 229, 140, 0.45);
 }
 
-/* Notebook: as 17 colunas do Elenco cabem sem empurrar "Grupo" para fora. */
+/* Notebook: as 15 colunas do Elenco cabem sem empurrar "Grupo" para fora. */
 @media (max-width: 1440px) {
   #tableView .roster-table th,
   #tableView .roster-table td {
@@ -1106,13 +1103,6 @@
   }
   #tableView .roster-table th {
     letter-spacing: 0;
-  }
-  #tableView .roster-table .roster-skills-cell {
-    width: 190px;
-    max-width: 190px;
-  }
-  #tableView .roster-table .roster-skills-cell .spec-style-sub {
-    max-width: 184px;
   }
 }
 
