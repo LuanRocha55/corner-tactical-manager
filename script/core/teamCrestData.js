@@ -2,7 +2,7 @@
 // Número: id da ESPN (PNG de até 500 px, fundo transparente).
 // "d" + número: variante clara da ESPN, para escudos escuros que sumiam no
 // fundo do jogo (Juventus, Tottenham, Swansea...). URL: TheSportsDB (512 px).
-// Os clubes sem fonte conferida ficam de fora e seguem a busca em badgeService.js.
+// Clube novo sem entrada aqui segue a busca em badgeService.js.
 export const TEAM_CRESTS = {
   // 1A Pro League
   "Cercle Brugge": 3610,
@@ -782,4 +782,28 @@ export const TEAM_CRESTS = {
   "Shakhtar Donetsk": 493,
   // United Emirates League
   "Al Ain FC": 7128,
+  // Achados na segunda busca (TheSportsDB, 512 px), conferidos um a um
+  "Gimcheon Sangmu": "https://r2.thesportsdb.com/images/media/team/badge/g4cjyk1609536787.png",
+  "GKS Katowice": "https://r2.thesportsdb.com/images/media/team/badge/zsva1p1626103599.png",
+  "Glasgow City FC (Fem)": "https://r2.thesportsdb.com/images/media/team/badge/ae10yy1685779761.png",
+  "Górnik Zabrze": "https://r2.thesportsdb.com/images/media/team/badge/fk1fam1767928408.png",
+  "Gwangju FC": "https://r2.thesportsdb.com/images/media/team/badge/uuzr4x1579473084.png",
+  "HamKam Fotball": "https://r2.thesportsdb.com/images/media/team/badge/zft1oc1639776721.png",
+  "Jeju United": "https://r2.thesportsdb.com/images/media/team/badge/hna7ae1736207131.png",
+  "Jeonbuk Hyundai": "https://r2.thesportsdb.com/images/media/team/badge/8jif3b1747853225.png",
+  "SV Waldhof": "https://r2.thesportsdb.com/images/media/team/badge/7m7f591579106271.png",
+  "SZ Peng City": "https://r2.thesportsdb.com/images/media/team/badge/jsv5901716654183.png",
+  "TSV Havelse": "https://r2.thesportsdb.com/images/media/team/badge/fhpyap1580151675.png",
+  "Unirea Slobozia": "https://r2.thesportsdb.com/images/media/team/badge/i4kwba1719993896.png",
+  "UTA Arad": "https://r2.thesportsdb.com/images/media/team/badge/m310bo1638479358.png",
+  "Viktoria Köln": "https://r2.thesportsdb.com/images/media/team/badge/ilegfp1579106280.png",
+  "Widzew Łódź": "https://r2.thesportsdb.com/images/media/team/badge/3rkfjd1692596430.png",
+  "Wisła Płock": "https://r2.thesportsdb.com/images/media/team/badge/o1n52v1698554231.png",
+  "Zagłębie Lubin": "https://r2.thesportsdb.com/images/media/team/badge/7n07qf1702990302.png",
+  "FC Rosengård (Fem)": "https://r2.thesportsdb.com/images/media/team/badge/q3auoj1627011645.png",
+  "SC Verl": "https://r2.thesportsdb.com/images/media/team/badge/twwtrc1580151923.png",
+  "St. Pats": "https://r2.thesportsdb.com/images/media/team/badge/bbh2qc1788970563.png",
+  "Logroño United (Fem)": "https://r2.thesportsdb.com/images/media/team/badge/w8j6th1784540525.png",
+  "Rot-Weiss Essen": "https://r2.thesportsdb.com/images/media/team/badge/h9lz2d1580150937.png",
+  "Saint-Malo (Fem)": "https://r2.thesportsdb.com/images/media/team/badge/vw7pnv1677555871.png",
 };

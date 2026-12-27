@@ -7,7 +7,7 @@ import { getInstantTeamBadgeUrl, getTeamBadgeFallbackUrls } from "../script/core
 
 const teams = JSON.parse(fs.readFileSync("data/teamsList.json", "utf8"));
 // Sem fonte nítida conferida em 27/12/2026: seguem a busca em badgeService.js.
-const SEM_FONTE = 23;
+const SEM_FONTE = 0;
 
 test("escudos: cada entrada é de um clube existente e aponta para fonte nítida", () => {
   const names = new Set(teams.map((t) => t.name));
