@@ -230,6 +230,40 @@ test("movimentações: estáveis, sem repetir jogador e só com a janela aberta"
   assert.equal(E.worldTransfers(players, clubs, "2026-04-10", "eu").length, 0);
 });
 
+test("movimentações: contratar alguém não reescreve os negócios já anunciados", () => {
+  const clubs = index.clubs.map(([file, name, league, ovr]) => ({ file, name, league, ovr }));
+  const players = index.players.map(([c, id, name, age, ovr, , value]) => ({ key: `${clubs[c].file}#${id}`, name, age, ovr, value, club: clubs[c].file, clubName: clubs[c].name, league: clubs[c].league }));
+  const before = E.worldTransfers(players, clubs, TODAY, "eu");
+  const mine = players.find((p) => p.ovr >= 70 && !before.some((t) => t.key === p.key)).key;
+  assert.deepEqual(E.worldTransfers(players, clubs, TODAY, "eu", { skipKeys: new Set([mine]) }), before);
+  const out = E.worldTransfers(players, clubs, TODAY, "eu", { skipKeys: new Set([before[3].key]) });
+  assert.deepEqual(out, before.filter((t) => t.key !== before[3].key));
+});
+
+test("janela fechou: conversa de compra cai, pré-contrato continua", () => {
+  const coach = coachOf({ currentDate: "2026-08-20" });
+  const m = E.ensureMarketState(coach);
+  m.talks.a = E.startTalk({ key: "a", listing: { status: "sale" }, date: "2026-08-20" });
+  m.talks.b = E.startTalk({ key: "b", listing: { status: "pre" }, date: "2026-08-20" });
+  E.processMarketTick(coach, squadOf());
+  assert.deepEqual(Object.keys(m.talks), ["a", "b"]);
+  coach.currentDate = "2026-12-05";
+  E.processMarketTick(coach, squadOf());
+  assert.deepEqual(Object.keys(m.talks), ["b"]);
+});
+
+test("emprestado volta com o contrato que correu", () => {
+  const coach = coachOf();
+  const squad = squadOf();
+  squad[15].contractMonths = 14;
+  squad[16].contractMonths = 3;
+  for (const i of [16, 15]) E.sendOnLoan(coach, squad, { playerId: squad[i].id, from: "Outro" });
+  coach.currentDate = "2026-07-01";
+  E.processMarketTick(coach, squad);
+  assert.equal(squad.find((p) => p.name === "J16").contractMonths, 8);
+  assert.equal(squad.find((p) => p.name === "J17").contractMonths, 1);
+});
+
 test("índice do Mercado está em dia com data/teams", () => {
   const { buildMarketIndex, serialize } = createRequire(import.meta.url)("./build_market_index.js");
   const cur = fs.readFileSync(path.join(root, "data/marketIndex.json"), "utf8").replace(/\r\n/g, "\n");

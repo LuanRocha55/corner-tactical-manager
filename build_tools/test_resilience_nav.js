@@ -2571,8 +2571,13 @@ test("Temporada: save legado anuncia antes, restaura backup e repõe o goleiro a
   const coach = await StorageMod.getCoachInfo();
   coach.freeAgents = [{ player: { retiresAfterSeason: 2027 } }, { player: { name: "Disponível" } }];
   coach.proposals = [{ playerId: 1 }, { playerId: 2 }];
+  const away = (id, extra) => ({ player: { id, name: "Emprestado " + id, nationality: "Brazil", ovr: 70, age: 20, goals: 9, aptitude: ["MC"], ...extra }, club: "X", since: "2027-02-01", until: "2027-12-31", option: 0, games: 0, noteSum: 0 });
+  coach.market = { loansOut: [away(901), away(902, { age: 38, retiresAfterSeason: 2027 })] };
   await StorageMod.saveCoachInfo(coach);
   const report = await AppCore.advanceSeason({ showModal: false, league: second });
+  await AppCore.advanceSeason({ showModal: false, league: second });
+  const loans = (await StorageMod.getCoachInfo()).market.loansOut;
+  assert.deepEqual(loans.map((l) => [l.player.id, l.player.age, l.player.goals]), [[901, 21, 0]], "emprestado vira o ano uma vez só, e quem ia parar para");
   const roster = await StorageMod.getSquad();
   assert.match(report.join(" "), /Atleta 1<\/strong> se aposentou/);
   assert.equal(roster.some((p) => p.id === 1), false);

@@ -4,7 +4,7 @@
  */
 import { squad, saveToLocal, ensureCaptain, removePlayer } from "./appCore.js";
 import { Storage } from "./appStorage.js";
-import { escapeHtml, formatGameDateShort, formatMoney } from "./appUtils.js";
+import { escapeHtml, formatGameDateShort, formatMoney, isTransferWindowOpen } from "./appUtils.js";
 import { recordFinanceTransaction } from "./financeEngine.js";
 import { loadFullPlayer, squadLimitReason } from "./marketData.js";
 import {
@@ -53,6 +53,9 @@ export async function completeSigning(entry, talk, listing) {
   const name = escapeHtml(entry.name);
   if ((coach.signedPlayers || []).includes(entry.key) || m.preContracts.some((c) => c.key === entry.key)) {
     return { ok: false, error: "Este jogador já fechou com o seu clube." };
+  }
+  if (form !== "pre" && !isTransferWindowOpen(coach.currentDate, coach.calendarType || "eu")) {
+    return { ok: false, error: "A janela fechou: só dá para assinar pré-contrato agora." };
   }
   const cost = dealCost(talk.agreed, contract.signing);
   const budget = marketBudget(coach, squad);

@@ -64,3 +64,10 @@ test("o gol diz o que mudou no placar", () => {
   assert.match(g({ us: 1, them: 1, minute: 90 }), /Tudo igual no fim do jogo/);
   assert.match(g({ us: 3, them: 0, scorerGoals: 3 }), /terceiro de Zé/);
 });
+
+test("defesa não é classificada como bola na trave", () => {
+  for (const p of [...N.savePhrases, ...N.oppSavePhrases].flat()) {
+    assert.doesNotMatch(p, /\btrave|traaaaave/i);
+    assert.match(p, /espalm|milagre|gigante|defesaça|defendeu|grande defesa|bloqueou|defesa que vale|se estica/i);
+  }
+});

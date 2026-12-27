@@ -1071,6 +1071,95 @@ function promoteAcademyPlayers(roster, retired, year, gender, clubCountry = "") 
   return { nextSquad, promoted, emergency };
 }
 
+/** Vira o ano de um jogador: idade, evolução, números zerados e aposentadoria anunciada. */
+function rolloverPlayer(p, nextYear, savedDate, messages) {
+  const prevAge = Number(p.age) || 25;
+  p.age = prevAge + 1;
+  const isGK = isGoalkeeper(p);
+  const pos = p.aptitude?.[0] || null;
+  const stats = p.stats;
+  const oldRating = Number(p.baseOvr ?? p.ovr ?? p.rating) || 75;
+
+  if (stats) {
+    const beforeCalc = calculateOVR(stats, 0, isGK, pos);
+    // Evolução da temporada com a semente da carreira (jogador + idade).
+    const evoRng = careerRNG("season-evolution", p.id, prevAge);
+    for (const s in stats) {
+      let change = 0;
+      if (prevAge <= 23) change = Math.floor(evoRng.next() * 4);
+      else if (prevAge <= 28) change = Math.floor(evoRng.next() * 2);
+      else if (prevAge >= 33) change = -Math.floor(evoRng.next() * 3);
+
+      stats[s] = Math.min(99, Math.max(1, stats[s] + change));
+    }
+    const afterCalc = calculateOVR(stats, 0, isGK, pos);
+    applyStatDeltaToOvr(p, beforeCalc, afterCalc);
+  }
+
+  const updatedBase = Number(p.baseOvr ?? p.ovr ?? p.rating) || 75;
+  p.marketValue = calculateMarketValue(updatedBase, p.age);
+
+  p.matchesPlayed = 0;
+  p.sumRatings = 0;
+  p.avgRating = 0;
+  p.goals = 0;
+  p.assists = 0;
+  p.yellowCards = 0;
+  p.fitness = 100;
+  p.form = 0;
+  p.tackles = 0;
+  p.compStats = {};
+  p.ratingHistory = [];
+  p.lastMatchRating = null;
+  p.matchStatus = "normal";
+  delete p.suspensionGames;
+  delete p.injuryGames;
+  syncPlayerOvrFromForm(p);
+
+  const chance = getRetirementChance(p);
+  if (!p.retiresAfterSeason && chance > 0 && careerRNG("retirement", nextYear, p.id).chance(chance)) {
+    p.retiresAfterSeason = nextYear;
+    const name = escapeHtml(p.name);
+    messages.push({
+      id: "retirement-" + nextYear + "-" + p.id,
+      category: "squad",
+      icon: "history",
+      title: "Aposentadoria anunciada: " + name,
+      desc: name + " vai se aposentar ao fim desta temporada.",
+      longDesc: "<strong>" + name + "</strong> anunciou que esta será sua última temporada. Planeje a reposição para a próxima.",
+      actionLabel: "VER ELENCO",
+      actionView: "table",
+      savedDate,
+    });
+  }
+  return Number((updatedBase - oldRating).toFixed(1));
+}
+
+/** Seus emprestados também viram o ano. A marca no empréstimo evita repetir se a virada for retomada. */
+function rolloverLoansOut(coach, year, savedDate) {
+  const messages = [];
+  const retired = [];
+  const loans = coach.market?.loansOut || [];
+  const pending = loans.filter((l) => l.rolledYear !== year);
+  for (const l of pending) {
+    l.rolledYear = year;
+    if (Number.isInteger(l.player.retiresAfterSeason) && l.player.retiresAfterSeason <= year) retired.push(l);
+    else rolloverPlayer(l.player, year + 1, savedDate, messages);
+  }
+  if (retired.length) coach.market.loansOut = loans.filter((l) => !retired.includes(l));
+  for (const { player } of retired) {
+    messages.push({
+      id: "retired-on-loan-" + year + "-" + player.id,
+      category: "squad",
+      icon: "history",
+      title: "Aposentadoria: " + escapeHtml(player.name),
+      desc: escapeHtml(player.name) + " encerrou a carreira ao fim do empréstimo.",
+      savedDate,
+    });
+  }
+  return { changed: pending.length > 0, messages, retired: retired.map((l) => l.player) };
+}
+
 function buildSeasonRollover(year, league, coach) {
   const evolutionLog = [];
   const messages = [];
@@ -1087,33 +1176,7 @@ function buildSeasonRollover(year, league, coach) {
   for (const p of retired) evolutionLog.push(`<svg class="ui-svg-icon" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 21V4M5 4h12v9H5M9 4v9M13 4v9M5 8.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> <strong>` + escapeHtml(p.name) + "</strong> se aposentou.");
   for (const p of roster) {
     if (retired.includes(p)) continue;
-    const prevAge = Number(p.age) || 25;
-    p.age = prevAge + 1;
-    const isGK = isGoalkeeper(p);
-    const pos = p.aptitude?.[0] || null;
-    const stats = p.stats;
-    const oldRating = Number(p.baseOvr ?? p.ovr ?? p.rating) || 75;
-
-    if (stats) {
-      const beforeCalc = calculateOVR(stats, 0, isGK, pos);
-      // Evolução da temporada com a semente da carreira (jogador + idade).
-      const evoRng = careerRNG("season-evolution", p.id, prevAge);
-      for (const s in stats) {
-        let change = 0;
-        if (prevAge <= 23) change = Math.floor(evoRng.next() * 4);
-        else if (prevAge <= 28) change = Math.floor(evoRng.next() * 2);
-        else if (prevAge >= 33) change = -Math.floor(evoRng.next() * 3);
-
-        stats[s] = Math.min(99, Math.max(1, stats[s] + change));
-      }
-      const afterCalc = calculateOVR(stats, 0, isGK, pos);
-      applyStatDeltaToOvr(p, beforeCalc, afterCalc);
-    }
-
-    const updatedBase = Number(p.baseOvr ?? p.ovr ?? p.rating) || 75;
-    p.marketValue = calculateMarketValue(updatedBase, p.age);
-
-    const diffNum = Number((updatedBase - oldRating).toFixed(1));
+    const diffNum = rolloverPlayer(p, nextYear, savedDate, messages);
     const safeName = escapeHtml(p.name);
     if (Math.abs(diffNum) > 0.1) {
       if (diffNum > 0)
@@ -1124,40 +1187,6 @@ function buildSeasonRollover(year, league, coach) {
         evolutionLog.push(
           `<svg class="ui-svg-icon" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8M15 17h6v-6" fill="none" stroke="var(--danger, #e5484d)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> <span style="color: var(--danger);">Declinou:</span> <strong>${safeName}</strong> (${diffNum}).`,
         );
-    }
-
-    p.matchesPlayed = 0;
-    p.sumRatings = 0;
-    p.avgRating = 0;
-    p.goals = 0;
-    p.assists = 0;
-    p.yellowCards = 0;
-    p.fitness = 100;
-    p.form = 0;
-    p.tackles = 0;
-    p.compStats = {};
-    p.ratingHistory = [];
-    p.lastMatchRating = null;
-    p.matchStatus = "normal";
-    delete p.suspensionGames;
-    delete p.injuryGames;
-    syncPlayerOvrFromForm(p);
-
-    const chance = getRetirementChance(p);
-    if (!p.retiresAfterSeason && chance > 0 && careerRNG("retirement", nextYear, p.id).chance(chance)) {
-      p.retiresAfterSeason = nextYear;
-      const name = escapeHtml(p.name);
-      messages.push({
-        id: "retirement-" + nextYear + "-" + p.id,
-        category: "squad",
-        icon: "history",
-        title: "Aposentadoria anunciada: " + name,
-        desc: name + " vai se aposentar ao fim desta temporada.",
-        longDesc: "<strong>" + name + "</strong> anunciou que esta será sua última temporada. Planeje a reposição para a próxima.",
-        actionLabel: "VER ELENCO",
-        actionView: "table",
-        savedDate,
-      });
     }
   }
 
@@ -1229,23 +1258,25 @@ export async function advanceSeason({ showModal = true, league } = {}) {
     const expiredFreeAgents = (coach.freeAgents || []).filter(({ player }) =>
       Number.isInteger(player?.retiresAfterSeason) && player.retiresAfterSeason <= year,
     );
+    const onLoan = rolloverLoansOut(coach, year, coach.currentDate ? formatGameDateShort(coach.currentDate) : "");
     const retiredIds = new Set(retiredPlayers.map((p) => p.id));
     const proposals = (coach.proposals || []).filter((p) => !retiredIds.has(p.playerId));
     const retiredHistory = [...(coach.retiredPlayers || [])];
-    for (const player of [...retiredPlayers, ...expiredFreeAgents.map((entry) => entry.player)]) {
+    for (const player of [...retiredPlayers, ...onLoan.retired, ...expiredFreeAgents.map((entry) => entry.player)]) {
       if (!player.name || !player.nationality || player.fromAcademy || player.academyPotential) continue;
       const alreadyListed = retiredHistory.some((p) =>
         normalizeStr(p.name) === normalizeStr(player.name) && normalizeStr(p.nationality) === normalizeStr(player.nationality),
       );
       if (!alreadyListed) retiredHistory.push({ name: player.name, nationality: player.nationality });
     }
-    if (expiredFreeAgents.length || proposals.length !== (coach.proposals || []).length ||
+    if (onLoan.changed || expiredFreeAgents.length || proposals.length !== (coach.proposals || []).length ||
       retiredHistory.length !== (coach.retiredPlayers || []).length) {
       coach.freeAgents = (coach.freeAgents || []).filter((entry) => !expiredFreeAgents.includes(entry));
       coach.proposals = proposals;
       coach.retiredPlayers = retiredHistory;
       await Storage.saveCoachInfo(coach);
     }
+    for (const message of onLoan.messages) await Storage.appendInboxMessage(message);
   }
   for (const message of messages) await Storage.appendInboxMessage(message);
 

@@ -2914,8 +2914,11 @@ export async function openMatchSimulation(options = {}) {
       minute,
       board: boardText(),
     });
-    if (homeScore < awayScore) trailed.user = true;
-    if (awayScore < homeScore) trailed.opp = true;
+    // Quem passa à frente zera a conta: 3x2 depois de 2x2 não é outra virada.
+    if (homeScore !== awayScore) {
+      trailed.user = homeScore < awayScore;
+      trailed.opp = !trailed.user;
+    }
     return note;
   };
   // A causa tática entra na primeira vez; repetida a cada gol vira ruído.

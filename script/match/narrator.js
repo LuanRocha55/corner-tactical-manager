@@ -122,10 +122,10 @@ const missPhrases = [
   ],
 ];
 
-const savePhrases = [
+export const savePhrases = [
   [
-    "ESPAAAAAAAAAAAAAAALMA {goleiro}! {oppAttacker} apareceu cara a cara, mandou o petardo e o nosso camisa 1 voa bonito!",
-    "ESPALMA {goleiro}! {oppAttacker} bateu com endereço certo, mas o endereço tinha dono!",
+    "ESPALMAAAAAAA {goleiro}! {oppAttacker} apareceu cara a cara, mandou o petardo e o nosso camisa 1 voa bonito!",
+    "ESPALMAAAAAAA {goleiro}! {oppAttacker} bateu com endereço certo, mas o endereço tinha dono!",
     "{goleiro} espalma! {oppAttacker} já corria para comemorar!",
   ],
   [
@@ -140,7 +140,7 @@ const savePhrases = [
   ],
   [
     "Defesaça! {goleiro} se estica todo e vai buscar a bola no cantinho após o chute de {oppAttacker}!",
-    "Defesaça de {goleiro}! O chute de {oppAttacker} ia no pé da trave!",
+    "Defesaça de {goleiro}! O chute de {oppAttacker} ia direto no cantinho!",
     "Que defesaça! {oppAttacker} bate de longe, a bola pega efeito e {goleiro} chega nela!",
   ],
   [
@@ -214,7 +214,7 @@ export const oppSavePhrases = [
     "MILAGRE! {goleiro} cai, levanta e ainda impede o gol de {player}!",
   ],
   [
-    "ESPALMA {goleiro}! Chute forte de {player} e a bola vai pra escanteio.",
+    "ESPALMAAAAAAA {goleiro}! Chute forte de {player} e a bola vai pra escanteio.",
     "{goleiro} espalma o chute de {player} por cima e a bola vai pra escanteio.",
     "{player} solta a bomba, {goleiro} espalma e a bola vai pra escanteio.",
   ],

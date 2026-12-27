@@ -510,6 +510,9 @@ export function returnFromLoan(coach, squad, entry) {
   m.loansOut = m.loansOut.filter((l) => l !== entry && l.player.id !== entry.player.id);
   const valid = squad.filter(Boolean);
   const p = { ...entry.player, ...CLEAN, fitness: 100, group: groupForNewSigning(valid) };
+  // O contrato correu durante o empréstimo; no mínimo volta com o último mês.
+  const away = Math.max(0, monthIndex(coach.currentDate) - monthIndex(entry.since || coach.currentDate));
+  p.contractMonths = Math.max(1, (p.contractMonths ?? 24) - away);
   if (valid.some((x) => x.id === p.id)) p.id = nextPlayerId(valid, coach);
   p.number = freeShirtNumber(valid, p.number);
   squad.push(p);
@@ -535,9 +538,12 @@ export function processMarketTick(coach, squad, { dateLabel = "", canLeave = () 
   const days = Math.max(0, daysBetween(m.lastTick || now, now));
 
   coach.proposals = coach.proposals.filter((p) => p.deadline >= now);
+  const open = isTransferWindowOpen(now, coach.calendarType || "eu");
   for (const [k, t] of Object.entries(m.talks)) {
     const end = talkBlockedUntil(t);
-    if ((end && end <= now) || (!end && windowKey(t.date) !== windowKey(now))) delete m.talks[k];
+    // Compra e empréstimo só existem com a janela aberta; pré-contrato segue.
+    const over = windowKey(t.date) !== windowKey(now) || (!open && t.form !== "pre");
+    if (end ? end <= now : over) delete m.talks[k];
   }
 
   const due = m.payables.filter((x) => x.month <= monthIndex(now));
@@ -618,7 +624,9 @@ export function worldTransfers(players, clubs, iso, calendarType, { skipClub = n
   if (!isTransferWindowOpen(iso, calendarType)) return [];
   let day = iso;
   while (isTransferWindowOpen(addDays(day, -1), calendarType)) day = addDays(day, -1);
-  const pool = players.filter((p) => p.ovr >= 70 && p.club !== skipClub && !skipKeys.has(p.key));
+  // Quem você contratou continua no sorteio e só é pulado depois: tirá-lo da lista
+  // mudaria todos os negócios já anunciados na janela.
+  const pool = players.filter((p) => p.ovr >= 70 && p.club !== skipClub);
   if (!pool.length) return [];
   const targets = clubs.filter((c) => c.file !== skipClub);
   const moved = new Set();
@@ -632,7 +640,7 @@ export function worldTransfers(players, clubs, iso, calendarType, { skipClub = n
       const price = rng.float(0.85, 1.3);
       const pick = rng.next();
       const dest = targets.filter((c) => c.file !== p.club && Math.abs(c.ovr - p.ovr) <= 4);
-      if (moved.has(p.key) || !dest.length) continue;
+      if (moved.has(p.key) || skipKeys.has(p.key) || !dest.length) continue;
       moved.add(p.key);
       const to = dest[Math.floor(pick * dest.length)];
       const type = roll < 0.68 ? "Compra" : roll < 0.9 ? "Empréstimo" : "Fim de contrato";
