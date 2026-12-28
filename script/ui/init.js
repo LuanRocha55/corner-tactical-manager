@@ -2,6 +2,7 @@ import { dbgToast, showToast } from "./uiUtils.js";
 import { showScreen } from "./views.js";
 import { initCareerEvents } from "./uiEvents.js";
 import { loadTeams } from "./teams.js";
+import { installUiScale } from "./uiScale.js";
 import { Storage } from "../core/appStorage.js";
 import { installLogger, logInfo, logError } from "../core/appLogger.js";
 
@@ -19,6 +20,7 @@ export async function main() {
     return;
   }
   _mainCalled = true;
+  installUiScale();
   installLogger();
   logInfo("INIT", "Sistema inicializado");
   dbgToast("Iniciando sistema...", "#333");

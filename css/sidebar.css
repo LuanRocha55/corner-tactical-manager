@@ -252,8 +252,6 @@ input[type="range"]::-webkit-slider-runnable-track {
   align-items: center;
   justify-content: center;
   text-align: center;
-  min-width: 146px;
-  max-width: 164px;
   flex-shrink: 0;
   user-select: none;
 }
@@ -277,10 +275,6 @@ input[type="range"]::-webkit-slider-runnable-track {
   }
   .bottom-bench {
     padding: 10px 16px;
-  }
-  .reserve-item {
-    min-width: 134px;
-    padding: 10px;
   }
 }
 

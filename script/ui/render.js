@@ -8,8 +8,7 @@ import {
   renderOvrBadge,
   formatOvr,
   renderStaminaBar,
-  renderTopSkills,
-  renderStatusBadges,
+  renderLineupCard,
   renderMatchNoteBadge,
   renderDetailedSkillsGrid,
   getPlayerArchetype,
@@ -406,17 +405,9 @@ export function renderBench(reservas, benchSortValue) {
     const res = document.createElement("div");
     const isGK = isGoalkeeper(p);
     const pRating = getEffectiveOvr(p);
-    const mStatusHtml = getMatchStatusHTML(p.matchStatus);
-    const fitLevel = p.fitness !== undefined ? p.fitness : 100;
-    const fitColor =
-      fitLevel > 70
-        ? "var(--accent)"
-        : fitLevel > 40
-          ? "var(--warning)"
-          : "var(--danger)";
     const swapSelClass =
       isSwapMode && swapSelectedPlayerId === p.id ? "swap-selected" : "";
-    res.className = `reserve-item ${swapSelClass}`.trim();
+    res.className = `reserve-item player-card ${swapSelClass}`.trim();
     res.dataset.id = p.id;
     res.setAttribute("tabindex", "0");
     res.setAttribute("role", "button");
@@ -424,17 +415,12 @@ export function renderBench(reservas, benchSortValue) {
       "aria-label",
       `${p.name}, ${p.aptitude?.[0] || "??"}, OVR ${formatOvr(pRating)}`,
     );
-    res.innerHTML = `
-      <div class="reserve-card-top">
-        ${renderPosPill(p.aptitude?.[0] || "??")}
-        ${renderStatusBadges(p, { showForm: true, showCaptain: true, showMatchStatus: true })}
-        ${renderOvrBadge(pRating, 1)}
-      </div>
-      <div class="reserve-card-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
-      ${renderTopSkills(p)}
-      ${renderStaminaBar(fitLevel)}
-      <div class="reserve-card-meta">Nº ${p.number || "--"} | ${p.age || "--"}A | <span style="color:var(--accent); font-weight:bold;">${formatMoney(getPlayerMarketValue(p))}</span></div>
-    `;
+    res.innerHTML = renderLineupCard(p, {
+      pos: p.aptitude?.[0] || "??",
+      rating: pRating,
+      bench: true,
+      meta: `Nº ${p.number || "--"} | ${p.age || "--"}A | <b>${formatMoney(getPlayerMarketValue(p))}</b>`,
+    });
     res.onclick = () => {
       if (consumeSuppressClick()) return;
       if (isSwapMode) handleClickSwap(p);
@@ -811,19 +797,7 @@ export function renderPitchPlayers(titulares, format, squad) {
     );
     el.style.cssText = `top: ${visualCoords.t}%; left: ${visualCoords.l}%;`;
 
-    el.innerHTML = `
-      <div class="player-card-header">
-        ${renderPosPill(currentZone)}
-        ${renderStatusBadges(p, { showForm: true, showCaptain: false, showMatchStatus: false })}
-        ${renderOvrBadge(displayRating, 1)}
-      </div>
-      <div class="player-card-name-row">
-        <div class="player-card-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
-        ${renderStatusBadges(p, { showForm: false, showCaptain: true, showMatchStatus: true })}
-      </div>
-      ${renderTopSkills(p)}
-      ${renderStaminaBar(fitLevel)}
-    `;
+    el.innerHTML = renderLineupCard(p, { pos: currentZone, rating: displayRating });
 
     el.draggable = !isSwapMode;
     if (!isSwapMode) {

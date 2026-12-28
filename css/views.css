@@ -400,9 +400,12 @@
   letter-spacing: 0.03em;
 }
 
+/* Toda linha tem a mesma altura: nada quebra em duas linhas. */
 #tableView .roster-table td {
-  padding: 7px 5px;
+  height: 50px;
+  padding: 4px 5px;
   font-size: 0.78rem;
+  white-space: nowrap;
 }
 
 #tableView .roster-table .pos-badge-table {
@@ -422,7 +425,7 @@
 }
 
 #tableView .roster-table .roster-nat-chip {
-  max-width: 78px;
+  max-width: 112px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1106,20 +1109,8 @@
   }
 }
 
-/* Tela grande: as telas que ainda são coluna central crescem junto com a janela, como
-   as telas mx- fazem com --k. Sem isto, em 1920 o texto ficava do tamanho do de 1366. */
-@media (min-width: 1600px) and (min-height: 820px) {
-  :is(#leagueView, #teamStatsView, #internationalView, #financeView, #trainingView, #inboxView, #playerDetailView, #tableView, .main-menu-panel, .setup-card-inner, .team-sel-container, .ts-screen-wrap) {
-    zoom: 1.15;
-  }
-}
-@media (min-width: 1850px) and (min-height: 920px) {
-  :is(#leagueView, #teamStatsView, #internationalView, #financeView, #trainingView, #inboxView, #playerDetailView, #tableView, .main-menu-panel, .setup-card-inner, .team-sel-container, .ts-screen-wrap) {
-    zoom: 1.3;
-  }
-}
-@media (min-width: 2500px) and (min-height: 1250px) {
-  :is(#leagueView, #teamStatsView, #internationalView, #financeView, #trainingView, #inboxView, #playerDetailView, #tableView, .main-menu-panel, .setup-card-inner, .team-sel-container, .ts-screen-wrap) {
-    zoom: 1.7;
-  }
+/* Escala única (script/ui/uiScale.js): estas telas crescem na mesma proporção da janela
+   que o Painel e as telas da partida (--k), sem degraus. */
+:is(#leagueView, #teamStatsView, #internationalView, #financeView, #trainingView, #inboxView, #playerDetailView, #tableView, .main-menu-panel, .setup-card-inner, .team-sel-container, .ts-screen-wrap, .sidebar, .bottom-bench, .pitch .player-card) {
+  zoom: var(--ui, 1);
 }
