@@ -18,11 +18,17 @@
 
 ### Elenco, Prancheta e escolha de time
 - Elenco sem a coluna *Perfil & Habilidades*, que fica só no perfil do jogador. *Grupo* perdeu a etiqueta e ganhou um botão maior de subir ou descer; a célula inteira responde ao clique.
-- As cartas da Prancheta, do banco de reservas e do Banco da partida mostram as duas habilidades específicas de maior nota do jogador, no lugar dos atributos.
+- Linhas do Elenco sempre da mesma altura, com a nacionalidade inteira.
+- Card padrão do jogador, do mesmo tamanho para todos: o titular da Prancheta mostra posição, forma, OVR, nome e energia; o reserva acrescenta as duas habilidades específicas de maior nota. O Banco da partida também mostra as duas habilidades.
 - Escolha de campeonato e de time com uma caixa só por cartão, e escudos maiores nela, na Liga, no Painel, no Mercado e no pré-jogo.
 
+### Saves em arquivo
+- Com `npm run jogar` ou no Electron, cada carreira também fica gravada em `Documentos/Corner Tactical Manager/saves`. Trocar de porta, de navegador ou de versão não perde mais o save: ao abrir, vale a cópia mais nova. Se duas janelas avançarem a mesma carreira separadas, as duas versões ficam na lista.
+- Carreiras que já estão no navegador vão para a pasta na primeira abertura. Carreira excluída vai para a subpasta `excluidos`.
+- No GitHub Pages e no Live Server, o save continua só no navegador.
+
 ### Telas no desktop
-- Letra mínima legível em todas as telas, e as telas em coluna crescem com a janela em 1920x1080.
+- Letra mínima legível em todas as telas, e uma escala única: todas crescem com a janela na mesma proporção, sem degraus. Antes, Elenco, Treinos e Stats ficavam até 50% maiores que o Painel, a Prancheta e a partida.
 - Elenco inteiro em 1366x768, cartas da Prancheta sem sobreposição, OVR visível nas ligas com quatro fileiras de clubes e nome curto correto no Painel ("Bayern München", não "FC").
 
 ## 3.11.1

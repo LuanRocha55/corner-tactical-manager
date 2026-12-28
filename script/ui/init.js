@@ -45,6 +45,9 @@ export async function main() {
       }
     }
 
+    // Carreiras em arquivo (npm run jogar ou Electron): sobrevivem a troca de endereço.
+    await Storage.syncSaves();
+
     // 1. Carrega os times
     let teams = [];
     try {

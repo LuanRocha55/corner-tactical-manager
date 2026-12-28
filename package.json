@@ -5,6 +5,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "jogar": "node desktop/serve.js",
     "dev": "electron . --inspect=5858",
     "migrate": "node database/migrate_db.js",
     "generate:teams": "node build_tools/gerador.js",
@@ -15,6 +16,7 @@
     "test:app": "node --test build_tools/test_resilience_nav.js build_tools/test_ai_match_sim.js build_tools/test_selecoes_convocacao.mjs",
     "test:rng": "node --test build_tools/test_rng_determinism.mjs build_tools/test_fingerprint_424242.mjs",
     "test:narrator": "node --test build_tools/test_narrator.mjs",
+    "test:saves": "node --test build_tools/test_save_vault.mjs",
     "test:market": "node --test build_tools/test_market.mjs",
     "test:crests": "node --test build_tools/test_crests.mjs",
     "test:career-events": "node --test build_tools/test_career_events.mjs",

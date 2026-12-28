@@ -196,7 +196,9 @@ async function openSettingsModal() {
   const errCount = AppLogger.getErrorCount();
   const activeTeamFile = await Storage.getCurrentTeamFile();
   const health = await Storage.getPersistenceStatus();
-  const backendLabel = health.idbHealthy
+  const backendLabel = health.vault
+    ? "Arquivo no PC + Navegador"
+    : health.idbHealthy
     ? health.mirrorAvailable
       ? "IndexedDB + Espelho Local"
       : "IndexedDB"
@@ -838,6 +840,7 @@ export function initCareerEvents(teams) {
   if (loadGameBtn)
     loadGameBtn.onclick = async () => {
       dbgToast("Abrindo gerenciador de saves...", "#333");
+      await Storage.syncSaves();
       const slots = await Storage.getSlots();
       dbgToast(`Encontrados ${slots.length} slots`, "#333");
       let slotsHtml = `

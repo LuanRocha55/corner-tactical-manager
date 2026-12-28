@@ -147,6 +147,8 @@ Como o projeto usa **ES6 Modules**, não abra o `index.html` diretamente via `fi
 2. Instale a extensão **Live Server**.
 3. Clique em **Go Live** no canto inferior direito para abrir em `http://127.0.0.1:5500`.
 
+**Recomendado para jogar:** `npm run jogar` (ou `node desktop/serve.js`) e abra `http://localhost:8010`. Além do navegador, as carreiras ficam em `Documentos/Corner Tactical Manager/saves` (mude com a variável `CORNER_SAVES`), então sobrevivem a troca de porta, navegador ou versão. O Electron usa a mesma pasta.
+
 Ou, com Python instalado: `python3 -m http.server` na pasta do projeto e abra `http://localhost:8000`.
 
 O jogo também roda no **GitHub Pages**, publicado a partir da branch `main`.
@@ -240,9 +242,10 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
 npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 89 testes
 npm run test:rng     # determinismo do RNG de partidas e da carreira, impressão digital 424242 — 13 testes
-npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 92 testes
+npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 95 testes
 npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 26 testes
 npm run test:squad-groups   # grupos do elenco (principal e banco) — 12 testes
+npm run test:saves      # saves em arquivo — 9 testes
 npm run test:market     # regras e save do Mercado — 22 testes
 npm run test:crests     # escudos de todos os clubes — 5 testes
 npm run test:narrator   # narração sem mudar o resultado — 6 testes
