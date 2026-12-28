@@ -35,6 +35,7 @@ import { processMonthlyFinances, toFreeAgentEntries, pruneFreeAgents, calculateC
 import { applyGroupEffects, getClubMood } from "./clubMood.js";
 import { advanceContracts, closeContractsSeason } from "./clubContracts.js";
 import { checkRolePromises } from "./rolePromises.js";
+import { clubNameKey } from "./clubMoves.js";
 import { getLeagueInfo } from "./leagueCatalog.js";
 import { formatNationalityPt } from "./i18nPtBr.js";
 import { advanceAfterMatch, getSeasonStartDate } from "./fifaCalendar.js";
@@ -626,7 +627,7 @@ export async function applyMatchResults(
         const listedPlayers = validSquad.filter(
           (p) => p.transferStatus && p.transferStatus !== "none",
         );
-        const myTeamNorm = normalizeStr(coach.teamName || "");
+        const myTeamKey = clubNameKey(coach.teamName);
         const buyerClubs = [
           "Real Madrid",
           "Chelsea",
@@ -638,7 +639,7 @@ export async function applyMatchResults(
           "PSG",
           "Bayern",
           "Liverpool",
-        ].filter((c) => normalizeStr(c) !== myTeamNorm);
+        ].filter((c) => clubNameKey(c) !== myTeamKey);
 
         listedPlayers.forEach((p, idx) => {
           // Propostas com a semente da carreira (data + jogador).

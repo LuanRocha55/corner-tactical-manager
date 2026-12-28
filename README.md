@@ -250,6 +250,7 @@ npm run test:career-events  # confiança, objetivos, ultimato e eventos de carre
 npm run test:squad-groups   # grupos do elenco (principal e banco) — 12 testes
 npm run test:contracts      # clima, patrocínio, saídas de contrato e Federação — 27 testes
 npm run test:negotiation    # negociação, transfer ban e papel prometido — 29 testes
+npm run test:rosters        # elencos dos outros clubes depois das negociações — 15 testes
 ```
 O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado. O `test:app` falha se o `index.html` estiver desatualizado em relação a `APP_VERSION` (falta rodar `npm run version:sync`).
 

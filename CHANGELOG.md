@@ -2,6 +2,13 @@
 
 ## Em desenvolvimento
 
+### Negociações valem para os dois lados
+- Quem você vende joga pelo comprador e quem você compra sai do outro time, no Mercado, na partida e no elenco mostrado na Liga. Emprestado atua no outro clube até voltar (regras em `docs/ELENCOS_DOS_CLUBES.md`).
+- O rival repõe o titular que perdeu, e a força dele nos jogos da liga e das copas acompanha a mudança.
+- Vale na Base Padrão e na base atualizada. Save antigo: compras e empréstimos em curso são reconhecidos; vendas já feitas, não.
+- Venda direta pela ficha do jogador agora diz qual clube compra.
+- Corrigido: PSG e Bayern podiam receber proposta do próprio clube.
+
 ### Negociação junto com contratos e Inbox
 - Tela de Negociação com prazos, rodadas e acerto com o jogador (regras em `docs/NEGOCIACAO.md`).
 - O transfer ban vale na Negociação: não abre nem envia compra e cancela as que estavam em andamento. Vender continua livre.

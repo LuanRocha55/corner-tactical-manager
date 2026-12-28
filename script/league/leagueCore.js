@@ -1716,12 +1716,17 @@ export function generateFixtures(teams) {
   return [...firstHalfRounds, ...secondHalfRounds];
 }
 
+/** Força do clube na liga, com o que ele ganhou ou perdeu em transferências (clubRosters.js). */
+function teamStrength(data, t, fallback = 75) {
+  return (t.ovr || fallback) + (data.rosterShift?.byClub?.[t.id] || 0);
+}
+
 function buildTeamOvrMap(data) {
   const map = new Map();
-  data.continentalCup?.teams?.forEach((t) => map.set(t.id, t.ovr || 75));
-  data.cup?.teams?.forEach((t) => map.set(t.id, t.ovr || 75));
+  data.continentalCup?.teams?.forEach((t) => map.set(t.id, teamStrength(data, t)));
+  data.cup?.teams?.forEach((t) => map.set(t.id, teamStrength(data, t)));
   data.divisions?.forEach((d) =>
-    d.table?.forEach((t) => map.set(t.id, t.ovr || 75)),
+    d.table?.forEach((t) => map.set(t.id, teamStrength(data, t))),
   );
   return map;
 }
@@ -2141,8 +2146,8 @@ export async function simulateCurrentRound(silent = false) {
           const awayTeam = teamMap.get(match.away);
 
           if (homeTeam && awayTeam) {
-            const homeOvr = homeTeam.ovr || (homeTeam.isUser ? 85 : 80);
-            const awayOvr = awayTeam.ovr || (awayTeam.isUser ? 85 : 80);
+            const homeOvr = teamStrength(data, homeTeam, homeTeam.isUser ? 85 : 80);
+            const awayOvr = teamStrength(data, awayTeam, awayTeam.isUser ? 85 : 80);
 
             const { homeGoals, awayGoals } = simulateAiMatch(
               homeOvr,

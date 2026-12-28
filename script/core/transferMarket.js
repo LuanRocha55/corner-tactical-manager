@@ -22,6 +22,7 @@ import {
   escapeHtml,
 } from "../core/appUtils.js";
 import { getTransferBanNotice } from "./federation.js";
+import { loadClubRoster } from "./clubRosters.js";
 
 let teamsListCache = [];
 
@@ -136,40 +137,23 @@ export async function initTransferMarket() {
           })),
         };
       }
-      const customClub = isFreeList ? null : await Storage.getCustomClubSquad(file);
-      if (isFreeList) {
-        // lista "Sem clube" já montada acima
-      } else if (customClub && Array.isArray(customClub.squad) && customClub.squad.length > 0) {
-        teamData = {
-          matchInfo: {
-            home:
-              customClub.name ||
-              teamsListCache.find((t) => t.file === file)?.name ||
-              "Clube",
-          },
-          squad: customClub.squad,
-          fullSquad: customClub.squad,
-        };
-      } else {
-        const res = await fetch("data/teams/" + file, { cache: "no-store" });
-        if (!res.ok) throw new Error("Falha ao carregar time");
-        teamData = await res.json();
+      if (!isFreeList) {
+        const club = await loadClubRoster(file);
+        if (!club) throw new Error("Falha ao carregar time");
+        teamData = { matchInfo: { home: club.name }, squad: club.squad };
       }
       const clubName =
         teamData.matchInfo?.home ||
         teamsListCache.find((t) => t.file === file)?.name ||
         "Clube";
-      const coachNow = (await Storage.getCoachInfo()) || {};
       const myFile = await Storage.getCurrentTeamFile();
       if (file === myFile) {
         resultsList.innerHTML = renderEmptyState("shield", "Este é o seu próprio clube.", "Escolha outro time para buscar reforços.");
         if (window.lucide) window.lucide.createIcons();
         return;
       }
-      const signed = new Set(coachNow.signedPlayers || []);
-      const oppSquad = (teamData.fullSquad || teamData.squad || []).filter(
-        (p) => p && !signed.has(`${file}#${p.id}`),
-      );
+      // Emprestado não é do clube para vender; jovem da base só completa o elenco.
+      const oppSquad = teamData.squad.filter((p) => p && !p.onLoan && !p.isYouth);
 
       resultsList.innerHTML = "";
 

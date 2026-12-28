@@ -1,6 +1,6 @@
 import { matchInfo } from "../core/appCore.js";
 import { isGoalkeeper } from "../core/appUtils.js";
-import { Storage } from "../core/appStorage.js";
+import { loadClubRoster } from "../core/clubRosters.js";
 import { createRNG } from "../core/rng.js";
 import { organizeSquadGroups, comparePlayers } from "../core/squadGroups.js";
 
@@ -274,9 +274,9 @@ export async function loadOpponentData(selectedValue, leagueData = null) {
   }
 
   try {
-    const customClub = await Storage.getCustomClubSquad(selectedValue);
-    if (customClub && Array.isArray(customClub.squad) && customClub.squad.length > 0) {
-      const allPlayers = customClub.squad;
+    const club = await loadClubRoster(selectedValue);
+    if (club) {
+      const allPlayers = club.squad;
       organizeSquadGroups(allPlayers);
       const oppTitulares = allPlayers.filter(
         (p) => p.status === "titular" && p.group !== "B",
@@ -286,52 +286,10 @@ export async function loadOpponentData(selectedValue, leagueData = null) {
         .sort(comparePlayers);
       const activeList = [...oppTitulares, ...principalReservas].slice(0, 11);
       const len = activeList.length > 0 ? activeList.length : 11;
-      let resolvedName = customClub.name;
-      if (!resolvedName) {
-        const list = await Storage.getTeamsList();
-        resolvedName = list.find((t) => t.file === selectedValue)?.name || "Adversário Desconhecido";
-      }
+      const name = club.name || "Adversário Desconhecido";
       return {
-        name: resolvedName,
-        coach: resolveClubCoach(resolvedName, customClub),
-        atk:
-          activeList.reduce(
-            (sum, p) => sum + ((p.stats?.fin ?? 65) + (p.stats?.vel ?? 65)) / 2,
-            0,
-          ) / len,
-        def:
-          activeList.reduce(
-            (sum, p) => sum + ((p.stats?.def ?? 65) + (p.stats?.fis ?? 65)) / 2,
-            0,
-          ) / len,
-        squad: activeList,
-        fullSquad: allPlayers,
-      };
-    }
-
-    const res = await fetch("data/teams/" + selectedValue, {
-      cache: "no-store",
-    });
-    if (res.ok) {
-      const oppData = await res.json();
-      const allPlayers = oppData.squad || [];
-      organizeSquadGroups(allPlayers);
-      const oppTitulares = allPlayers.filter(
-        (p) => p.status === "titular" && p.group !== "B",
-      );
-      const principalReservas = allPlayers
-        .filter((p) => p.group !== "B" && p.status !== "titular")
-        .sort(comparePlayers);
-      const activeList = [...oppTitulares, ...principalReservas].slice(0, 11);
-      const len = activeList.length > 0 ? activeList.length : 11;
-      const oppName =
-        oppData.matchInfo?.home ||
-        oppData.matchInfo?.away ||
-        "Adversário Desconhecido";
-
-      return {
-        name: oppName,
-        coach: resolveClubCoach(oppName, oppData),
+        name,
+        coach: resolveClubCoach(name, club.data),
         atk:
           activeList.reduce(
             (sum, p) => sum + ((p.stats?.fin ?? 65) + (p.stats?.vel ?? 65)) / 2,
