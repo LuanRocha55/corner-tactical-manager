@@ -13,6 +13,7 @@ import {
   initEventsState,
   maybeOfferMonthEvent,
 } from "./careerEvents.js";
+import { writeFanLetter } from "./fanLetters.js";
 import { describeInjury, drawInjury } from "./injuries.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import {
@@ -163,7 +164,8 @@ export function setMatchInfo(info = {}) {
 /**
  * Registra o resultado no histórico e salva no Storage.
  * `userScore`/`oppScore` são sempre do ponto de vista do usuário;
- * `isHome` define a ordem mandante x visitante exibida.
+ * `isHome` define a ordem mandante x visitante exibida; `nextGame`
+ * ({ opponent, isHome }) é o compromisso seguinte, citado na carta da torcida.
  */
 export async function registerMatchResult(
   userTeam,
@@ -179,6 +181,7 @@ export async function registerMatchResult(
     scorers = null,
     seed = null,
     userMatch = false,
+    nextGame = null,
   } = {},
 ) {
   const stored = (await Storage.getMatchHistory()) || matchHistory || [];
@@ -271,7 +274,17 @@ export async function registerMatchResult(
         }
         checkUltimato(coachInfo);
         coachInfo.confidenceLastMatchKey = matchKey;
+        const letter = writeFanLetter(coachInfo, {
+          date: gameDate || coachInfo.currentDate,
+          opponent: oppTeam,
+          isHome,
+          userScore: userScoreNum,
+          oppScore: oppScoreNum,
+          change: coachInfo.crowdConfidence - coachInfo.confidenceBeforeLastMatch.crowd,
+          nextGame,
+        });
         await Storage.saveCoachInfo(coachInfo);
+        if (letter) await Storage.appendInboxMessage(letter);
       }
     }
   }

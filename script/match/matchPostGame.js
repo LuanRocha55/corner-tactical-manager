@@ -5,6 +5,7 @@ import {
   simulateCurrentRound,
   repairNationalCupIfNeeded,
 } from "../league/leagueMain.js";
+import { buildUserSeasonSchedule } from "../league/leagueCore.js";
 import {
   escapeHtml,
   isGoalkeeper,
@@ -655,6 +656,11 @@ export const handleMatchPostGame = async ({
     }
   }
 
+  // O jogo de hoje ainda consta como pendente: vale o primeiro depois dele.
+  const schedule = buildUserSeasonSchedule(leagueData, coachForDate?.teamFile, coachForDate);
+  const todayIndex = schedule.findIndex((f) => f.isCurrentActive && f.type === compType);
+  const nextFixture = schedule.slice(todayIndex + 1).find((f) => !f.played);
+
   await registerMatchResult(
     userTeamName,
     currentOpponent.name,
@@ -669,6 +675,7 @@ export const handleMatchPostGame = async ({
       scorers: homeScorers,
       seed: matchSeed ?? rng?.seed ?? null,
       userMatch: true,
+      nextGame: nextFixture ? { opponent: nextFixture.opponentName, isHome: nextFixture.isHome } : null,
     },
   );
 

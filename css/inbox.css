@@ -298,6 +298,16 @@
 .ibx-handnote { align-self: start; display: flex; flex-direction: column; gap: calc(var(--u) * 6); padding: calc(var(--u) * 10) calc(var(--u) * 12); background: var(--paper); border-radius: 4px; color: var(--ink); font: 600 calc(var(--u) * 17)/1.2 var(--hand); transform: rotate(1deg); }
 .ibx-handnote b { color: #7b2226; font-size: calc(var(--u) * 19); }
 
+/* Carta da torcida: folha pautada, com fita adesiva */
+.ibx-fans { --rule: calc(var(--u) * 26); margin-top: calc(var(--u) * 10); padding: calc(var(--u) * 14) calc(var(--u) * 22) calc(var(--u) * 12) calc(var(--u) * 44); background: #f6f1df repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1px), #b9cde0 calc(var(--rule) - 1px) var(--rule)) 0 calc(var(--u) * 8); color: #1b2f6b; font: 500 calc(var(--u) * 20)/var(--rule) var(--hand); transform: rotate(0.5deg); }
+.ibx-fans p + p { margin-top: 0; }
+.ibx-fans p.sign { font-weight: 700; text-align: right; }
+.ibx-fans::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--u) * 30); width: 1.5px; background: #e3a3a3; }
+.ibx-fans::after { content: ""; position: absolute; top: calc(var(--u) * -9); left: 50%; width: calc(var(--u) * 90); height: calc(var(--u) * 20); background: #f5c51855; transform: translateX(-50%) rotate(-3deg); }
+.ibx-kv em { font-style: normal; }
+.ibx-kv .up { color: var(--accent); }
+.ibx-kv .down { color: var(--danger); }
+
 /* Ofício da federação */
 .ibx-letter { font-family: var(--mono); }
 .ibx-letter .ibx-letterhead { font-family: var(--font-sans); }

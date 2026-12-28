@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { transferWindowCloseDate } from "../script/core/appUtils.js";
+import { writeFanLetter } from "../script/core/fanLetters.js";
 import { INJURIES, describeInjury, drawInjury } from "../script/core/injuries.js";
 import { setCareerSeed } from "../script/core/rng.js";
 import { INBOX_AREAS, buildConversations, closingSheet, countUnread, describeMessage, headline, parseBody, plainText } from "../script/ui/inboxThreads.js";
@@ -125,4 +126,23 @@ test("Lesão: parte do corpo sai da semente, e save antigo sem ela não quebra",
   assert.equal(describeInjury({ part: "joelho", side: "e" }).text, "entorse, joelho esquerdo");
   assert.equal(describeInjury(undefined), null);
   assert.equal(describeInjury({ part: "constructor" }), null);
+});
+
+test("Carta da torcida: só com mudança de 3 ou mais, e no máximo uma por semana", () => {
+  setCareerSeed(424242);
+  const coach = { teamName: "Vasco da Gama", crowdConfidence: 53 };
+  const write = (date, change, extra) => writeFanLetter(coach, { date, opponent: "A & B", isHome: true, userScore: change > 0 ? 4 : 0, oppScore: change > 0 ? 0 : 3, change, ...extra });
+  assert.equal(write("2026-01-10", 2), null);
+  assert.equal(coach.lastFanLetterDate, undefined);
+  const first = write("2026-01-10", 3, { nextGame: { opponent: "Vitória", isHome: false } });
+  assert.match(first.longDesc, /A &amp; B/);
+  assert.match(first.longDesc, /contra Vitória, fora de casa/);
+  assert.equal(first.desc, "Querem vitória fora de casa contra Vitória");
+  assert.equal(write("2026-01-16", -3), null);
+  coach.crowdConfidence = 20;
+  const second = write("2026-01-17", -3);
+  assert.match(second.title, /derrota por 3 x 0/);
+  assert.match(second.longDesc, /paciência/);
+  const [conv] = buildConversations([first, second]);
+  assert.deepEqual([conv.key, conv.area, conv.sender, conv.updates.length], ["torcida", "fans", "Torcida Unida Vasco da Gama", 2]);
 });

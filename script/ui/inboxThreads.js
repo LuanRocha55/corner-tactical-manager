@@ -66,6 +66,7 @@ const SUBJECTS = [
   [/^(?:postmatch|match)-/, (m) => ({ ...TEAM_STAFF, key: m.id, role: "Auxiliar técnico", style: "report" })],
   [/^next-(?:match|cup|cont)-/, (m) => ({ ...TEAM_STAFF, key: `jogo:${m.id}:${m.title}`, role: "Analista de desempenho", style: "board", once: true, icon: "bar-chart-3" })],
   [/^fifa-match-alert-/, (m) => ({ key: `fifa:${m.title}`, area: "federation", sender: "Calendário internacional", role: "Data de seleções", style: "letter", once: true, icon: "flag" })],
+  [/^fan-letter-/, (m) => ({ key: "torcida", area: "fans", sender: m.fans?.name || "Torcida", role: "Torcida organizada", style: "fans", icon: "pen-line" })],
   [/^(?:performance-top$|star-)/, () => ({ ...TEAM_STAFF, key: "destaque", role: "Destaque do elenco", style: "note", icon: "star" })],
   [/^market-window-/, () => ({ key: "janela", area: "market", sender: "Departamento de mercado", role: "Janela de transferências", style: "flap", icon: "lock" })],
   [/^transfer-/, () => ({ key: "negocios", area: "market", sender: "Departamento de mercado", role: "Negócios do clube", style: "flap", icon: "arrow-left-right" })],

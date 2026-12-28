@@ -236,6 +236,10 @@ const PAPERS = {
     return `<div class="ibx-memo"><div class="ibx-memo-head"><b>${escapeHtml(initials)}</b>GABINETE DA PRESIDÊNCIA<span>Memorando ${date.slice(5, 7)}/${date.slice(0, 4)}</span></div>${text}</div>`;
   },
 
+  fans(conv, msg, lines) {
+    return `<div class="ibx-paper ibx-fans">${linesHtml(lines)}<p class="sign">${escapeHtml(conv.sender)}</p></div>`;
+  },
+
   note(conv, msg, lines, ctx) {
     return `<div class="ibx-paper ibx-note"><div class="ibx-paper-head">${escapeHtml(conv.role.toUpperCase())}<span>${shortDate(conv.updates[ctx.update].date)}</span></div>${linesHtml(lines)}</div>`;
   },
@@ -374,6 +378,12 @@ const SIDES = {
     if (!conv.nation || ctx.coach.nationalTeam !== conv.nation) return "";
     const since = conv.updates.find((u) => /^nat-accept-/.test(u.msg.id))?.date;
     return `<h4>SELEÇÃO</h4>${kv("Cargo", since ? `Técnico desde ${shortDate(since)}` : "Técnico")}${kv("Lista", "23 convocados")}`;
+  },
+  fans(conv, ctx) {
+    const { fans } = conv.updates[ctx.update].msg;
+    const now = getConfidence(ctx.coach).crowd;
+    const arrow = fans && `<em class="${fans.change > 0 ? "up" : "down"}">${fans.change > 0 ? "▲" : "▼"} ${Math.abs(fans.change)}</em>`;
+    return `<h4>TORCIDA</h4>${fans ? kv("Depois do jogo", `${fans.crowd} · ${arrow}`) : ""}${kv("Confiança hoje", `${now} · ${zoneLabel(now)}`)}${hint("Escreve depois de uma goleada, a favor ou contra, no máximo uma vez por semana.")}`;
   },
   sheet: (conv, ctx) => cashHtml(ctx),
   flap: (conv, ctx) => (conv.key === "janela" ? "" : cashHtml(ctx)),
