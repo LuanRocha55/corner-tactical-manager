@@ -295,7 +295,8 @@ export function exitSponsor(coach, optionId) {
   const messages = payOrOwe(coach, option, {
     kind: "sponsor",
     creditor: brand.name,
-    category: "sponsor",
+    // Não é "sponsor": o Inbox acha o dia do fechamento do mês por essa categoria.
+    category: "other",
     desc: `${option.label}: ${brand.name}`,
   });
   applyGroupEffects(coach, option.effects, { source: "patrocinio", message: `${option.label} com ${brand.name}.` });

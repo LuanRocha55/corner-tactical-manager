@@ -43,7 +43,7 @@
   grid-column: 1 / -1;
   padding: 0 22px;
 }
-.ctr-panel p,
+.ctr-panel p:not(.ctr-status),
 .ctr-dialog p {
   margin: 0;
 }
@@ -56,7 +56,7 @@
   color: var(--text);
 }
 .ctr-status {
-  margin: 0 0 8px;
+  margin: 4px 0 10px;
   color: var(--action);
   font-size: 0.85rem;
   font-weight: 700;
@@ -85,6 +85,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: flex-start;
   gap: 8px;
   min-width: 0;
   padding: 12px 14px;
@@ -93,7 +94,9 @@
   border-radius: 11px;
   color: var(--text);
   font: inherit;
+  letter-spacing: normal;
   text-align: left;
+  text-transform: none;
   cursor: pointer;
 }
 .ctr-option:hover:not(:disabled) {
@@ -153,7 +156,7 @@
   color: var(--text-muted);
   font-size: 0.78rem;
 }
-.ctr-brand em {
+.ctr-pay em {
   margin-left: auto;
   padding: 2px 7px;
   border-radius: 5px;
@@ -163,11 +166,14 @@
   font-style: normal;
   font-weight: 800;
 }
-.ctr-brand em.warn {
+.ctr-pay em.warn {
   background: color-mix(in srgb, var(--action) 14%, transparent);
   color: var(--action);
 }
 .ctr-pay {
+  display: flex;
+  align-items: baseline;
+  width: 100%;
   color: var(--text-muted);
   font-size: 1.1rem;
   font-weight: 800;
@@ -222,6 +228,8 @@
   font: inherit;
   font-size: 0.88rem;
   font-weight: 800;
+  letter-spacing: normal;
+  text-transform: none;
   cursor: pointer;
 }
 .ctr-btn.primary {
@@ -258,7 +266,21 @@
 .ctr-meter i {
   display: block;
   height: 100%;
+  background: var(--action);
+}
+.ctr-meter i.good {
   background: var(--accent);
+}
+.ctr-meter i.bad {
+  background: var(--danger);
+}
+
+/* Dentro do Inbox o prazo já aparece no topo e na coluna ao lado. */
+#inboxContract {
+  margin-top: 14px;
+}
+#inboxContract .ctr-status:not(:only-child) {
+  display: none;
 }
 
 .ctr-dialog {

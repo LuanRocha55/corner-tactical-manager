@@ -2,6 +2,14 @@
 
 ## Em desenvolvimento
 
+### Contratos, rescisões e Federação
+- Clima dos quatro grupos (0 a 100, 50 é neutro), com peso na gestão: Diretoria na verba (−20% a +10%), Torcida na bilheteria (±15%), Elenco na chance de recusar renovação (±10 pontos) e Funcionários no treino (±10%). Vitória e derrota mexem 1 ponto no Elenco; Elenco e Funcionários voltam 1 ponto por mês em direção a 50. O Painel mostra os quatro.
+- Patrocínio das mangas: três marcas por temporada, com pagamento mensal e reação da Diretoria e da Torcida. Escolha no Inbox ou em Finanças em 21 dias; sem escolha, vale Seguros Quatro Ventos. Substitui o evento "patrocínio extra", que não é mais sorteado.
+- Três saídas, para a marca e para o jogador: acordo (60% de chance, uma tentativa por mês), romper pagando e romper sem pagar. O custo e o efeito nos quatro grupos aparecem antes de confirmar. Dispensar jogador deixou de ser grátis.
+- Federação: contrato rompido sem pagar vira cobrança de 30 dias, multa de 10% e, aos 60 dias, transfer ban até quitar (no máximo três janelas). Dá para pagar à vista ou em 3 vezes. O bloqueio vale para compra, negociação e jogador sem clube.
+- Save antigo abre com os quatro grupos em 50 ou no valor que já tinha, sem contrato e sem dívida.
+- Impressão digital 424242: placar, eventos e sorteios iguais. Segunda referência gravada só para o extrato, porque a torcida agora muda a bilheteria (caixa de 29.250.168 para 29.310.161).
+
 ### Telas da partida e Painel no layout da referência de 16/12
 - Pré-jogo, Jogo, Banco, Pós-jogo e Painel refeitos a partir das maquetes, responsivos em 1366x768 e 1920x1080 sem rolagem de página, com a faixa usando a imagem do tema da competição.
 - Pré-jogo: favoritismo pela força dos elencos e pelo mando (sem gastar sorteio), último confronto do histórico real ou aviso de que não há, sem árbitro; Sair só antes de começar.

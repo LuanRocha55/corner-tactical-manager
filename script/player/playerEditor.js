@@ -350,7 +350,7 @@ export async function releasePlayer(id) {
   const { goBackView } = await import("../ui/views.js");
   renderApp();
   await showCustomModal(
-    `Contrato de <strong>${escapeHtml(p.name)}</strong> encerrado: ${result.option.label.toLowerCase()}.`,
+    `Contrato de <strong>${escapeHtml(p.name)}</strong> encerrado.<br>Saída: ${result.option.label}.`,
     "alert",
     "btn-secondary",
   );

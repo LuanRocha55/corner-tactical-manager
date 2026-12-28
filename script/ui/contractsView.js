@@ -124,8 +124,8 @@ export function mountSleeveOffer(host, coach, onDone) {
   const brandOption = (b) => ({
     id: b.id,
     highlight: b.default,
-    html: `<span class="ctr-brand"><i style="background:${b.color}">${b.initials}</i><span><b>${b.name}</b><small>${b.trade}</small></span>${b.default ? "<em>PADRÃO</em>" : ""}${b.disliked ? '<em class="warn">MALVISTO</em>' : ""}</span>
-      <span class="ctr-pay up">+${formatMoney(offer.monthly[b.id])}<small>/mês</small></span><span class="ctr-effects">${effectChips(b.sign)}</span>`,
+    html: `<span class="ctr-brand"><i style="background:${b.color}">${b.initials}</i><span><b>${b.name}</b><small>${b.trade}</small></span></span>
+      <span class="ctr-pay up">+${formatMoney(offer.monthly[b.id])}<small>/mês</small>${b.default ? "<em>PADRÃO</em>" : ""}${b.disliked ? '<em class="warn">MALVISTO</em>' : ""}</span><span class="ctr-effects">${effectChips(b.sign)}</span>`,
     question: `Fechar com ${b.name}?`,
     note: "O contrato vai até o fim da temporada. Dá para sair antes, com custo.",
     confirm: "Confirmar patrocínio",
@@ -336,7 +336,7 @@ function moodHtml(coach) {
   const mood = getClubMood(coach);
   const effects = describeMoodEffects(coach);
   return MOOD_GROUPS.map(
-    ({ key, label }) => `<div class="ctr-mood"><span>${label}</span><span class="ctr-meter" role="img" aria-label="${label}: ${mood[key]} de 100"><i style="width:${mood[key]}%"></i></span><b>${mood[key]}</b><small>${effects[key]}</small></div>`,
+    ({ key, label }) => `<div class="ctr-mood"><span>${label}</span><span class="ctr-meter" role="img" aria-label="${label}: ${mood[key]} de 100"><i class="${mood[key] >= 60 ? "good" : mood[key] >= 35 ? "" : "bad"}" style="width:${mood[key]}%"></i></span><b>${mood[key]}</b><small>${effects[key]}</small></div>`,
   ).join("");
 }
 
