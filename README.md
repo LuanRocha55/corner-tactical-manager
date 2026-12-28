@@ -112,6 +112,7 @@ corner/
 │   ├── test_ai_match_sim.js       # Testes da simulação unificada dos jogos da IA
 │   ├── test_selecoes_convocacao.mjs # Testes de convocação das seleções
 │   ├── test_career_events.mjs     # Testes de confiança, objetivos e eventos de carreira
+│   ├── test_inbox_threads.mjs     # Testes das conversas do Inbox (agrupar, ler e arquivar)
 │   ├── test_squad_groups.mjs      # Testes dos grupos do elenco (principal e banco)
 │   ├── test_visual_stage.mjs, test_visual_determinism.mjs, test_prematch.mjs # Testes das telas e do determinismo visual
 │   └── test_resilience_nav.js     # Testes de storage, navegação, ligas, sync e regressões

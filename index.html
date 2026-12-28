@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="css/league.css?v=3.11.0">
     <link rel="stylesheet" href="css/simulation.css?v=3.11.0">
     <link rel="stylesheet" href="css/matchScreens.css?v=3.11.0">
+    <link rel="stylesheet" href="css/inbox.css?v=3.11.0">
 
     <!-- IMPORTMAP:INICIO (gerado por build_tools/sync_version.js; não edite à mão) -->
     <script type="importmap">
@@ -84,6 +85,8 @@
             "./script/ui/competitionTheme.js": "./script/ui/competitionTheme.js?v=3.11.0",
             "./script/ui/competitionThemeMap.js": "./script/ui/competitionThemeMap.js?v=3.11.0",
             "./script/ui/dragDrop.js": "./script/ui/dragDrop.js?v=3.11.0",
+            "./script/ui/inboxThreads.js": "./script/ui/inboxThreads.js?v=3.11.0",
+            "./script/ui/inboxView.js": "./script/ui/inboxView.js?v=3.11.0",
             "./script/ui/init.js": "./script/ui/init.js?v=3.11.0",
             "./script/ui/painel.js": "./script/ui/painel.js?v=3.11.0",
             "./script/ui/pngExport.js": "./script/ui/pngExport.js?v=3.11.0",
@@ -508,34 +511,27 @@
                 <!-- Visão Dedicada de Inbox (E-mails) -->
                 <div id="inboxView" class="table-view"
                     style="display: none; padding: 0; background: transparent; border: none; box-shadow: none;">
-                    <div class="inbox-layout">
-
-                        <!-- Coluna Esquerda: Lista de Mensagens -->
-                        <div class="inbox-sidebar-col">
-                            <div class="inbox-sidebar-header">
-                                <h3 class="inbox-sidebar-title">
-                                    <i data-lucide="inbox"
-                                        style="width: 1.2rem; height: 1.2rem; color: var(--accent);"></i>
-                                    CAIXA DE ENTRADA
-                                </h3>
-                                <button id="navInboxDashboardBtn" type="button" class="btn-secondary btn-back" data-back-to="dashboard"
-                                    style="margin-top: 0; padding: 6px 12px; font-size: 0.7rem;"><i data-lucide="arrow-left" class="btn-back-icon" aria-hidden="true"></i><span class="btn-back-label">Voltar ao Painel</span></button>
+                    <div class="ibx">
+                        <section class="ibx-panel" aria-label="Mensagens">
+                            <div class="ibx-toolbar">
+                                <div class="ibx-toolbar-row">
+                                    <label class="ibx-search"><i data-lucide="search" aria-hidden="true"></i><input type="search" id="inboxSearchInput" placeholder="Jogador, clube ou assunto" aria-label="Buscar no Inbox"></label>
+                                    <div class="ibx-menu-wrap">
+                                        <button type="button" id="inboxAreaBtn" class="ibx-area-btn" aria-haspopup="true" aria-expanded="false"><span id="inboxAreaLabel">Todas as áreas</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+                                        <div class="ibx-menu" id="inboxAreaMenu"></div>
+                                    </div>
+                                </div>
+                                <div class="ibx-toolbar-row">
+                                    <button id="navInboxDashboardBtn" type="button" class="btn-secondary btn-back ibx-back" data-back-to="dashboard"><i data-lucide="arrow-left" class="btn-back-icon" aria-hidden="true"></i><span class="btn-back-label">Voltar ao Painel</span></button>
+                                    <button type="button" class="ibx-chip" data-inbox-view="inbox" aria-pressed="true">Entrada</button>
+                                    <button type="button" class="ibx-chip" data-inbox-view="unread" aria-pressed="false">Não lidas</button>
+                                    <button type="button" class="ibx-chip" data-inbox-view="archive" aria-pressed="false">Arquivo</button>
+                                    <button type="button" class="ibx-link" id="inboxMarkAll">Marcar todas como lidas</button>
+                                </div>
                             </div>
-                            <div id="inboxArchiveToggle" class="inbox-toolbar"></div>
-                            <div id="inboxSidebarList" class="inbox-list">
-                                <!-- Injetado via JS -->
-                            </div>
-                        </div>
-
-                        <!-- Coluna Direita: Conteúdo do E-mail -->
-                        <div id="inboxEmailContent" class="inbox-reader-col">
-                            <!-- Injetado via JS -->
-                            <div class="inbox-empty">
-                                <i data-lucide="mail-open" style="width: 3.5rem; height: 3.5rem; opacity: 0.25;"></i>
-                                <p style="margin: 0;">Selecione uma mensagem para ler os detalhes</p>
-                            </div>
-                        </div>
-
+                            <div id="inboxSidebarList" class="ibx-list"></div>
+                        </section>
+                        <section id="inboxEmailContent" class="ibx-panel ibx-reader" aria-label="Mensagem aberta"></section>
                     </div>
                 </div>
 
