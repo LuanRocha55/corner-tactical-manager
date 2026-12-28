@@ -10,14 +10,16 @@ import {
 import {
   FIRST_WORLD_ID, buildWorld, coverShortages, dueWeeks, findInterested, runWeek, sectorOf, strengthOf, weekOf, windowStart,
 } from "./worldMarket.js";
+import { ageSold, ageSquad, pickStarters } from "./clubAging.js";
+import { primaryPosition } from "./squadGroups.js";
 import { moneyText } from "./dealDesk.js";
 import { normalizeTeamName } from "../ui/uiGraphics.js";
 import { synthesizeOpponentSquad } from "../match/matchEngine.js";
 
-const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-const LOG_MAX = 60;
+const LOG_MAX = 60; // maiores negócios do mundo guardados, além dos da sua liga
 const countries = new Map();
 const countryOf = (league) => countries.get(league) ?? countries.set(league, getLeagueInfo(league || "").country || league).get(league);
+const NEWS_DAYS = 45;
 const RECENT_DAYS = 330; // quem acabou de mudar de clube não muda de novo
 
 async function context() {
@@ -46,16 +48,42 @@ async function readOriginal(file, customs) {
   return { data, squad: data.fullSquad || data.squad || [], name: data.matchInfo?.home || data.matchInfo?.away || null };
 }
 
+let namesPromise = null;
+/** Nomes para os jovens, por nacionalidade (build_tools/build_world_index.js). */
+function readNames() {
+  namesPromise ??= fetch("data/youthNames.json", { cache: "no-store" })
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error("data/youthNames.json não carregou"))))
+    .catch((e) => { namesPromise = null; throw e; });
+  return namesPromise;
+}
+/** O elenco de origem de um clube na temporada atual: mais velho, sem os aposentados e com os jovens. */
+async function agingOf({ world, teams, female, myFile }) {
+  const seasons = world?.seasons || 0;
+  if (!seasons) return (file, squad) => squad;
+  const names = await readNames();
+  const leagueOf = new Map(teams.map((t) => [t.file, t.league]));
+  const side = names[female ? "female" : "male"];
+  return (file, squad) => {
+    if (file === myFile) return squad;
+    const nationality = names.leagues[leagueOf.get(file)];
+    const pool = side[nationality] ? { ...side[nationality], nationality } : side.England;
+    const starters = squad.filter((p) => p?.status === "titular").map(primaryPosition);
+    return pickStarters(ageSquad(file, squad, seasons, pool), starters);
+  };
+}
+
 /** { name, squad, data } com quem está no clube hoje, ou null se o clube não existe. */
 export async function loadClubRoster(file) {
   const customs = await Storage.getCustomSquads();
   const original = await readOriginal(file, customs);
   if (!original) return null;
-  const { coach, teams, female, world } = await context();
+  const ctx = await context();
+  const { coach, teams, female, world } = ctx;
+  const age = await agingOf(ctx);
   const located = locateMoves(coach, { teams, female, world });
   const moves = located.get(file);
   const origins = [...new Set((moves?.arrivals || []).map((a) => a.origin))];
-  const squads = new Map(await Promise.all(origins.map(async (o) => [o, (await readOriginal(o, customs).catch(() => null))?.squad || []])));
+  const squads = new Map(await Promise.all(origins.map(async (o) => [o, age(o, (await readOriginal(o, customs).catch(() => null))?.squad || [])])));
   const arrivals = (moves?.arrivals || []).flatMap((a) => {
     const player = findByIdentity(squads.get(a.origin), a.originId, a.name);
     return player ? [{ ...asClubPlayer(player, a.id), movedFrom: `${a.origin}#${a.originId}` }] : [];
@@ -64,7 +92,7 @@ export async function loadClubRoster(file) {
   return {
     ...original,
     name: original.name || team?.name || null,
-    squad: applyMoves(coach, file, original.squad, {
+    squad: applyMoves(coach, file, age(file, original.squad), {
       located,
       arrivals,
       youth: () => synthesizeOpponentSquad(`Base ${team?.name || file}`, (team?.ovr || 70) - 10),
@@ -90,16 +118,23 @@ const light = (p) => ({
   id: p.id, name: p.name, ovr: Number(p.ovr ?? p.rating) || 70, age: Number(p.age) || 25, marketValue: p.marketValue || 0, aptitude: p.aptitude || ["MC"], status: p.status,
 });
 
-/** Elenco original resumido de cada clube da modalidade da carreira. */
-async function lightBase({ teams, female }) {
-  const [index, customs] = await Promise.all([readIndex(), Storage.getCustomSquads()]);
+/**
+ * Elenco resumido de cada clube da modalidade da carreira, já na temporada atual e antes dos
+ * negócios. O da base fica em ctx.original: a força dele é a referência do clube.
+ */
+async function lightBase(ctx) {
+  const { teams, female } = ctx;
+  const [index, customs, age] = await Promise.all([readIndex(), Storage.getCustomSquads(), agingOf(ctx)]);
+  ctx.original = new Map();
   const base = new Map();
   for (const t of teams) {
     if (isFemaleClub(t) !== female) continue;
     const entry = customs?.[t.file];
     const custom = Array.isArray(entry) ? entry : entry?.squad;
     const squad = custom?.length ? custom.filter(Boolean).map(light) : index[t.file];
-    if (squad?.length) base.set(t.file, squad);
+    if (!squad?.length) continue;
+    ctx.original.set(t.file, squad);
+    base.set(t.file, age(t.file, squad));
   }
   return base;
 }
@@ -136,7 +171,7 @@ function assemble(ctx, base, date) {
   const start = windowStart(date, ctx.coach.calendarType || "eu");
   const clubs = [];
   for (const t of ctx.teams) {
-    const original = base.get(t.file);
+    const original = ctx.original.get(t.file);
     if (!original || t.file === ctx.myFile) continue;
     clubs.push({
       file: t.file, name: t.name, league: t.league, country: countryOf(t.league),
@@ -153,13 +188,46 @@ function assemble(ctx, base, date) {
   return { world: buildWorld(clubs, start ? windowCash(ctx, start) : {}, start || ""), present, start };
 }
 
+/** Jogador seu, como os outros clubes o avaliam: força sem o momento, e o potencial da base. */
+const asOffered = (player) => ({ ...light({ ...player, ovr: Math.round(Number(player.baseOvr ?? player.ovr ?? player.rating) || 70) }), academyPotentialOvr: player.academyPotentialOvr });
+
 /** Clube interessado, com vaga e verba, num jogador oferecido por `price`; null se ninguém quer. */
-export async function pickBuyerClub(player, price, seed, exclude = null) {
+export async function pickBuyerClub(player, price, seed) {
   const ctx = await context();
   if (!ctx.coach?.currentDate) return null;
   const { world } = assemble(ctx, await lightBase(ctx), ctx.coach.currentDate);
-  if (exclude) world.clubs.delete(exclude);
-  return findInterested(world, light({ ...player, ovr: Math.round(Number(player.baseOvr ?? player.ovr ?? player.rating) || 70) }), price, seed);
+  return findInterested(world, asOffered(player), price, seed);
+}
+
+/**
+ * Um clube para cada oferta por jogador seu: [{ player, value }] -> [{ name, premium } ou null].
+ * Quem aposta no potencial paga um pouco acima do valor de hoje.
+ */
+export async function findBidders(coach, offers) {
+  const ctx = { ...(await context()), coach };
+  const { world } = assemble(ctx, await lightBase(ctx), coach.currentDate);
+  const mine = ctx.teams.find((t) => t.file === ctx.myFile);
+  const home = mine ? { league: mine.league, country: countryOf(mine.league) } : null;
+  return offers.map(({ player, value }) => {
+    const seen = (coach.proposals || []).filter((x) => x.playerId === player.id).map((x) => x.from);
+    const offered = asOffered(player);
+    const club = findInterested(world, offered, value, `${coach.currentDate}-${player.id}`, { home, exclude: seen });
+    return club && { name: club.name, premium: club.prospect ? Math.min(1 + Math.min(0.3, (club.potential - offered.ovr) * 0.02), club.funds / value) : 1 };
+  });
+}
+
+/** O que mudou há pouco em um clube, para o relatório do adversário no Inbox. */
+export async function recentChanges(file) {
+  const { coach, world, teams } = await context();
+  const today = parseGameDate(coach?.currentDate);
+  const recent = (d) => (today - parseGameDate(d)) / 86400000 <= NEWS_DAYS;
+  const log = (world?.log || []).filter((d) => recent(d.date));
+  const clubName = (f) => normalizeTeamName(teams.find((t) => t.file === f)?.name);
+  return {
+    arrived: log.filter((d) => d.to === file).map((d) => ({ name: d.name, from: clubName(d.from) })),
+    left: log.filter((d) => d.from === file).sort((a, b) => b.ovr - a.ovr).map((d) => ({ name: d.name, ovr: d.ovr, to: clubName(d.to) })),
+    formerlyYours: (coach?.clubMoves?.in || []).filter((e) => !e.loan && (world?.moves?.[`@${e.player.id}`]?.[0] || e.file || findClubFile(e.club, teams, isFemaleClub(teams.find((t) => t.file === file)))) === file).map((e) => e.player.name),
+  };
 }
 
 // ------------------------------------------------------------ O mundo anda
@@ -181,30 +249,82 @@ function record(state, deals, start) {
 /** Sem estado do mundo, não reusa id de quem você já comprou depois de o mundo o mover. */
 const nextWorldId = (coach) => Math.max(FIRST_WORLD_ID, ...(coach.clubMoves?.out || []).filter((o) => o.movedFrom).map((o) => o.id + 1));
 
-/** Resumo do mês que terminou: a sua liga inteira e os maiores negócios do mundo. */
-function monthMessage(log, month, ctx, savedDate) {
-  const deals = log.filter((d) => d.date.startsWith(month));
-  if (!deals.length) return null;
-  const teamOf = new Map(ctx.teams.map((t) => [t.file, t]));
-  const league = teamOf.get(ctx.myFile)?.league;
-  const rivals = new Set(ctx.rivals?.length ? ctx.rivals : ctx.teams.filter((t) => t.league === league).map((t) => t.file));
-  const clubName = (file) => escapeHtml(normalizeTeamName(teamOf.get(file)?.name));
-  const line = (d) => `• <strong>${escapeHtml(d.name)}</strong> (${d.pos}, ${d.ovr}): ${clubName(d.from)} → ${clubName(d.to)}, ${moneyText(d.fee)}`;
-  const top = [...deals].sort((a, b) => b.fee - a.fee || (a.name < b.name ? -1 : 1));
-  const near = top.filter((d) => rivals.has(d.from) || rivals.has(d.to));
-  const label = MONTHS[Number(month.slice(5)) - 1];
-  return {
-    id: `mundo-${month}`,
-    type: "transfer",
-    category: "market",
-    icon: "arrow-left-right",
-    color: "var(--accent)",
-    title: `Mercado em ${label}: ${near.length} ${near.length === 1 ? "negócio" : "negócios"} na sua liga`,
-    desc: `Maior do mês: ${escapeHtml(top[0].name)} no ${clubName(top[0].to)}, ${moneyText(top[0].fee)}.`,
-    longDesc: `${near.length ? `Na sua liga<br>${near.slice(0, 12).map(line).join("<br>")}${near.length > 12 ? `<br>E mais ${near.length - 12}.` : ""}<br>` : ""}Maiores do mundo<br>${top.slice(0, 5).map(line).join("<br>")}`,
-    actionLabel: "IR PARA O MERCADO",
-    actionView: "transfer",
-    savedDate,
+/**
+ * Só o que mexe com você vira mensagem: um ex-jogador seu que troca de clube e, no máximo uma
+ * vez por mês, um rival da liga que contrata um dos melhores dela. O reforço do próximo
+ * adversário aparece no relatório dele (recentChanges); o resto fica no log, para o Mercado.
+ */
+function newsFrom(deals, state, ctx, present, today) {
+  const clubName = (file) => normalizeTeamName(ctx.teams.find((t) => t.file === file)?.name);
+  const base = { type: "transfer", category: "market", icon: "arrow-left-right", color: "var(--accent)", actionLabel: "IR PARA O MERCADO", actionView: "transfer", savedDate: today };
+  const news = [];
+  for (const d of deals.filter((x) => x.key[0] === "@")) {
+    const from = escapeHtml(clubName(d.from)), to = escapeHtml(clubName(d.to)), name = escapeHtml(d.name);
+    news.push({
+      ...base,
+      id: `mundo-ex-${d.key.slice(1)}-${d.date}`,
+      title: `${name} agora joga no ${to}`,
+      desc: `Seu ex-jogador deixou o ${from} por ${moneyText(d.fee)}.`,
+      longDesc: `<strong>${name}</strong> (${d.pos}, ${d.ovr}), que jogou no seu clube, trocou o <strong>${from}</strong> pelo <strong>${to}</strong> por <strong>${moneyText(d.fee)}</strong>.`,
+    });
+  }
+  const month = today.slice(0, 7);
+  if (state.rivalNews !== month && ctx.rivals?.length) {
+    const levels = ctx.rivals.flatMap((f) => (present.get(f) || []).filter((p) => p.status === "titular").map((p) => p.ovr)).sort((a, b) => b - a);
+    const bar = levels[Math.floor(levels.length * 0.08)] ?? 99;
+    const star = deals.filter((d) => ctx.rivals.includes(d.to) && !ctx.rivals.includes(d.from) && d.ovr >= bar).sort((a, b) => b.ovr - a.ovr || b.fee - a.fee)[0];
+    if (star) {
+      state.rivalNews = month;
+      const to = escapeHtml(clubName(star.to)), name = escapeHtml(star.name);
+      news.push({
+        ...base,
+        id: `mundo-rival-${month}`,
+        title: `${to} contrata ${name}`,
+        desc: `${star.pos}, ${star.ovr}: chega como um dos melhores da sua liga.`,
+        longDesc: `O <strong>${to}</strong>, que disputa a liga com você, tirou <strong>${name}</strong> (${star.pos}, ${star.ovr}) do <strong>${escapeHtml(clubName(star.from))}</strong> por <strong>${moneyText(star.fee)}</strong>. Ele chega como um dos melhores jogadores da competição.`,
+      });
+    }
+  }
+  return news;
+}
+
+/** Negócios guardados para a tela de Mercado: o mês atual, um ano da sua liga e os maiores do mundo. */
+function trimLog(log, rivals, today) {
+  const month = today.slice(0, 7), now = parseGameDate(today);
+  const league = new Set(rivals || []);
+  const old = log.filter((d) => d.date.slice(0, 7) < month);
+  const top = new Set([...old].sort((a, b) => b.fee - a.fee).slice(0, LOG_MAX));
+  return log.filter((d) => d.date.slice(0, 7) >= month || top.has(d) || ((league.has(d.from) || league.has(d.to)) && (now - parseGameDate(d.date)) / 86400000 < RECENT_DAYS));
+}
+
+/** Virada de temporada: envelhece quem você vendeu e esquece os negócios de quem parou. */
+function turnSeason(state, years, base, edit) {
+  edit((c) => {
+    // Conversa que sobrou da temporada passada fala de um jogador um ano mais novo.
+    if (c.dealDesk?.deals) c.dealDesk.deals = c.dealDesk.deals.filter((d) => d.kind !== "buy");
+    const m = c.clubMoves;
+    if (!m?.in?.length) return;
+    const gone = new Set();
+    for (const year of years) {
+      for (const e of m.in) {
+        // agedTo: a mesma virada não envelhece duas vezes.
+        if (e.loan || gone.has(e) || e.agedTo >= year) continue;
+        e.agedTo = year;
+        if (ageSold(e.player, year)) gone.add(e);
+      }
+    }
+    m.in = m.in.filter((e) => !gone.has(e));
+    m.rev++;
+    // Aposentado não rende mais porcentagem de revenda.
+    const ids = new Set([...gone].map((e) => e.dealId).filter(Boolean));
+    if (ids.size && c.dealDesk?.sellOns) c.dealDesk.sellOns = c.dealDesk.sellOns.filter((x) => !ids.has(x.id));
+  });
+  return (coach) => {
+    const sold = new Set((coach.clubMoves?.in || []).map((e) => `@${e.player.id}`));
+    for (const [key, [, name]] of Object.entries(state.moves)) {
+      const [origin, id] = key.split("#");
+      if (key[0] === "@" ? !sold.has(key) : !findByIdentity(base.get(origin) || [], Number(id), name)) delete state.moves[key];
+    }
   };
 }
 
@@ -248,15 +368,27 @@ async function advanceWorld() {
   const moved = Boolean(league) && (league.rosterShift?.key ?? "0/0/0") !== key;
   const newMonth = state.month !== today.slice(0, 7);
   const staleWeek = state.week !== weekOf(today);
-  if (!due.length && !resold.length && !moved && !newMonth) {
-    if (staleWeek && !fresh) await Storage.saveWorldMoves({ ...state, week: weekOf(today) });
+  // Os outros clubes envelhecem quando a liga começa uma temporada nova.
+  const year = Number(league?.baseYear) || null;
+  const untracked = worldMarket && year && !state.year;
+  const years = [];
+  if (worldMarket && year) for (let y = state.year || year; y < year; y++) years.push(y + 1);
+  if (year) state.year = year;
+  if (!due.length && !resold.length && !moved && !newMonth && !years.length) {
+    if ((staleWeek && !fresh) || untracked) await Storage.saveWorldMoves({ ...state, week: weekOf(today) });
     return;
   }
 
+  state.seasons = (state.seasons || 0) + years.length;
   const base = await lightBase(ctx);
   // O coach é relido antes de gravar: cada mudança vale na cópia usada aqui e na gravada.
   const edits = [];
   const edit = (fn) => { fn(coach); edits.push(fn); };
+  if (years.length) {
+    turnSeason(state, years, base, edit)(coach);
+    state.rev++;
+  }
+  const deals = [];
   for (const e of resold) {
     const { world } = assemble(ctx, base, today);
     world.clubs.delete(e.file || findClubFile(e.club, teams, ctx.female));
@@ -280,8 +412,9 @@ async function advanceWorld() {
     const { world, start } = assemble(ctx, base, date);
     const open = isTransferWindowOpen(date, calendarType);
     const agents = (coach.freeAgents || []).map((a) => ({ ...light({ ...a.player, ovr: Math.round(Number(a.player.baseOvr ?? a.player.ovr) || 70) }), sector: sectorOf(a.player), key: a.faId, faId: a.faId }));
-    const { deals, signings } = coverShortages(world, { date, open, freeAgents: agents, seed });
-    record(state, deals, start);
+    const { deals: urgent, signings } = coverShortages(world, { date, open, freeAgents: agents, seed });
+    record(state, urgent, start);
+    deals.push(...urgent);
     for (const s of signings) {
       const team = teams.find((t) => t.file === s.to);
       edit((c) => {
@@ -295,24 +428,20 @@ async function advanceWorld() {
   for (const { week, date } of due) {
     shortages(date, week);
     const { world, start } = assemble(ctx, base, date);
-    record(state, runWeek(world, { week, date, calendarType }), start);
+    const bought = runWeek(world, { week, date, calendarType });
+    record(state, bought, start);
+    deals.push(...bought);
   }
   if (worldMarket && !due.length && (moved || resold.length)) shortages(today, `${today}/${key}`);
 
-  const messages = [];
   if (newMonth) {
-    const months = [...new Set(state.log.map((d) => d.date.slice(0, 7)))].filter((m) => m >= state.month && m < today.slice(0, 7));
-    for (const m of months) { const msg = monthMessage(state.log, m, ctx, today); if (msg) messages.push(msg); }
-    // Depois do resumo, guarda só os maiores: o histórico inteiro pesaria no save.
-    state.log = [
-      ...state.log.filter((d) => d.date.slice(0, 7) < today.slice(0, 7)).sort((a, b) => b.fee - a.fee).slice(0, LOG_MAX),
-      ...state.log.filter((d) => d.date.slice(0, 7) >= today.slice(0, 7)),
-    ];
+    state.log = trimLog(state.log, ctx.rivals, today);
     state.month = today.slice(0, 7);
   }
   state.week = weekOf(today);
 
   const present = lightPresent(ctx, base);
+  const messages = newsFrom(deals, state, ctx, present, today);
   // O usuário carregou outro save no meio do caminho: nada disto é dele.
   const sameSave = async () => (await Storage.getActiveSlot()) === slot;
   if (!(await sameSave())) return;
@@ -326,19 +455,19 @@ async function advanceWorld() {
   // Por último e lida na hora: uma rodada pode ter sido gravada enquanto isto rodava.
   const latest = await Storage.getLeagueData();
   if (latest && (await sameSave())) {
-    latest.rosterShift = { key: keyOf(coach, state), byClub: shiftsOf(latest, present, base, ctx.myFile) };
+    latest.rosterShift = { key: keyOf(coach, state), byClub: shiftsOf(latest, present, ctx.original, ctx.myFile) };
     await Storage.saveLeagueData(latest);
   }
   if (await sameSave()) for (const m of messages) await Storage.appendInboxMessage(m);
 }
 
 /** Quanto cada clube da liga e das copas mudou de força, pelos titulares. */
-function shiftsOf(league, present, base, myFile) {
+function shiftsOf(league, present, original, myFile) {
   const inLeague = new Set([...(league.divisions || []).flatMap((d) => d.table || []), ...(league.cup?.teams || []), ...(league.continentalCup?.teams || [])].map((t) => t.id));
   const byClub = {};
   for (const file of inLeague) {
-    if (file === myFile || !present.has(file) || present.get(file) === base.get(file)) continue;
-    const shift = startersAverage(present.get(file)) - startersAverage(base.get(file));
+    if (file === myFile || !present.has(file) || present.get(file) === original.get(file)) continue;
+    const shift = startersAverage(present.get(file)) - startersAverage(original.get(file));
     if (Math.abs(shift) >= 0.05) byClub[file] = Math.round(shift * 100) / 100;
   }
   return byClub;

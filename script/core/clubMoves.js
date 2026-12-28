@@ -8,6 +8,7 @@ import { comparePlayers, positionLine, primaryPosition } from "./squadGroups.js"
 import { isGoalkeeper, normalizeStr } from "./appUtils.js";
 
 export const FIRST_ID = 700001; // longe dos ids dos arquivos e dos elencos sintéticos (900001+)
+export const YOUTH_ID = 1e8; // a partir daqui, jovens criados por clubAging.js
 const MIN_SQUAD = 16; // abaixo disto o clube sobe jovens da base
 const ALIASES = { psg: "parissg", parissaintgermain: "parissg", bayern: "fcbayernmunchen" };
 
@@ -47,7 +48,7 @@ export function bookFee(coach, { file = null, club = "", amount, date = coach.cu
 /** Como o jogador chega ao outro clube: sem o que só valia no seu (papel, contrato, lesão). */
 export function asClubPlayer(player, id) {
   const {
-    dealId, promisedRole, wageMultiplier, renewalRefusedMonth, contractRollover, clubFile, clubName, movedFrom,
+    dealId, promisedRole, wageMultiplier, renewalRefusedMonth, contractRollover, clubFile, clubName, movedFrom, leaving,
     computedOvr, computedMarketValue, faId, fromClub, injury, injuryGames, suspensionGames, ...rest
   } = player;
   const ovr = Math.round(Number(player.baseOvr ?? player.ovr ?? player.rating ?? computedOvr) || 70);
@@ -168,10 +169,15 @@ export function locateMoves(coach, { teams = [], female = false, world = null } 
   return map;
 }
 
-/** Acha, no elenco de origem, quem mudou de clube; pelo nome se a base foi renumerada. */
+/**
+ * Acha, no elenco de origem, quem mudou de clube; pelo nome se a base foi renumerada.
+ * Jovem criado pelo jogo só vale pelo id: outro pode ganhar o mesmo nome anos depois.
+ */
 export function findByIdentity(players, id, name) {
   const key = normalizeStr(name);
-  return players.find((p) => p?.id === id && normalizeStr(p.name) === key) || players.find((p) => p && normalizeStr(p.name) === key) || null;
+  const same = players.find((p) => p?.id === id && normalizeStr(p.name) === key);
+  if (same || id >= YOUTH_ID) return same || null;
+  return players.find((p) => p && !(p.id >= YOUTH_ID) && normalizeStr(p.name) === key) || null;
 }
 
 function dropDeparted(players, outs, legacyIds) {
@@ -184,15 +190,15 @@ function dropDeparted(players, outs, legacyIds) {
   return gone;
 }
 
-/** Melhor reserva para uma vaga: mesma posição, depois quem também joga nela, depois o setor. */
-function substituteFor(pos, bench) {
-  const sorted = [...bench].sort(comparePlayers);
-  if (pos === "GOL") return sorted.find(isGoalkeeper) || null;
-  const field = sorted.filter((p) => !isGoalkeeper(p));
-  return field.find((p) => primaryPosition(p) === pos)
-    || field.find((p) => p.aptitude?.includes(pos))
-    || field.find((p) => positionLine(primaryPosition(p)) === positionLine(pos))
-    || field[0] || null;
+/**
+ * Melhor nome para uma vaga: quem é da posição, a não ser que alguém que também joga nela,
+ * ou é do mesmo setor, seja bem melhor. Um jovem cru não passa na frente só pela posição.
+ */
+export function substituteFor(pos, bench) {
+  if (pos === "GOL") return [...bench].sort(comparePlayers).find(isGoalkeeper) || null;
+  const level = (p) => (Number(p.ovr ?? p.rating) || 70)
+    - (primaryPosition(p) === pos ? 0 : p.aptitude?.includes(pos) ? 2 : positionLine(primaryPosition(p)) === positionLine(pos) ? 5 : 12);
+  return bench.filter((p) => !isGoalkeeper(p)).sort((x, y) => level(y) - level(x) || comparePlayers(x, y))[0] || null;
 }
 
 /**

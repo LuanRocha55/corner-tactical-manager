@@ -35,7 +35,7 @@ import { processMonthlyFinances, toFreeAgentEntries, pruneFreeAgents, calculateC
 import { applyGroupEffects, getClubMood } from "./clubMood.js";
 import { advanceContracts, closeContractsSeason } from "./clubContracts.js";
 import { checkRolePromises } from "./rolePromises.js";
-import { clubNameKey } from "./clubMoves.js";
+import { getRetirementChance } from "./clubAging.js";
 import { getLeagueInfo } from "./leagueCatalog.js";
 import { formatNationalityPt } from "./i18nPtBr.js";
 import { advanceAfterMatch, getSeasonStartDate } from "./fifaCalendar.js";
@@ -627,46 +627,43 @@ export async function applyMatchResults(
         const listedPlayers = validSquad.filter(
           (p) => p.transferStatus && p.transferStatus !== "none",
         );
-        const myTeamKey = clubNameKey(coach.teamName);
-        const buyerClubs = [
-          "Real Madrid",
-          "Chelsea",
-          "Manchester City",
-          "Flamengo",
-          "Palmeiras",
-          "Al-Hilal",
-          "Juventus",
-          "PSG",
-          "Bayern",
-          "Liverpool",
-        ].filter((c) => clubNameKey(c) !== myTeamKey);
-
-        listedPlayers.forEach((p, idx) => {
+        const offers = [];
+        for (const p of listedPlayers) {
           // Propostas com a semente da carreira (data + jogador).
           const offerRng = careerRNG("proposal", coach.currentDate, p.id);
-          if (buyerClubs.length > 0 && offerRng.next() < 0.3) {
-            const club = buyerClubs[Math.floor(offerRng.next() * buyerClubs.length)];
-            const type = p.transferStatus === "transfer" ? "Compra" : "Empréstimo";
-            const variance = 0.9 + offerRng.next() * 0.2;
-            const mv = getPlayerMarketValue(p);
-            const offerValue =
-              type === "Empréstimo"
-                ? Math.round(mv * (0.15 + offerRng.next() * 0.1) * variance)
-                : Math.round(mv * variance);
-
-            if (!coach.proposals.some((pr) => pr.playerId === p.id && pr.from === club)) {
+          if (offerRng.next() >= 0.3) continue;
+          const type = p.transferStatus === "transfer" ? "Compra" : "Empréstimo";
+          const variance = 0.9 + offerRng.next() * 0.2;
+          const mv = getPlayerMarketValue(p);
+          offers.push({
+            player: p,
+            type,
+            value: Math.round(type === "Empréstimo" ? mv * (0.15 + offerRng.next() * 0.1) * variance : mv * variance),
+            salt: Math.floor(offerRng.next() * 1000),
+          });
+        }
+        if (offers.length > 0) {
+          try {
+            // Quem procura é clube do nível do jogador, ou maior, de olho no potencial.
+            const { findBidders } = await import("./clubRosters.js");
+            const bidders = await findBidders(coach, offers);
+            offers.forEach(({ player: p, type, value, salt }, idx) => {
+              const club = bidders[idx];
+              if (!club || coach.proposals.some((pr) => pr.playerId === p.id && pr.from === club.name)) return;
               coach.proposals.push({
-                id: Date.now() + idx * 1000 + Math.floor(offerRng.next() * 1000),
+                id: Date.now() + idx * 1000 + salt,
                 playerId: p.id,
                 playerName: p.name,
-                from: club,
-                value: offerValue,
-                type: type,
+                from: club.name,
+                value: type === "Compra" ? Math.round(value * club.premium) : value,
+                type,
                 date: coach.currentDate,
               });
-            }
+            });
+          } catch (e) {
+            console.error("[clubRosters] propostas:", e?.message);
           }
-        });
+        }
       }
       // Elenco antes do coach: quem saiu para "Sem clube" não pode ficar
       // gravado nos dois lugares se o app fechar entre as gravações.
@@ -1031,15 +1028,7 @@ export async function downloadJSON() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function getRetirementChance(player) {
-  const position = player.aptitude?.[0];
-  const age = Number(player.age) || 25;
-  let firstAge = 34;
-  if (isGoalkeeper(player)) firstAge = 37;
-  else if (position === "ZE" || position === "ZD") firstAge = 35;
-  else if (["LE", "LD", "ME", "MD", "PE", "PD"].includes(position)) firstAge = 33;
-  return age < firstAge ? 0 : Math.min(100, 8 + (age - firstAge) * 12) / 100;
-}
+export { getRetirementChance };
 
 export function formatAcademyPotential(player) {
   const [min, max] = Array.isArray(player.academyPotential) ? player.academyPotential : [];

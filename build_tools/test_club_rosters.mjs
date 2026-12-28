@@ -42,11 +42,7 @@ const buy = (coach, squad, player, clubFile, clubName) => {
   assert.ok(respond(coach, squad, deal, "accept").ok);
 };
 
-test("todo clube que faz proposta existe na base de elencos", () => {
-  const src = fs.readFileSync(new URL("../script/core/appCore.js", import.meta.url), "utf8");
-  const buyers = [...src.match(/const buyerClubs = \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(buyers.length, 10);
-  for (const b of buyers) assert.ok(findClubFile(b, teams), b);
+test("clube achado pelo nome, na modalidade certa", () => {
   assert.equal(findClubFile("Chelsea", teams, true), "chelseafem.json");
   assert.equal(findClubFile("Flamengo", teams, true), null, "sem time feminino na base, não cai no masculino");
   assert.equal(clubNameKey("PSG"), clubNameKey("Paris SG"));

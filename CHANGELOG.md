@@ -4,7 +4,9 @@
 
 ### Os clubes negociam entre si
 - A cada janela, os outros clubes compram e vendem conforme a verba e o setor mais fraco. Elenco, Mercado, partida e força na liga acompanham (regras e medições em `docs/ELENCOS_DOS_CLUBES.md`).
-- Resumo mensal no Inbox: negócios da sua liga e os cinco maiores do mundo.
+- Os jogadores dos outros clubes envelhecem, evoluem, caem e se aposentam a cada temporada. Um jovem do país ocupa a vaga.
+- Propostas por jogador à venda vêm de clubes do nível dele ou, até os 23 anos, do nível que ele deve alcançar. Antes eram sempre os mesmos 10 clubes.
+- Inbox avisa só o que mexe com você: ex-jogador que troca de clube, rival que contrata um dos melhores da liga e, no relatório do adversário, quem chegou ou saiu.
 - Venda direta pela ficha: só compra clube com interesse, vaga e verba. Pode não haver comprador.
 - Clube com elenco curto contrata sem clube e no mercado antes de subir jovens da base.
 - Impressão digital 424242: idêntica com o mercado entre clubes desligado (`coachInfo.worldMarket`). Segunda impressão em `fingerprint_424242_mundo.json`, com ele ligado.

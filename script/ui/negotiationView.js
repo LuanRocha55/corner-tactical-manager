@@ -137,11 +137,12 @@ export async function openNegotiation(playerId, propId = null, isBuying = false,
   if (isBuying) {
     // A lista do Mercado pode ser de antes: o jogador pode já ter ido para outro clube.
     const roster = externalPlayer.clubFile ? await loadClubRoster(externalPlayer.clubFile).catch(() => null) : null;
-    if (roster && !roster.squad.some((p) => p.id === externalPlayer.id && p.name === externalPlayer.name)) {
+    const current = roster?.squad.find((p) => p.id === externalPlayer.id && p.name === externalPlayer.name);
+    if (roster && !current) {
       showToast(`${externalPlayer.name} não está mais no ${externalPlayer.clubName || "clube"}. Refaça a busca.`, "error", 4500);
       return;
     }
-    const { deal, error } = draftPurchase(coach, externalPlayer);
+    const { deal, error } = draftPurchase(coach, { ...externalPlayer, ...current }); // idade e força de hoje, não as da lista
     if (deal) return show(coach, deal);
     showToast(error, "error", 4500);
     return;

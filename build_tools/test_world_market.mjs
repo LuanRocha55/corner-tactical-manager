@@ -2,13 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createRequire } from "node:module";
-import { applyMoves, movePlayer, resetMoves } from "../script/core/clubMoves.js";
-import { expandIndexRow, loadClubRoster, resetWorld, syncClubRosters } from "../script/core/clubRosters.js";
+import { applyMoves, findByIdentity, movePlayer, resetMoves } from "../script/core/clubMoves.js";
+import { ageSquad } from "../script/core/clubAging.js";
+import { expandIndexRow, findBidders, loadClubRoster, resetWorld, syncClubRosters } from "../script/core/clubRosters.js";
 import { dueWeeks, strengthOf, weekOf, windowStart } from "../script/core/worldMarket.js";
 import { Storage } from "../script/core/appStorage.js";
 import { setCareerSeed } from "../script/core/rng.js";
 
-const { buildWorldIndex } = createRequire(import.meta.url)("./build_world_index.js");
+const { buildWorldIndex, buildYouthNames } = createRequire(import.meta.url)("./build_world_index.js");
 const read = (p) => JSON.parse(fs.readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
 const teams = read("data/teamsList.json");
 const index = read("data/worldIndex.json");
@@ -38,6 +39,7 @@ const WEEKS = ["2026-01-02", "2026-01-09", "2026-01-16", "2026-01-23", "2026-01-
 
 test("o resumo dos elencos está em dia com data/teams", () => {
   assert.deepEqual(index, JSON.parse(JSON.stringify(buildWorldIndex())), "rode npm run build:world-index");
+  assert.deepEqual(read("data/youthNames.json"), JSON.parse(JSON.stringify(buildYouthNames())), "rode npm run build:world-index");
 });
 
 test("semanas: uma por vez, só com a janela aberta, sem repetir", () => {
@@ -91,11 +93,111 @@ test("janela fechada: nada se mexe", async () => {
   assert.equal(Object.keys(state?.moves || {}).length, 0);
 });
 
-test("resumo do mês chega uma vez no Inbox", async () => {
+test("o Inbox só recebe o que mexe com você, e o log guarda o resto para o Mercado", async () => {
   await until(await career(), [...WEEKS, "2026-03-05", "2026-03-12"]);
-  const msgs = (await Storage.getInbox()).filter((m) => m.id.startsWith("mundo-"));
-  assert.deepEqual(msgs.map((m) => m.id), ["mundo-2026-01", "mundo-2026-02"]);
-  assert.match(msgs[0].title, /Mercado em janeiro: \d+ negócios? na sua liga/);
+  const news = (await Storage.getInbox()).filter((m) => m.id.startsWith("mundo-"));
+  assert.ok(news.every((m) => /^mundo-(ex|rival)-/.test(m.id)));
+  assert.ok(news.filter((m) => m.id.startsWith("mundo-rival-")).length <= 2, "no máximo um por mês");
+  const { log } = await Storage.getWorldMoves();
+  assert.ok(log.length >= 60 && log.every((d) => d.date && d.from && d.to && d.name));
+});
+
+test("ex-jogador seu que troca de clube vira notícia", async () => {
+  const coach = await career();
+  const star = movePlayer(coach, { player: { id: 3, name: "Fulano <b>", ovr: 76, age: 24, aptitude: ["CA"], marketValue: 1e5 }, to: { file: "santos.json", name: "Santos" }, date: "2024-01-01" });
+  star.player.status = "reserva";
+  await Storage.saveCoachInfo(coach);
+  const state = await until(coach, WEEKS);
+  const moved = state.moves[`@${star.player.id}`];
+  assert.ok(moved, "barato e bom, alguém leva");
+  const msg = (await Storage.getInbox()).find((m) => m.id.startsWith("mundo-ex-"));
+  assert.match(msg.title, /^Fulano &lt;b&gt; agora joga no /);
+});
+
+test("envelhecer: mesma semente, mesmo elenco; quem para dá lugar a um jovem da casa", () => {
+  setCareerSeed(1234);
+  const squad = read("data/teams/bahia.json").squad;
+  assert.equal(ageSquad("bahia.json", squad, 0), squad);
+  const one = ageSquad("bahia.json", squad, 1), ten = ageSquad("bahia.json", squad, 10), eleven = ageSquad("bahia.json", squad, 11);
+  assert.deepEqual(ten, ageSquad("bahia.json", squad, 10));
+  one.forEach((p, i) => { assert.equal(p.age, squad[i].age + 1); assert.equal(p.name, squad[i].name); });
+  const young = ten.filter((p, i) => p.id !== squad[i].id);
+  assert.ok(young.length > 5);
+  assert.equal(new Set(ten.map((p) => p.id)).size, squad.length);
+  for (const p of young) assert.ok(p.age <= 30 && p.stats && p.academyPotential && !squad.some((x) => x.name === p.name), p.name);
+  eleven.forEach((p, i) => { if (p.id === ten[i].id) { assert.equal(p.name, ten[i].name); assert.equal(p.age, ten[i].age + 1); } });
+  assert.ok(ten.every((p) => p.age < 46 && p.ovr >= 40 && p.ovr <= 99));
+});
+
+test("a virada da liga envelhece todos, e o resumo bate com o elenco completo", async () => {
+  await until(await career(), WEEKS);
+  const before = (await loadClubRoster("palmeiras.json")).squad;
+  const league = await Storage.getLeagueData();
+  await Storage.saveLeagueData({ ...league, baseYear: 2026 });
+  await syncClubRosters();
+  assert.equal((await Storage.getWorldMoves()).year, 2026);
+  await Storage.saveLeagueData({ ...(await Storage.getLeagueData()), baseYear: 2028 });
+  await syncClubRosters();
+  const state = await Storage.getWorldMoves();
+  assert.equal(state.seasons, 2);
+  const now = (await loadClubRoster("palmeiras.json")).squad;
+  for (const p of now) {
+    const old = before.find((x) => x.id === p.id);
+    if (old) assert.equal(p.age, old.age + 2, p.name);
+  }
+  assert.equal(now.filter((p) => p.status === "titular").length, 11);
+  assert.ok((await Storage.getLeagueData()).rosterShift.key.endsWith(`/${state.rev}`));
+  await syncClubRosters();
+  assert.equal((await Storage.getWorldMoves()).seasons, 2, "a mesma virada não conta duas vezes");
+});
+
+test("quem você vendeu também envelhece e um dia para", async () => {
+  const coach = await career("2026-04-10");
+  movePlayer(coach, { player: { id: 3, name: "Veterano", ovr: 74, age: 39, aptitude: ["CA"] }, to: { file: "santos.json" } });
+  movePlayer(coach, { player: { id: 4, name: "Novato", ovr: 64, age: 18, aptitude: ["MC"] }, to: { file: "santos.json" } });
+  await Storage.saveCoachInfo(coach);
+  await Storage.saveLeagueData({ ...(await Storage.getLeagueData()), baseYear: 2026 });
+  await syncClubRosters();
+  for (const baseYear of [2027, 2028, 2029]) {
+    await Storage.saveLeagueData({ ...(await Storage.getLeagueData()), baseYear });
+    await syncClubRosters();
+  }
+  const left = (await Storage.getCoachInfo()).clubMoves.in.map((e) => e.player);
+  assert.deepEqual(left.map((p) => p.name), ["Novato"]);
+  assert.equal(left[0].age, 21);
+  assert.ok(left[0].ovr > 64);
+});
+
+test("jovens com o mesmo nome não se confundem, e recomprado não carrega a aposentadoria marcada", () => {
+  const twin = { id: 1e8 + 10, name: "Leo Silva", ovr: 60 };
+  assert.equal(findByIdentity([twin], 1e8 + 14, "Leo Silva"), null);
+  assert.equal(findByIdentity([twin], 14, "Leo Silva"), null);
+  assert.equal(findByIdentity([twin], twin.id, "Leo Silva"), twin);
+  assert.equal(findByIdentity([{ id: 9, name: "Leo Silva" }], 14, "Leo Silva").id, 9, "base renumerada ainda vale pelo nome");
+  const coach = { currentDate: "2026-01-02" };
+  assert.equal(movePlayer(coach, { player: { id: 1, name: "X", ovr: 70, leaving: true }, to: { file: "a.json" } }).player.leaving, undefined);
+});
+
+test("propostas vêm de clubes do nível do jogador, ou do nível que um jovem deve alcançar", async () => {
+  const coach = await career();
+  const ovrOf = new Map(teams.map((t) => [t.name, strengthOf((index[t.file] || []).map(expandIndexRow))]));
+  const ask = async (player, value) => {
+    const names = [];
+    for (let i = 0; i < 12; i++) {
+      const [club] = await findBidders({ ...coach, currentDate: `2026-01-${String(i + 5).padStart(2, "0")}` }, [{ player: { id: 50, aptitude: ["MC"], ...player }, value }]);
+      if (club) names.push(club);
+    }
+    return names;
+  };
+  const mean = (clubs) => clubs.reduce((a, c) => a + ovrOf.get(c.name), 0) / clubs.length;
+  const modest = await ask({ name: "A", ovr: 66, age: 28 }, 1e6);
+  const star = await ask({ name: "B", ovr: 84, age: 28 }, 1e7);
+  const promise = await ask({ name: "C", ovr: 66, age: 18 }, 1e6);
+  assert.ok(new Set(modest.map((c) => c.name)).size > 3, "não são sempre os mesmos");
+  assert.ok(Math.abs(mean(modest) - 66) < 4, `modesto ${mean(modest)}`);
+  assert.ok(mean(star) > 79, `craque ${mean(star)}`);
+  assert.ok(mean(promise) > mean(modest) + 3, `promessa ${mean(promise)}`);
+  assert.ok(promise.some((c) => c.premium > 1) && modest.every((c) => c.premium === 1));
 });
 
 test("quem você está negociando espera por você", async () => {

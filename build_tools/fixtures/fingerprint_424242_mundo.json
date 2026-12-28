@@ -133,12 +133,12 @@
       "cruzeiro.json 9",
       "fluminense.json 9",
       "sopaulo.json 8",
+      "grmio.json 7",
       "athleticopr.json 6",
       "coritiba.json 6",
-      "grmio.json 6",
       "mirassol.json 5",
       "redbullbragantino.json 5",
-      "santos.json 5",
+      "santos.json 3",
       "fortaleza.json 2"
     ],
     "rounds": [
@@ -175,8 +175,8 @@
         "athleticopr.json 0x1 vitria.json",
         "atlticomg.json 2x0 coritiba.json",
         "cruzeiro.json 2x0 fluminense.json",
-        "santos.json 1x0 grmio.json",
-        "flamengo.json 2x0 corinthians.json"
+        "santos.json 2x2 grmio.json",
+        "flamengo.json 3x1 corinthians.json"
       ],
       [
         "fortaleza.json 2x4 vascodagama.json",

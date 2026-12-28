@@ -363,14 +363,14 @@ async function openSettingsModal() {
         await saveToLocal();
       }
       await Storage.saveCustomSquads(mergedMap);
-      if (syncedClub?.length > 0) {
+      const coach = await Storage.getCoachInfo();
+      if (coach) {
         // O seu elenco também voltou ao real: as negociações da carreira deixam de valer.
-        const coach = await Storage.getCoachInfo();
-        if (coach) {
+        if (syncedClub?.length > 0) {
           resetMoves(coach);
           await Storage.saveCoachInfo(coach);
-          await resetWorld(coach);
         }
+        await resetWorld(coach);
       }
       renderApp();
 

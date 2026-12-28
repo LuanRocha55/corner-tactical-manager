@@ -407,7 +407,7 @@ function completeSigning(coach, squad, deal, terms, date, out) {
   if (cost > (coach.budget || 0)) return { ok: false, reason: `O caixa não cobre ${moneyText(cost)}.` };
   // Já entrou no elenco numa gravação anterior: não paga nem inscreve de novo.
   if (!squad.some((p) => p?.dealId === deal.id)) {
-    const { clubFile, clubName, computedOvr, computedMarketValue, ...clean } = deal.player;
+    const { clubFile, clubName, computedOvr, computedMarketValue, leaving, ...clean } = deal.player;
     const valid = squad.filter(Boolean);
     const used = new Set(valid.map((p) => p.number));
     let number = clean.number;

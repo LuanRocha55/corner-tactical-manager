@@ -4,6 +4,7 @@
 import { parseGameDate, toGameDateStr, isTransferWindowOpen, transferWindowCloseDate, calculateMarketValue } from "./appUtils.js";
 import { careerRNG, hashSeed } from "./rng.js";
 import { primaryPosition } from "./squadGroups.js";
+import { potentialOf } from "./clubAging.js";
 
 export const FIRST_WORLD_ID = 1000001; // ids de quem mudou de clube sozinho
 export const MIN_CLUB = 16; // abaixo disto o clube contrata com urgência
@@ -11,6 +12,7 @@ const MAX_CLUB = 32;
 const TRADER_MIN = 20; // com menos que isto ninguém vende
 const LOWEST = 9; // ninguém contrata quem está tão abaixo do nível do clube
 const STARTER_LEAVES = 30; // % dos titulares abertos a sair em cada janela
+const PROSPECT_AGE = 23; // até esta idade um clube maior compra pelo potencial
 const DRIFT = 1.5; // quanto a força pode se afastar da original, para cima ou para baixo
 
 // Setores: vagas no time e quantos o clube quer ter.
@@ -222,24 +224,30 @@ export function runWeek(world, { week, date, calendarType }) {
 }
 
 /**
- * Clube que ficaria com um jogador oferecido por `price`: precisa de interesse (ele joga
- * ou completa o setor), vaga no elenco e verba. null quando ninguém quer.
+ * Clube que ficaria com um jogador oferecido por `price`: precisa de interesse, vaga no elenco
+ * e verba. Interessa a clubes do nível dele, onde jogaria, e, se for jovem, a clubes do nível
+ * que ele deve alcançar (`prospect`). `home`: { league, country } do clube dele, que têm
+ * preferência. null quando ninguém quer.
  */
-export function findInterested(world, player, price, seed) {
+export function findInterested(world, player, price, seed, { home = null, exclude = [] } = {}) {
   const s = sectorOf(player);
   const ovr = Number(player.ovr) || 70;
+  const potential = (Number(player.age) || 25) <= PROSPECT_AGE ? potentialOf(player) : ovr;
   const offers = [];
   for (const club of world.clubs.values()) {
-    if (club.players.length < 14 || club.players.length >= MAX_CLUB || fundsOf(world, club) < price) continue;
+    if (exclude.includes(club.name) || club.players.length < 14 || club.players.length >= MAX_CLUB || fundsOf(world, club) < price) continue;
     // Craque só interessa a clube à altura, mas os maiores sempre podem.
     if (ovr > club.base + 5 && club.base < 83) continue;
-    if (ovr < club.base - LOWEST) continue;
     const gain = ovr - worstStarter(club, s);
     const missing = club.sector[s].length < SECTORS[s].depth && ovr >= club.base - 5;
-    if (gain < 1 && !missing) continue;
-    offers.push([gain + (missing ? 2 : 0) + club.base / 20, club]);
+    const plays = ovr >= club.base - LOWEST && (gain >= 1 || missing);
+    const prospect = !plays && ovr >= club.base - 14 && potential >= club.base + 1;
+    if (!plays && !prospect) continue;
+    const level = prospect ? potential : ovr;
+    const near = !home ? 0 : club.league === home.league ? 1.5 : club.country === home.country ? 1 : 0;
+    offers.push([near + (missing || prospect ? 1 : 0) + club.base / 20 - Math.abs(level - club.base) * 0.6, club, prospect]);
   }
   offers.sort((a, b) => b[0] - a[0] || (a[1].file < b[1].file ? -1 : 1));
-  const pick = careerRNG("world-offer", seed).pick(offers.slice(0, 8));
-  return pick ? { file: pick[1].file, name: pick[1].name } : null;
+  const pick = careerRNG("world-offer", seed).pick(offers.slice(0, 14));
+  return pick ? { file: pick[1].file, name: pick[1].name, prospect: pick[2], potential, funds: fundsOf(world, pick[1]) } : null;
 }
