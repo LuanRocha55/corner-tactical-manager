@@ -1,7 +1,10 @@
 // Inbox por assunto: agrupamento, leitura e arquivo das conversas.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { INBOX_AREAS, buildConversations, countUnread, describeMessage, parseBody, plainText } from "../script/ui/inboxThreads.js";
+import { transferWindowCloseDate } from "../script/core/appUtils.js";
+import { INJURIES, describeInjury, drawInjury } from "../script/core/injuries.js";
+import { setCareerSeed } from "../script/core/rng.js";
+import { INBOX_AREAS, buildConversations, closingSheet, countUnread, describeMessage, headline, parseBody, plainText } from "../script/ui/inboxThreads.js";
 
 let clock = 0;
 const msg = (id, savedDate, extra = {}) => ({ id, savedDate, title: id, desc: "", timestamp: ++clock, ...extra });
@@ -75,4 +78,51 @@ test("Inbox: corpo da mensagem vira linhas e pares sem HTML", () => {
     { item: true, text: "João: 2 jogos" },
     { item: true, text: "Ana" },
   ]);
+});
+
+test("Inbox: título conta a notícia, com o dado novo e com o texto de save antigo", () => {
+  const old = { id: "dm-injury-x", title: "Boletim Médico: 1 Lesão(ões)", desc: "Paulinho (2 jogo(s))" };
+  assert.equal(headline(old).title, "Paulinho fora por 2 jogos");
+  assert.deepEqual(headline({ ...old, injured: [{ name: "Paulinho", games: 1, part: "coxa", side: "d" }] }), { title: "Paulinho fora por 1 jogo", preview: "Lesão muscular, coxa direita" });
+  assert.equal(headline({ id: "finance-monthly-x", title: "Fechamento Mensal: -€2,6M", desc: "" }, "2026-01-03").title, "Dezembro fechou em −€2,6M");
+  assert.equal(headline({ id: "postmatch-1-league", title: "Empate: Vasco 1 x 1 Coritiba", desc: "Liga Nacional • MVP: Brenner (7,3)" }).preview, "Liga Nacional · MVP Brenner 7,3");
+  assert.equal(headline({ id: "contracts-expired-x", title: "Fim de Contrato (2)", desc: "" }).title, "2 contratos encerrados");
+  assert.equal(headline({ id: "qualquer", title: "Título", desc: "Resumo" }).title, "Título");
+});
+
+test("Inbox: a última semana da janela entra na mesma conversa", () => {
+  const list = buildConversations([msg("market-window-open", "23/01/2026", { title: "a" }), msg("market-window-closing-2026-01-31", "24/01/2026", { title: "b" }), msg("market-window-closing-2026-01-31", "28/01/2026", { title: "b" })]);
+  assert.deepEqual(list.map((c) => [c.key, c.updates.length]), [["janela", 2]]);
+  assert.deepEqual(["2026-01-05", "2026-02-10", "2026-03-01"].map((d) => transferWindowCloseDate(d, "br")), ["2026-02-28", "2026-02-28", null]);
+  assert.deepEqual(["2026-07-05", "2027-01-31"].map((d) => transferWindowCloseDate(d, "eu")), ["2026-08-31", "2027-01-31"]);
+});
+
+test("Inbox: aviso de prazo vencido fica na conversa da decisão", () => {
+  const [conv] = buildConversations([msg("evento-mes-2026-01-0", "05/01/2026"), msg("evento-mes-2026-01-0-auto", "02/04/2026")]);
+  assert.deepEqual([conv.key, conv.updates.length], ["evento-mes-2026-01-0", 2]);
+});
+
+test("Inbox: planilha do mês soma patrocínio, bilheteria, folha e o resto", () => {
+  const tx = (type, category, amount, date) => ({ type, category, amount, date });
+  const list = [
+    tx("revenue", "sponsor", 12, "02/12/2025"), tx("expense", "wages", 9, "02/12/2025"),
+    tx("revenue", "matchday", 2, "20/12/2025"), tx("expense", "transfers", 1, "21/12/2025"),
+    tx("revenue", "sponsor", 12, "03/01/2026"), tx("expense", "wages", 10, "03/01/2026"), tx("revenue", "matchday", 5, "03/01/2026"),
+  ];
+  const { current, previous } = closingSheet(list, "2026-01-03");
+  assert.deepEqual(current, { month: "2025-12", sponsor: 12, gate: 2, wages: -10, other: -1, result: 3 });
+  assert.deepEqual([previous.month, previous.result], ["2025-11", 3]);
+  assert.equal(closingSheet(list, "2026-01-04"), null);
+  assert.equal(closingSheet(undefined, "2026-01-03"), null);
+});
+
+test("Lesão: parte do corpo sai da semente, e save antigo sem ela não quebra", () => {
+  setCareerSeed(424242);
+  const draw = (id) => drawInjury("2026-01-08", id);
+  assert.deepEqual(draw(7), draw(7));
+  const parts = new Set(Array.from({ length: 200 }, (_, i) => draw(i).part));
+  assert.deepEqual([...parts].sort(), Object.keys(INJURIES).sort());
+  assert.equal(describeInjury({ part: "joelho", side: "e" }).text, "entorse, joelho esquerdo");
+  assert.equal(describeInjury(undefined), null);
+  assert.equal(describeInjury({ part: "constructor" }), null);
 });

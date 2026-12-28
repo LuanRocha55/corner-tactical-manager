@@ -1,6 +1,7 @@
 // Inbox por assunto: junta as mensagens salvas em conversas, só na exibição.
 // O save continua guardando mensagens soltas; aqui não há DOM nem gravação.
 import { formatInboxGameDate } from "../core/appStorage.js";
+import { describeInjury } from "../core/injuries.js";
 
 export const INBOX_AREAS = {
   board: { label: "Diretoria e presidência", color: "var(--action)" },
@@ -50,27 +51,27 @@ export function messageDate(msg) {
 
 const dayNumber = (iso) => (iso ? Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000 : 0);
 
-const TEAM_STAFF = { area: "staff", sender: "Comissão técnica" };
-const MEDICAL = { key: "medico", area: "medical", sender: "Departamento médico", role: "Boletim do elenco", style: "clinical" };
-const FINANCE = { key: "financeiro", area: "finance", sender: "Financeiro", role: "Fechamento e caixa", style: "sheet" };
-const BOARD = { area: "board", sender: "Presidência", role: "Gabinete da presidência", style: "memo" };
+const TEAM_STAFF = { area: "staff", sender: "Comissão técnica", tint: "var(--text-muted)" };
+const MEDICAL = { key: "medico", area: "medical", sender: "Departamento médico", role: "Médico do clube", style: "clinical", icon: "cross" };
+const FINANCE = { key: "financeiro", area: "finance", sender: "Financeiro", role: "Diretor financeiro", style: "sheet", icon: "circle-dollar-sign" };
+const BOARD = { area: "board", sender: "Presidência", role: "Presidente do clube", style: "memo", icon: "shield" };
 
 // Assunto pelo prefixo do id, que é estável nos saves existentes.
 const SUBJECTS = [
-  [/^prop-/, (m) => ({ key: m.id, area: "clubs", sender: "Diretoria executiva", role: "Proposta de outro clube", style: "dossier" })],
-  [/^evento-mes-/, (m) => ({ ...BOARD, key: m.id })],
+  [/^prop-/, (m) => ({ key: m.id, area: "clubs", sender: "Diretoria executiva", role: "Diretor de futebol", style: "dossier", icon: "arrow-left-right", tint: "var(--action)" })],
+  [/^evento-mes-/, (m) => ({ ...BOARD, key: String(m.id).replace(/-auto$/, "") })],
   [/^eventos-agenda-(\d+)/, (m, x) => ({ ...BOARD, key: `temporada-${x[1]}` })],
   [/^objetivo-fim-.*-(\d+)$/, (m, x) => ({ ...BOARD, key: `temporada-${x[1]}` })],
   [/^(?:dm-|fitness-alert-|fifa-return-)/, () => MEDICAL],
   [/^(?:postmatch|match)-/, (m) => ({ ...TEAM_STAFF, key: m.id, role: "Auxiliar técnico", style: "report" })],
-  [/^next-(?:match|cup|cont)-/, (m) => ({ ...TEAM_STAFF, key: `jogo:${m.id}:${m.title}`, role: "Analista de desempenho", style: "board", once: true })],
-  [/^fifa-match-alert-/, (m) => ({ key: `fifa:${m.title}`, area: "federation", sender: "Calendário internacional", role: "Data de seleções", style: "letter", once: true })],
-  [/^(?:performance-top$|star-)/, () => ({ ...TEAM_STAFF, key: "destaque", role: "Destaque do elenco", style: "note" })],
-  [/^market-window-open$/, () => ({ key: "janela", area: "market", sender: "Departamento de mercado", role: "Janela de transferências", style: "flap" })],
-  [/^transfer-/, () => ({ key: "negocios", area: "market", sender: "Departamento de mercado", role: "Negócios do clube", style: "flap" })],
+  [/^next-(?:match|cup|cont)-/, (m) => ({ ...TEAM_STAFF, key: `jogo:${m.id}:${m.title}`, role: "Analista de desempenho", style: "board", once: true, icon: "bar-chart-3" })],
+  [/^fifa-match-alert-/, (m) => ({ key: `fifa:${m.title}`, area: "federation", sender: "Calendário internacional", role: "Data de seleções", style: "letter", once: true, icon: "flag" })],
+  [/^(?:performance-top$|star-)/, () => ({ ...TEAM_STAFF, key: "destaque", role: "Destaque do elenco", style: "note", icon: "star" })],
+  [/^market-window-/, () => ({ key: "janela", area: "market", sender: "Departamento de mercado", role: "Janela de transferências", style: "flap", icon: "lock" })],
+  [/^transfer-/, () => ({ key: "negocios", area: "market", sender: "Departamento de mercado", role: "Negócios do clube", style: "flap", icon: "arrow-left-right" })],
   [/^finance-/, () => FINANCE],
-  [/^contracts-/, () => ({ key: "contratos", area: "board", sender: "Diretoria executiva", role: "Contratos do elenco", style: "note" })],
-  [/^nat-(?:accept|resign|offer)-([^-]+)-/, (m, x) => ({ key: `selecao:${x[1]}`, area: "federation", sender: "Federação", role: "Seleções", style: "letter", nation: x[1] })],
+  [/^contracts-/, () => ({ key: "contratos", area: "board", sender: "Diretoria executiva", role: "Contratos do elenco", style: "note", icon: "file-text" })],
+  [/^nat-(?:accept|resign|offer)-([^-]+)-/, (m, x) => ({ key: `selecao:${x[1]}`, area: "federation", sender: "Federação", role: "Seleções", style: "letter", nation: x[1], icon: "flag" })],
   [/^retirement-(\d+)-/, (m, x) => ({ ...TEAM_STAFF, key: `aposentadorias-${x[1]}`, role: "Aposentadorias", style: "note" })],
   [/^(?:academy-intake|emergency-signings)-/, (m) => ({ ...TEAM_STAFF, key: m.id, role: "Elenco", style: "note" })],
 ];
@@ -91,6 +92,84 @@ export function describeMessage(msg) {
   }
   const base = BY_CATEGORY[msg?.category] || { area: "board", sender: "Diretoria executiva" };
   return { ...base, key: id, role: "Comunicado do clube", style: "note" };
+}
+
+export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+export const MONTH_NAMES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+
+/** Mês fechado ("AAAA-MM") por um fechamento feito na data. */
+export function closedMonth(iso) {
+  const total = Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 2;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
+}
+
+/** Lesionados do boletim: do dado novo ou, em save antigo, do texto. */
+export function injuredOf(msg) {
+  if (Array.isArray(msg.injured)) return msg.injured;
+  return [...plainText(msg.desc).matchAll(/(?:^|, )([^,(]+) \((\d+) jogo/g)].map((m) => ({ name: m[1], games: Number(m[2]) }));
+}
+
+// Assunto que já conta a notícia, no lugar do título genérico gravado.
+const HEADLINES = [
+  [/^dm-injury-/, (msg) => {
+    const [first, ...rest] = injuredOf(msg);
+    if (!first) return null;
+    const title = rest.length ? `${first.name} e mais ${rest.length} machucados` : `${first.name} fora por ${plural(first.games, "jogo", "jogos")}`;
+    const injury = describeInjury(first)?.text;
+    return { title, preview: injury ? injury[0].toUpperCase() + injury.slice(1) : "Desfalque depois da última partida" };
+  }],
+  [/^fitness-alert-/, (msg) => ({ title: plainText(msg.desc).replace(/\.$/, "") || plainText(msg.title), preview: "Rodízio ou carga menor nos treinos" })],
+  [/^postmatch-/, (msg) => {
+    const title = plainText(msg.title).replace(/ x /g, " × ");
+    if (!msg.match) return { title, preview: plainText(msg.desc).replace("•", "·").replace(/MVP: (.+) \((.+)\)/, "MVP $1 $2") };
+    const { competition, phase, mvp } = msg.match;
+    return { title, preview: `${[competition, phase].filter(Boolean).join(", ")} · MVP ${mvp.name} ${(mvp.rating / 10).toFixed(1).replace(".", ",")}` };
+  }],
+  [/^finance-monthly-/, (msg, date) => {
+    const value = plainText(msg.title).split(": ")[1];
+    return date && value ? { title: `${MONTH_NAMES[Number(closedMonth(date).slice(5)) - 1]} fechou em ${value.replace("-", "−")}` } : null;
+  }],
+  [/^finance-lowcash-/, () => ({ title: "Caixa em nível crítico" })],
+  [/^contracts-/, (msg) => {
+    const n = Number(plainText(msg.title).match(/\((\d+)\)$/)?.[1]);
+    const kind = String(msg.id).split("-")[1];
+    const tail = { alert: ["contrato perto do fim", "contratos perto do fim"], expired: ["contrato encerrado", "contratos encerrados"], rollover: ["contrato prorrogado por 1 mês", "contratos prorrogados por 1 mês"] }[kind];
+    return n && tail ? { title: plural(n, ...tail) } : null;
+  }],
+];
+
+/** Título e linha de resumo de uma mensagem. */
+export function headline(msg, date = "") {
+  const saved = { title: plainText(msg.title), preview: plainText(msg.desc) };
+  const found = HEADLINES.find(([re]) => re.test(String(msg.id)));
+  return { ...saved, ...found?.[1](msg, date) };
+}
+
+/**
+ * Fechamento do mês pelas transações salvas: patrocínio e folha lançados no dia
+ * do fechamento, bilheteria e o resto lançados durante o mês. null se o dia não
+ * tem fechamento; `previous` é null quando não há mês anterior guardado.
+ */
+export function closingSheet(transactions, iso) {
+  const list = (transactions || []).map((t) => ({ ...t, iso: messageDate({ savedDate: t.date }), value: (t.type === "revenue" ? 1 : -1) * (Number(t.amount) || 0) }));
+  const closings = [...new Set(list.filter((t) => t.category === "sponsor").map((t) => t.iso))].filter((d) => d && d <= iso).sort();
+  if (!iso || closings.at(-1) !== iso) return null;
+  const isClosing = (t) => (t.category === "sponsor" || t.category === "wages") && closings.includes(t.iso);
+  const column = (day) => {
+    const month = closedMonth(day);
+    const sum = (test) => list.filter(test).reduce((total, t) => total + t.value, 0);
+    const during = (t) => t.iso.slice(0, 7) === month && !isClosing(t);
+    const col = {
+      month,
+      sponsor: sum((t) => t.iso === day && t.category === "sponsor"),
+      gate: sum((t) => during(t) && t.category === "matchday"),
+      wages: sum((t) => t.iso === day && t.category === "wages"),
+      other: sum((t) => during(t) && t.category !== "matchday"),
+    };
+    return { ...col, result: col.sponsor + col.gate + col.wages + col.other };
+  };
+  return { current: column(iso), previous: closings.length > 1 ? column(closings.at(-2)) : null };
 }
 
 /**
@@ -139,9 +218,8 @@ export function buildConversations(messages, { readIds = new Set(), archivedIds 
         key: conv.once ? `${conv.key}:${date}` : conv.key,
         date,
         time,
-        title: plainText(msg.title),
-        preview: plainText(msg.desc),
-        icon: msg.icon || "mail",
+        ...headline(msg, date),
+        icon: conv.icon || msg.icon || "mail",
         archived: archivedIds.has(msg.id),
         unread: conv.updates.some((u) => !u.msg.read) && ids.some((id) => !readIds.has(id) && !archivedIds.has(id)),
       };

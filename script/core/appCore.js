@@ -8,10 +8,12 @@ import {
   initSeasonObjectives,
   evaluateObjectives,
   rollSeasonAgenda,
+  settleExpiredEvents,
   getEventRNG,
   initEventsState,
   maybeOfferMonthEvent,
 } from "./careerEvents.js";
+import { describeInjury, drawInjury } from "./injuries.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import {
   calculateMarketValue,
@@ -134,6 +136,7 @@ export function healSquad() {
       p.matchStatus = "normal";
       delete p.suspensionGames;
       delete p.injuryGames;
+      delete p.injury;
       updated = true;
     }
     if (p.yellowCards) {
@@ -368,6 +371,7 @@ export async function applyMatchResults(
         if (left <= 0) {
           p.matchStatus = "normal";
           delete p[key];
+          if (wasInjured) delete p.injury;
           if (wasInjured) recoveredNames.push(p.name);
         } else {
           p[key] = left;
@@ -497,7 +501,8 @@ export async function applyMatchResults(
     if (p) {
       p.matchStatus = "injury";
       p.injuryGames = 1 + careerRNG("injury", injuryDateKey, inj.id).int(0, 2);
-      newlyInjured.push({ name: p.name, games: p.injuryGames });
+      p.injury = drawInjury(injuryDateKey, inj.id);
+      newlyInjured.push({ name: p.name, games: p.injuryGames, ...p.injury });
       replaceUnavailableStarter(p);
       updated = true;
     }
@@ -649,10 +654,18 @@ export async function applyMatchResults(
       const gameDateLabel = formatGameDateShort(coach.currentDate);
 
       // Oferta de evento de decisão do mês (se houver agenda da temporada).
+      // Antes dela, decisões com prazo vencido recebem a opção padrão.
+      try {
+        const settled = await settleExpiredEvents(coach, coach.currentDate);
+        if (settled.length > 0) await Storage.saveCoachInfo(coach);
+      } catch (e) {
+        console.error("[careerEvents] settleExpiredEvents:", e?.message);
+      }
       if (monthsToClose > 0) {
         try {
           const leagueData = await Storage.getLeagueData();
-          await maybeOfferMonthEvent(coach, leagueData, coach.currentDate);
+          const offered = await maybeOfferMonthEvent(coach, leagueData, coach.currentDate);
+          if (offered) await Storage.saveCoachInfo(coach);
         } catch (e) {
           console.error("[careerEvents] maybeOfferMonthEvent:", e?.message);
         }
@@ -743,10 +756,11 @@ export async function applyMatchResults(
           color: "#ff4444",
           title: `Boletim Médico: ${newlyInjured.length} Lesão(ões)`,
           desc: newlyInjured.map((x) => `${escapeHtml(x.name)} (${x.games} jogo(s))`).join(", "),
-          longDesc: `O departamento médico confirmou desfalques após a última partida:<br><br>${newlyInjured.map((x) => `• <strong>${escapeHtml(x.name)}</strong>: previsão de afastamento de <strong>${x.games}</strong> partida(s)`).join("<br>")}`,
+          longDesc: `O departamento médico confirmou desfalques após a última partida:<br><br>${newlyInjured.map((x) => `• <strong>${escapeHtml(x.name)}</strong>: ${describeInjury(x).text}, previsão de afastamento de <strong>${x.games}</strong> partida(s)`).join("<br>")}`,
           actionLabel: "AJUSTAR PRANCHETA",
           actionView: "pitch",
           savedDate: gameDateLabel,
+          injured: newlyInjured,
         });
       }
       if (newlySuspended.length > 0) {
@@ -1184,6 +1198,7 @@ function buildSeasonRollover(year, league, coach) {
     p.matchStatus = "normal";
     delete p.suspensionGames;
     delete p.injuryGames;
+    delete p.injury;
     syncPlayerOvrFromForm(p);
 
     const chance = getRetirementChance(p);

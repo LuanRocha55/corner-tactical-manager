@@ -64,7 +64,7 @@ export function nextFifaStart(fromDate, calendarType = "europe") {
 }
 
 const zoneColor = (v) => (v >= 60 ? "var(--mx-g)" : v >= 35 ? "var(--mx-y)" : "#e5484d");
-const zoneLabel = (v) => (v >= 60 ? "Confiante" : v >= 35 ? "Neutra" : "Sob pressão");
+export const zoneLabel = (v) => (v >= 60 ? "Confiante" : v >= 35 ? "Neutra" : "Sob pressão");
 
 /** Meio círculo da maquete: valor, variação desde o último jogo (null = sem registro) e o estado. */
 export function gaugeHtml(label, value, delta) {

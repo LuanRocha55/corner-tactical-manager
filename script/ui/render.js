@@ -73,6 +73,7 @@ import {
   formatMoney,
   formatGameDate,
   isTransferWindowOpen,
+  transferWindowCloseDate,
   parseGameDate,
   formatGameDateShort,
   getPlayerMarketValue,
@@ -1348,8 +1349,24 @@ export async function getNewsList(info, includeArchived = false) {
   }
 
   // 6. Janela de TransferÃªncias
-  const isWindow = isTransferWindowOpen(info.currentDate, info.calendarType || "eu");
-  if (isWindow) {
+  const windowClose = transferWindowCloseDate(info.currentDate, info.calendarType || "eu");
+  const daysToClose = windowClose
+    ? Math.round((parseGameDate(windowClose) - parseGameDate(info.currentDate)) / 86400000)
+    : null;
+  if (daysToClose !== null && daysToClose <= 7) {
+    // Na última semana a conversa da janela ganha uma atualização, uma vez por janela.
+    news.push({
+      id: `market-window-closing-${windowClose}`,
+      type: "window",
+      icon: "lock",
+      color: "var(--warning)",
+      title: "Última Semana da Janela",
+      desc: "A janela de transferências está perto de fechar.",
+      longDesc: "Falta 1 semana ou menos para a janela de transferências fechar. Depois disso, só na próxima janela.",
+      actionLabel: "IR PARA O MERCADO",
+      actionView: "transfer",
+    });
+  } else if (windowClose) {
     news.push({
       id: "market-window-open",
       type: "window",

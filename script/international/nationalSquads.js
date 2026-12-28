@@ -5,6 +5,7 @@ import {
   getNationByCode,
   getAllNations,
 } from "./nationsData.js";
+import { drawInjury } from "../core/injuries.js";
 import { isFemaleLeague } from "../core/leagueCatalog.js";
 import { smartAssignToSlots } from "../simulation/simTactics.js";
 import { synthesizeOpponentSquad } from "../match/matchEngine.js";
@@ -496,6 +497,7 @@ export function applyInternationalDutyToClubSquad(
         if (left <= 0) {
           p.matchStatus = "normal";
           delete p[key];
+          if (key === "injuryGames") delete p.injury;
         } else {
           p[key] = left;
         }
@@ -557,6 +559,7 @@ export function applyInternationalDutyToClubSquad(
     if (gamesPlayed > 0 && !isGoalkeeper(p) && dutyRng.next() < gamesPlayed * 0.035) {
       p.matchStatus = "injury";
       p.injuryGames = 1 + (dutyRng.next() < 0.4 ? 1 : 0);
+      p.injury = drawInjury("selecao", p.id, p.compStats.international.caps);
       injured = true;
     }
 
