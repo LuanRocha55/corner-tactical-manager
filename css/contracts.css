@@ -178,6 +178,9 @@
   font-size: 1.1rem;
   font-weight: 800;
 }
+.ctr-pay small {
+  margin-left: 3px;
+}
 .ctr-pay.up,
 .ctr-effects .up {
   color: var(--accent);
@@ -209,7 +212,7 @@
   margin-top: 12px;
 }
 .ctr-confirm > div {
-  flex: 1 1 220px;
+  flex: 1 1 130px;
   color: var(--text-muted);
   font-size: 0.85rem;
 }
