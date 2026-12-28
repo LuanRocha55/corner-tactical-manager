@@ -224,6 +224,8 @@ function isExpired(event, currentDate) {
 const EVENT_CATALOG = [
   {
     id: "ev_patrocinio_extra",
+    // Virou contrato com três marcas (clubContracts.js). Não é mais sorteado; fica para as agendas já salvas.
+    retired: true,
     title: "Patrocínio Extra",
     desc: "Uma marca local quer fechar um patrocínio de curto prazo.",
     longDesc: "Uma empresa da cidade oferece um patrocínio temporário para estampar as mangas da camisa até o fim da temporada.",
@@ -349,7 +351,7 @@ export function rollSeasonAgenda(coach, leagueData, season) {
   if (!rng) return [];
   ev.rngSeed = rng.seed;
 
-  const catalog = EVENT_CATALOG;
+  const catalog = EVENT_CATALOG.filter((e) => !e.retired);
   const count = rng.int(EVENTS_MIN_PER_SEASON, EVENTS_MAX_PER_SEASON);
   const months = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   for (let i = months.length - 1; i > 0; i--) {
