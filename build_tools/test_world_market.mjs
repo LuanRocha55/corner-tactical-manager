@@ -1,0 +1,161 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import { movePlayer } from "../script/core/clubMoves.js";
+import { expandIndexRow, loadClubRoster, syncClubRosters } from "../script/core/clubRosters.js";
+import { dueWeeks, strengthOf, weekOf, windowStart } from "../script/core/worldMarket.js";
+import { Storage } from "../script/core/appStorage.js";
+import { setCareerSeed } from "../script/core/rng.js";
+
+const { buildWorldIndex } = createRequire(import.meta.url)("./build_world_index.js");
+const read = (p) => JSON.parse(fs.readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
+const teams = read("data/teamsList.json");
+const index = read("data/worldIndex.json");
+globalThis.fetch = async (url) => {
+  const path = String(url).split("?")[0];
+  return fs.existsSync(new URL(`../${path}`, import.meta.url)) ? { ok: true, json: async () => read(path) } : { ok: false };
+};
+const LEAGUE = teams.filter((t) => t.league === "Brasileirão Série A");
+async function career(date = "2026-01-02", extra = {}) {
+  await Storage.clearAll();
+  setCareerSeed(1234);
+  const coach = { currentDate: date, calendarType: "br", teamName: "Vasco da Gama", teamFile: "vascodagama.json", budget: 5e7, transactions: [], ...extra };
+  await Storage.setCurrentTeamFile("vascodagama.json");
+  await Storage.saveCoachInfo(coach);
+  await Storage.saveLeagueData({ divisions: [{ table: LEAGUE.map((t) => ({ id: t.file, ovr: t.ovr, isUser: t.file === "vascodagama.json" })) }] });
+  return coach;
+}
+async function until(coach, dates) {
+  for (const d of dates) {
+    coach.currentDate = d;
+    await Storage.saveCoachInfo({ ...(await Storage.getCoachInfo()), currentDate: d });
+    await syncClubRosters();
+  }
+  return Storage.getWorldMoves();
+}
+const WEEKS = ["2026-01-02", "2026-01-09", "2026-01-16", "2026-01-23", "2026-01-30", "2026-02-06", "2026-02-13", "2026-02-20", "2026-02-27"];
+
+test("o resumo dos elencos está em dia com data/teams", () => {
+  assert.deepEqual(index, JSON.parse(JSON.stringify(buildWorldIndex())), "rode npm run build:world-index");
+});
+
+test("semanas: uma por vez, só com a janela aberta, sem repetir", () => {
+  assert.equal(windowStart("2026-02-10", "br"), "2026-01-01");
+  assert.equal(dueWeeks(null, "2026-01-02", "br").length, 1);
+  assert.equal(dueWeeks(weekOf("2026-01-02"), "2026-01-02", "br").length, 0);
+  assert.equal(dueWeeks(weekOf("2026-01-02"), "2026-01-30", "br").length, 4);
+  assert.equal(dueWeeks(null, "2026-01-30", "br").length, 5, "save sem estado parte da abertura da janela");
+  assert.equal(dueWeeks(weekOf("2026-04-02"), "2026-05-20", "br").length, 0);
+});
+
+test("uma janela: há negócios, ninguém some nem se repete, e a força fica perto da original", async () => {
+  const coach = await career();
+  const state = await until(coach, WEEKS);
+  const count = Object.keys(state.moves).length;
+  assert.ok(count > 200 && count < 1500, `${count} negócios`);
+  assert.ok(!state.log.some((d) => d.from === "vascodagama.json" || d.to === "vascodagama.json"), "o seu clube não entra");
+  assert.ok(!state.log.some((d) => /fem\.json/.test(d.from + d.to)), "outra modalidade não entra");
+  const { byClub } = (await Storage.getLeagueData()).rosterShift;
+  assert.ok(Object.keys(byClub).length > 5);
+  for (const [file, shift] of Object.entries(byClub)) assert.ok(Math.abs(shift) < 3, `${file} ${shift}`);
+
+  for (const d of state.log.slice(-15)) {
+    const [to, name, id] = Object.values(state.moves).find((m) => m[1] === d.name && m[0] === d.to);
+    const there = (await loadClubRoster(to)).squad.filter((p) => p.id === id);
+    assert.equal(there.length, 1, name);
+    assert.ok(there[0].stats, "chega com o elenco completo, não com o resumo");
+    const origin = (await loadClubRoster(d.from)).squad;
+    assert.ok(!origin.some((p) => p.id === id), `${name} saiu do ${d.from}`);
+  }
+  for (const t of LEAGUE.filter((x) => x.file !== "vascodagama.json")) {
+    const { squad } = await loadClubRoster(t.file);
+    assert.ok(squad.length >= 16 && squad.some((p) => p.status === "titular" && p.aptitude[0] === "GOL"), t.name);
+    assert.equal(new Set(squad.map((p) => p.id)).size, squad.length);
+    assert.ok(Math.abs(strengthOf(squad) - strengthOf(index[t.file].map(expandIndexRow))) < 1.7, t.name);
+  }
+});
+
+test("mesma semente, mesmo mundo; e abrir várias telas no mesmo dia não repete a semana", async () => {
+  const a = await until(await career(), WEEKS.slice(0, 4));
+  const b = await until(await career(), [WEEKS[0], WEEKS[0], WEEKS[1], WEEKS[1], WEEKS[2], WEEKS[3], WEEKS[3]]);
+  assert.deepEqual(a.moves, b.moves);
+  assert.equal(a.rev, b.rev);
+  const late = await until(await career(), [WEEKS[3]]);
+  const who = (s) => Object.entries(s.moves).map(([k, m]) => `${k}>${m[0]}`).sort();
+  assert.deepEqual(who(late), who(a), "abrir a primeira tela mais tarde dá o mesmo mundo");
+});
+
+test("janela fechada: nada se mexe", async () => {
+  const state = await until(await career("2026-04-02"), ["2026-04-02", "2026-05-10", "2026-06-20"]);
+  assert.equal(Object.keys(state?.moves || {}).length, 0);
+});
+
+test("resumo do mês chega uma vez no Inbox", async () => {
+  await until(await career(), [...WEEKS, "2026-03-05", "2026-03-12"]);
+  const msgs = (await Storage.getInbox()).filter((m) => m.id.startsWith("mundo-"));
+  assert.deepEqual(msgs.map((m) => m.id), ["mundo-2026-01", "mundo-2026-02"]);
+  assert.match(msgs[0].title, /Mercado em janeiro: \d+ negócios? na sua liga/);
+});
+
+test("quem você está negociando espera por você", async () => {
+  // Um jogador que o mundo levaria nesta semana.
+  const free = await until(await career(), WEEKS.slice(0, 1));
+  const [taken] = Object.keys(free.moves);
+  const [file, id] = taken.split("#");
+  const state = await until(await career("2026-01-02", { dealDesk: { deals: [{ kind: "buy", key: `${file}#${id}` }] } }), WEEKS);
+  assert.equal(state.moves[taken], undefined);
+});
+
+test("clube esvaziado contrata antes de recorrer à base; fora da janela, só os sem clube", async () => {
+  const squad = read("data/teams/bahia.json").squad;
+  const strip = (coach) => squad.slice(0, squad.length - 13).forEach((p) => movePlayer(coach, { player: p, from: { file: "bahia.json" } }));
+  const count = async () => (await loadClubRoster("bahia.json")).squad.filter((p) => !p.isYouth).length;
+
+  let coach = await career();
+  strip(coach);
+  await Storage.saveCoachInfo(coach);
+  await syncClubRosters();
+  assert.ok((await count()) >= 16);
+
+  coach = await career("2026-04-10", { freeAgents: [{ faId: "fa-1", since: "2026-04", fromClub: "Vasco", player: { id: 9, name: "Livre", ovr: 74, baseOvr: 74, age: 27, aptitude: ["ZE"], stats: {} } }] });
+  strip(coach);
+  await Storage.saveCoachInfo(coach);
+  await syncClubRosters();
+  assert.equal(await count(), 14);
+  const after = await Storage.getCoachInfo();
+  assert.equal(after.freeAgents.length, 0);
+  const now = (await loadClubRoster("bahia.json")).squad;
+  assert.equal(now.filter((p) => p.name === "Livre").length, 1);
+  assert.equal(now.length, 16, "a base completa o resto");
+});
+
+test("quem você vende e o mundo revende depois aparece só no clube novo", async () => {
+  const coach = await career();
+  const entry = movePlayer(coach, { player: { id: 3, name: "Fulano", ovr: 80, age: 25, aptitude: ["CA"] }, to: { name: "Flamengo" } });
+  await Storage.saveCoachInfo(coach);
+  await Storage.saveWorldMoves({ moves: { [`@${entry.player.id}`]: ["santos.json", "Fulano", entry.player.id, "2027-01-05"] }, rev: 1 });
+  const has = async (f) => (await loadClubRoster(f)).squad.filter((p) => p.name === "Fulano").length;
+  assert.equal(await has("flamengo.json"), 0);
+  assert.equal(await has("santos.json"), 1);
+  movePlayer(coach, { player: entry.player, from: { file: "santos.json" } });
+  await Storage.saveCoachInfo(coach);
+  assert.equal(await has("santos.json"), 0, "recomprado");
+});
+
+test("comprar quem já tinha mudado de clube não deixa cópia, e o save exporta o mundo", async () => {
+  const coach = await career();
+  const state = await until(coach, WEEKS.slice(0, 2));
+  const [to, name, id] = Object.values(state.moves)[0];
+  const now = await Storage.getCoachInfo();
+  movePlayer(now, { player: (await loadClubRoster(to)).squad.find((p) => p.id === id), from: { file: to } });
+  await Storage.saveCoachInfo(now);
+  assert.ok(!(await loadClubRoster(to)).squad.some((p) => p.id === id), name);
+  const bundle = await Storage.exportSlot();
+  assert.deepEqual(bundle.worldMoves.moves, state.moves);
+  bundle.squad = [{ id: 1, name: "A" }];
+  await Storage.importSaveBundle(bundle);
+  const slots = await Storage.getSlots();
+  await Storage.setActiveSlot(slots.at(-1).id);
+  assert.deepEqual((await Storage.getWorldMoves()).moves, state.moves);
+});

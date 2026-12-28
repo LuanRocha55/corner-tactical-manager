@@ -263,7 +263,7 @@ function completeSale(coach, squad, deal, date, out) {
   out.squadChanged = true;
   const cash = upfront(deal.offer);
   const loan = form !== "cash";
-  movePlayer(coach, { player, to: { name: deal.club }, loan, dealId: deal.id, date });
+  movePlayer(coach, { player, to: { name: deal.club }, loan, dealId: deal.id, fee: cash, date });
   pay(coach, date, `${loan ? "Empréstimo" : "Venda"} de ${player.name} para ${deal.club}`, cash);
   if (loan) {
     desk.loans.push({
@@ -442,7 +442,7 @@ function completeSigning(coach, squad, deal, terms, date, out) {
   // Porcentagem devida ao clube antigo quando você vender o jogador.
   if (fee.extra?.id === "sellOn") desk.owed.push({ id: deal.id, name: deal.name, club: deal.club, pct: fee.extra.pct, sales: salesOf(coach, deal.name).length });
   if (deal.player.clubFile) coach.signedPlayers = [...new Set([...(coach.signedPlayers || []), deal.key])];
-  movePlayer(coach, { player: deal.player, from: { file: deal.player.clubFile, name: deal.club }, date });
+  movePlayer(coach, { player: deal.player, from: { file: deal.player.clubFile, name: deal.club }, fee: cost, date });
   closeDeal(coach, deal, { block: false });
   out.messages.push(message(deal, date, "assinou", {
     icon: "user-plus",

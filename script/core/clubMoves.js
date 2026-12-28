@@ -7,7 +7,7 @@
 import { comparePlayers, positionLine, primaryPosition } from "./squadGroups.js";
 import { isGoalkeeper, normalizeStr } from "./appUtils.js";
 
-const FIRST_ID = 700001; // longe dos ids dos arquivos e dos elencos sintéticos (900001+)
+export const FIRST_ID = 700001; // longe dos ids dos arquivos e dos elencos sintéticos (900001+)
 const MIN_SQUAD = 16; // abaixo disto o clube sobe jovens da base
 const ALIASES = { psg: "parissg", parissaintgermain: "parissg", bayern: "fcbayernmunchen" };
 
@@ -18,26 +18,29 @@ export function clubNameKey(name) {
 }
 export const isFemaleClub = (team) => /\(fem\)/i.test(team?.name || "");
 
+const fileCache = new Map(); // a lista de clubes não muda durante o jogo
 /** Arquivo do clube pelo nome, na mesma modalidade da carreira; null se não está na base. */
 export function findClubFile(name, teams = [], female = false) {
   const key = clubNameKey(name);
-  return (key && teams.find((t) => isFemaleClub(t) === female && clubNameKey(t.name) === key)?.file) || null;
+  if (!key || !teams.length) return null;
+  const id = `${female}|${teams.length}|${key}`;
+  if (!fileCache.has(id)) fileCache.set(id, teams.find((t) => isFemaleClub(t) === female && clubNameKey(t.name) === key)?.file || null);
+  return fileCache.get(id);
 }
 
 export function ensureMoves(coach) {
   const m = coach.clubMoves && typeof coach.clubMoves === "object" ? coach.clubMoves : (coach.clubMoves = { schema: 1 });
   if (!Array.isArray(m.out)) m.out = []; // saiu do elenco original: { file, club, id, name }
   if (!Array.isArray(m.in)) m.in = []; // chegou de outro clube: { file, club, player, dealId, loan, since }
+  if (!Array.isArray(m.fees)) m.fees = []; // dinheiro dos seus negócios na verba do outro clube
+  m.fees = m.fees.slice(-40);
   m.seq = Number(m.seq) || FIRST_ID;
   m.rev = Number(m.rev) || 0;
   return m;
 }
 
-const sameRef = (entry, club) =>
-  entry.file && club.file ? entry.file === club.file : clubNameKey(entry.club) === clubNameKey(club.name);
-
 /** Como o jogador chega ao outro clube: sem o que só valia no seu (papel, contrato, lesão). */
-function asClubPlayer(player, id) {
+export function asClubPlayer(player, id) {
   const {
     dealId, promisedRole, wageMultiplier, renewalRefusedMonth, contractRollover, clubFile, clubName,
     computedOvr, computedMarketValue, faId, fromClub, injury, injuryGames, suspensionGames, ...rest
@@ -54,16 +57,19 @@ function asClubPlayer(player, id) {
  * Tira o jogador de um clube e coloca em outro. `from` e `to` são { file, name } (um dos
  * dois basta) ou null para o seu clube, cujo elenco quem chama já cuida.
  * Em `from`, player.id é o id com que ele aparece naquele elenco.
+ * `fee` entra na verba de quem vende e sai da de quem compra, nesta janela.
  * Devolve o registro de chegada, ou null.
  */
-export function movePlayer(coach, { player, from = null, to = null, loan = false, dealId = null, date = coach.currentDate }) {
+export function movePlayer(coach, { player, from = null, to = null, loan = false, dealId = null, fee = 0, date = coach.currentDate }) {
   const m = ensureMoves(coach);
   m.rev++;
   let left = null;
   if (from) {
-    left = m.in.find((e) => e.player.id === player.id && sameRef(e, from)) || null;
+    // O id de quem chegou é único: vale mesmo que o mundo já o tenha levado a outro clube.
+    left = player.id >= FIRST_ID ? m.in.find((e) => e.player.id === player.id) || null : null;
     if (left) m.in = m.in.filter((e) => e !== left);
     else m.out.push({ file: from.file || null, club: from.name || "", id: player.id, name: player.name });
+    if (fee) m.fees.push({ file: from.file || null, club: from.name || "", amount: fee, date });
   }
   // Voltou para você: o antigo comprador não revende mais nem paga meta por ele.
   if (left?.dealId && !to && coach.dealDesk) {
@@ -71,6 +77,7 @@ export function movePlayer(coach, { player, from = null, to = null, loan = false
     for (const key of ["sellOns", "goals"]) coach.dealDesk[key] = (coach.dealDesk[key] || []).filter(gone);
   }
   if (!to) return null;
+  if (fee) m.fees.push({ file: to.file || null, club: to.name || "", amount: -fee, date });
   const entry = {
     file: to.file || null, club: to.name || "", dealId: dealId ?? left?.dealId ?? null, loan, since: date,
     player: asClubPlayer(player, m.seq++),
@@ -103,6 +110,7 @@ export function resetMoves(coach) {
   const m = ensureMoves(coach);
   m.out = [];
   m.in = [];
+  m.fees = [];
   m.rev++;
   coach.signedPlayers = [];
   if (coach.dealDesk) coach.dealDesk.loans = [];
@@ -111,21 +119,48 @@ export function resetMoves(coach) {
 /** Muda sempre que algum elenco muda; serve de chave para o que fica em memória. */
 export const movesKey = (coach) => `${coach?.clubMoves?.rev || 0}/${coach?.signedPlayers?.length || 0}`;
 
-/** Arquivos dos clubes que têm alguma mudança. */
-export function touchedClubs(coach, teams, female) {
+/**
+ * Quem saiu e quem chegou em cada clube, juntando as suas negociações e as dos outros
+ * clubes (`world.moves`, ver worldMarket.js). Monte uma vez e use em vários applyMoves.
+ * Map: arquivo -> { outs, ins, arrivals, legacy }; arrivals aponta para o elenco de origem.
+ */
+export function locateMoves(coach, { teams = [], female = false, world = null } = {}) {
+  const map = new Map();
+  const at = (file) => {
+    if (!map.has(file)) map.set(file, { outs: [], ins: [], arrivals: [], legacy: [] });
+    return map.get(file);
+  };
   const m = coach?.clubMoves || {};
-  const files = [...(m.out || []), ...(m.in || [])].map((e) => e.file || findClubFile(e.club, teams, female));
+  const moved = world?.moves || {};
+  const fileOf = (e) => e.file || findClubFile(e.club, teams, female);
+  for (const o of m.out || []) { const file = fileOf(o); if (file) at(file).outs.push(o); }
+  // Quem você vendeu pode ter sido revendido: a chave dele em moves é "@id".
+  for (const e of m.in || []) { const file = moved[`@${e.player.id}`]?.[0] || fileOf(e); if (file) at(file).ins.push(e); }
   // Compras de saves antigos só têm a chave "arquivo#id".
-  for (const key of coach?.signedPlayers || []) files.push(String(key).split("#")[0]);
-  return [...new Set(files.filter((f) => teams.some((t) => t.file === f)))];
+  for (const key of coach?.signedPlayers || []) {
+    const [file, id] = String(key).split("#");
+    if (Number(id) < FIRST_ID) at(file).legacy.push(id);
+  }
+  for (const [key, [to, name, id, date]] of Object.entries(moved)) {
+    if (key[0] === "@") continue;
+    const [origin, originId] = key.split("#");
+    if (to === origin) continue; // voltou para casa
+    at(origin).outs.push({ id: Number(originId), name });
+    at(to).arrivals.push({ origin, originId: Number(originId), name, id, date });
+  }
+  return map;
+}
+
+/** Acha, no elenco de origem, quem mudou de clube; pelo nome se a base foi renumerada. */
+export function findByIdentity(players, id, name) {
+  const key = normalizeStr(name);
+  return players.find((p) => p?.id === id && normalizeStr(p.name) === key) || players.find((p) => p && normalizeStr(p.name) === key) || null;
 }
 
 function dropDeparted(players, outs, legacyIds) {
   const gone = new Set();
   for (const o of outs) {
-    // A base atualizada renumera os ids; o nome continua valendo.
-    const name = normalizeStr(o.name);
-    const hit = players.find((p) => p.id === o.id && normalizeStr(p.name) === name) || players.find((p) => normalizeStr(p.name) === name);
+    const hit = findByIdentity(players, o.id, o.name);
     if (hit) gone.add(hit);
   }
   for (const p of players) if (legacyIds.has(String(p.id))) gone.add(p);
@@ -145,19 +180,22 @@ function substituteFor(pos, bench) {
 
 /**
  * Elenco do clube `file` com as mudanças da carreira. Sem mudança, devolve a mesma lista
- * recebida. `youth(n)` cria jogadores para completar um elenco que ficou curto demais.
+ * recebida. `located` vem de locateMoves; `arrivals`, de quem chegou de outro clube, já com
+ * o id novo. `youth()` cria jogadores para completar um elenco que ficou curto demais.
  */
-export function applyMoves(coach, file, base, { teams = [], female = false, youth = null } = {}) {
-  const m = coach?.clubMoves || {};
-  const here = (e) => (e.file || findClubFile(e.club, teams, female)) === file;
-  const outs = (m.out || []).filter(here);
-  const ins = (m.in || []).filter(here);
+export function applyMoves(coach, file, base, { teams = [], female = false, youth = null, located = null, arrivals = [] } = {}) {
+  const here = (located || locateMoves(coach, { teams, female })).get(file);
+  if (!here) return base;
+  // Id alto é de quem chegou depois: não pode derrubar um homônimo do elenco original.
+  const outs = here.outs.filter((o) => !(o.id >= FIRST_ID));
+  const goneIds = new Set(here.outs.filter((o) => o.id >= FIRST_ID).map((o) => o.id));
   const known = new Set(outs.map((o) => String(o.id)));
-  const legacyIds = new Set((coach?.signedPlayers || [])
-    .filter((k) => String(k).startsWith(`${file}#`))
-    .map((k) => String(k).slice(file.length + 1))
-    .filter((id) => !known.has(id) && Number(id) < FIRST_ID));
-  if (!outs.length && !ins.length && !legacyIds.size) return base;
+  const legacyIds = new Set(here.legacy.filter((id) => !known.has(id)));
+  const newcomers = [
+    ...here.ins.map((e) => (e.loan ? { ...e.player, onLoan: true } : e.player)),
+    ...arrivals.filter((p) => !goneIds.has(p.id)),
+  ];
+  if (!outs.length && !newcomers.length && !legacyIds.size) return base;
 
   const original = base.filter(Boolean);
   const gone = dropDeparted(original, outs, legacyIds);
@@ -169,7 +207,7 @@ export function applyMoves(coach, file, base, { teams = [], female = false, yout
     numbers.add(number);
     list.push({ ...p, number });
   };
-  for (const e of ins) arrive({ ...e.player, ...(e.loan ? { onLoan: true } : {}) });
+  newcomers.forEach(arrive);
 
   if (youth) {
     const left = list.filter(Boolean);
@@ -191,7 +229,7 @@ export function applyMoves(coach, file, base, { teams = [], female = false, yout
     list[i] = Object.assign(sub, { status: "titular" });
   });
   // Quem chegou vira titular se for melhor que o pior titular da posição.
-  const arrived = new Set(ins.map((e) => e.player.id));
+  const arrived = new Set(newcomers.map((p) => p.id));
   for (const p of bench().filter((x) => arrived.has(x.id)).sort(comparePlayers)) {
     const pos = primaryPosition(p);
     const rivals = list.filter((x) => starter(x) && primaryPosition(x) === pos);

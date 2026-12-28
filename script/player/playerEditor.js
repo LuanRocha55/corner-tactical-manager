@@ -83,8 +83,17 @@ export async function sellPlayer(id) {
 
   const sellValue = Math.round(getPlayerMarketValue(p) * 0.8);
   const safeName = escapeHtml(p.name);
-  const buyer = await pickBuyerClub(p, `${p.id}-${coach.currentDate}`);
-  const buyerName = buyer?.name || "mercado";
+  // Oferecido por este preço: compra quem tem interesse, vaga e verba.
+  const buyer = await pickBuyerClub(p, sellValue, `${p.id}-${coach.currentDate}`);
+  if (!buyer) {
+    showCustomModal(
+      `Nenhum clube quis <strong>${safeName}</strong> por ${formatMoney(sellValue)} agora.<br><br>Tente de novo em outra data ou coloque o jogador à venda para receber propostas.`,
+      "alert",
+      "btn-warning",
+    );
+    return;
+  }
+  const buyerName = buyer.name;
   const safeBuyer = escapeHtml(buyerName);
 
   const proceed = await showCustomModal(
@@ -108,7 +117,7 @@ export async function sellPlayer(id) {
     latestCoach.proposals = (latestCoach.proposals || []).filter(
       (x) => x.playerId !== id,
     );
-    if (buyer) movePlayer(latestCoach, { player: p, to: buyer });
+    movePlayer(latestCoach, { player: p, to: buyer, fee: sellValue });
     await Storage.saveCoachInfo(latestCoach);
     await Storage.appendInboxMessage({
       id: `transfer-sell-${id}-${Date.now()}`,

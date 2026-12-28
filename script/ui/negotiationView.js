@@ -14,7 +14,7 @@ import {
   moneyText as money, niceStep, owedShare, pendingDeals, projectBudget, respond, roundTo, saleRestriction,
   upfront, waitOneDay, windowEnd,
 } from "../core/dealDesk.js";
-import { syncClubRosters } from "../core/clubRosters.js";
+import { loadClubRoster, syncClubRosters } from "../core/clubRosters.js";
 import { SPECIFIC_SKILL_META, renderDetailedSkillsGrid, resolvePlayerDetailedSkills } from "./cardComponents.js";
 import { getMatchNoteColor, getRatingColor, getTeamKitColors, getTeamLogoHTML, normalizeTeamName } from "./uiGraphics.js";
 import { showToast } from "./uiUtils.js";
@@ -135,6 +135,12 @@ export async function openNegotiation(playerId, propId = null, isBuying = false,
   const { coach } = (await syncDesk()) || {};
   if (!coach) return;
   if (isBuying) {
+    // A lista do Mercado pode ser de antes: o jogador pode já ter ido para outro clube.
+    const roster = externalPlayer.clubFile ? await loadClubRoster(externalPlayer.clubFile).catch(() => null) : null;
+    if (roster && !roster.squad.some((p) => p.id === externalPlayer.id && p.name === externalPlayer.name)) {
+      showToast(`${externalPlayer.name} não está mais no ${externalPlayer.clubName || "clube"}. Refaça a busca.`, "error", 4500);
+      return;
+    }
     const { deal, error } = draftPurchase(coach, externalPlayer);
     if (deal) return show(coach, deal);
     showToast(error, "error", 4500);

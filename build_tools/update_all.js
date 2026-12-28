@@ -12,6 +12,7 @@ const {
   parseCliArgs,
   CANONICAL_HEADERS,
 } = require("./fetch_ea_ratings.js");
+const { writeWorldIndex } = require("./build_world_index.js");
 const { migrateCsvToSqlite } = require("../database/migrate_db.js");
 const {
   backfillMissingTeamsFromEspn,
@@ -325,6 +326,7 @@ async function runFullUpdate({
       cleanOrphans: !keepOrphans,
       dryRun,
     });
+    if (!dryRun) writeWorldIndex({ listPath, teamsDir: outDir, outPath: path.join(path.dirname(listPath), "worldIndex.json") });
   }
 
   let sqliteResult;

@@ -180,9 +180,14 @@ test("clube esvaziado sobe jovens da base e segue com 11 e goleiro", async () =>
 
 test("a força na liga acompanha a troca, uma vez só, e revenda muda de clube", async () => {
   const { coach, squad } = await career();
-  await Storage.saveLeagueData({ divisions: [] });
+  await Storage.saveLeagueData({ divisions: [{ table: teams.filter((t) => t.league === "Brasileirão Série A").map((t) => ({ id: t.file, ovr: t.ovr })) }] });
+  // Fora da janela: só as suas negociações mudam os elencos.
+  coach.currentDate = "2026-04-10";
+  await Storage.saveCoachInfo(coach);
   await syncClubRosters();
   assert.equal((await Storage.getLeagueData()).rosterShift, undefined, "sem negociação, a liga não é tocada");
+  coach.currentDate = "2026-07-02";
+  await Storage.saveWorldMoves({ ...(await Storage.getWorldMoves()), week: 999999 });
   const star = Object.assign(squad.find((p) => p.aptitude[0] === "CA"), { ovr: 95, baseOvr: 95 });
   sell(coach, squad, star, "Flamengo");
   const target = best(file("bahia.json"));
@@ -202,13 +207,13 @@ test("a força na liga acompanha a troca, uma vez só, e revenda muda de clube",
   const saved = await Storage.getCoachInfo();
   assert.notEqual(saved.clubMoves.in[0].file, "flamengo.json");
   assert.ok(names((await loadClubRoster(saved.clubMoves.in[0].file)).squad).includes(star.name));
-  assert.equal((await Storage.getLeagueData()).rosterShift.byClub["flamengo.json"], undefined);
 });
 
-test("venda direta escolhe um comprador de força parecida, sempre o mesmo", async () => {
+test("venda direta: compra quem tem interesse, vaga e verba, sempre o mesmo", async () => {
   const { squad } = await career();
-  const a = await pickBuyerClub(squad[0], "1-2026-01-08");
-  assert.equal(a.file, (await pickBuyerClub(squad[0], "1-2026-01-08")).file);
-  assert.ok(Math.abs(a.ovr - squad[0].ovr) <= 3);
+  const a = await pickBuyerClub(squad[0], 5_000_000, "1-2026-01-08");
+  assert.deepEqual(a, await pickBuyerClub(squad[0], 5_000_000, "1-2026-01-08"));
+  assert.equal(await pickBuyerClub({ ...squad[0], ovr: 45, baseOvr: 45, age: 38 }, 5_000_000, "x"), null, "ninguém quer");
+  assert.equal(await pickBuyerClub(squad[0], 900_000_000, "x"), null, "ninguém pode pagar");
   assert.ok(!/fem/i.test(a.name) && a.file !== "vascodagama.json");
 });

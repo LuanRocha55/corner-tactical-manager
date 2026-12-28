@@ -369,6 +369,7 @@ async function openSettingsModal() {
           resetMoves(coach);
           await Storage.saveCoachInfo(coach);
         }
+        await Storage.saveWorldMoves(null);
       }
       renderApp();
 

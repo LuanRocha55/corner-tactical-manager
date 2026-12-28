@@ -6,7 +6,7 @@ import { buildUserSeasonSchedule, getNextUserFixture } from "../league/leagueMai
 import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 import { describeFixture, lastResults, favoritism, teamPosition, ovrOf, inferFormation } from "../match/preMatch.js";
 import { loadOpponentData } from "../match/matchEngine.js";
-import { movesKey } from "../core/clubMoves.js";
+import { rostersKey } from "../core/clubRosters.js";
 import { startingElevenFor, smartAssignToSlots } from "../simulation/simTactics.js";
 import { getFIFAEvent } from "../core/fifaCalendar.js";
 import { getConfidence, isUltimatoActive } from "../core/careerEvents.js";
@@ -186,8 +186,8 @@ export function beforeItems(squadList, xi) {
 
 let _oppCache = { key: "", data: null };
 async function opponentOf(id, leagueData) {
-  // O elenco do adversário muda com as suas negociações.
-  const key = `${id}/${movesKey(await Storage.getCoachInfo())}`;
+  // O elenco do adversário muda com as transferências.
+  const key = `${id}/${await rostersKey()}`;
   if (_oppCache.key === key && _oppCache.data) return _oppCache.data;
   const data = await loadOpponentData(id, leagueData);
   _oppCache = { key, data };
