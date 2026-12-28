@@ -84,7 +84,14 @@ export async function sellPlayer(id) {
   const sellValue = Math.round(getPlayerMarketValue(p) * 0.8);
   const safeName = escapeHtml(p.name);
   // Oferecido por este preço: compra quem tem interesse, vaga e verba.
-  const buyer = await pickBuyerClub(p, sellValue, `${p.id}-${coach.currentDate}`);
+  let buyer;
+  try {
+    buyer = await pickBuyerClub(p, sellValue, `${p.id}-${coach.currentDate}`);
+  } catch (e) {
+    console.error("[clubRosters]", e?.message);
+    showCustomModal("Não foi possível consultar os outros clubes agora. Tente de novo.", "alert", "btn-warning");
+    return;
+  }
   if (!buyer) {
     showCustomModal(
       `Nenhum clube quis <strong>${safeName}</strong> por ${formatMoney(sellValue)} agora.<br><br>Tente de novo em outra data ou coloque o jogador à venda para receber propostas.`,

@@ -244,13 +244,13 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 ```bash
 npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
 npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 81 testes
-npm run test:rng     # determinismo do RNG de partidas e da carreira, impressão digital 424242 — 13 testes
+npm run test:rng     # determinismo do RNG de partidas e da carreira, impressão digital 424242 — 14 testes
 npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 85 testes
 npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 30 testes
 npm run test:squad-groups   # grupos do elenco (principal e banco) — 12 testes
 npm run test:contracts      # clima, patrocínio, saídas de contrato e Federação — 27 testes
 npm run test:negotiation    # negociação, transfer ban e papel prometido — 29 testes
-npm run test:rosters        # elencos dos outros clubes depois das negociações — 15 testes
+npm run test:rosters        # elencos dos outros clubes e mercado entre eles — 30 testes
 ```
 O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado. O `test:app` falha se o `index.html` estiver desatualizado em relação a `APP_VERSION` (falta rodar `npm run version:sync`).
 

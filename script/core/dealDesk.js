@@ -24,7 +24,7 @@ import { getTransferAllowance } from "./clubMood.js";
 import { TRANSFER_BAN_TEXT, isTransferBanned } from "./federation.js";
 import { describeRolePromise } from "./rolePromises.js";
 import { careerRNG } from "./rng.js";
-import { adoptLoans, endLoan, ensureMoves, movePlayer } from "./clubMoves.js";
+import { adoptLoans, bookFee, endLoan, ensureMoves, movePlayer } from "./clubMoves.js";
 import { groupForNewSigning } from "./squadGroups.js";
 
 export const ROUNDS = 3; // rodadas = paciência do outro lado
@@ -687,6 +687,7 @@ function settleObligations(coach, squad, now, out) {
   desk.payables = desk.payables.filter((x) => {
     if (x.due > now) return true;
     pay(coach, now, `2ª parcela de ${x.name} (${x.club})`, -x.amount);
+    bookFee(coach, { club: x.club, amount: x.amount, date: now });
     note(x.id, "parcela", `2ª parcela paga: ${escapeHtml(x.name)}`, `${moneyText(x.amount)} ao ${escapeHtml(x.club)}.`);
     return false;
   });
@@ -726,7 +727,7 @@ function settleObligations(coach, squad, now, out) {
       const share = Math.round((price * s.pct) / 100);
       // O novo clube dele é escolhido em clubRosters.js, que conhece a lista de clubes.
       const resold = coach.clubMoves?.in?.find((e) => e.dealId === s.id);
-      if (resold) resold.resale = true;
+      if (resold) resold.resale = price;
       pay(coach, now, `${s.pct}% da revenda de ${s.name} (${s.club})`, share);
       note(s.id, "revenda", `Revenda de ${escapeHtml(s.name)}`, `O ${escapeHtml(s.club)} vendeu o jogador por ${moneyText(price)}. Seus ${s.pct}% renderam ${moneyText(share)}.`);
       return false;
@@ -739,6 +740,7 @@ function settleObligations(coach, squad, now, out) {
     const mv = getPlayerMarketValue(l.player);
     if (l.option && careerRNG("deal-option", l.id).chance(clamp(0.5 + (mv - l.option) / mv, 0.1, 0.9))) {
       pay(coach, now, `Opção de compra de ${l.player.name} (${l.club})`, l.option);
+      bookFee(coach, { club: l.club, amount: -l.option, date: now });
       registerExtras(coach, l, l.player, l.extra, now);
       endLoan(coach, l.id, { stays: true });
       note(l.id, "opcao", `Opção exercida: ${escapeHtml(l.player.name)}`, `O ${escapeHtml(l.club)} pagou ${moneyText(l.option)} e ficou com o jogador.`);

@@ -5,7 +5,7 @@ import { Storage } from "./appStorage.js";
 import { escapeHtml, isTransferWindowOpen, parseGameDate } from "./appUtils.js";
 import { getLeagueInfo } from "./leagueCatalog.js";
 import {
-  FIRST_ID, applyMoves, asClubPlayer, findByIdentity, findClubFile, isFemaleClub, locateMoves, movePlayer, movesKey, startersAverage,
+  applyMoves, asClubPlayer, bookFee, findByIdentity, findClubFile, isFemaleClub, locateMoves, movePlayer, movesKey, startersAverage,
 } from "./clubMoves.js";
 import {
   FIRST_WORLD_ID, buildWorld, coverShortages, dueWeeks, findInterested, runWeek, sectorOf, strengthOf, weekOf, windowStart,
@@ -58,7 +58,7 @@ export async function loadClubRoster(file) {
   const squads = new Map(await Promise.all(origins.map(async (o) => [o, (await readOriginal(o, customs).catch(() => null))?.squad || []])));
   const arrivals = (moves?.arrivals || []).flatMap((a) => {
     const player = findByIdentity(squads.get(a.origin), a.originId, a.name);
-    return player ? [asClubPlayer(player, a.id)] : [];
+    return player ? [{ ...asClubPlayer(player, a.id), movedFrom: `${a.origin}#${a.originId}` }] : [];
   });
   const team = teams.find((t) => t.file === file);
   return {
@@ -109,7 +109,7 @@ function lightPresent(ctx, base) {
   for (const [file, squad] of base) {
     const arrivals = (located.get(file)?.arrivals || []).flatMap((a) => {
       const p = findByIdentity(base.get(a.origin) || [], a.originId, a.name);
-      return p ? [{ ...p, id: a.id, status: "reserva", key: `${a.origin}#${a.originId}`, since: a.date }] : [];
+      return p ? [{ ...p, id: a.id, status: "reserva", key: `${a.origin}#${a.originId}` }] : [];
     });
     present.set(file, applyMoves(ctx.coach, file, squad, { located, arrivals }));
   }
@@ -142,9 +142,9 @@ function assemble(ctx, base, date) {
       file: t.file, name: t.name, league: t.league, country: countryOf(t.league),
       base: strengthOf(original), originalSize: original.length, originalKeepers: original.filter((p) => sectorOf(p) === "GOL").length,
       players: present.get(t.file).map((p) => {
-        const entry = p.id >= FIRST_ID && p.id < FIRST_WORLD_ID ? sold.get(p.id) : null;
+        const entry = !p.key && sold.get(p.id)?.player.name === p.name ? sold.get(p.id) : null;
         const key = p.key || (entry ? `@${p.id}` : `${t.file}#${p.id}`);
-        const since = [entry?.since, p.since, entry && ctx.world?.moves?.[key]?.[3]].filter(Boolean).sort().pop();
+        const since = [entry?.since, ctx.world?.moves?.[key]?.[3]].filter(Boolean).sort().pop();
         // Emprestado não é do clube; quem tem revenda combinada com você sai por dealDesk.js.
         return { ...light(p), key, locked: Boolean(p.onLoan || recent(since) || reserved.has(`${t.file}#${p.id}`) || (entry && owing.has(entry.dealId))) };
       }),
@@ -177,6 +177,9 @@ function record(state, deals, start) {
   state.log.push(...deals.map(({ key, ...d }) => d));
   if (deals.length) state.rev++;
 }
+
+/** Sem estado do mundo, não reusa id de quem você já comprou depois de o mundo o mover. */
+const nextWorldId = (coach) => Math.max(FIRST_WORLD_ID, ...(coach.clubMoves?.out || []).filter((o) => o.movedFrom).map((o) => o.id + 1));
 
 /** Resumo do mês que terminou: a sua liga inteira e os maiores negócios do mundo. */
 function monthMessage(log, month, ctx, savedDate) {
@@ -220,7 +223,14 @@ export function syncClubRosters() {
 }
 let syncing = Promise.resolve();
 
+/** Os elencos voltaram ao real: o mundo recomeça na próxima semana, sem refazer a janela. */
+export async function resetWorld(coach) {
+  const today = coach.currentDate;
+  await Storage.saveWorldMoves(today ? { week: weekOf(today), month: today.slice(0, 7) } : null);
+}
+
 async function advanceWorld() {
+  const slot = await Storage.getActiveSlot();
   const ctx = await context();
   const { coach, teams } = ctx;
   if (!coach?.currentDate || !ctx.myFile) return;
@@ -229,7 +239,7 @@ async function advanceWorld() {
   const league = await Storage.getLeagueData();
   ctx.rivals = leagueClubs(league);
   const fresh = !ctx.world;
-  const state = (ctx.world = { schema: 1, week: null, rev: 0, seq: FIRST_WORLD_ID, moves: {}, log: [], cash: null, month: today.slice(0, 7), ...ctx.world });
+  const state = (ctx.world = { schema: 1, week: null, rev: 0, seq: nextWorldId(coach), moves: {}, log: [], cash: null, month: today.slice(0, 7), ...ctx.world });
   // Bandeira do mercado entre clubes: ligada em toda carreira, desligada só na impressão 424242.
   const worldMarket = coach.worldMarket !== false;
   const due = worldMarket ? dueWeeks(state.week, today, calendarType) : [];
@@ -250,11 +260,17 @@ async function advanceWorld() {
   for (const e of resold) {
     const { world } = assemble(ctx, base, today);
     world.clubs.delete(e.file || findClubFile(e.club, teams, ctx.female));
-    const club = findInterested(world, light(e.player), 0, `${e.dealId}-resale`);
+    // A venda já foi paga e anunciada: sem interessado, vai para o clube de força mais próxima.
+    const near = (c) => Math.abs(c.base - (Number(e.player.ovr) || 70));
+    const club = findInterested(world, light(e.player), 0, `${e.dealId}-resale`)
+      || [...world.clubs.values()].sort((a, b) => near(a) - near(b) || (a.file < b.file ? -1 : 1))[0];
+    const price = Number(e.resale) || 0;
     edit((c) => {
       const entry = c.clubMoves?.in?.find((x) => x.player.id === e.player.id);
       if (!entry) return;
       delete entry.resale;
+      bookFee(c, { file: entry.file, club: entry.club, amount: price, date: today });
+      if (club) bookFee(c, { file: club.file, club: club.name, amount: -price, date: today });
       if (club) Object.assign(entry, { file: club.file, club: club.name, since: today });
       c.clubMoves.rev++;
     });
@@ -297,24 +313,33 @@ async function advanceWorld() {
   state.week = weekOf(today);
 
   const present = lightPresent(ctx, base);
-  // Lê de novo: o resto demora, e a liga pode ter andado.
-  const latest = await Storage.getLeagueData();
-  if (latest) {
-    const inLeague = new Set([...(latest.divisions || []).flatMap((d) => d.table || []), ...(latest.cup?.teams || []), ...(latest.continentalCup?.teams || [])].map((t) => t.id));
-    const byClub = {};
-    for (const file of inLeague) {
-      if (file === ctx.myFile || !present.has(file) || present.get(file) === base.get(file)) continue;
-      const shift = startersAverage(present.get(file)) - startersAverage(base.get(file));
-      if (Math.abs(shift) >= 0.05) byClub[file] = Math.round(shift * 100) / 100;
-    }
-    latest.rosterShift = { key: keyOf(coach, state), byClub };
-  }
+  // O usuário carregou outro save no meio do caminho: nada disto é dele.
+  const sameSave = async () => (await Storage.getActiveSlot()) === slot;
+  if (!(await sameSave())) return;
   if (edits.length) {
     const now = await Storage.getCoachInfo();
+    if (!now || !(await sameSave())) return;
     for (const fn of edits) fn(now);
     await Storage.saveCoachInfo(now);
   }
   await Storage.saveWorldMoves(state);
-  if (latest) await Storage.saveLeagueData(latest);
-  for (const m of messages) await Storage.appendInboxMessage(m);
+  // Por último e lida na hora: uma rodada pode ter sido gravada enquanto isto rodava.
+  const latest = await Storage.getLeagueData();
+  if (latest && (await sameSave())) {
+    latest.rosterShift = { key: keyOf(coach, state), byClub: shiftsOf(latest, present, base, ctx.myFile) };
+    await Storage.saveLeagueData(latest);
+  }
+  if (await sameSave()) for (const m of messages) await Storage.appendInboxMessage(m);
+}
+
+/** Quanto cada clube da liga e das copas mudou de força, pelos titulares. */
+function shiftsOf(league, present, base, myFile) {
+  const inLeague = new Set([...(league.divisions || []).flatMap((d) => d.table || []), ...(league.cup?.teams || []), ...(league.continentalCup?.teams || [])].map((t) => t.id));
+  const byClub = {};
+  for (const file of inLeague) {
+    if (file === myFile || !present.has(file) || present.get(file) === base.get(file)) continue;
+    const shift = startersAverage(present.get(file)) - startersAverage(base.get(file));
+    if (Math.abs(shift) >= 0.05) byClub[file] = Math.round(shift * 100) / 100;
+  }
+  return byClub;
 }

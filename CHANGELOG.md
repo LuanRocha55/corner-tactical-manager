@@ -2,6 +2,13 @@
 
 ## Em desenvolvimento
 
+### Os clubes negociam entre si
+- A cada janela, os outros clubes compram e vendem conforme a verba e o setor mais fraco. Elenco, Mercado, partida e força na liga acompanham (regras e medições em `docs/ELENCOS_DOS_CLUBES.md`).
+- Resumo mensal no Inbox: negócios da sua liga e os cinco maiores do mundo.
+- Venda direta pela ficha: só compra clube com interesse, vaga e verba. Pode não haver comprador.
+- Clube com elenco curto contrata sem clube e no mercado antes de subir jovens da base.
+- Impressão digital 424242: idêntica com o mercado entre clubes desligado (`coachInfo.worldMarket`). Segunda impressão em `fingerprint_424242_mundo.json`, com ele ligado.
+
 ### Negociações valem para os dois lados
 - Quem você vende joga pelo comprador e quem você compra sai do outro time, no Mercado, na partida e no elenco mostrado na Liga. Emprestado atua no outro clube até voltar (regras em `docs/ELENCOS_DOS_CLUBES.md`).
 - O rival repõe o titular que perdeu, e a força dele nos jogos da liga e das copas acompanha a mudança.

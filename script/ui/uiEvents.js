@@ -46,6 +46,7 @@ import { initLeagueEvents } from "../league/leagueMain.js";
 import { renderLeagueData } from "../league/leagueRenderer.js";
 import { Storage } from "../core/appStorage.js";
 import { resetMoves } from "../core/clubMoves.js";
+import { resetWorld } from "../core/clubRosters.js";
 import {
   toggleFitFilter,
   toggleSwapMode,
@@ -368,8 +369,8 @@ async function openSettingsModal() {
         if (coach) {
           resetMoves(coach);
           await Storage.saveCoachInfo(coach);
+          await resetWorld(coach);
         }
-        await Storage.saveWorldMoves(null);
       }
       renderApp();
 

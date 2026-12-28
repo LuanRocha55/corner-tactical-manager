@@ -200,7 +200,7 @@ test("a força na liga acompanha a troca, uma vez só, e revenda muda de clube",
   await syncClubRosters();
   assert.deepEqual((await Storage.getLeagueData()).rosterShift.byClub, byClub);
 
-  coach.clubMoves.in[0].resale = true;
+  coach.clubMoves.in[0].resale = 1e6;
   coach.clubMoves.rev++;
   await Storage.saveCoachInfo(coach);
   await syncClubRosters();

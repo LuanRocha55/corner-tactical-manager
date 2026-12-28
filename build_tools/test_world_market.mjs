@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createRequire } from "node:module";
-import { movePlayer } from "../script/core/clubMoves.js";
-import { expandIndexRow, loadClubRoster, syncClubRosters } from "../script/core/clubRosters.js";
+import { applyMoves, movePlayer, resetMoves } from "../script/core/clubMoves.js";
+import { expandIndexRow, loadClubRoster, resetWorld, syncClubRosters } from "../script/core/clubRosters.js";
 import { dueWeeks, strengthOf, weekOf, windowStart } from "../script/core/worldMarket.js";
 import { Storage } from "../script/core/appStorage.js";
 import { setCareerSeed } from "../script/core/rng.js";
@@ -158,4 +158,62 @@ test("comprar quem já tinha mudado de clube não deixa cópia, e o save exporta
   const slots = await Storage.getSlots();
   await Storage.setActiveSlot(slots.at(-1).id);
   assert.deepEqual((await Storage.getWorldMoves()).moves, state.moves);
+});
+
+test("sem o estado do mundo, quem você comprou não volta ao clube de origem", async () => {
+  const state = await until(await career(), WEEKS.slice(0, 2));
+  const [key, [to, name, id]] = Object.entries(state.moves)[0];
+  const coach = await Storage.getCoachInfo();
+  movePlayer(coach, { player: (await loadClubRoster(to)).squad.find((p) => p.id === id), from: { file: to } });
+  await Storage.saveCoachInfo(coach);
+  await Storage.saveWorldMoves(null);
+  assert.ok(!(await loadClubRoster(key.split("#")[0])).squad.some((p) => p.name === name));
+  await syncClubRosters();
+  const ids = Object.values((await Storage.getWorldMoves()).moves).map((m) => m[2]);
+  assert.ok(ids.length && !ids.includes(id), "id de quem você comprou não é reusado");
+});
+
+test("elencos atualizados: o mundo recomeça sem refazer a janela, e a compra aberta cai", async () => {
+  await until(await career(), WEEKS.slice(0, 3));
+  const coach = await Storage.getCoachInfo();
+  coach.dealDesk = { deals: [{ kind: "buy", key: "x#1" }, { kind: "sell", key: "y" }] };
+  resetMoves(coach);
+  assert.deepEqual(coach.dealDesk.deals.map((d) => d.kind), ["sell"]);
+  await Storage.saveCoachInfo(coach);
+  await resetWorld(coach);
+  await syncClubRosters();
+  assert.deepEqual((await Storage.getWorldMoves()).moves, {});
+});
+
+test("carregar outro save no meio do processamento não mistura as carreiras", async () => {
+  await career();
+  const read = Storage.getCustomSquads;
+  Storage.getCustomSquads = async function () { await Storage.setActiveSlot("outro"); return read.call(this); };
+  try { await syncClubRosters(); } finally { Storage.getCustomSquads = read; }
+  assert.equal(await Storage.getWorldMoves(), null);
+  assert.equal(await Storage.getCoachInfo(), null);
+  await Storage.setActiveSlot("default");
+  assert.equal(await Storage.getWorldMoves(), null);
+  await syncClubRosters();
+  assert.ok(Object.keys((await Storage.getWorldMoves()).moves).length > 0, "ao voltar, a semana é processada");
+});
+
+test("rodada gravada durante o processamento não se perde", async () => {
+  await career();
+  const save = Storage.saveWorldMoves;
+  Storage.saveWorldMoves = async function (w) {
+    await save.call(this, w);
+    await Storage.saveLeagueData({ ...(await Storage.getLeagueData()), currentRound: 7 });
+  };
+  try { await syncClubRosters(); } finally { Storage.saveWorldMoves = save; }
+  const league = await Storage.getLeagueData();
+  assert.equal(league.currentRound, 7);
+  assert.ok(league.rosterShift);
+});
+
+test("base importada com ids altos não duplica quem sai", () => {
+  const base = Array.from({ length: 20 }, (_, i) => ({ id: 34000000 + i, name: `J${i}`, ovr: 70, aptitude: [i ? "MC" : "GOL"], status: i < 11 ? "titular" : "reserva" }));
+  const coach = { currentDate: "2026-01-02" };
+  movePlayer(coach, { player: base[5], from: { file: "a.json" } });
+  assert.ok(!applyMoves(coach, "a.json", base).some((p) => p.name === "J5"));
 });
