@@ -42,6 +42,8 @@ export const findDebt = (coach, id) => getDebts(coach).find((d) => d.id === id) 
 export const getOpenDebts = (coach) => getDebts(coach).filter((d) => d.stage !== "settled");
 export const isTransferBanned = (coach) => getOpenDebts(coach).some((d) => d.stage === "ban" && !d.banEnded);
 
+export const TRANSFER_BAN_TEXT = "O clube está em transfer ban. Quite a dívida em Finanças para voltar a contratar.";
+
 /** Aviso para as telas de contratação; null quando o clube pode contratar. */
 export function getTransferBanNotice(coach) {
   if (!isTransferBanned(coach)) return null;

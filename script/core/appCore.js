@@ -34,6 +34,7 @@ import {
 import { processMonthlyFinances, toFreeAgentEntries, pruneFreeAgents, calculateClubAverageOvr } from "./financeEngine.js";
 import { applyGroupEffects, getClubMood } from "./clubMood.js";
 import { advanceContracts, closeContractsSeason } from "./clubContracts.js";
+import { checkRolePromises } from "./rolePromises.js";
 import { getLeagueInfo } from "./leagueCatalog.js";
 import { formatNationalityPt } from "./i18nPtBr.js";
 import { advanceAfterMatch, getSeasonStartDate } from "./fifaCalendar.js";
@@ -595,6 +596,7 @@ export async function applyMatchResults(
       }
 
       const contracts = advanceContracts(coach, validSquad, monthsToClose);
+      contracts.messages.push(...checkRolePromises(coach, validSquad, advanceCareerOnly ? {} : safeRatings));
       if (monthlyFin) {
         monthlyFin.sponsorIncome += contracts.sleeveIncome;
         monthlyFin.netMonthly += contracts.sleeveIncome;

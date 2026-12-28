@@ -73,6 +73,7 @@ const SUBJECTS = [
   [/^transfer-/, () => ({ key: "negocios", area: "market", sender: "Departamento de mercado", role: "Negócios do clube", style: "flap", icon: "arrow-left-right" })],
   [/^deal-/, (m) => ({ key: `negociacao:${m.dealId ?? m.id}`, area: "market", sender: "Departamento de mercado", role: "Negociação", style: "note", icon: "handshake" })],
   [/^finance-/, () => FINANCE],
+  [/^papel-(\d+)-/, (m, x) => ({ ...TEAM_STAFF, key: `papel-${x[1]}`, role: "Papel no elenco", style: "note", icon: "user-x" })],
   [/^contrato-mangas-/, () => ({ ...BOARD, key: "mangas", role: "Patrocínio das mangas", icon: "handshake" })],
   [/^contrato-dispensa-/, (m) => ({ key: m.id, area: "board", sender: "Diretoria executiva", role: "Contratos do elenco", style: "note", icon: "user-minus" })],
   [/^federacao-(d\d+)-/, (m, x) => ({ key: `federacao-${x[1]}`, area: "federation", sender: "Federação", role: "Câmara de disputas", style: "letter", icon: "flag" })],

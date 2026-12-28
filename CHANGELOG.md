@@ -2,6 +2,12 @@
 
 ## Em desenvolvimento
 
+### Negociação junto com contratos e Inbox
+- Tela de Negociação com prazos, rodadas e acerto com o jogador (regras em `docs/NEGOCIACAO.md`).
+- O transfer ban vale na Negociação: não abre nem envia compra e cancela as que estavam em andamento. Vender continua livre.
+- A verba da Negociação acompanha o clima da Diretoria.
+- O papel prometido ao jogador passa a valer: a cada 5 jogos à disposição, titular espera jogar 3 e rotação, 1. Se não jogar, o Elenco perde 2 de clima e chega um aviso no Inbox. A tela avisa antes de assinar.
+
 ### Contratos, rescisões e Federação
 - Clima dos quatro grupos (0 a 100, 50 é neutro), com peso na gestão: Diretoria na verba (−20% a +10%), Torcida na bilheteria (±15%), Elenco na chance de recusar renovação (±10 pontos) e Funcionários no treino (±10%). Vitória e derrota mexem 1 ponto no Elenco; Elenco e Funcionários voltam 1 ponto por mês em direção a 50. O Painel mostra os quatro.
 - Patrocínio das mangas: três marcas por temporada, com pagamento mensal e reação da Diretoria e da Torcida. Escolha no Inbox ou em Finanças em 21 dias; sem escolha, vale Seguros Quatro Ventos. Substitui o evento "patrocínio extra", que não é mais sorteado.

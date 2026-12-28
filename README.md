@@ -115,6 +115,8 @@ corner/
 │   ├── test_career_events.mjs     # Testes de confiança, objetivos e eventos de carreira
 │   ├── test_inbox_threads.mjs     # Testes das conversas do Inbox (agrupar, ler e arquivar)
 │   ├── test_club_contracts.mjs   # Testes de clima, patrocínio, saídas de contrato e Federação
+│   ├── test_negotiation.mjs      # Testes das regras de negociação
+│   ├── test_negotiation_contracts.mjs # Negociação com transfer ban, verba e papel prometido
 │   ├── test_squad_groups.mjs      # Testes dos grupos do elenco (principal e banco)
 │   ├── test_visual_stage.mjs, test_visual_determinism.mjs, test_prematch.mjs # Testes das telas e do determinismo visual
 │   └── test_resilience_nav.js     # Testes de storage, navegação, ligas, sync e regressões
@@ -247,6 +249,7 @@ npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 85 
 npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 30 testes
 npm run test:squad-groups   # grupos do elenco (principal e banco) — 12 testes
 npm run test:contracts      # clima, patrocínio, saídas de contrato e Federação — 27 testes
+npm run test:negotiation    # negociação, transfer ban e papel prometido — 29 testes
 ```
 O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado. O `test:app` falha se o `index.html` estiver desatualizado em relação a `APP_VERSION` (falta rodar `npm run version:sync`).
 
