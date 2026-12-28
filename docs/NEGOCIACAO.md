@@ -45,9 +45,9 @@ Para abrir uma negociação de qualquer tela: `switchMainView("negotiation", { d
 - Vencimento é da mesa, não de `settleExpiredEvents`: aquele prazo é por mês e lê só o catálogo de eventos. Nada a ligar.
 - Recusar apagando a proposta de `coach.proposals` continua valendo: a mesa registra a recusa e bloqueia o clube.
 
-## Merge com `feat/inbox-novo` (ensaiado com 7cd2381)
+## Merge com `feat/inbox-novo` (ensaiado com f14b254)
 
-Dois conflitos: em `index.html` ficam os dois lados; em `script/ui/render.js` fica o `renderInbox` do Inbox. Depois, `npm run version:sync`. Com isso passaram `test:app`, `test:visual`, `test:career-events`, `test:negotiation` e uma negociação completa no navegador. Falta, em `inboxView.js`, passar o `dealId` no `switchMainView(msg.actionView)`.
+Dois conflitos: em `index.html` ficam os dois lados; em `script/ui/render.js` fica o `renderInbox` do Inbox. Depois, `npm run version:sync`. Com isso passaram `test:app`, `test:visual`, `test:career-events`, `test:negotiation` e uma negociação completa no navegador. O Inbox já passa o `dealId` e lê validade e recusas direto do save.
 
 ## Merge com `claude/project-thread-42joj6`
 
