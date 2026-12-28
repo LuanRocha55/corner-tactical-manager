@@ -1,6 +1,7 @@
 // Inbox por assunto: junta as mensagens salvas em conversas, só na exibição.
 // O save continua guardando mensagens soltas; aqui não há DOM nem gravação.
 import { formatInboxGameDate } from "../core/appStorage.js";
+import { normalizeStr } from "../core/appUtils.js";
 import { describeInjury } from "../core/injuries.js";
 
 export const INBOX_AREAS = {
@@ -70,6 +71,7 @@ const SUBJECTS = [
   [/^(?:performance-top$|star-)/, () => ({ ...TEAM_STAFF, key: "destaque", role: "Destaque do elenco", style: "note", icon: "star" })],
   [/^market-window-/, () => ({ key: "janela", area: "market", sender: "Departamento de mercado", role: "Janela de transferências", style: "flap", icon: "lock" })],
   [/^transfer-/, () => ({ key: "negocios", area: "market", sender: "Departamento de mercado", role: "Negócios do clube", style: "flap", icon: "arrow-left-right" })],
+  [/^deal-/, (m) => ({ key: `negociacao:${m.dealId ?? m.id}`, area: "market", sender: "Departamento de mercado", role: "Negociação", style: "note", icon: "handshake" })],
   [/^finance-/, () => FINANCE],
   [/^contracts-/, () => ({ key: "contratos", area: "board", sender: "Diretoria executiva", role: "Contratos do elenco", style: "note", icon: "file-text" })],
   [/^nat-(?:accept|resign|offer)-([^-]+)-/, (m, x) => ({ key: `selecao:${x[1]}`, area: "federation", sender: "Federação", role: "Seleções", style: "letter", nation: x[1], icon: "flag" })],
@@ -103,6 +105,12 @@ export const MONTH_NAMES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "
 export function closedMonth(iso) {
   const total = Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 2;
   return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
+}
+
+/** Ofertas do clube já recusadas, da mais nova para a mais velha; vazio em save sem mesa de negociação. */
+export function refusedOffers(coach, club) {
+  const same = normalizeStr(club);
+  return (coach?.dealDesk?.refused || []).filter((r) => normalizeStr(r.club) === same).reverse();
 }
 
 /** Lesionados do boletim: do dado novo ou, em save antigo, do texto. */

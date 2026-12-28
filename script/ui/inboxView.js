@@ -9,7 +9,7 @@ import { positionLine } from "../core/squadGroups.js";
 import { getNationByCode, nationWithPreposition } from "../international/nationsData.js";
 import { buildUserSeasonSchedule } from "../league/leagueCore.js";
 import { clinicRows, dueHtml, longDate, lucideIcon, paperHtml, shortDate, sideHtml } from "./inboxPapers.js";
-import { INBOX_AREAS, buildConversations, closingSheet, countUnread, headline, parseBody, plainText, plural } from "./inboxThreads.js";
+import { INBOX_AREAS, buildConversations, closingSheet, countUnread, headline, parseBody, plainText, plural, refusedOffers } from "./inboxThreads.js";
 import { getTeamKitColors } from "./uiGraphics.js";
 import { showToast } from "./uiUtils.js";
 
@@ -50,6 +50,9 @@ function enrich(conv) {
       conv.preview = p.type === "Compra" ? "Compra definitiva, à vista" : "Empréstimo";
       conv.role = `Diretor de futebol · dossiê: ${p.from}`;
       conv.pending = true;
+      conv.deadline = p.deadline;
+      if (p.deadline) conv.due = `até ${shortDate(p.deadline)}`;
+      conv.refused = refusedOffers(_coach, p.from);
     }
   } else if (msg._isEventChoice) {
     conv.event = eventOf(conv);
@@ -255,7 +258,7 @@ function bindReader(conv, msg, date, title) {
   on("inboxDownloadBtn", () => downloadText(conv, msg, date, title));
   on("inboxActionBtn", () => {
     if (conv.run) conv.run();
-    else window.switchMainView(msg.actionView);
+    else window.switchMainView(msg.actionView, { dealId: msg.dealId });
   });
   reader.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => window.switchMainView(b.dataset.view)));
   on("inboxPostMatchBtn", async () => {

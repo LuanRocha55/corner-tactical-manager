@@ -104,14 +104,15 @@ const PAPERS = {
     const diff = market ? Math.round((p.value / market - 1) * 100) : 0;
     const versus = !diff ? "igual ao valor" : `${Math.abs(diff)}% ${diff > 0 ? "acima" : "abaixo"}`;
     const pos = player?.aptitude?.[0];
+    const copy = conv.refused.filter((r) => r.playerId === p.playerId).length + 1;
     // Mesma conta de recordFinanceTransaction para venda: verba limitada ao caixa.
     const budget = Math.max(0, ctx.coach.budget || 0);
     const funds = ctx.coach.transferBudget || 0;
     const after = Math.min(budget + p.value, funds + p.value);
     return `<div class="ibx-folder" style="--club:${getTeamKitColors(p.from).primary}" data-tab="DOSSIÊ · ${escapeHtml(p.from.toUpperCase())}">
       <div class="ibx-paper">
-        <div class="ibx-letterhead">${getTeamLogoHTML(p.from, "", 34)}<div><b>${escapeHtml(p.from)}</b><small>Proposta oficial de transferência</small></div></div>
-        <div class="ibx-fields"><span>Atleta</span><b>${escapeHtml([p.playerName, pos, ctx.coach.teamName].filter(Boolean).join(" · "))}</b><span>Valor</span><b class="value">${formatMoney(p.value)}</b><span>Modalidade</span><b>${p.type === "Compra" ? "Compra definitiva, à vista" : "Empréstimo"}</b><span>Recebida</span><b>${longDate(conv.date).replace(/^\S+ /, "")}</b></div>
+        <div class="ibx-letterhead">${getTeamLogoHTML(p.from, "", 34)}<div><b>${escapeHtml(p.from)}</b><small>Proposta oficial de transferência${copy > 1 ? ` · ${copy}ª via` : ""}</small></div></div>
+        <div class="ibx-fields"><span>Atleta</span><b>${escapeHtml([p.playerName, pos, ctx.coach.teamName].filter(Boolean).join(" · "))}</b><span>Valor</span><b class="value">${formatMoney(p.value)}</b><span>Modalidade</span><b>${p.type === "Compra" ? "Compra definitiva, à vista" : "Empréstimo"}</b><span>${conv.deadline ? "Validade" : "Recebida"}</span><b>${conv.deadline ? "até " : ""}${longDate(conv.deadline || conv.date).replace(/^\S+ /, "")}</b></div>
         <span class="ibx-stamp">OFICIAL</span>
       </div>
       <div class="ibx-folder-foot">${market ? `<span>Valor de mercado ${formatMoney(market)} · <b>${versus}</b></span>` : ""}<span>Se aceitar: verba <b>${formatMoney(funds)} → ${formatMoney(after)}</b></span></div>
@@ -320,6 +321,11 @@ function choicesHtml(conv, ctx) {
 }
 
 export function dueHtml(conv, ctx) {
+  if (conv.pending && conv.deadline) {
+    const left = Math.round((parseGameDate(conv.deadline) - parseGameDate(ctx.coach.currentDate)) / 86400000);
+    const tail = left > 0 ? `falta${left > 1 ? "m" : ""} ${plural(left, "dia", "dias")}` : "último dia";
+    return `<div class="ibx-deadline">${lucideIcon("clock")}<span>Responder até ${weekday(conv.deadline)}, ${shortDate(conv.deadline)} <small>· ${tail}</small></span></div>`;
+  }
   const deadline = conv.pending && conv.event?.deadline;
   if (!deadline) return "";
   const fallback = conv.event.catalog.choices[defaultChoiceIndex(conv.event.catalog)].label;
@@ -334,6 +340,14 @@ function timelineHtml(conv, ctx) {
   return `<h4>NESTA CONVERSA</h4><div class="ibx-timeline">${conv.updates
     .map((u, i) => `<button type="button" data-update="${i}" aria-pressed="${i === ctx.update}"><em>${shortDate(u.date)}</em>${escapeHtml(i || conv.style === "clinical" ? headline(u.msg, u.date).title : conv.title)}</button>`)
     .join("")}</div>`;
+}
+
+/** Ofertas anteriores do mesmo clube, abaixo da atual. */
+function offersHtml({ proposal, refused, date }) {
+  if (!refused.length) return "";
+  const row = (day, text, now) => `<div class="row"${now ? ' aria-current="true"' : ""}><em>${shortDate(day)}</em>${escapeHtml(text)}</div>`;
+  const past = refused.slice(0, 4).map((r) => row(r.date, `${r.club} ofereceu ${formatMoney(r.value)}${r.playerId === proposal.playerId ? "" : ` por ${r.name}`}. Você recusou.`));
+  return `<h4>NESTA CONVERSA</h4><div class="ibx-timeline">${row(date, `Nova proposta: ${formatMoney(proposal.value)}`, true)}${past.join("")}</div>`;
 }
 
 const cashHtml = ({ coach }) => `<h4>CAIXA</h4>${kv("Saldo", formatMoney(coach.budget || 0))}${kv("Verba", formatMoney(coach.transferBudget || 0))}`;
@@ -351,7 +365,7 @@ const SIDES = {
     const notes = (p.ratingHistory || []).slice(-5).map((r) => renderMatchNoteBadge(noteOf(r))).join("");
     const nation = p.nationality ? resolveNation(p.nationality)?.name || p.nationality : "";
     return `<h4>JOGADOR</h4><div class="ibx-player">${renderOvrBadge(p.ovr ?? p.rating)}<div><b>${escapeHtml(p.name)}</b><small>${renderPosPill(p.aptitude?.[0] || "")} ${escapeHtml([p.age && `${p.age} anos`, nation].filter(Boolean).join(" · "))}</small></div></div>
-      ${kv("Contrato", contractEnd(String(ctx.coach.currentDate), p.contractMonths ?? 24))}${kv("Salário", `${formatMoney(getPlayerMonthlyWage(p))}/mês`)}${notes ? `<div class="ibx-kv"><span>Últimos ${Math.min(5, p.ratingHistory.length)}</span><span class="ibx-notes">${notes}</span></div>` : ""}${cashHtml(ctx)}`;
+      ${kv("Contrato", contractEnd(String(ctx.coach.currentDate), p.contractMonths ?? 24))}${kv("Salário", `${formatMoney(getPlayerMonthlyWage(p))}/mês`)}${notes ? `<div class="ibx-kv"><span>Últimos ${Math.min(5, p.ratingHistory.length)}</span><span class="ibx-notes">${notes}</span></div>` : ""}${offersHtml(conv)}${cashHtml(ctx)}`;
   },
   memo(conv, ctx) {
     const c = getConfidence(ctx.coach);

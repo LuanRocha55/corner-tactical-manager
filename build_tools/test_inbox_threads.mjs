@@ -5,7 +5,7 @@ import { transferWindowCloseDate } from "../script/core/appUtils.js";
 import { writeFanLetter } from "../script/core/fanLetters.js";
 import { INJURIES, describeInjury, drawInjury } from "../script/core/injuries.js";
 import { setCareerSeed } from "../script/core/rng.js";
-import { INBOX_AREAS, buildConversations, closingSheet, countUnread, describeMessage, headline, parseBody, plainText } from "../script/ui/inboxThreads.js";
+import { INBOX_AREAS, buildConversations, closingSheet, countUnread, describeMessage, headline, parseBody, plainText, refusedOffers } from "../script/ui/inboxThreads.js";
 
 let clock = 0;
 const msg = (id, savedDate, extra = {}) => ({ id, savedDate, title: id, desc: "", timestamp: ++clock, ...extra });
@@ -145,4 +145,13 @@ test("Carta da torcida: só com mudança de 3 ou mais, e no máximo uma por sema
   assert.match(second.longDesc, /paciência/);
   const [conv] = buildConversations([first, second]);
   assert.deepEqual([conv.key, conv.area, conv.sender, conv.updates.length], ["torcida", "fans", "Torcida Unida Vasco da Gama", 2]);
+});
+
+test("Inbox: mensagens da mesma negociação ficam numa conversa, e recusas saem por clube", () => {
+  const deal = (id, date, dealId) => ({ ...msg(id, date), dealId });
+  const convs = buildConversations([deal("deal-v1-a-1", "05/01/2026", "v1"), deal("deal-v1-b-2", "06/01/2026", "v1"), deal("deal-c2-a-1", "06/01/2026", "c2")]);
+  assert.deepEqual(convs.map((c) => [c.key, c.updates.length]).sort(), [["negociacao:c2", 1], ["negociacao:v1", 2]]);
+  const coach = { dealDesk: { refused: [{ club: "Grêmio", value: 1 }, { club: "Santos", value: 2 }, { club: "Gremio", value: 3 }] } };
+  assert.deepEqual(refusedOffers(coach, "Grêmio").map((r) => r.value), [3, 1]);
+  assert.deepEqual(refusedOffers({}, "Grêmio"), []);
 });
