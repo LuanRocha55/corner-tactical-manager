@@ -28,6 +28,8 @@ import {
   FREE_AGENT_CONTRACT_MONTHS,
 } from "../core/financeEngine.js";
 import { careerRNG } from "../core/rng.js";
+import { getRefusalShift } from "../core/clubMood.js";
+import { getTransferBanNotice } from "../core/federation.js";
 import { groupForNewSigning } from "../core/squadGroups.js";
 
 export async function openMenu(id) {
@@ -180,7 +182,7 @@ export async function renewPlayerContract(id) {
     return;
   }
   // Resposta do jogador pela semente da carreira; vale para o mês inteiro.
-  if (careerRNG("renewal", p.id, monthKey).next() < getRenewalRefusalChance(p)) {
+  if (careerRNG("renewal", p.id, monthKey).next() < getRenewalRefusalChance(p, getRefusalShift(latestCoach))) {
     p.renewalRefusedMonth = monthKey;
     await saveToLocal();
     await showCustomModal(
@@ -221,6 +223,11 @@ export async function signFreeAgent(faId) {
   const entry = (coach?.freeAgents || []).find((x) => x.faId === faId);
   if (!entry) {
     showCustomModal("Este jogador não está mais disponível.", "alert", "btn-warning");
+    return false;
+  }
+  const banNotice = getTransferBanNotice(coach);
+  if (banNotice) {
+    showCustomModal(banNotice, "alert", "btn-danger");
     return false;
   }
   const p = entry.player;
@@ -336,29 +343,18 @@ export async function releasePlayer(id) {
     return;
   }
 
-  const safeName = escapeHtml(p.name);
-  const proceed = await showCustomModal(
-    `Deseja rescindir o contrato de <strong>${safeName}</strong>?<br><br><span style="color:var(--danger); font-weight:bold;">Atenção:</span> O clube não receberá nenhum valor por esta ação.`,
-    "confirm",
-    "btn-danger",
+  // As três saídas (acordo, romper pagando, romper sem pagar) e o que cada uma custa.
+  const { openPlayerExit } = await import("../ui/contractsView.js");
+  const result = await openPlayerExit(p);
+  if (!result) return;
+  const { goBackView } = await import("../ui/views.js");
+  renderApp();
+  await showCustomModal(
+    `Contrato de <strong>${escapeHtml(p.name)}</strong> encerrado: ${result.option.label.toLowerCase()}.`,
+    "alert",
+    "btn-secondary",
   );
-
-  if (proceed) {
-    const coach = await Storage.getCoachInfo();
-    if (coach && coach.proposals) {
-      coach.proposals = coach.proposals.filter((x) => x.playerId !== id);
-      await Storage.saveCoachInfo(coach);
-    }
-    removePlayer(id);
-    const { goBackView } = await import("../ui/views.js");
-    renderApp();
-    await showCustomModal(
-      `Contrato de <strong>${safeName}</strong> rescindido.`,
-      "alert",
-      "btn-secondary",
-    );
-    goBackView("dashboard");
-  }
+  goBackView("dashboard");
 }
 
 // Funções legadas mantidas para compatibilidade

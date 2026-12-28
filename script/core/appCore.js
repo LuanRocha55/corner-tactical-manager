@@ -32,6 +32,8 @@ import {
   getFormOvrDelta,
 } from "./appUtils.js";
 import { processMonthlyFinances, toFreeAgentEntries, pruneFreeAgents, calculateClubAverageOvr } from "./financeEngine.js";
+import { applyGroupEffects, getClubMood } from "./clubMood.js";
+import { advanceContracts, closeContractsSeason } from "./clubContracts.js";
 import { getLeagueInfo } from "./leagueCatalog.js";
 import { formatNationalityPt } from "./i18nPtBr.js";
 import { advanceAfterMatch, getSeasonStartDate } from "./fifaCalendar.js";
@@ -224,10 +226,8 @@ export async function registerMatchResult(
       const matchKey = `${gameDate ?? ""}|${oppTeam}|${userScoreNum}|${oppScoreNum}`;
       if (coachInfo.confidenceLastMatchKey !== matchKey) {
         // Painel: variação da confiança "desde o último jogo" parte deste ponto.
-        coachInfo.confidenceBeforeLastMatch = {
-          board: coachInfo.boardConfidence,
-          crowd: coachInfo.crowdConfidence,
-        };
+        coachInfo.confidenceBeforeLastMatch = getClubMood(coachInfo);
+        applyGroupEffects(coachInfo, { squad: Math.sign(margin) }, { source: "resultado-partida" });
         if (margin > 0) {
           // Vitória
           const crowdDelta = margin >= 3 ? 3 : 2;
@@ -594,6 +594,12 @@ export async function applyMatchResults(
           : { ...fin, lastPayroll: fin.payrollExpense };
       }
 
+      const contracts = advanceContracts(coach, validSquad, monthsToClose);
+      if (monthlyFin) {
+        monthlyFin.sponsorIncome += contracts.sleeveIncome;
+        monthlyFin.netMonthly += contracts.sleeveIncome;
+      }
+
       // Lista "Sem clube": vence quem passou 6 meses sem ser contratado e
       // entra quem acabou de sair por fim de contrato.
       if (monthsToClose > 0) {
@@ -665,6 +671,7 @@ export async function applyMatchResults(
       await Storage.saveCoachInfo(coach);
 
       const gameDateLabel = formatGameDateShort(coach.currentDate);
+      for (const msg of contracts.messages) await Storage.appendInboxMessage(msg);
 
       // Oferta de evento de decisão do mês (se houver agenda da temporada).
       // Antes dela, decisões com prazo vencido recebem a opção padrão.
@@ -1319,6 +1326,11 @@ export async function advanceSeason({ showModal = true, league } = {}) {
     }
   }
   for (const message of messages) await Storage.appendInboxMessage(message);
+  if (coach) {
+    const contractMessages = closeContractsSeason(coach, year + 1);
+    await Storage.saveCoachInfo(coach);
+    for (const message of contractMessages) await Storage.appendInboxMessage(message);
+  }
 
   // --- Determinismo de eventos: agenda da próxima temporada sorteada de uma vez na virada ---
   try {

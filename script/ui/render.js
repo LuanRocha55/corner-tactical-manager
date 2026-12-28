@@ -50,6 +50,8 @@ import { backButtonHtml } from "./backNav.js";
 import { careerRNG } from "../core/rng.js";
 import { groupForNewSigning, eligibleStarters } from "../core/squadGroups.js";
 import { applyConfidenceChange } from "../core/careerEvents.js";
+import { getTrainingMultiplier, getTransferAllowance } from "../core/clubMood.js";
+import { getTransferBanNotice } from "../core/federation.js";
 
 // Tentativas de negociação na sessão: repetir a mesma oferta sorteia de novo.
 const _negotiationAttempts = new Map();
@@ -2105,7 +2107,7 @@ export async function renderNegotiation(
           <div style="background: rgba(255,255,255,0.02); border: 1px solid #222; border-radius: 15px; padding: 20px;">
             <div style="display: flex; align-items: center; gap: 10px; color: #8a8a8a; font-size: 0.7rem;">
                <i data-lucide="info" style="width: 1rem; height: 1rem;"></i>
-               <span>Saldo em caixa (limite da oferta): <strong style="color: var(--accent);">${formatMoney(coach.budget || 0)}</strong>${Number.isFinite(Number(coach.transferBudget)) ? ` · Verba recomendada pela diretoria: <strong style="color: #00aaff;">${formatMoney(coach.transferBudget)}</strong>` : ""}</span>
+               <span>Saldo em caixa (limite da oferta): <strong style="color: var(--accent);">${formatMoney(coach.budget || 0)}</strong>${Number.isFinite(Number(coach.transferBudget)) ? ` · Verba recomendada pela diretoria: <strong style="color: #00aaff;">${formatMoney(getTransferAllowance(coach))}</strong>` : ""}</span>
             </div>
           </div>
 
@@ -2228,6 +2230,11 @@ export async function renderNegotiation(
             "alert",
             "btn-warning",
           );
+          return;
+        }
+        const banNotice = getTransferBanNotice(coach);
+        if (banNotice) {
+          await showCustomModal(banNotice, "alert", "btn-danger");
           return;
         }
         if (!isTransferWindowOpen(coach.currentDate, coach.calendarType || "eu")) {
@@ -2830,7 +2837,7 @@ export async function renderTraining() {
           dateKey: coach.currentDate,
         });
         const logs = runWeeklyTraining(squad, selectedSlots, {
-          intensityMult: teamReport.intensityMult,
+          intensityMult: teamReport.intensityMult * getTrainingMultiplier(coach),
           dateKey: coach.currentDate,
         });
 
@@ -2940,7 +2947,7 @@ export async function renderFinances(categoryFilter = "all") {
 
   ensureFinanceFields(coachInfo);
   const budget = coachInfo.budget || 0;
-  const transferBudget = coachInfo.transferBudget || 0;
+  const transferBudget = getTransferAllowance(coachInfo);
   // A verba é a parte do caixa que a diretoria libera para reforços (começa
   // em 75%; o resto fica reservado para folha e operação). Antes os dois
   // números apareciam sem relação explícita (ex.: €80M x €60M).
@@ -2953,7 +2960,7 @@ export async function renderFinances(categoryFilter = "all") {
   const transactions = coachInfo.transactions || [];
   const payrollMonthly = calculateMonthlyPayroll(squad);
   const clubOvr = calculateClubAverageOvr(squad);
-  const sponsorMonthly = calculateMonthlySponsorAndTV(clubOvr);
+  const sponsorMonthly = calculateMonthlySponsorAndTV(clubOvr) + (coachInfo.sleeve?.contract?.monthly || 0);
   const projectedMonthly = sponsorMonthly - payrollMonthly;
 
   const revenues = transactions.filter((t) => t.type === "revenue");
@@ -3050,6 +3057,9 @@ export async function renderFinances(categoryFilter = "all") {
         ${statCard("Resultado Temporada", (balance >= 0 ? "+" : "") + formatVal(balance), balanceColor, "activity", `Saldo mensal proj.: ${projectedMonthly >= 0 ? "+" : ""}${formatVal(projectedMonthly)}`)}
       </div>
 
+      <!-- Contratos, Federação e clima do clube (contractsView.js) -->
+      <div id="financeContracts"></div>
+
       <!-- Demonstrativo por Categoria -->
       <div style="background:#111; border:1px solid var(--border); border-radius:14px; padding:18px 22px;">
         <h3 style="margin:0 0 14px 0; font-size:0.76rem; color:#777; text-transform:uppercase; letter-spacing:1.4px; font-weight:800;">Balanço por Categoria</h3>
@@ -3083,6 +3093,8 @@ export async function renderFinances(categoryFilter = "all") {
   container.querySelectorAll(".fin-cat-btn").forEach((btn) => {
     btn.onclick = () => renderFinances(btn.dataset.cat || "all");
   });
+  const { renderContractsPanel } = await import("./contractsView.js");
+  await renderContractsPanel(document.getElementById("financeContracts"), () => renderFinances(categoryFilter));
 
   if (window.lucide) window.lucide.createIcons();
 }

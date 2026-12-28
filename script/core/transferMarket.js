@@ -21,6 +21,7 @@ import {
   normalizeStr,
   escapeHtml,
 } from "../core/appUtils.js";
+import { getTransferBanNotice } from "./federation.js";
 
 let teamsListCache = [];
 
@@ -288,6 +289,11 @@ export async function initTransferMarket() {
               }
               const coach = (await Storage.getCoachInfo()) || {};
               const calType = coach.calendarType || "eu";
+              const banNotice = getTransferBanNotice(coach);
+              if (banNotice) {
+                showCustomModal(banNotice, "alert", "btn-danger");
+                return;
+              }
 
               if (!isTransferWindowOpen(coach.currentDate, calType)) {
                 showCustomModal(

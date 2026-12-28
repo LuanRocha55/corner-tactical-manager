@@ -9,6 +9,7 @@ import { loadOpponentData } from "../match/matchEngine.js";
 import { startingElevenFor, smartAssignToSlots } from "../simulation/simTactics.js";
 import { getFIFAEvent } from "../core/fifaCalendar.js";
 import { getConfidence, isUltimatoActive } from "../core/careerEvents.js";
+import { MOOD_GROUPS, getClubMood } from "../core/clubMood.js";
 import { calculateMonthlyPayroll } from "../core/financeEngine.js";
 import { resolveNation } from "../international/nationsData.js";
 import { getTeamLogoHTML, normalizeTeamName } from "./uiGraphics.js";
@@ -326,7 +327,8 @@ export async function renderPainel(info) {
   if (confidence && gauges) {
     const snap = info.confidenceBeforeLastMatch;
     const d = (now, was) => (Number.isFinite(Number(was)) ? now - Number(was) : null);
-    gauges.innerHTML = gaugeHtml("Diretoria", confidence.board, snap ? d(confidence.board, snap.board) : null) + gaugeHtml("Torcida", confidence.crowd, snap ? d(confidence.crowd, snap.crowd) : null);
+    const mood = getClubMood(info);
+    gauges.innerHTML = MOOD_GROUPS.map(({ key, label }) => gaugeHtml(label, mood[key], snap ? d(mood[key], snap[key]) : null)).join("");
     gauges.title = confidence.last?.message || "";
     const ult = document.getElementById("dashConfidenceUltimato");
     if (ult) ult.hidden = !isUltimatoActive(info);
