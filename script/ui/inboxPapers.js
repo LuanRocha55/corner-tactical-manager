@@ -2,13 +2,15 @@
 // e a coluna ao lado dele. Só apresentação: lê a carreira pelo `ctx` e não grava.
 import { squad } from "../core/appCore.js";
 import { escapeHtml, formatMoney, getPlayerMarketValue, parseGameDate } from "../core/appUtils.js";
-import { defaultChoiceIndex, getConfidence } from "../core/careerEvents.js";
+import { defaultChoiceIndex } from "../core/careerEvents.js";
+import { MOOD_GROUPS, getClubMood, getTransferAllowance } from "../core/clubMood.js";
 import { getPlayerMonthlyWage } from "../core/financeEngine.js";
 import { describeInjury } from "../core/injuries.js";
 import { PRINCIPAL_MAX, countPrincipal } from "../core/squadGroups.js";
 import { getNationByCode, nationWithPreposition, resolveNation } from "../international/nationsData.js";
 import { renderMatchNoteBadge, renderOvrBadge, renderPosPill } from "./cardComponents.js";
 import { MONTH_NAMES, closingSheet, headline, injuredOf, plainText, plural } from "./inboxThreads.js";
+import { debtStatus } from "./contractsView.js";
 import { zoneLabel } from "./painel.js";
 import { getTeamKitColors, getTeamLogoHTML } from "./uiGraphics.js";
 
@@ -72,6 +74,10 @@ function xrayHtml(injury) {
     <circle cx="${x}" cy="${y}" r="${ring}" fill="none" stroke="#e5484d" stroke-width="1.4" stroke-dasharray="3 3"/></svg><figcaption>${escapeHtml(capital(info.place))}</figcaption></figure>`;
 }
 
+// Bloco de contrato (contractsView.js), que inboxView.js monta dentro do papel.
+const CONTRACT_HOST = '<div id="inboxContract"></div>';
+export const contractOpen = (conv, ctx) => ctx.update === 0 && Boolean(conv.contract?.pending || (conv.contract?.debt && conv.contract.debt.stage !== "settled"));
+
 // --- Papéis -------------------------------------------------------------------
 
 /** Quem o departamento médico acompanha hoje, do mais grave ao menos. */
@@ -107,8 +113,9 @@ const PAPERS = {
     const copy = conv.refused.filter((r) => r.playerId === p.playerId).length + 1;
     // Mesma conta de recordFinanceTransaction para venda: verba limitada ao caixa.
     const budget = Math.max(0, ctx.coach.budget || 0);
-    const funds = ctx.coach.transferBudget || 0;
-    const after = Math.min(budget + p.value, funds + p.value);
+    const funds = getTransferAllowance(ctx.coach);
+    const raw = Math.min(budget + p.value, (ctx.coach.transferBudget || 0) + p.value);
+    const after = getTransferAllowance({ ...ctx.coach, budget: budget + p.value, transferBudget: raw });
     return `<div class="ibx-folder" style="--club:${getTeamKitColors(p.from).primary}" data-tab="DOSSIÊ · ${escapeHtml(p.from.toUpperCase())}">
       <div class="ibx-paper">
         <div class="ibx-letterhead">${getTeamLogoHTML(p.from, "", 34)}<div><b>${escapeHtml(p.from)}</b><small>Proposta oficial de transferência${copy > 1 ? ` · ${copy}ª via` : ""}</small></div></div>
@@ -167,8 +174,9 @@ const PAPERS = {
     const text = nation && /^nat-accept-/.test(msg.id)
       ? `<p>Comunicamos a sua contratação como técnico da seleção ${escapeHtml(nationWithPreposition(nation.name))}. O cargo vale junto com o do <b>${escapeHtml(ctx.coach.teamName || "clube")}</b>.</p><p>O próximo passo é definir os 23 convocados e o time titular antes da próxima Data FIFA.</p>`
       : linesHtml(lines);
+    const block = contractOpen(conv, ctx) ? CONTRACT_HOST : "";
     return `<div class="ibx-paper ibx-letter"><div class="ibx-letterhead"><span class="ibx-seal">${lucideIcon("flag")}${flag}</span><div><b>${escapeHtml(conv.sender)}</b><small>Ofício nº ${number}/${date.slice(0, 4)} · ${Number(date.slice(8, 10))} de ${MONTH_NAMES[Number(date.slice(5, 7)) - 1].toLowerCase()}</small></div></div>
-      ${text}<div class="ibx-sign"><i>Secretaria-geral</i>${escapeHtml(conv.sender)}</div></div>`;
+      ${text}<div class="ibx-sign"><i>Secretaria-geral</i>${escapeHtml(conv.sender)}</div></div>${block}`;
   },
 
   sheet(conv, msg, lines, ctx) {
@@ -214,7 +222,7 @@ const PAPERS = {
       `<div class="ibx-flaps" aria-label="${escapeHtml(text)}">${[...text.toUpperCase().slice(0, 22)].map((ch) => (ch === " " ? '<i class="gap"></i>' : `<i>${escapeHtml(ch)}</i>`)).join("")}</div>`;
     const { coach } = ctx;
     const row = (label, value) => `<span>${escapeHtml(label)}</span><em>${escapeHtml(value)}</em>`;
-    const club = [row("Verba disponível", formatMoney(coach.transferBudget || 0)), row("Vagas no elenco principal", `${Math.max(0, PRINCIPAL_MAX - countPrincipal(squad))} de ${PRINCIPAL_MAX}`)];
+    const club = [row("Verba disponível", formatMoney(getTransferAllowance(coach))), row("Vagas no elenco principal", `${Math.max(0, PRINCIPAL_MAX - countPrincipal(squad))} de ${PRINCIPAL_MAX}`)];
     if (conv.key === "janela") {
       const offers = coach.proposals || [];
       const board = conv.closes ? flaps("Janela aberta") + flaps(`Fecha ${shortDate(conv.closes).padStart(6)}`) : flaps("Janela fechada");
@@ -233,7 +241,9 @@ const PAPERS = {
     const { date } = conv.updates[ctx.update];
     const initials = String(ctx.coach.teamName || "Clube").split(/\s+/).map((w) => w[0]).join("").slice(0, 3).toUpperCase();
     const auto = /-auto$/.test(msg.id) ? linesHtml(lines) : "";
-    const text = conv.event ? `<p>${escapeHtml(conv.event.catalog.longDesc)}</p>${auto}${choicesHtml(conv, ctx)}` : linesHtml(lines);
+    const text = conv.event ? `<p>${escapeHtml(conv.event.catalog.longDesc)}</p>${auto}${choicesHtml(conv, ctx)}` : contractOpen(conv, ctx)
+        ? `<p>Três marcas querem as mangas da camisa. O contrato paga por mês e vai até o fim da temporada.</p>${CONTRACT_HOST}`
+        : linesHtml(lines);
     return `<div class="ibx-memo"><div class="ibx-memo-head"><b>${escapeHtml(initials)}</b>GABINETE DA PRESIDÊNCIA<span>Memorando ${date.slice(5, 7)}/${date.slice(0, 4)}</span></div>${text}</div>`;
   },
 
@@ -326,12 +336,13 @@ export function dueHtml(conv, ctx) {
     const tail = left > 0 ? `falta${left > 1 ? "m" : ""} ${plural(left, "dia", "dias")}` : "último dia";
     return `<div class="ibx-deadline">${lucideIcon("clock")}<span>Responder até ${weekday(conv.deadline)}, ${shortDate(conv.deadline)} <small>· ${tail}</small></span></div>`;
   }
-  const deadline = conv.pending && conv.event?.deadline;
+  const deadline = conv.pending && (conv.event || conv.contract)?.deadline;
   if (!deadline) return "";
-  const fallback = conv.event.catalog.choices[defaultChoiceIndex(conv.event.catalog)].label;
+  const after = conv.contract?.late || `sem escolha, vale ${conv.event.catalog.choices[defaultChoiceIndex(conv.event.catalog)].label}`;
+  const verb = conv.contract?.debt ? "Pagar" : "Escolher";
   const late = deadline < String(ctx.coach.currentDate || "");
-  const when = late ? "Prazo encerrado, última chance até o próximo jogo" : `Escolher até ${weekday(deadline)}, ${shortDate(deadline)}`;
-  return `<div class="ibx-deadline">${lucideIcon("clock")}<span>${when} <small>· sem escolha, vale ${escapeHtml(fallback)}</small></span></div>`;
+  const when = late ? "Prazo encerrado, última chance até o próximo jogo" : `${verb} até ${weekday(deadline)}, ${shortDate(deadline)}`;
+  return `<div class="ibx-deadline">${lucideIcon("clock")}<span>${when} <small>· ${escapeHtml(after)}</small></span></div>`;
 }
 
 // --- Coluna lateral ----------------------------------------------------------------
@@ -350,7 +361,7 @@ function offersHtml({ proposal, refused, date }) {
   return `<h4>NESTA CONVERSA</h4><div class="ibx-timeline">${row(date, `Nova proposta: ${formatMoney(proposal.value)}`, true)}${past.join("")}</div>`;
 }
 
-const cashHtml = ({ coach }) => `<h4>CAIXA</h4>${kv("Saldo", formatMoney(coach.budget || 0))}${kv("Verba", formatMoney(coach.transferBudget || 0))}`;
+const cashHtml = ({ coach }) => `<h4>CAIXA</h4>${kv("Saldo", formatMoney(coach.budget || 0))}${kv("Verba", formatMoney(getTransferAllowance(coach)))}`;
 
 /** Mês e ano em que acaba um contrato de `months` meses. */
 function contractEnd(today, months) {
@@ -368,8 +379,8 @@ const SIDES = {
       ${kv("Contrato", contractEnd(String(ctx.coach.currentDate), p.contractMonths ?? 24))}${kv("Salário", `${formatMoney(getPlayerMonthlyWage(p))}/mês`)}${notes ? `<div class="ibx-kv"><span>Últimos ${Math.min(5, p.ratingHistory.length)}</span><span class="ibx-notes">${notes}</span></div>` : ""}${offersHtml(conv)}${cashHtml(ctx)}`;
   },
   memo(conv, ctx) {
-    const c = getConfidence(ctx.coach);
-    return `<h4>CONFIANÇA HOJE</h4>${kv("Diretoria", `${c.board} · ${zoneLabel(c.board)}`)}${kv("Torcida", `${c.crowd} · ${zoneLabel(c.crowd)}`)}${cashHtml(ctx)}`;
+    const mood = getClubMood(ctx.coach);
+    return `<h4>CONFIANÇA HOJE</h4>${MOOD_GROUPS.map(({ key, label }) => kv(label, `${mood[key]} · ${zoneLabel(mood[key])}`)).join("")}${cashHtml(ctx)}`;
   },
   clinical(conv, ctx) {
     const next = ctx.schedule.filter((f) => !f.played).slice(0, 2);
@@ -389,6 +400,8 @@ const SIDES = {
     return `${mvp ? `<h4>DESTAQUE</h4><div class="ibx-player">${renderMatchNoteBadge(mvp.note)}<div><b>${escapeHtml(mvp.name)}</b><small>MVP da partida</small></div></div>` : ""}${gate ? `<h4>EM CASA</h4>${kv("Bilheteria", escapeHtml(gate))}` : ""}`;
   },
   letter(conv, ctx) {
+    const debt = conv.contract?.debt;
+    if (debt) return `<h4>PROCESSO</h4>${kv("Credor", escapeHtml(debt.creditor))}${kv("A pagar", formatMoney(debt.due))}${hint(debtStatus(debt))}${cashHtml(ctx)}`;
     if (!conv.nation || ctx.coach.nationalTeam !== conv.nation) return "";
     const since = conv.updates.find((u) => /^nat-accept-/.test(u.msg.id))?.date;
     return `<h4>SELEÇÃO</h4>${kv("Cargo", since ? `Técnico desde ${shortDate(since)}` : "Técnico")}${kv("Lista", "23 convocados")}`;

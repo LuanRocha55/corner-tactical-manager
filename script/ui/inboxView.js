@@ -8,7 +8,8 @@ import { ensureFinanceFields } from "../core/financeEngine.js";
 import { positionLine } from "../core/squadGroups.js";
 import { getNationByCode, nationWithPreposition } from "../international/nationsData.js";
 import { buildUserSeasonSchedule } from "../league/leagueCore.js";
-import { clinicRows, dueHtml, longDate, lucideIcon, paperHtml, shortDate, sideHtml } from "./inboxPapers.js";
+import { contractMessageState, mountContractMessage } from "./contractsView.js";
+import { clinicRows, contractOpen, dueHtml, longDate, lucideIcon, paperHtml, shortDate, sideHtml } from "./inboxPapers.js";
 import { INBOX_AREAS, buildConversations, closingSheet, countUnread, headline, parseBody, plainText, plural, refusedOffers } from "./inboxThreads.js";
 import { getTeamKitColors } from "./uiGraphics.js";
 import { showToast } from "./uiUtils.js";
@@ -61,6 +62,10 @@ function enrich(conv) {
       conv.pending = conv.event.open;
       if (conv.pending) conv.due = `até ${shortDate(conv.event.deadline)}`;
     }
+  } else if (msg._contract) {
+    conv.contract = contractMessageState(_coach, msg);
+    conv.pending = Boolean(conv.contract?.pending);
+    if (conv.pending) conv.due = `até ${shortDate(conv.contract.deadline)}`;
   } else if (conv.key === "medico") {
     const count = (kind) => clinicRows(_ctx).filter((r) => r.kind === kind || (kind === "tired" && r.tired)).length;
     const tired = count("tired");
@@ -207,6 +212,7 @@ const primary = (label, id = "inboxActionBtn") => `<button type="button" class="
 const ghost = (label, attrs) => `<button type="button" class="ibx-btn ghost" ${attrs}>${escapeHtml(label)}</button>`;
 
 function actionsHtml(conv, msg) {
+  if (contractOpen(conv, { update: state.update })) return "";
   if (conv.proposal) return primary("Negociar") + ghost("Recusar", 'id="inboxRejectBtn"');
   if (_ctx.reportIds.has(msg.id)) return primary("Ver pós-jogo", "inboxPostMatchBtn") + ghost(ACTION_LABELS[msg.actionView] || "Ver mais", 'id="inboxActionBtn"');
   // Jogo já disputado não tem ação; decisão usa o bloco de escolha.
@@ -253,6 +259,8 @@ function bindReader(conv, msg, date, title) {
     const el = $(id);
     if (el) el.onclick = handler;
   };
+  const contract = $("inboxContract");
+  if (contract) mountContractMessage(contract, _coach, msg, refresh);
   on("inboxArchiveBtn", () => toggleArchive(conv));
   on("inboxMoreBtn", (e) => toggleMenu(e, "inboxMoreMenu"));
   on("inboxDownloadBtn", () => downloadText(conv, msg, date, title));

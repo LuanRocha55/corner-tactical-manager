@@ -207,19 +207,20 @@ export function mountDebt(host, coach, debtId, onDone) {
 
 /**
  * Estado atual da mensagem de contrato, ou null se ela for de outro assunto.
- * `pending` leva a conversa para "Esperando sua resposta".
+ * `pending` leva a conversa para "Esperando sua resposta"; `late` diz o que
+ * acontece se o prazo passar.
  */
 export function contractMessageState(coach, msg) {
   const link = msg?._contract;
   if (link?.type === "sleeve-offer") {
     const offer = coach?.sleeve?.offer;
     const open = Boolean(offer && offer.id === link.offerId);
-    return { pending: open, deadline: open ? offer.expiresAt : null, fallback: SLEEVE_BRANDS.find((b) => b.default).name };
+    return { pending: open, deadline: open ? offer.expiresAt : null, late: `sem escolha, vale ${SLEEVE_BRANDS.find((b) => b.default).name}` };
   }
   if (link?.type === "federation") {
     const debt = findDebt(coach, link.debtId);
     const deadline = debt?.stage === "notice" ? debt.fineOn : debt?.stage === "fine" ? debt.banOn : null;
-    return { pending: Boolean(deadline), deadline, fallback: null };
+    return { pending: Boolean(deadline), deadline, late: debt?.stage === "notice" ? "depois, multa de 10%" : "depois, transfer ban", debt };
   }
   return null;
 }

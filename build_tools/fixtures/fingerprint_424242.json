@@ -294,17 +294,17 @@
     ],
     "finances": {
       "currentDate": "2026-02-22",
-      "budget": 29250168,
-      "transferBudget": 19625084,
+      "budget": 29310161,
+      "transferBudget": 19655081,
       "transactions": [
         "01/01/2026 matchday revenue 1079694 Bilheteria: vs São Paulo",
         "15/01/2026 matchday revenue 938864 Bilheteria: vs Internacional",
         "22/01/2026 matchday revenue 1241648 Bilheteria: vs Atlético-MG",
         "01/02/2026 sponsor revenue 3500000 Patrocínio Máster & Direitos de TV (mensal)",
         "01/02/2026 wages expense 1077722 Folha salarial mensal (30 atletas)",
-        "29/01/2026 matchday revenue 1408296 Bilheteria: vs Unión",
-        "01/02/2026 matchday revenue 1079694 Bilheteria: vs Sport",
-        "12/02/2026 matchday revenue 1079694 Bilheteria: vs Mirassol"
+        "29/01/2026 matchday revenue 1429420 Bilheteria: vs Unión",
+        "01/02/2026 matchday revenue 1095889 Bilheteria: vs Sport",
+        "12/02/2026 matchday revenue 1102368 Bilheteria: vs Mirassol"
       ]
     }
   }
