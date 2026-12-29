@@ -290,7 +290,7 @@ function priceCell(r) {
   if (l.status === "free") return `<b>Só luvas</b>`;
   if (l.status === "pre") return `<b>Grátis</b> <span class="mu sm">em ${MO[(l.endMonth + 1) % 12]}</span>`;
   const over = r.price > ui.budget.transfer;
-  const b = `<b class="${over ? "over" : ""}" ${over ? 'title="Acima da verba: só fecha se o caixa cobrir"' : ""}>${eu(r.price)}</b>`;
+  const b = `<b class="${over ? "over" : ""}" ${over ? 'title="Acima da verba: o caixa pode ficar no vermelho"' : ""}>${eu(r.price)}</b>`;
   if (l.status === "loan") return `${b}<span class="mu sm"> taxa</span>`;
   const d = Math.round((l.ask / l.value - 1) * 100);
   return `${b}<span class="pv ${d > 0 ? "up" : "dn"}" title="Valor de mercado ${eu(l.value)}">${d > 0 ? "+" : ""}${d}%</span>`;
@@ -318,7 +318,7 @@ function drawBuy() {
   currentRows = filterRows(ui.rows, ui.filters, ui.sort, gainOf);
   drawTabs(plural(currentRows.length, "jogador", "jogadores"));
   const w = ui.weak.map((x) => `<b>${POSITION_GROUP_LABELS[x.group]}</b> (${x.ovr ? `titular com ${x.ovr}` : "ninguém no elenco"})`).join(" e ");
-  $(".mk-body").innerHTML = `<div class="hint">Posições mais fracas do seu elenco: ${w}. Preço em laranja passa da verba: dá para comprar se o caixa cobrir o pagamento.</div>${
+  $(".mk-body").innerHTML = `<div class="hint">Posições mais fracas do seu elenco: ${w}. Preço em laranja passa da verba: dá para comprar, mas o caixa pode ficar no vermelho.</div>${
     currentRows.length ? tableHtml(currentRows) : empty("Nenhum jogador com esses filtros.", "Aumente o preço máximo, diminua o OVR mínimo ou marque outra situação.")
   }`;
 }
@@ -511,7 +511,7 @@ async function openCard(row, full = false) {
   const price = st === "free" ? "Só luvas" : st === "pre" ? `Grátis em ${MO[(l.endMonth + 1) % 12]}` : st === "loan" ? `${eu(l.loanFee)} de taxa` : eu(l.ask);
   const notes = [
     lv == null ? "Você não tem ninguém nessa posição." : `Sobre o seu titular da posição (${lv}): <b>${g > 0 ? `+${g}` : g === 0 ? "igual" : g}</b>.`,
-    over ? "Custa mais que a verba. A diretoria avisa, mas não impede: o caixa precisa cobrir o pagamento." : "",
+    over ? "Custa mais que a verba: a compra pode deixar o caixa no vermelho." : "",
     st === "pre" ? `O contrato acaba em ${monYear(l.endMonth)}: dá para assinar agora e ele chega sem custo de transferência.` : "",
     st === "none" ? "O clube não pôs o jogador à venda, então pede mais caro." : "",
     blocked ? `A conversa foi encerrada. O clube volta a ouvir em ${day(blocked)}.` : "",

@@ -14,6 +14,7 @@ import {
   moneyText as money, niceStep, owedShare, pendingDeals, projectBudget, respond, roundTo, saleRestriction,
   upfront, waitOneDay, windowEnd,
 } from "../core/dealDesk.js";
+import { marketBudget } from "../core/transferEngine.js";
 import { SPECIFIC_SKILL_META, renderDetailedSkillsGrid, resolvePlayerDetailedSkills } from "./cardComponents.js";
 import { getMatchNoteColor, getRatingColor, getTeamKitColors, getTeamLogoHTML, normalizeTeamName } from "./uiGraphics.js";
 import { showToast } from "./uiUtils.js";
@@ -347,7 +348,9 @@ function caution() {
   if (isTransferBanned(coach)) return { block: TRANSFER_BAN_TEXT };
   const t = isContract(deal) ? deal.fee : op === "accept" ? deal.offer : terms;
   const cost = upfront(t);
-  if (cost > (coach.budget || 0)) return { block: `O caixa tem ${money(coach.budget)} e não cobre ${money(cost)}.` };
+  const { cash, spendable } = marketBudget(coach, squad);
+  if (cost > spendable) return { block: `O caixa e o crédito somam ${money(spendable)} e não cobrem ${money(cost)}.` };
+  if (cost > cash) return { warn: `O caixa fica em ${money(cash - cost)}. Enquanto estiver no vermelho, a diretoria perde confiança todo mês.` };
   const verba = projectBudget(coach, 0).verba;
   if (cost > verba) return { warn: `Passa ${money(cost - verba)} da verba. A diretoria avisa, mas não impede.` };
   if (!isContract(deal) && t.extra?.id === "bonus") return { warn: `Você paga o bônus quando ele fizer ${GOAL_MATCHES} jogos pelo clube nesta temporada.` };

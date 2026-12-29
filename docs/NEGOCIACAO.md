@@ -17,7 +17,7 @@ Tela cheia no lugar da lista do Mercado, com regras próprias. Feita em `feat/ne
 - Toda resposta sua a outro lado volta no dia seguinte. São 3 rodadas; cada recusa gasta 1 de paciência, e papel abaixo do pedido pelo jogador gasta 2.
 - Proposta recebida: 3 dias. Acerto com o jogador, depois do sim do clube: 4 dias.
 - Recusar tira aquele clube da disputa por aquele jogador até o fim da janela.
-- Acima da verba avisa. Só bloqueia quando o caixa não cobre o pagamento do dia.
+- Acima da verba avisa. O caixa pode ficar no vermelho até o limite de crédito (3 meses de patrocínio e TV); só bloqueia acima dele.
 - "Avançar um dia" adia o próximo jogo dentro da mesma semana (até 4 dias na liga, 1 em copa ou continental). A temporada não cresce.
 - Formas: compra definitiva, empréstimo com opção (taxa de 10%), 2 parcelas com a segunda em 6 meses.
 - Bônus por metas: 20 jogos na temporada. Porcentagem de venda futura também vale nos dois sentidos.
@@ -62,7 +62,7 @@ Dois conflitos: em `index.html` ficam os dois lados; em `script/ui/render.js` fi
 
 - Compra vinda do Mercado leva `marketAsk` e `marketStatus`: o piso do clube sai do preço pedido na lista, e a contraproposta nunca passa dele.
 - Proposta de empréstimo com opção mantém a taxa (`offer.fee`) e a opção sorteadas pelo Mercado.
-- Caixa: a mesa só fecha compra que o caixa cobre. Empréstimo de chegada, pré-contrato e opção de compra ainda usam o crédito do Mercado.
+- Caixa: compra, empréstimo de chegada, pré-contrato e opção de compra usam o mesmo limite, `marketBudget().spendable` (caixa mais crédito). No vermelho, a diretoria perde 4 de confiança por mês.
 - Transfer ban também bloqueia empréstimo de chegada e pré-contrato.
 - Teste: `build_tools/test_market_desk.mjs` (em `npm run test:market`) e `build_tools/playtest_mercado.mjs`.
 

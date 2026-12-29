@@ -25,7 +25,7 @@ import { TRANSFER_BAN_TEXT, isTransferBanned } from "./federation.js";
 import { describeRolePromise } from "./rolePromises.js";
 import { careerRNG } from "./rng.js";
 import { groupForNewSigning } from "./squadGroups.js";
-import { addHistory, nextPlayerId } from "./transferEngine.js";
+import { addHistory, marketBudget, nextPlayerId } from "./transferEngine.js";
 
 export const ROUNDS = 3; // rodadas = paciência do outro lado
 export const REPLY_DAYS = 1; // a resposta chega no dia seguinte
@@ -415,7 +415,8 @@ function completeSigning(coach, squad, deal, terms, date, out) {
   const desk = ensureDesk(coach);
   const fee = deal.fee;
   const cost = upfront(fee);
-  if (cost > (coach.budget || 0)) return { ok: false, reason: `O caixa não cobre ${moneyText(cost)}.` };
+  // O caixa pode ficar no vermelho até o limite de crédito, como no resto do Mercado.
+  if (cost > marketBudget(coach, squad).spendable) return { ok: false, reason: `O caixa e o crédito não cobrem ${moneyText(cost)}.` };
   // Já entrou no elenco numa gravação anterior: não paga nem inscreve de novo.
   if (!squad.some((p) => p?.dealId === deal.id)) {
     const { clubFile, clubName, computedOvr, computedMarketValue, marketAsk, marketStatus, ...clean } = deal.player;
