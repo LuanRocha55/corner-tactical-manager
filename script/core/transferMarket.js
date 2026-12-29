@@ -5,6 +5,7 @@
 import { squad, saveToLocal, ensureCaptain, removePlayer } from "./appCore.js";
 import { Storage } from "./appStorage.js";
 import { escapeHtml, formatGameDateShort, formatMoney, isTransferWindowOpen } from "./appUtils.js";
+import { borrowPlayer, endBorrow, movePlayer } from "./clubMoves.js";
 import { getTransferBanNotice } from "./federation.js";
 import { recordFinanceTransaction } from "./financeEngine.js";
 import { loadFullPlayer, squadLimitReason } from "./marketData.js";
@@ -71,12 +72,14 @@ export async function completeSigning(entry, talk, listing) {
   } catch {
     return { ok: false, error: "Não foi possível carregar os dados do jogador. Tente de novo." };
   }
-  const { clubName, ...source } = full;
+  const { clubName, ...signed } = full;
+  const { movedFrom, leaving, ...source } = signed; // só interessam ao clube de origem
+  const origin = { file: entry.club, name: clubName };
   const dateStr = formatGameDateShort(coach.currentDate);
 
   if (form === "pre") {
     const arrives = arrivalDate(listing.endMonth);
-    m.preContracts.push({ key: entry.key, player: source, from: clubName, arrives, contract });
+    m.preContracts.push({ key: entry.key, player: signed, from: clubName, arrives, contract });
     pay(coach, `Luvas do pré-contrato: ${entry.name}`, cost.now, dateStr);
     delete m.talks[entry.key];
     m.watch = m.watch.filter((w) => w.key !== entry.key);
@@ -102,6 +105,8 @@ export async function completeSigning(entry, talk, listing) {
   // Elenco antes do caixa: se algo falhar no meio, o clube não paga sem receber.
   await saveToLocal();
   coach.signedPlayers = [...new Set([...(coach.signedPlayers || []), entry.key])];
+  if (loan) borrowPlayer(coach, { key: entry.key, player: signed, from: origin, fee: cost.now });
+  else movePlayer(coach, { player: signed, from: origin, fee: value });
   pay(coach, `${form === "buy" ? "Contratação" : "Empréstimo"} de ${entry.name} (${clubName})`, cost.now, dateStr);
   if (cost.later > 0) {
     m.payables.push({ name: entry.name, amount: cost.later, month: monthIndex(coach.currentDate) + INSTALLMENT_MONTHS });
@@ -137,7 +142,10 @@ export async function acceptProposal(propId) {
   if (limit) return { ok: false, error: limit };
   const loan = prop.type !== TALK_FORMS.buy;
   if (loan) sendOnLoan(coach, squad, prop);
-  else removePlayer(player.id);
+  else {
+    removePlayer(player.id);
+    movePlayer(coach, { player, to: { file: prop.fromFile, name: prop.from }, fee: prop.value });
+  }
   ensureCaptain();
   await saveToLocal();
   coach.proposals = coach.proposals.filter((p) => p.playerId !== player.id);
@@ -202,11 +210,12 @@ export async function useBuyOption(playerId) {
   const coach = await getMarketCoach();
   const p = squad.find((x) => x && x.id === playerId);
   if (!p?.loan?.option) return { ok: false, error: "Este empréstimo não tem opção de compra." };
-  const { option, from } = p.loan;
+  const { option, from, fromFile, key } = p.loan;
   if (option > marketBudget(coach, squad).spendable) {
     return { ok: false, error: `O caixa e o crédito não cobrem ${formatMoney(option)}.` };
   }
   delete p.loan;
+  endBorrow(coach, key, { stays: true, fee: option, from: { file: fromFile, name: from } });
   p.contractMonths = 36;
   await saveToLocal();
   pay(coach, `Opção de compra: ${p.name} (${from})`, option, formatGameDateShort(coach.currentDate));

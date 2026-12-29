@@ -24,6 +24,7 @@ import { getTransferAllowance } from "./clubMood.js";
 import { TRANSFER_BAN_TEXT, isTransferBanned } from "./federation.js";
 import { describeRolePromise } from "./rolePromises.js";
 import { careerRNG } from "./rng.js";
+import { adoptLoans, bookFee, endLoan, ensureMoves, movePlayer } from "./clubMoves.js";
 import { groupForNewSigning } from "./squadGroups.js";
 import { addHistory, marketBudget, nextPlayerId } from "./transferEngine.js";
 
@@ -269,6 +270,7 @@ function completeSale(coach, squad, deal, date, out) {
   out.squadChanged = true;
   const cash = upfront(deal.offer);
   const loan = form !== "cash";
+  movePlayer(coach, { player, to: { name: deal.club }, loan, dealId: deal.id, fee: cash, date });
   pay(coach, date, `${loan ? "Empréstimo" : "Venda"} de ${player.name} para ${deal.club}`, cash);
   if (loan) {
     desk.loans.push({
@@ -419,7 +421,7 @@ function completeSigning(coach, squad, deal, terms, date, out) {
   if (cost > marketBudget(coach, squad).spendable) return { ok: false, reason: `O caixa e o crédito não cobrem ${moneyText(cost)}.` };
   // Já entrou no elenco numa gravação anterior: não paga nem inscreve de novo.
   if (!squad.some((p) => p?.dealId === deal.id)) {
-    const { clubFile, clubName, computedOvr, computedMarketValue, marketAsk, marketStatus, ...clean } = deal.player;
+    const { clubFile, clubName, computedOvr, computedMarketValue, marketAsk, marketStatus, leaving, ...clean } = deal.player;
     const valid = squad.filter(Boolean);
     const used = new Set(valid.map((p) => p.number));
     let number = clean.number;
@@ -459,6 +461,7 @@ function completeSigning(coach, squad, deal, terms, date, out) {
     delete coach.market.talks[deal.key];
   }
   if (deal.player.clubFile) coach.signedPlayers = [...new Set([...(coach.signedPlayers || []), deal.key])];
+  movePlayer(coach, { player: deal.player, from: { file: deal.player.clubFile, name: deal.club }, fee: cost, date });
   closeDeal(coach, deal, { block: false });
   out.messages.push(message(deal, date, "assinou", {
     icon: "user-plus",
@@ -642,7 +645,8 @@ export function advanceDeals(coach, squad) {
   // Sem elenco carregado (menu inicial), toda venda pareceria órfã e sumiria do save.
   if (!coach?.currentDate || !squad?.length) return out;
   const desk = ensureDesk(coach);
-  const before = JSON.stringify([desk, coach.proposals || []]);
+  const before = JSON.stringify([desk, coach.proposals || [], ensureMoves(coach)]);
+  adoptLoans(coach);
   const now = coach.currentDate;
   // Proposta recusada por outra tela (Inbox): vale como recusa, e o clube sai da mesa.
   for (const deal of [...desk.deals]) {
@@ -692,7 +696,7 @@ export function advanceDeals(coach, squad) {
   }
   desk.blocks = desk.blocks.filter((b) => b.until >= now);
   settleObligations(coach, squad, now, out);
-  out.changed = out.squadChanged || out.messages.length > 0 || JSON.stringify([coach.dealDesk, coach.proposals]) !== before;
+  out.changed = out.squadChanged || out.messages.length > 0 || JSON.stringify([coach.dealDesk, coach.proposals, coach.clubMoves]) !== before;
   return out;
 }
 
@@ -705,6 +709,7 @@ function settleObligations(coach, squad, now, out) {
   desk.payables = desk.payables.filter((x) => {
     if (x.due > now) return true;
     pay(coach, now, `2ª parcela de ${x.name} (${x.club})`, -x.amount);
+    bookFee(coach, { club: x.club, amount: x.amount, date: now });
     note(x.id, "parcela", `2ª parcela paga: ${escapeHtml(x.name)}`, `${moneyText(x.amount)} ao ${escapeHtml(x.club)}.`);
     return false;
   });
@@ -742,6 +747,9 @@ function settleObligations(coach, squad, now, out) {
       if (!rng.chance(0.25)) continue;
       const price = nice(s.value * rng.float(0.8, 1.4));
       const share = Math.round((price * s.pct) / 100);
+      // O novo clube dele é escolhido em clubRosters.js, que conhece a lista de clubes.
+      const resold = coach.clubMoves?.in?.find((e) => e.dealId === s.id);
+      if (resold) resold.resale = price;
       pay(coach, now, `${s.pct}% da revenda de ${s.name} (${s.club})`, share);
       note(s.id, "revenda", `Revenda de ${escapeHtml(s.name)}`, `O ${escapeHtml(s.club)} vendeu o jogador por ${moneyText(price)}. Seus ${s.pct}% renderam ${moneyText(share)}.`);
       return false;
@@ -754,10 +762,13 @@ function settleObligations(coach, squad, now, out) {
     const mv = getPlayerMarketValue(l.player);
     if (l.option && careerRNG("deal-option", l.id).chance(clamp(0.5 + (mv - l.option) / mv, 0.1, 0.9))) {
       pay(coach, now, `Opção de compra de ${l.player.name} (${l.club})`, l.option);
+      bookFee(coach, { club: l.club, amount: -l.option, date: now });
       registerExtras(coach, l, l.player, l.extra, now);
+      endLoan(coach, l.id, { stays: true });
       note(l.id, "opcao", `Opção exercida: ${escapeHtml(l.player.name)}`, `O ${escapeHtml(l.club)} pagou ${moneyText(l.option)} e ficou com o jogador.`);
       return false;
     }
+    endLoan(coach, l.id);
     const valid = squad.filter(Boolean);
     const months = Math.max(0, Math.round(daysBetween(l.since, now) / 30.4));
     const taken = valid.some((p) => p.id === l.player.id);

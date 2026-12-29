@@ -34,6 +34,8 @@ import { processMonthlyFinances, toFreeAgentEntries, pruneFreeAgents, calculateC
 import { applyGroupEffects, getClubMood } from "./clubMood.js";
 import { advanceContracts, closeContractsSeason } from "./clubContracts.js";
 import { checkRolePromises } from "./rolePromises.js";
+import { getRetirementChance } from "./clubAging.js";
+import { endLoan } from "./clubMoves.js";
 import { getLeagueInfo } from "./leagueCatalog.js";
 import { formatNationalityPt } from "./i18nPtBr.js";
 import { advanceAfterMatch, capAtNextSeason, getSeasonStartDate } from "./fifaCalendar.js";
@@ -992,15 +994,7 @@ export async function downloadJSON() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function getRetirementChance(player) {
-  const position = player.aptitude?.[0];
-  const age = Number(player.age) || 25;
-  let firstAge = 34;
-  if (isGoalkeeper(player)) firstAge = 37;
-  else if (position === "ZE" || position === "ZD") firstAge = 35;
-  else if (["LE", "LD", "ME", "MD", "PE", "PD"].includes(position)) firstAge = 33;
-  return age < firstAge ? 0 : Math.min(100, 8 + (age - firstAge) * 12) / 100;
-}
+export { getRetirementChance };
 
 export function formatAcademyPotential(player) {
   const [min, max] = Array.isArray(player.academyPotential) ? player.academyPotential : [];
@@ -1203,6 +1197,7 @@ function rolloverLoansOut(coach, year, savedDate) {
     else rolloverPlayer(l.player, year + 1, savedDate, messages);
   }
   if (retired.length) coach.market.loansOut = loans.filter((l) => !retired.includes(l));
+  for (const l of retired) endLoan(coach, l.dealId);
   for (const { player } of retired) {
     messages.push({
       id: "retired-on-loan-" + year + "-" + player.id,

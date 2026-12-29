@@ -21,6 +21,7 @@ import {
   getPlayerMonthlyWage,
   recordFinanceTransaction,
 } from "./financeEngine.js";
+import { bookFee, endBorrow, endLoan, movePlayer } from "./clubMoves.js";
 import { countPrincipal, groupForNewSigning, PRINCIPAL_MAX, primaryPosition } from "./squadGroups.js";
 
 export const MARKET_SCHEMA = 1;
@@ -405,30 +406,31 @@ export function saleInterest(p) {
 export const INTEREST_LABELS = ["Nenhum", "Baixo", "Médio", "Alto"];
 const OFFER_CHANCE = [0.03, 0.15, 0.3, 0.45];
 
-/** Sorteia propostas por quem está na lista. clubs: [{ name, file, ovr }]. */
-export function rollProposals(coach, squad, clubs) {
+/**
+ * Sorteia propostas por quem está na lista. bid(jogador, valor) devolve o clube interessado,
+ * { name, file, premium }, ou null quando ninguém quer ou pode pagar (clubRosters.js).
+ */
+export function rollProposals(coach, squad, bid) {
   const created = [];
-  if (!isTransferWindowOpen(coach.currentDate, coach.calendarType || "eu") || !clubs.length) return created;
+  if (!isTransferWindowOpen(coach.currentDate, coach.calendarType || "eu")) return created;
   for (const p of squad.filter(Boolean)) {
     if (p.loan || !p.transferStatus || p.transferStatus === "none") continue;
     if (coach.proposals.filter((x) => x.playerId === p.id).length >= 3) continue;
     const rng = careerRNG("proposal", coach.currentDate, p.id);
     if (rng.next() >= OFFER_CHANCE[saleInterest(p)]) continue;
-    const ovr = ovrOf(p);
-    const fit = clubs.filter((c) => Math.abs(c.ovr - ovr) <= 5);
-    const club = rng.pick(fit.length ? fit : clubs);
-    if (coach.proposals.some((x) => x.playerId === p.id && x.from === club.name)) continue;
     const mv = getPlayerMarketValue(p);
     const loan = p.transferStatus === "loan";
     const option = loan && rng.next() < 0.5;
     const base = loan ? mv * rng.float(0.05, 0.1) : Math.min(askPriceOf(p), mv * 1.1) * rng.float(0.8, 0.98);
+    const club = bid(p, base);
+    if (!club || coach.proposals.some((x) => x.playerId === p.id && x.from === club.name)) continue;
     const prop = {
       id: Date.parse(`${coach.currentDate}T12:00:00Z`) + Number(p.id),
       playerId: p.id,
       playerName: p.name,
       from: club.name,
       fromFile: club.file,
-      value: Math.max(50000, Math.round(base / 50000) * 50000),
+      value: Math.max(50000, Math.round((base * (loan ? 1 : club.premium || 1)) / 50000) * 50000),
       type: loan ? (option ? TALK_FORMS.loanOption : TALK_FORMS.loan) : TALK_FORMS.buy,
       option: option ? Math.round((mv * 1.05) / 50000) * 50000 : 0,
       date: coach.currentDate,
@@ -472,7 +474,7 @@ const CLEAN = { status: "reserva", matchStatus: "normal", captain: false, form: 
 export function buildSigning(source, squad, coach, contract, loan = null) {
   const valid = squad.filter(Boolean);
   const p = { ...source };
-  for (const k of ["askPrice", "listedAt", "loan", "injuryGames", "suspensionGames", "injury", "wageMultiplier"]) delete p[k];
+  for (const k of ["askPrice", "listedAt", "loan", "injuryGames", "suspensionGames", "injury", "wageMultiplier", "movedFrom", "leaving"]) delete p[k];
   const marketValue = getPlayerMarketValue(source);
   const baseWage = getPlayerMonthlyWage({ marketValue });
   return {
@@ -503,14 +505,17 @@ export function sendOnLoan(coach, squad, prop) {
     option: prop.option || 0,
     games: 0,
     noteSum: 0,
+    dealId: `mk${player.id}-${coach.currentDate}`,
   };
   ensureMarketState(coach).loansOut.push(entry);
+  movePlayer(coach, { player, to: { file: entry.clubFile, name: entry.club }, loan: true, dealId: entry.dealId, fee: prop.value });
   return entry;
 }
 
 export function returnFromLoan(coach, squad, entry) {
   const m = ensureMarketState(coach);
   m.loansOut = m.loansOut.filter((l) => l !== entry && l.player.id !== entry.player.id);
+  endLoan(coach, entry.dealId);
   const valid = squad.filter(Boolean);
   const p = { ...entry.player, ...CLEAN, fitness: 100, group: groupForNewSigning(valid) };
   // O contrato correu durante o empréstimo; no mínimo volta com o último mês.
@@ -577,6 +582,8 @@ export function processMarketTick(coach, squad, { dateLabel = "", canLeave = () 
     if (l.until > now) continue;
     if (l.option > 0 && careerRNG("mk-option", l.player.id, l.since).next() < 0.4) {
       m.loansOut = m.loansOut.filter((x) => x !== l);
+      endLoan(coach, l.dealId, { stays: true });
+      bookFee(coach, { file: l.clubFile, club: l.club, amount: -l.option });
       recordFinanceTransaction(coach, {
         type: "revenue",
         category: "transfers",
@@ -603,6 +610,7 @@ export function processMarketTick(coach, squad, { dateLabel = "", canLeave = () 
     }
     beforeLeave(p);
     squad.splice(squad.indexOf(p), 1);
+    endBorrow(coach, p.loan.key);
     if (p.loan.key) coach.signedPlayers = (coach.signedPlayers || []).filter((k) => k !== p.loan.key);
     if (i < 11 && squad[10]) squad[10].status = "titular";
     news.push({ kind: "loanEnd", name: p.name, club: p.loan.from });
@@ -610,6 +618,7 @@ export function processMarketTick(coach, squad, { dateLabel = "", canLeave = () 
 
   for (const c of m.preContracts.filter((x) => x.arrives <= now)) {
     squad.push(buildSigning(c.player, squad, coach, c.contract));
+    movePlayer(coach, { player: c.player, from: { file: String(c.key || "").split("#")[0] || null, name: c.from } });
     addHistory(coach, { name: c.player.name, from: c.from, to: coach.teamName, value: 0, type: "Fim de contrato" });
     if (c.key) coach.signedPlayers = [...new Set([...(coach.signedPlayers || []), c.key])];
     news.push({ kind: "arrival", name: c.player.name, club: c.from });
@@ -618,51 +627,4 @@ export function processMarketTick(coach, squad, { dateLabel = "", canLeave = () 
 
   m.lastTick = now;
   return news;
-}
-
-/* ---------- transferências entre outros clubes ---------- */
-/**
- * Negócios dos outros clubes na janela aberta, dia a dia até a data atual.
- * players: [{ key, name, ovr, age, value, club, clubName, league, clubOvr }].
- */
-export function worldTransfers(players, clubs, iso, calendarType, { skipClub = null, skipKeys = new Set() } = {}) {
-  if (!isTransferWindowOpen(iso, calendarType)) return [];
-  let day = iso;
-  while (isTransferWindowOpen(addDays(day, -1), calendarType)) day = addDays(day, -1);
-  // Quem você contratou continua no sorteio e só é pulado depois: tirá-lo da lista
-  // mudaria todos os negócios já anunciados na janela.
-  const pool = players.filter((p) => p.ovr >= 70 && p.club !== skipClub);
-  if (!pool.length) return [];
-  const targets = clubs.filter((c) => c.file !== skipClub);
-  const moved = new Set();
-  const out = [];
-  for (; day <= iso; day = addDays(day, 1)) {
-    const rng = careerRNG("mk-world", day);
-    for (let i = rng.int(2, 6); i > 0; i--) {
-      // O melhor de três sorteios: negócios de nome aparecem mais.
-      const p = [rng.pick(pool), rng.pick(pool), rng.pick(pool)].sort((a, b) => b.ovr - a.ovr)[0];
-      const roll = rng.next();
-      const price = rng.float(0.85, 1.3);
-      const pick = rng.next();
-      const dest = targets.filter((c) => c.file !== p.club && Math.abs(c.ovr - p.ovr) <= 4);
-      if (moved.has(p.key) || skipKeys.has(p.key) || !dest.length) continue;
-      moved.add(p.key);
-      const to = dest[Math.floor(pick * dest.length)];
-      const type = roll < 0.68 ? "Compra" : roll < 0.9 ? "Empréstimo" : "Fim de contrato";
-      const value = type === "Compra" ? p.value * price : type === "Empréstimo" ? p.value * 0.07 * price : 0;
-      out.push({
-        key: p.key,
-        date: day,
-        name: p.name,
-        from: p.clubName,
-        fromLeague: p.league,
-        to: to.name,
-        toFile: to.file,
-        toLeague: to.league,
-        value: Math.round(value / 100000) * 100000,
-        type,
-      });
-    }
-  }
-  return out.reverse();
 }

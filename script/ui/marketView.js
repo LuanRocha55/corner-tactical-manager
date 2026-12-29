@@ -6,6 +6,7 @@ import { escapeHtml, getPlayerMarketValue, isTransferWindowOpen, normalizeStr, p
 import { getPlayerMonthlyWage } from "../core/financeEngine.js";
 import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 import { loadFullPlayer, loadMarketPlayers, loadWorldTransfers, squadLimitReason } from "../core/marketData.js";
+import { rostersKey } from "../core/clubRosters.js";
 import { primaryPosition } from "../core/squadGroups.js";
 import {
   INTEREST_LABELS,
@@ -139,13 +140,11 @@ async function refresh() {
     ui.filters.pos = new Set(ui.weak.map((w) => w.group));
     ui.filters.maxPrice = Math.max(1e6, Math.ceil((ui.budget.transfer + ui.budget.credit) / 1e6) * 1e6);
   }
-  const key = `${coach.careerSeed}|${coach.teamFile}|${coach.currentDate}|${(coach.signedPlayers || []).length}|${coach.market.preContracts.length}|${(coach.freeAgents || []).length}`;
+  const key = `${await rostersKey()}|${coach.careerSeed}|${coach.teamFile}|${coach.currentDate}|${(coach.signedPlayers || []).length}|${coach.market.preContracts.length}|${(coach.freeAgents || []).length}`;
   if (key === ui.rowsKey) return;
   const gone = new Set([...(coach.signedPlayers || []), ...coach.market.preContracts.map((c) => c.key)]);
   const players = await loadMarketPlayers(coach);
-  // Quem já trocou de clube nesta janela (aba Movimentações) não está mais à venda.
   ui.world = await loadWorldTransfers(coach);
-  for (const t of ui.world) gone.add(t.key);
   const rows = [];
   for (const p of players) {
     if (gone.has(p.key)) continue;
@@ -418,7 +417,7 @@ async function drawWorld() {
   const val = (t) => (t.value ? eu(t.value) : "Sem custo");
   const route = (t) => `<span class="ar">${crest(t.from, t.fromLeague, 24)}${esc(t.from)} → ${crest(t.to, t.toLeague, 24)}${esc(t.to)}</span>`;
   const top = [...list].sort((a, b) => b.value - a.value).slice(0, 10);
-  $(".mk-body").innerHTML = `<div class="hint">Negócios dos outros clubes nesta janela. Eles ainda não mudam o time que você enfrenta em campo.</div><div class="mv mk-scroll"><div class="fd"><h4>Últimas da janela<button type="button" class="mk-chip st ${ui.worldLeague ? "on" : ""}" aria-pressed="${ui.worldLeague}" data-act="myleague">Só a minha liga</button></h4>${
+  $(".mk-body").innerHTML = `<div class="hint">Negócios dos outros clubes nesta janela. Quem trocou de time já joga pelo clube novo.</div><div class="mv mk-scroll"><div class="fd"><h4>Últimas da janela<button type="button" class="mk-chip st ${ui.worldLeague ? "on" : ""}" aria-pressed="${ui.worldLeague}" data-act="myleague">Só a minha liga</button></h4>${
     list
       .slice(0, 40)
       .map((t) => `<div class="fi"><b>${esc(t.name)}</b><span class="vv">${val(t)}</span>${route(t)}<span class="ty">${day(t.date)} · ${esc(t.type)}</span></div>`)

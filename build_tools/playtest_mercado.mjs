@@ -182,8 +182,8 @@ try {
   await shot("07-movimentacoes");
   check("movimentações dos outros clubes", (await js('return document.querySelectorAll("#transferView .fi").length')) > 10);
   const twice = await js(`const M = await mod("core/marketData.js"), c = await (await save()).getCoachInfo(); const sold = (await M.loadWorldTransfers(c)).sort((a, b) => b.value - a.value)[0];
-    await hit('[data-tab="buy"]'); await hit("[data-act=clear]"); await put("#mkName", sold.name); return [...document.querySelectorAll("#transferView tr[data-key]")].some((r) => r.dataset.key === sold.key);`);
-  check("quem já trocou de clube sai da lista", !twice);
+    await hit('[data-tab="buy"]'); await hit("[data-act=clear]"); await put("#mkName", sold.name); return [...document.querySelectorAll("#transferView tr[data-key]")].filter((r) => r.textContent.includes(sold.name)).map((r) => r.dataset.key.split("#")[0] === sold.toFile);`);
+  check("quem já trocou de clube aparece só no novo", twice.length === 1 && twice[0], JSON.stringify(twice));
 
   // 6. Recarregar o app: tudo continua no save.
   await load();

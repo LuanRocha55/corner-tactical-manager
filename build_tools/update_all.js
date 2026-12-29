@@ -12,6 +12,7 @@ const {
   parseCliArgs,
   CANONICAL_HEADERS,
 } = require("./fetch_ea_ratings.js");
+const { writeWorldIndex } = require("./build_world_index.js");
 const { migrateCsvToSqlite } = require("../database/migrate_db.js");
 const {
   backfillMissingTeamsFromEspn,
@@ -23,7 +24,6 @@ const {
   mergeBrasileiraoIntoRows,
 } = require("./organize_south_america.js");
 
-const { writeMarketIndex } = require("./build_market_index.js");
 
 function readCsvMetrics(csvPath) {
   if (!csvPath || !fs.existsSync(csvPath)) {
@@ -327,8 +327,7 @@ async function runFullUpdate({
       cleanOrphans: !keepOrphans,
       dryRun,
     });
-    // Índice da tela de Mercado: só quando a base de verdade mudou (testes usam pasta temporária).
-    if (!dryRun && path.resolve(outDir) === path.resolve(__dirname, "../data/teams")) writeMarketIndex();
+    if (!dryRun) writeWorldIndex({ listPath, teamsDir: outDir, outPath: path.join(path.dirname(listPath), "worldIndex.json") });
   }
 
   let sqliteResult;
