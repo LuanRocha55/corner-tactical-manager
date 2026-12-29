@@ -1,6 +1,87 @@
 # Changelog - Corner Tactical Manager
 
-## Em desenvolvimento
+## 3.12.0
+
+### Mercado novo
+- Tela refeita pela maquete de 17/12: faixa de orçamento (verba, folha, vagas, crédito e prazo da janela, com aviso em amarelo), filtros por posição, OVR, preço e idade, abas *Comprar*, *Minhas vendas*, *Observados* e *Movimentações*, coluna *vs titular*, preço contra valor de mercado e sugestões para as posições mais fracas.
+- Compra e venda abrem a tela de Negociação; empréstimo com opção de compra; pré-contrato que fecha em julho; propostas recebidas pelos seus jogadores. Tudo fica no save, e saves antigos ganham os campos novos ao abrir.
+- Correção: aceitar uma proposta de *Empréstimo* vendia o jogador em definitivo. As vendas agora respeitam o elenco mínimo.
+
+### Negociação
+- Tela de Negociação com prazos, rodadas e acerto com o jogador (regras em `docs/NEGOCIACAO.md`).
+- Cada proposta tem um prazo só, de 3 dias, e o clube vendedor segue o preço pedido na lista do Mercado.
+- A compra definitiva pode deixar o caixa no vermelho, até o limite de crédito (3 meses de patrocínio e TV). A tela mostra como o caixa fica antes de confirmar; a Diretoria perde confiança enquanto houver dívida.
+- O transfer ban vale na Negociação: não abre nem envia compra e cancela as que estavam em andamento. Vale também para empréstimo de chegada e pré-contrato. Vender continua livre.
+- Jogador emprestado pela Negociação volta no fim do prazo e não pode ser chamado antes.
+- A verba da Negociação acompanha o clima da Diretoria.
+- O papel prometido ao jogador passa a valer: a cada 5 jogos à disposição, titular espera jogar 3 e rotação, 1. Se não jogar, o Elenco perde 2 de clima e chega um aviso no Inbox. A tela avisa antes de assinar.
+
+### Inbox por assunto
+- Mensagens agrupadas em conversas, com um papel para cada remetente (dossiê, ficha médica, súmula, planilha). O agrupamento é só na exibição.
+- Propostas e decisões ficam em *Esperando sua resposta*, com o efeito de cada opção antes de confirmar. Prazo vencido aplica a opção padrão e avisa.
+- Lesão mostra a parte do corpo, e o pós-jogo dos últimos 40 jogos reabre pelo Inbox.
+- Carta da torcida quando o resultado muda a confiança dela em 3 ou mais, no máximo uma por semana.
+
+### Contratos, rescisões e Federação
+- Clima dos quatro grupos (0 a 100, 50 é neutro), com peso na gestão: Diretoria na verba (−20% a +10%), Torcida na bilheteria (±15%), Elenco na chance de recusar renovação (±10 pontos) e Funcionários no treino (±10%). Vitória e derrota mexem 1 ponto no Elenco; Elenco e Funcionários voltam 1 ponto por mês em direção a 50. O Painel mostra os quatro.
+- Patrocínio das mangas: três marcas por temporada, com pagamento mensal e reação da Diretoria e da Torcida. Escolha no Inbox ou em Finanças em 21 dias; sem escolha, vale Seguros Quatro Ventos. Substitui o evento "patrocínio extra", que não é mais sorteado.
+- Três saídas, para a marca e para o jogador: acordo (60% de chance, uma tentativa por mês), romper pagando e romper sem pagar. O custo e o efeito nos quatro grupos aparecem antes de confirmar. Dispensar jogador deixou de ser grátis.
+- Federação: contrato rompido sem pagar vira cobrança de 30 dias, multa de 10% e, aos 60 dias, transfer ban até quitar (no máximo três janelas). Dá para pagar à vista ou em 3 vezes. O bloqueio vale para compra, negociação e jogador sem clube.
+- Save antigo abre com os quatro grupos em 50 ou no valor que já tinha, sem contrato e sem dívida.
+- Impressão digital 424242: placar, eventos e sorteios iguais. Segunda referência gravada só para o extrato, porque a torcida agora muda a bilheteria (caixa de 29.250.168 para 29.310.161).
+
+### Escudos
+- Os 739 clubes têm fonte conferida; quase todos com 500 px ou mais. Antes, a maioria dependia de uma busca que estava desligada e mostrava só as iniciais.
+- Removida a regra de CSS que serrilhava toda imagem reduzida.
+- Escudos trocados corrigidos: Athletic Club, Gimnasia e GC Zürich.
+
+### Narração
+- Cada tipo de lance tem várias frases, que só se repetem depois de todas usadas. O gol diz o que mudou no placar, e o intervalo e o apito final comentam o resultado.
+- Placares, sorteios e estatísticas não mudam. A referência 424242 foi regravada só por causa do texto dos gols.
+
+### Elenco, Prancheta e escolha de time
+- Elenco sem a coluna *Perfil & Habilidades*, que fica só no perfil do jogador. *Grupo* perdeu a etiqueta e ganhou um botão maior de subir ou descer; a célula inteira responde ao clique.
+- Linhas do Elenco sempre da mesma altura, com a nacionalidade inteira.
+- Card padrão do jogador, do mesmo tamanho para todos: o titular da Prancheta mostra posição, forma, OVR, nome e energia; o reserva acrescenta as duas habilidades específicas de maior nota. O Banco da partida também mostra as duas habilidades.
+- Escolha de campeonato e de time com uma caixa só por cartão, e escudos maiores nela, na Liga, no Painel, no Mercado e no pré-jogo.
+
+### Saves em arquivo
+- Com `npm run jogar` ou no Electron, cada carreira também fica gravada em `Documentos/Corner Tactical Manager/saves`. Trocar de porta, de navegador ou de versão não perde mais o save: ao abrir, vale a cópia mais nova. Se duas janelas avançarem a mesma carreira separadas, as duas versões ficam na lista.
+- Carreiras que já estão no navegador vão para a pasta na primeira abertura. Carreira excluída vai para a subpasta `excluidos`.
+- No GitHub Pages e no Live Server, o save continua só no navegador.
+
+### Telas no desktop
+- Letra mínima legível em todas as telas, e uma escala única: todas crescem com a janela na mesma proporção, sem degraus. Antes, Elenco, Treinos e Stats ficavam até 50% maiores que o Painel, a Prancheta e a partida.
+- Elenco inteiro em 1366x768, cartas da Prancheta sem sobreposição, OVR visível nas ligas com quatro fileiras de clubes e nome curto correto no Painel ("Bayern München", não "FC").
+
+### Correções
+- A data não volta mais na virada de temporada. Com a temporada do clube encerrada, Data FIFA e amistoso param no início da próxima, e *Jogar* avisa para avançar a temporada.
+- Jovem da base não recebe o nome de quem já está no clube, emprestado ou na mesma leva.
+
+## 3.11.1
+
+### Partida: acréscimos e adversário mais ativo
+- Acréscimos reais nos dois tempos: o jogo segue em 45+X' e 90+X', e o intervalo e o apito final saem só quando o relógio chega lá. *Finalizar* aparece só no fim real.
+- O adversário faz substituições por lesão, por desgaste e por placar e minuto, nunca depois dos 90'.
+- Faltas e escanteios em volume mais realista, com gerador próprio que não gasta sorteio da partida.
+- Descanso mínimo de 3 dias entre partidas, inclusive em saves antigos.
+- **Nova impressão digital da semente 424242:** Vasco x Botafogo passa de 2x1 com 1217 sorteios para 3x0 com 1364, por causa das mudanças acima. A referência em `build_tools/fixtures/fingerprint_424242.json` foi regravada.
+
+### Notas, MVP e narração
+- MVP igual na tela de pós-jogo, no Inbox e no histórico; as notas mantêm a posição tática do pré-jogo.
+- Quem sai fica com a nota do momento da troca; quem entra tem o resultado ponderado pelos minutos em campo. Assistências e cartões contam na nota do adversário.
+- Gol narrado com o assistente, sem assistência em gol de falta ou de rebote; singular e plural corretos; alerta de exaustão só para quem está desgastado.
+
+### Elenco, ficha e scouting
+- Habilidades específicas e perfil técnico no elenco e na ficha, e também no Mercado, nas Ligas e nas Seleções.
+- Coluna de jogos ordenável no Elenco, com a tabela sem rolagem horizontal em 1366x768; ficha do jogador em grade 2x3.
+- Banco: seleção de titulares, troca de posição e braçadeira corrigidas no campinho.
+- Seleções: selo TIT/RES, laterais na convocação automática e nome curto corrigidos.
+- Adversário vindo da API: OVR sem travar em 84, XI balanceado e técnico preenchido.
+
+### Interface
+- Ícones SVG e Lucide no lugar de todos os emojis, vírgula decimal em notas, xG e relatórios, e indicador de casa e fora (C/F) no Painel e na Liga.
+- Perfil do treinador sem rolagem e com contraste corrigido; nomes do mesmo tamanho nas duas colunas de notas.
 
 ### Telas da partida e Painel no layout da referência de 16/12
 - Pré-jogo, Jogo, Banco, Pós-jogo e Painel refeitos a partir das maquetes, responsivos em 1366x768 e 1920x1080 sem rolagem de página, com a faixa usando a imagem do tema da competição.

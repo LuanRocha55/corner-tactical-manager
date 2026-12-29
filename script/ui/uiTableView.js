@@ -38,7 +38,6 @@ import {
 } from "../core/appUtils.js";
 import {
   formatNationalityPt,
-  formatPlayerPlaystylesPt,
 } from "../core/i18nPtBr.js";
 
 export let isTableView = false;
@@ -183,8 +182,6 @@ export function renderTable() {
     return matchName && matchPos && matchGroup;
   });
 
-  const getStyleText = (p) => formatPlayerPlaystylesPt(p, "--");
-
   filteredPlayers.sort((a, b) => {
     let valA, valB;
     switch (tableSortCol) {
@@ -195,6 +192,10 @@ export function renderTable() {
       case "rating":
         valA = getEffectiveOvr(a);
         valB = getEffectiveOvr(b);
+        break;
+      case "matches":
+        valA = a.matchesPlayed || 0;
+        valB = b.matchesPlayed || 0;
         break;
       case "goals":
         valA = a.goals || 0;
@@ -223,10 +224,6 @@ export function renderTable() {
       case "nationality":
         valA = formatNationalityPt(a.nationality || "");
         valB = formatNationalityPt(b.nationality || "");
-        break;
-      case "playstyle":
-        valA = getStyleText(a);
-        valB = getStyleText(b);
         break;
       case "form":
         valA = a.form || 0;
@@ -285,36 +282,32 @@ export function renderTable() {
           ? "var(--warning)"
           : "var(--danger)";
     const fitColumnHtml = `<div style="display: flex; align-items: center; gap: 6px;" title="Energia: ${Math.floor(fitLevel)}%"><div style="flex: 1; height: 8px; background: rgba(0,0,0,0.8); border: 1px solid #000; border-radius: 4px; box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);"><div style="height: 100%; width: ${fitLevel}%; background: ${fitColor}; border-radius: 3px; transition: width 0.3s ease;"></div></div><span style="font-size: 0.7rem; color: ${fitColor}; font-weight: bold; width: 30px;">${Math.floor(fitLevel)}%</span></div>`;
-    const styleText = getStyleText(p);
     const statusText = (p.status || "reserva").toUpperCase();
     const isB = p.group === "B";
 
     tr.innerHTML = `
       <td>${renderPosPill(mainPos)}</td>
-      <td><div style="display:inline-flex; align-items:center; gap:8px;">${renderStatusBadges(p, { showForm: false, showCaptain: true, showMatchStatus: true })}<strong style="font-size: 0.95rem; color: #fff;">${escapeHtml(p.name)}</strong></div></td>
-      <td style="min-width: 90px;">${renderStaminaBar(fitLevel, true)}</td>
+      <td class="roster-name-cell"><div style="display:inline-flex; align-items:center; gap:5px; max-width:100%;">${renderStatusBadges(p, { showForm: false, showCaptain: true, showMatchStatus: true })}<strong title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</strong></div></td>
+      <td style="min-width: 72px;">${renderStaminaBar(fitLevel, true)}</td>
       <td style="text-align: center;">${getFormHTML(p.form)}</td>
       <td>${renderOvrBadge(pRating, 1)}</td>
+      <td style="text-align: center; font-weight: 700; color: #ddd;">${p.matchesPlayed || 0}</td>
       <td style="text-align: center; font-weight: bold; color: var(--accent);">${p.goals || 0}</td>
       <td style="text-align: center; font-weight: bold; color: #00aaff;">${p.assists || 0}</td>
       <td style="text-align: center; font-weight: bold; color: ${p.avgRating ? getMatchNoteColor(p.avgRating) : "#666"};">${p.avgRating ? p.avgRating.toFixed(1).replace(".", ",") : "--"}</td>
       <td>${p.age || "--"}</td>
-      <td>${escapeHtml(p.foot || "--")}</td>
-      <td><span style="font-size: 0.7rem; border: 1px solid #444; padding: 2px 4px; border-radius: 4px; display: inline-flex; align-items: center;">${flagHtml}${escapeHtml(natDisplay)}</span></td>
-      <td style="color: var(--accent); font-size: 0.75rem; font-weight: bold;">${escapeHtml(styleText)}</td>
-      <td>
-        <span style="font-size: 0.65rem; padding: 4px 8px; border-radius: 4px; font-weight: 800; border: 1px solid ${p.status === "titular" ? "var(--accent)" : "#555"}; color: ${p.status === "titular" ? "var(--accent)" : "#888"};">
+      <td style="white-space: nowrap;">${escapeHtml(p.foot || "--")}</td>
+      <td><span class="roster-nat-chip" title="${escapeHtml(natDisplay)}" style="font-size: 0.7rem; border: 1px solid #444; padding: 2px 4px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px;">${flagHtml}${escapeHtml(natDisplay)}</span></td>
+      <td style="white-space: nowrap;">
+        <span style="font-size: 0.7rem; padding: 2px 5px; border-radius: 4px; font-weight: 800; border: 1px solid ${p.status === "titular" ? "var(--accent)" : "#555"}; color: ${p.status === "titular" ? "var(--accent)" : "#888"};">
           ${escapeHtml(statusText)}
         </span>
       </td>
-      <td style="text-align: center; color: var(--accent); font-weight: 800; font-size: 0.85rem;">
+      <td class="roster-value-cell" style="text-align: center; color: var(--accent); font-weight: 800; font-size: 0.78rem;">
         ${formatMoney(getPlayerMarketValue(p))}
       </td>
-      <td style="text-align: center; white-space: nowrap;">
-        <span style="font-size: 0.65rem; padding: 4px 8px; border-radius: 4px; font-weight: 800; border: 1px solid ${isB ? "#555" : "var(--accent)"}; color: ${isB ? "#888" : "var(--accent)"};">
-          ${isB ? "TIME B" : "PRINCIPAL"}
-        </span>
-        <button type="button" class="group-toggle-btn btn-secondary" data-player-id="${p.id}" title="${isB ? "Subir para o Principal" : "Descer para o Time B"}" style="margin-left: 6px; padding: 2px 8px; font-size: 0.68rem;">${isB ? "Subir" : "Descer"}</button>
+      <td class="roster-group-cell">
+        <button type="button" class="group-toggle-btn btn-secondary" data-player-id="${p.id}" title="${isB ? "Subir para o Principal" : "Descer para o Time B"}"><span aria-hidden="true">${isB ? "▲" : "▼"}</span> ${isB ? "Subir" : "Descer"}</button>
       </td>
     `;
     tr.onclick = () => openMenu(p.id);
@@ -332,6 +325,8 @@ export function renderTable() {
       };
       if (typeof groupBtn.addEventListener === "function") {
         groupBtn.addEventListener("click", onGroupToggle);
+        // A célula inteira vale como botão: errar o alvo não abre a ficha.
+        groupBtn.parentElement?.addEventListener?.("click", onGroupToggle);
       } else {
         groupBtn.onclick = onGroupToggle;
       }

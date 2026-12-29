@@ -209,6 +209,17 @@ export const isTransferWindowOpen = (gameDate, leagueType = "br") => {
   }
 };
 
+/** Último dia ("AAAA-MM-DD") da janela aberta na data; null com a janela fechada. */
+export const transferWindowCloseDate = (gameDate, leagueType = "br") => {
+  if (!isTransferWindowOpen(gameDate, leagueType)) return null;
+  const day = parseGameDate(gameDate);
+  // Fim do mês: a janela sempre abre e fecha em meses inteiros.
+  const endOfMonth = (offset) => toGameDateStr(new Date(day.getFullYear(), day.getMonth() + offset + 1, 0));
+  let offset = 0;
+  while (isTransferWindowOpen(endOfMonth(offset + 1), leagueType)) offset++;
+  return endOfMonth(offset);
+};
+
 /**
  * Formata a data do jogo para exibição
  */

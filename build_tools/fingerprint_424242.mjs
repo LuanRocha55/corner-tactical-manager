@@ -71,7 +71,7 @@ async function careerPart(rounds = 10) {
     const c = countingRng(SEED + r);
     const sim = await openMatchSimulation({ rng: c.rng, fastDelays: true });
     let guard = 0;
-    while (sim.getSnapshot().minute < 90 && guard++ < 80) await sim.stepMinute();
+    while (!sim.getSnapshot().isMatchEnded && guard++ < 120) await sim.stepMinute();
     const snap = sim.getSnapshot();
     await elements.startSimBtn.onclick(); // pós-jogo real: liga, datas, lesões, finanças
     sim.stop();

@@ -861,6 +861,41 @@ test("F4: sombra não usa visualSeed, Math.random nem matchRng", () => {
   assert.equal(/createVisualRandom|Math\.random|matchRng/.test(src.slice(drawStart, drawEnd)), false);
 });
 
+test("bestSpecificSkills: sempre as 2 maiores notas da ficha, e são as que as cartas mostram", async () => {
+  const { bestSpecificSkills, renderTopSkills, renderDetailedSkillsGrid } = await import("../script/ui/cardComponents.js");
+  for (const club of ["vascodagama", "arsenal"]) {
+    const { squad } = JSON.parse(fs.readFileSync(new URL(`../data/teams/${club}.json`, import.meta.url), "utf8"));
+    for (const p of squad) {
+      const top = bestSpecificSkills(p);
+      const all = [...renderDetailedSkillsGrid(p, { showMetaBar: false }).matchAll(/<b>(\d+)<\/b>/g)].map((m) => Number(m[1])).sort((a, b) => b - a);
+      assert.deepEqual(top.map((s) => s.val), all.slice(0, 2), p.name);
+      top.forEach((s) => assert.ok(renderTopSkills(p).includes(`<span>${s.label}</span><b>${s.val}</b>`), p.name));
+    }
+  }
+  assert.equal(bestSpecificSkills({}).length, 2, "ficha vazia ainda mostra duas");
+});
+
+test("Card padrão: titular só com o básico, reserva com as duas habilidades", async () => {
+  const { renderLineupCard } = await import("../script/ui/cardComponents.js");
+  const p = { name: "Fulano <b>", age: 20, fitness: 90, aptitude: ["ZD"], stats: { def: 80 } };
+  const starter = renderLineupCard(p, { pos: "ZD", rating: 80 });
+  const bench = renderLineupCard(p, { pos: "ZD", rating: 80, bench: true, meta: "Nº 3" });
+  assert.doesNotMatch(starter, /top-skills|player-card-meta|<b>"/);
+  assert.equal(bench.match(/<div class="top-skills">.*<\/div>/s)[0].match(/<b>\d+<\/b>/g).length, 2);
+  assert.match(bench, /player-card-meta">Nº 3/);
+  const render = fs.readFileSync(new URL("../script/ui/render.js", import.meta.url), "utf8");
+  assert.equal(render.match(/innerHTML = renderLineupCard\(/g).length, 2, "Prancheta e banco usam o mesmo card");
+});
+
+test("Escala única: acompanha a janela pela menor proporção, sem degrau e sem encolher o notebook", async () => {
+  const { uiScale } = await import("../script/ui/uiScale.js");
+  assert.equal(uiScale(1366, 768), 1);
+  assert.equal(uiScale(1100, 700), 1);
+  assert.ok(uiScale(1920, 911) < uiScale(1920, 945) && uiScale(1920, 945) < uiScale(1920, 1080));
+  assert.ok(uiScale(1920, 945) - uiScale(1920, 911) < 0.05, "barra de favoritos não muda o tamanho das telas");
+  assert.equal(uiScale(9000, 9000), 2);
+});
+
 test("topAttributes: 2 maiores com rótulo curto, desempate pela ordem da ficha, goleiro e ficha vazia", async () => {
   const { topAttributes } = await import("../script/ui/cardComponents.js");
   const fmt = (p) => topAttributes(p).map((a) => `${a.label} ${a.val}`).join(", ");

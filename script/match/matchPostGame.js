@@ -1,10 +1,11 @@
 import { Storage } from "../core/appStorage.js";
-import { getMatchNoteColor, getTeamLogoHTML } from "../ui/uiGraphics.js";
+import { getMatchNoteColor, getTeamLogoHTML, uiIcon } from "../ui/uiGraphics.js";
 import { renderApp, switchMainView } from "../ui/uiMain.js";
 import {
   simulateCurrentRound,
   repairNationalCupIfNeeded,
 } from "../league/leagueMain.js";
+import { buildUserSeasonSchedule } from "../league/leagueCore.js";
 import {
   escapeHtml,
   isGoalkeeper,
@@ -39,7 +40,7 @@ export function computeFinalPlayerRating(
 // "home" é sempre o time do usuário, então troca quando ele joga fora.
 export function formatPostGameStats(matchStats, isUserHome) {
   const pair = (userVal, oppVal) => (isUserHome ? [userVal, oppVal] : [oppVal, userVal]);
-  const dec = (v) => String(v).replace(".", ",");
+  const dec = (v) => Number(v || 0).toFixed(2).replace(".", ",");
   const userPoss = Number(matchStats.homePossession) || 0;
   const [lPoss, rPoss] = pair(userPoss, 100 - userPoss);
   const [lShots, rShots] = pair(matchStats.homeShots, matchStats.awayShots);
@@ -104,20 +105,24 @@ const PM_ICON = {
 // Rivais que saíram não estão mais em awayActivePlayers: nota pela mesma fórmula
 // do adversário, com sorteio isolado da semente (não toca no sorteio da partida).
 // Na liga entram nas notas como os demais; o pós-jogo não repete quem já está na lista.
-export function opponentLeaversReport({ substitutions = [], present = [], awayScorers = [], isWin, isDraw, matchSeed }) {
+export function opponentLeaversReport({ substitutions = [], present = [], awayScorers = [], awayAssists = [], awayCards = [], isWin, isDraw, matchSeed }) {
   const have = new Set(present.map((p) => p.name));
   const rng = createRNG(((matchSeed ?? 0) ^ 0x0ff5ab1e) >>> 0);
   return substitutions
     .filter((sub) => sub.side !== "home" && sub.outName && !have.has(sub.outName))
     .map((sub) => {
-      const r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0) + awayScorers.filter((n) => n === sub.outName).length * 15;
+      let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
+      r += awayScorers.filter((n) => n === sub.outName).length * 15;
+      r += awayAssists.filter((n) => n === sub.outName).length * 8;
+      if (awayCards.some((c) => c?.name === sub.outName && c.type === "red")) r -= 15;
+      else if (awayCards.some((c) => c?.name === sub.outName && c.type === "yellow")) r -= 5;
       return { name: sub.outName, pos: sub.outPos || "MC", rating: Math.max(30, Math.min(100, Math.round(r + (rng.next() * 15 - 7.5)))) };
     });
 }
 
 // Coluna de notas: titulares na ordem de posição e, embaixo, quem entrou.
 // ev = { goals: {nome: n}, assists: {nome: n}, cards: {nome: tipo}, outAt: {nome: "70'"}, inAt: {nome: "64'"} }
-function renderRatingsColumn(teamName, players, ev) {
+function renderRatingsColumn(teamName, players, ev, { dense } = {}) {
   const sorted = sortByDisplayPosition([...(players || [])], (r) => r.pos);
   const starters = sorted.filter((p) => !ev.inAt[p.name]);
   const entered = sorted.filter((p) => ev.inAt[p.name]);
@@ -136,9 +141,10 @@ function renderRatingsColumn(teamName, players, ev) {
   const body = sorted.length
     ? starters.map(rowHtml).join("") + (entered.length ? `<div class="mx-pin">Entraram</div>${entered.map(rowHtml).join("")}` : "")
     : `<div class="mx-empty">Sem notas registradas.</div>`;
-  // Com muitas trocas (mais de 13 linhas) a lista aperta para caber sem rolar.
-  const dense = sorted.length > 13 ? " dense" : "";
-  return `<section class="mx-box mx-notes${dense}"><h4 class="mx-h4">Notas · ${escapeHtml(teamName)}</h4><div class="mx-plist">${body}</div></section>`;
+  // Com muitas trocas (mais de 13 linhas) as duas colunas apertam juntas para manter a mesma escala.
+  const isDense = dense !== undefined ? Boolean(dense) : sorted.length > 13;
+  const denseCls = isDense ? " dense" : "";
+  return `<section class="mx-box mx-notes${denseCls}"><h4 class="mx-h4">Notas · ${escapeHtml(teamName)}</h4><div class="mx-plist">${body}</div></section>`;
 }
 
 // Liga: posição antes e depois e a vizinhança na tabela, como na maquete.
@@ -274,6 +280,121 @@ function buildCompetitionImpactHtml({
   </div>`;
 }
 
+/** Gols dos dois times na ordem do jogo; o minuto vem pronto, como "45+2'". */
+function sortGoals(goals) {
+  const minute = (g) => String(g.label).split("+").reduce((sum, v, i) => sum + (parseInt(v, 10) || 0) / (i ? 100 : 1), 0);
+  return goals.map(({ name, label }) => ({ name, label })).sort((a, b) => minute(a) - minute(b));
+}
+
+/** Desenha a tela do pós-jogo a partir do relatório (dados simples, que cabem no save). */
+function renderPostMatchReport(report, buttonLabel) {
+  const postMatchBand = document.getElementById("postMatchBand");
+  const postMatchBody = document.getElementById("postMatchBody");
+  const { competition, phaseLabel, aggregateText, userTeamName, isUserHome, leftName, rightName, leftScorers, rightScorers, matchStats } = report;
+  const [leftScore, rightScore] = [Number(report.leftScore) || 0, Number(report.rightScore) || 0];
+  const [leftPen, rightPen] = [report.leftPen, report.rightPen].map((v) => (v === null || v === undefined ? null : Number(v)));
+
+  if (report.theme) {
+    postMatchBand.classList.add("comp-themed");
+    postMatchBand.dataset.compTheme = report.theme;
+  } else {
+    postMatchBand.classList.remove("comp-themed");
+    delete postMatchBand.dataset.compTheme;
+  }
+
+  // Faixa: competição · rodada/fase · estádio, e a tag de fim à direita (maquete).
+  const bandItems = [phaseLabel, aggregateText && `Agregado ${aggregateText}`, `Estádio do ${leftName}`].filter(Boolean);
+  postMatchBand.innerHTML = `<b>${escapeHtml(competition)}</b>${bandItems.map((t) => `<i>·</i><span>${escapeHtml(t)}</span>`).join("")}<em class="mx-endtag">Fim de partida</em>`;
+
+  // Eventos por lado na ordem do placar; "home" do motor é sempre o usuário.
+  const evs = report.events || {};
+  const sideEvents = (userSide) => {
+    const goalsList = (userSide ? evs.homeGoals : evs.awayGoals) || [];
+    const cardsList = (userSide ? evs.homeCards : evs.awayCards) || [];
+    const subs = (evs.substitutions || []).filter((sub) => (sub.side === "home") === userSide);
+    const count = (arr) => arr.reduce((acc, k) => (k ? ((acc[k] = (acc[k] || 0) + 1), acc) : acc), {});
+    return {
+      goalsList,
+      goals: count(goalsList.map((g) => g.name)),
+      assists: count(goalsList.map((g) => g.assist)),
+      cards: Object.fromEntries(cardsList.map((c) => [c.name, c.type])),
+      outAt: Object.fromEntries(subs.map((sub) => [sub.outName, sub.label])),
+      inAt: Object.fromEntries(subs.map((sub) => [sub.inName, sub.label])),
+      cardCount: cardsList.length,
+    };
+  };
+  const [leftEv, rightEv] = isUserHome ? [sideEvents(true), sideEvents(false)] : [sideEvents(false), sideEvents(true)];
+  const chips = (ev, scorersObj) => {
+    const list = ev.goalsList.length
+      ? ev.goalsList.map((g) => `<span class="mx-gchip">${PM_ICON.gol}<b>${escapeHtml(g.name)}</b> ${escapeHtml(g.label)}${g.assist ? ` <small>· ast. ${escapeHtml(g.assist)}</small>` : ""}</span>`)
+      : Object.entries(scorersObj || {}).map(([name, c]) => `<span class="mx-gchip">${PM_ICON.gol}<b>${escapeHtml(name)}</b>${c > 1 ? ` (${c})` : ""}</span>`);
+    return list.join("");
+  };
+  const userTag = (name) => (name === userTeamName ? " · seu time" : "");
+
+  const mvpVal = (report.mvp.rating || 60) / 10;
+  const mvpColor = getMatchNoteColor(mvpVal);
+  const [leftPlayersReport, rightPlayersReport] = isUserHome
+    ? [report.userPlayers, report.oppPlayers]
+    : [report.oppPlayers, report.userPlayers];
+
+  const penLine = leftPen !== null && rightPen !== null ? `<small class="mx-pens">pên. ${leftPen} × ${rightPen}</small>` : "";
+
+  const useDenseRatings =
+    Math.max((leftPlayersReport || []).length, (rightPlayersReport || []).length) > 13;
+
+  postMatchBody.innerHTML = `
+    <section class="mx-box mx-hero">
+      <div class="mx-hs l">
+        <div class="mx-hid"><div><b>${escapeHtml(leftName)}</b><small>Mandante${userTag(leftName)}</small></div><span class="mx-hcrest">${getTeamLogoHTML(leftName, competition, 52)}</span></div>
+        <div class="mx-gchips">${chips(leftEv, leftScorers)}</div>
+      </div>
+      <div class="mx-hc">
+        <div class="mx-hscore">${leftScore} × ${rightScore}</div>${penLine}
+        <div class="mx-mvp" title="Melhor em campo"><span>${uiIcon("star", 12)} MVP</span><b>${escapeHtml(report.mvp.name)}</b><span class="mx-note" style="background: ${mvpColor};">${mvpVal.toFixed(1).replace(".", ",")}</span></div>
+      </div>
+      <div class="mx-hs r">
+        <div class="mx-hid"><span class="mx-hcrest">${getTeamLogoHTML(rightName, competition, 52)}</span><div><b>${escapeHtml(rightName)}</b><small>Visitante${userTag(rightName)}</small></div></div>
+        <div class="mx-gchips">${chips(rightEv, rightScorers)}</div>
+      </div>
+    </section>
+    <div class="mx-main3 mx-pgrid">
+      ${renderRatingsColumn(leftName, leftPlayersReport, leftEv, { dense: useDenseRatings })}
+      <section class="mx-box mx-pc">
+        <h4 class="mx-h4">Estatísticas da partida</h4>
+        <div class="mx-pstats">${formatStatGroupsHtml(matchStats, isUserHome, [leftEv.cardCount, rightEv.cardCount])}</div>
+        ${evs.flowSvg ? `<h4 class="mx-h4">Fluxo da partida</h4><div class="mx-pflow">${evs.flowSvg}</div>` : ""}
+        ${report.impactHtml || ""}
+        <div class="mx-pact"><button type="button" id="postMatchConfirmBtn" class="mx-btn mx-btn-green">${escapeHtml(buttonLabel)}</button></div>
+      </section>
+      ${renderRatingsColumn(rightName, rightPlayersReport, rightEv, { dense: useDenseRatings })}
+    </div>
+  `;
+}
+
+/** Tira o que não é desenho do HTML guardado: o save pode vir de um arquivo importado. */
+function safeMarkup(html) {
+  const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+  doc.querySelectorAll("script, style, link, iframe, object, embed, foreignObject, a, form, img, image, use, animate, set").forEach((el) => el.remove());
+  doc.querySelectorAll("*").forEach((el) => {
+    for (const { name } of [...el.attributes]) if (/^on|href$|^src/i.test(name)) el.removeAttribute(name);
+  });
+  return doc.body.innerHTML;
+}
+
+/** Reabre o pós-jogo guardado; `onBack` roda no botão de voltar. */
+export function openSavedPostMatch(saved, onBack) {
+  const report = {
+    ...saved,
+    impactHtml: safeMarkup(saved.impactHtml),
+    events: { ...saved.events, flowSvg: safeMarkup(saved.events?.flowSvg) },
+  };
+  renderPostMatchReport(report, "Voltar ao Inbox");
+  switchMainView("postmatch");
+  import("../ui/teams.js").then((m) => m.loadBadgesLazy?.()).catch(() => {});
+  document.getElementById("postMatchConfirmBtn").onclick = onBack;
+}
+
 export const handleMatchPostGame = async ({
   compTheme = "",
   competitionName = "",
@@ -307,6 +428,8 @@ export const handleMatchPostGame = async ({
   isHomeInContinental,
   isContinentalMatch,
   awayActivePlayers,
+  homePlayedPos = null,
+  awayPlayedPos = null,
   closeSimulationView,
   squad,
   applyMatchResults,
@@ -397,9 +520,54 @@ export const handleMatchPostGame = async ({
     }
     homePlayerRatings[id] = finalRating / 10;
 
-    playersReport.push({ name: p.name, rating: finalRating, pos: p.aptitude?.[0] });
+    playersReport.push({
+      name: p.name,
+      rating: finalRating,
+      pos: homePlayedPos?.[id] || p.aptitude?.[0] || "MC",
+    });
     if (finalRating > bestPlayer.rating) {
       bestPlayer = { name: p.name, rating: finalRating };
+    }
+  });
+
+  const awayRatingRng = isLeagueMatch && leagueData
+    ? activeRng
+    : createRNG(((matchSeed ?? 0) ^ 0x5a5a5a5a) >>> 0);
+  const awayCardsList = matchEvents?.awayCards || [];
+  const awayPlayersFull = (awayActivePlayers || []).map((p) => {
+    let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
+    r += (awayScorers || []).filter((n) => n === p.name).length * 15;
+    r += (awayAssists || []).filter((n) => n === p.name).length * 8;
+    if (awayCardsList.some((c) => c?.name === p.name && c.type === "red")) r -= 15;
+    else if (awayCardsList.some((c) => c?.name === p.name && c.type === "yellow")) r -= 5;
+    return {
+      name: p.name,
+      pos: awayPlayedPos?.[p.name] || p.aptitude?.[0] || "MC",
+      rating: Math.max(
+        30,
+        Math.min(100, Math.round(r + (awayRatingRng.next() * 15 - 7.5))),
+      ),
+    };
+  });
+  // Quem saiu também jogou: conta nas notas da liga e na escolha do MVP.
+  awayPlayersFull.push(
+    ...opponentLeaversReport({
+      substitutions: matchEvents?.substitutions || [],
+      present: awayPlayersFull,
+      awayScorers: awayScorers || [],
+      awayAssists: awayAssists || [],
+      awayCards: awayCardsList,
+      isWin,
+      isDraw,
+      matchSeed,
+    }),
+  );
+
+  // Fonte única do MVP: considera os dois times e é usada no pós-jogo, inbox e histórico.
+  let overallBest = { ...bestPlayer, team: userTeamName };
+  awayPlayersFull.forEach((p) => {
+    if (p.rating > overallBest.rating) {
+      overallBest = { name: p.name, rating: p.rating, team: currentOpponent.name };
     }
   });
 
@@ -488,6 +656,11 @@ export const handleMatchPostGame = async ({
     }
   }
 
+  // O jogo de hoje ainda consta como pendente: vale o primeiro depois dele.
+  const schedule = buildUserSeasonSchedule(leagueData, coachForDate?.teamFile, coachForDate);
+  const todayIndex = schedule.findIndex((f) => f.isCurrentActive && f.type === compType);
+  const nextFixture = schedule.slice(todayIndex + 1).find((f) => !f.played);
+
   await registerMatchResult(
     userTeamName,
     currentOpponent.name,
@@ -498,10 +671,11 @@ export const handleMatchPostGame = async ({
       compType,
       gameDate: matchDayISO || coachForDate?.currentDate || null,
       matchStats,
-      mvp: bestPlayer.name,
+      mvp: overallBest.name,
       scorers: homeScorers,
       seed: matchSeed ?? rng?.seed ?? null,
       userMatch: true,
+      nextGame: nextFixture ? { opponent: nextFixture.opponentName, isHome: nextFixture.isHome } : null,
     },
   );
 
@@ -525,25 +699,36 @@ export const handleMatchPostGame = async ({
     matchdayRev > 0
       ? `<br><strong>Bilheteria (Mandante):</strong> +${formatMoney(matchdayRev)}`
       : "";
+  const competitionTitle =
+    competitionName ||
+    (compType === "cup" && leagueData?.cup?.name) ||
+    (compType === "continental" && leagueData?.continentalCup?.name) ||
+    compLabel;
+  const messageId = `postmatch-${Date.now()}-${compType}`;
   await Storage.appendInboxMessage({
-    id: `postmatch-${Date.now()}-${compType}`,
+    id: messageId,
     type: "match-result",
     category: "match",
     icon: isWin ? "check-circle" : isDraw ? "minus-circle" : "x-circle",
     color: isWin ? "var(--rating-high)" : isDraw ? "var(--warning)" : "#ff4444",
     title: `${resultLabel}: ${leftName} ${scoreDisplay} ${rightName}`,
-    desc: `${compLabel} • MVP: ${escapeHtml(bestPlayer.name)} (${((bestPlayer.rating || 60) / 10).toFixed(1).replace(".", ",")})`,
-    longDesc: `Relatório oficial pós-jogo (<strong>${compLabel}</strong>):<br><br><strong>Placar:</strong> ${escapeHtml(leftName)} ${scoreDisplay} ${escapeHtml(rightName)}<br><strong>MVP:</strong> ${escapeHtml(bestPlayer.name)} (${((bestPlayer.rating || 60) / 10).toFixed(1).replace(".", ",")})<br><strong>Nossos gols:</strong> ${homeScorers.length ? escapeHtml(homeScorers.join(", ")) : "Nenhum"}${statsLine}${gateLine}`,
+    desc: `${compLabel} • MVP: ${escapeHtml(overallBest.name)} (${((overallBest.rating || 60) / 10).toFixed(1).replace(".", ",")})`,
+    longDesc: `Relatório oficial pós-jogo (<strong>${compLabel}</strong>):<br><br><strong>Placar:</strong> ${escapeHtml(leftName)} ${scoreDisplay} ${escapeHtml(rightName)}<br><strong>MVP:</strong> ${escapeHtml(overallBest.name)} (${((overallBest.rating || 60) / 10).toFixed(1).replace(".", ",")})<br><strong>Nossos gols:</strong> ${homeScorers.length ? escapeHtml(homeScorers.join(", ")) : "Nenhum"}${statsLine}${gateLine}`,
     actionLabel: compType === "league" ? "VER TABELA" : "VER ESTATÍSTICAS",
     actionView: compType === "league" ? "league" : "teamStats",
     savedDate: savedDateLabel,
+    match: {
+      competition: competitionTitle,
+      phase: phaseLabel,
+      home: leftName,
+      away: rightName,
+      goals: sortGoals([...(matchEvents?.homeGoals || []), ...(matchEvents?.awayGoals || [])]),
+      mvp: overallBest,
+      gate: matchdayRev,
+    },
   });
 
   const renderDedicatedPostMatch = async ({ awayPlayers = [], updatedLeague = null } = {}) => {
-    awayPlayers = [
-      ...awayPlayers,
-      ...opponentLeaversReport({ substitutions: matchEvents?.substitutions || [], present: awayPlayers, awayScorers: awayScorers || [], isWin, isDraw, matchSeed }),
-    ];
     const postMatchView = document.getElementById("postMatchView");
     const postMatchBand = document.getElementById("postMatchBand");
     const postMatchBody = document.getElementById("postMatchBody");
@@ -552,13 +737,6 @@ export const handleMatchPostGame = async ({
       renderApp();
       return;
     }
-
-    let overallBest = { ...bestPlayer, team: userTeamName };
-    awayPlayers.forEach((p) => {
-      if (p.rating > overallBest.rating) {
-        overallBest = { name: p.name, rating: p.rating, team: currentOpponent.name };
-      }
-    });
 
     const displayCompTitle =
       competitionName ||
@@ -570,58 +748,33 @@ export const handleMatchPostGame = async ({
             ? updatedLeague?.divisions?.[0]?.name || "Liga Nacional"
             : "Amistoso Internacional");
 
-    const effectiveTheme = compType === "friendly" ? "" : compTheme;
-    if (effectiveTheme) {
-      postMatchBand.classList.add("comp-themed");
-      postMatchBand.dataset.compTheme = effectiveTheme;
-    } else {
-      postMatchBand.classList.remove("comp-themed");
-      delete postMatchBand.dataset.compTheme;
-    }
-
-    // Faixa: competição · rodada/fase · estádio, e a tag de fim à direita (maquete).
-    const bandItems = [phaseLabel, aggregateText && `Agregado ${aggregateText}`, `Estádio do ${leftName}`].filter(Boolean);
-    postMatchBand.innerHTML = `<b>${escapeHtml(displayCompTitle)}</b>${bandItems.map((t) => `<i>·</i><span>${escapeHtml(t)}</span>`).join("")}<em class="mx-endtag">Fim de partida</em>`;
-
-    // Eventos por lado na ordem do placar; "home" do motor é sempre o usuário.
-    const evs = matchEvents || {};
-    const sideEvents = (userSide) => {
-      const goalsList = (userSide ? evs.homeGoals : evs.awayGoals) || [];
-      const cardsList = (userSide ? evs.homeCards : evs.awayCards) || [];
-      const subs = (evs.substitutions || []).filter((sub) => (sub.side === "home") === userSide);
-      const count = (arr) => arr.reduce((acc, k) => (k ? ((acc[k] = (acc[k] || 0) + 1), acc) : acc), {});
-      return {
-        goalsList,
-        goals: count(goalsList.map((g) => g.name)),
-        assists: count(goalsList.map((g) => g.assist)),
-        cards: Object.fromEntries(cardsList.map((c) => [c.name, c.type])),
-        outAt: Object.fromEntries(subs.map((sub) => [sub.outName, sub.label])),
-        inAt: Object.fromEntries(subs.map((sub) => [sub.inName, sub.label])),
-        cardCount: cardsList.length,
-      };
-    };
-    const [leftEv, rightEv] = isUserHome ? [sideEvents(true), sideEvents(false)] : [sideEvents(false), sideEvents(true)];
-    const chips = (ev, scorersObj) => {
-      const list = ev.goalsList.length
-        ? ev.goalsList.map((g) => `<span class="mx-gchip">${PM_ICON.gol}<b>${escapeHtml(g.name)}</b> ${escapeHtml(g.label)}${g.assist ? ` <small>· ast. ${escapeHtml(g.assist)}</small>` : ""}</span>`)
-        : Object.entries(scorersObj || {}).map(([name, c]) => `<span class="mx-gchip">${PM_ICON.gol}<b>${escapeHtml(name)}</b>${c > 1 ? ` (${c})` : ""}</span>`);
-      return list.join("");
-    };
-    const userTag = (name) => (name === userTeamName ? " · seu time" : "");
-
-    const mvpVal = (overallBest.rating || 60) / 10;
-    const mvpColor = getMatchNoteColor(mvpVal);
-    const [leftPlayersReport, rightPlayersReport] = isUserHome
-      ? [playersReport, awayPlayers]
-      : [awayPlayers, playersReport];
-
-    const impactHtml =
-      compType === "league" && updatedLeague
-        ? leagueChangeHtml({ competitionName: displayCompTitle, leagueBefore, updatedLeague })
-        : "";
-    const otherImpact = impactHtml
-      ? ""
-      : buildCompetitionImpactHtml({
+    // Tudo que a tela mostra, em dados: a mesma função desenha agora e quando o
+    // jogo é reaberto pelo Inbox.
+    const report = {
+      competition: displayCompTitle,
+      theme: compType === "friendly" ? "" : compTheme,
+      phaseLabel,
+      aggregateText,
+      userTeamName,
+      isUserHome,
+      leftName,
+      rightName,
+      leftScore,
+      rightScore,
+      leftPen,
+      rightPen,
+      leftScorers,
+      rightScorers,
+      mvp: { name: overallBest.name, rating: overallBest.rating },
+      userPlayers: playersReport,
+      oppPlayers: awayPlayers,
+      events: matchEvents || {},
+      matchStats,
+      impactHtml:
+        (compType === "league" && updatedLeague
+          ? leagueChangeHtml({ competitionName: displayCompTitle, leagueBefore, updatedLeague })
+          : "") ||
+        buildCompetitionImpactHtml({
           compType,
           competitionName: displayCompTitle,
           phaseLabel,
@@ -633,36 +786,14 @@ export const handleMatchPostGame = async ({
           awayScore,
           userTeamName,
           oppTeamName: currentOpponent.name,
-        });
-    const penLine = leftPen !== null && rightPen !== null ? `<small class="mx-pens">pên. ${leftPen} × ${rightPen}</small>` : "";
-
-    postMatchBody.innerHTML = `
-      <section class="mx-box mx-hero">
-        <div class="mx-hs l">
-          <div class="mx-hid"><div><b>${escapeHtml(leftName)}</b><small>Mandante${userTag(leftName)}</small></div><span class="mx-hcrest">${getTeamLogoHTML(leftName, displayCompTitle, 52)}</span></div>
-          <div class="mx-gchips">${chips(leftEv, leftScorers)}</div>
-        </div>
-        <div class="mx-hc">
-          <div class="mx-hscore">${leftScore} × ${rightScore}</div>${penLine}
-          <div class="mx-mvp" title="Melhor em campo"><span>★ MVP</span><b>${escapeHtml(overallBest.name)}</b><span class="mx-note" style="background: ${mvpColor};">${mvpVal.toFixed(1).replace(".", ",")}</span></div>
-        </div>
-        <div class="mx-hs r">
-          <div class="mx-hid"><span class="mx-hcrest">${getTeamLogoHTML(rightName, displayCompTitle, 52)}</span><div><b>${escapeHtml(rightName)}</b><small>Visitante${userTag(rightName)}</small></div></div>
-          <div class="mx-gchips">${chips(rightEv, rightScorers)}</div>
-        </div>
-      </section>
-      <div class="mx-main3 mx-pgrid">
-        ${renderRatingsColumn(leftName, leftPlayersReport, leftEv)}
-        <section class="mx-box mx-pc">
-          <h4 class="mx-h4">Estatísticas da partida</h4>
-          <div class="mx-pstats">${formatStatGroupsHtml(matchStats, isUserHome, [leftEv.cardCount, rightEv.cardCount])}</div>
-          ${evs.flowSvg ? `<h4 class="mx-h4">Fluxo da partida</h4><div class="mx-pflow">${evs.flowSvg}</div>` : ""}
-          ${impactHtml || otherImpact}
-          <div class="mx-pact"><button type="button" id="postMatchConfirmBtn" class="mx-btn mx-btn-green">Confirmar e voltar ao Painel</button></div>
-        </section>
-        ${renderRatingsColumn(rightName, rightPlayersReport, rightEv)}
-      </div>
-    `;
+        }),
+    };
+    renderPostMatchReport(report, "Confirmar e voltar ao Painel");
+    try {
+      await Storage.savePostMatchReport(messageId, report);
+    } catch (err) {
+      console.warn("Pós-jogo: relatório não guardado para rever depois", err);
+    }
 
     switchMainView("postmatch");
     import("../ui/teams.js").then((m) => m.loadBadgesLazy?.()).catch(() => {});
@@ -775,23 +906,7 @@ export const handleMatchPostGame = async ({
       });
     };
     updateRatings(playersReport, userTeamName);
-    const awayPlayersReport = (awayActivePlayers || []).map((p) => {
-      let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
-      r += (awayScorers || []).filter((n) => n === p.name).length * 15;
-      return {
-        name: p.name,
-        pos: p.aptitude?.[0] || "MC",
-        rating: Math.max(
-          30,
-          Math.min(100, Math.round(r + (activeRng.next() * 15 - 7.5))),
-        ),
-      };
-    });
-    // Quem saiu também jogou: conta nas notas da liga como os demais.
-    awayPlayersReport.push(
-      ...opponentLeaversReport({ substitutions: matchEvents?.substitutions || [], present: awayPlayersReport, awayScorers: awayScorers || [], isWin, isDraw, matchSeed }),
-    );
-    updateRatings(awayPlayersReport, currentOpponent.name);
+    updateRatings(awayPlayersFull, currentOpponent.name);
 
     await Storage.saveLeagueData(leagueData);
 
@@ -802,7 +917,7 @@ export const handleMatchPostGame = async ({
       await repairNationalCupIfNeeded(updatedLeague);
     }
     await renderDedicatedPostMatch({
-      awayPlayers: awayPlayersReport,
+      awayPlayers: awayPlayersFull,
       updatedLeague,
     });
     return;
@@ -828,20 +943,7 @@ export const handleMatchPostGame = async ({
       }
     }
     await Storage.saveLeagueData(leagueData);
-    const isolatedRng = createRNG(((matchSeed ?? 0) ^ 0x5a5a5a5a) >>> 0);
-    const awayPlayersCup = (awayActivePlayers || []).map((p) => {
-      let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
-      r += (awayScorers || []).filter((n) => n === p.name).length * 15;
-      return {
-        name: p.name,
-        pos: p.aptitude?.[0] || "MC",
-        rating: Math.max(
-          30,
-          Math.min(100, Math.round(r + (isolatedRng.next() * 15 - 7.5))),
-        ),
-      };
-    });
-    await renderDedicatedPostMatch({ awayPlayers: awayPlayersCup });
+    await renderDedicatedPostMatch({ awayPlayers: awayPlayersFull });
     return;
   } else if (isContinentalMatch && leagueData) {
     continentalMatch.played = true;
@@ -900,35 +1002,9 @@ export const handleMatchPostGame = async ({
       }
     }
     await Storage.saveLeagueData(leagueData);
-    const isolatedRng = createRNG(((matchSeed ?? 0) ^ 0x5a5a5a5a) >>> 0);
-    const awayPlayersCont = (awayActivePlayers || []).map((p) => {
-      let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
-      r += (awayScorers || []).filter((n) => n === p.name).length * 15;
-      return {
-        name: p.name,
-        pos: p.aptitude?.[0] || "MC",
-        rating: Math.max(
-          30,
-          Math.min(100, Math.round(r + (isolatedRng.next() * 15 - 7.5))),
-        ),
-      };
-    });
-    await renderDedicatedPostMatch({ awayPlayers: awayPlayersCont });
+    await renderDedicatedPostMatch({ awayPlayers: awayPlayersFull });
     return;
   }
 
-  const isolatedRng = createRNG(((matchSeed ?? 0) ^ 0x5a5a5a5a) >>> 0);
-  const awayPlayersFriendly = (awayActivePlayers || []).map((p) => {
-    let r = 60 + (!isWin && !isDraw ? 5 : 0) - (isWin ? 5 : 0);
-    r += (awayScorers || []).filter((n) => n === p.name).length * 15;
-    return {
-      name: p.name,
-      pos: p.aptitude?.[0] || "MC",
-      rating: Math.max(
-        30,
-        Math.min(100, Math.round(r + (isolatedRng.next() * 15 - 7.5))),
-      ),
-    };
-  });
-  await renderDedicatedPostMatch({ awayPlayers: awayPlayersFriendly });
+  await renderDedicatedPostMatch({ awayPlayers: awayPlayersFull });
 };

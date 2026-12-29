@@ -43,3 +43,41 @@ test("convocar atleta fora dos 45 primeiros do pool salva e volta na convocaçã
   const depois = await buildNationalSquad23("BRA", [], saved, false, "4-3-3");
   assert.ok(depois.squad23.some((p) => p.poolKey === fora.poolKey), `${fora.name} está nos 23`);
 });
+
+test("pool do Brasil traz detailedStats, weakFoot e skillMoves reais e diferencia atacantes", async () => {
+  const { getTopSpecificSkills, getPlayerArchetype } = await import("../script/ui/cardComponents.js");
+  const base = await buildNationalSquad23("BRA", [], null, false, "4-3-3");
+  const withDet = base.pool.filter((p) => p.detailedStats && Object.keys(p.detailedStats).length >= 20);
+  assert.ok(withDet.length > 20, `poucos atletas com detailedStats reais: ${withDet.length}`);
+  assert.ok(base.pool.some((p) => p.weakFoot >= 4), "algum atleta tem perna ruim >= 4");
+  const attackers = base.pool.filter((p) => ["CA", "SA", "PE", "PD"].includes(p.aptitude?.[0])).slice(0, 12);
+  const profiles = new Set(attackers.map((p) => `${getPlayerArchetype(p)}|${getTopSpecificSkills(p, 3).skills.map((s) => s.key).join(",")}`));
+  assert.ok(profiles.size >= 4, `esperava perfis variados entre atacantes da seleção, veio ${profiles.size}`);
+});
+
+test("convocação automática do Brasil inclui laterais naturais, 11 titulares válidos em squad23 e preserva Vini Jr.", async () => {
+  const { formatPitchShortName } = await import("../script/international/internationalUI.js");
+  const { getTacticalPositions } = await import("../script/simulation/simTactics.js");
+  assert.equal(formatPitchShortName("Vini Jr."), "Vini Jr.");
+  assert.equal(formatPitchShortName("Neymar Jr"), "Neymar Jr");
+  assert.equal(formatPitchShortName("Alisson Becker"), "Becker");
+
+  const base = await buildNationalSquad23("BRA", [], null, false, "4-3-3");
+  const hasPos = (p, pos) => Array.isArray(p.aptitude) && p.aptitude.includes(pos);
+  assert.ok(base.squad23.some((p) => hasPos(p, "LE")), "deve convocar pelo menos 1 lateral-esquerdo");
+  assert.ok(base.squad23.some((p) => hasPos(p, "LD")), "deve convocar pelo menos 1 lateral-direito");
+
+  const slots = getTacticalPositions("4-3-3");
+  const leIdx = slots.findIndex((s) => s.pos === "LE");
+  const ldIdx = slots.findIndex((s) => s.pos === "LD");
+  assert.ok(leIdx >= 0 && ldIdx >= 0);
+  assert.ok(hasPos(base.starters[leIdx], "LE"), `slot LE deveria receber lateral, veio ${base.starters[leIdx]?.name} (${base.starters[leIdx]?.aptitude})`);
+  assert.ok(hasPos(base.starters[ldIdx], "LD"), `slot LD deveria receber lateral, veio ${base.starters[ldIdx]?.name} (${base.starters[ldIdx]?.aptitude})`);
+
+  const squadKeys = new Set(base.squad23.map((p) => p.poolKey || p.id || p.name));
+  const starterKeys = new Set(base.starters.map((p) => p.poolKey || p.id || p.name));
+  assert.equal(starterKeys.size, 11, "devem existir exatamente 11 titulares distintos");
+  for (const k of starterKeys) {
+    assert.ok(squadKeys.has(k), `titular ${k} deve estar presente em squad23`);
+  }
+});

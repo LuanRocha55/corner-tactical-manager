@@ -17,9 +17,18 @@ import {
   normalizeTeamName,
   getCompetitionLogoHTML,
   getMatchNoteColor,
+  uiIcon,
 } from "../ui/uiGraphics.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "../ui/teams.js";
 import { getLeagueDisplayName, isFemaleLeague } from "../core/leagueCatalog.js";
+import { loadOpponentData } from "../match/matchEngine.js";
+import {
+  renderPosPill,
+  renderOvrBadge,
+  renderSpecificSkillPills,
+  sortByDisplayPosition,
+} from "../ui/cardComponents.js";
+import { showCustomModal } from "../ui/uiModal.js";
 
 function finalizeZones(rawZones, tableLen) {
   if (!tableLen || tableLen <= 0) return [];
@@ -619,6 +628,9 @@ export async function renderLeagueData() {
 
     const tr = document.createElement("tr");
     tr.className = `standings-team-row${t.isUser ? " standings-user-row" : ""}`;
+    tr.setAttribute("tabindex", "0");
+    tr.setAttribute("title", "Clique para ver elenco e habilidades específicas");
+    tr.setAttribute("role", "button");
     const posToneClass = `standings-pos--${zone ? zone.tone : "neutral"}`;
     tr.innerHTML = `
             <td class="standings-pos-cell ${posToneClass}">${i + 1}º</td>
@@ -632,6 +644,57 @@ export async function renderLeagueData() {
             <td>${t.p}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf}</td><td>${t.ga}</td>
             <td style="font-weight: bold;">${t.gd > 0 ? "+" + t.gd : t.gd}</td>
         `;
+    const openClubSquad = async () => {
+      let clubPlayers = [];
+      let clubLabel = normalizeTeamName(t.name);
+      if (t.isUser) {
+        clubPlayers = ((await Storage.getSquad()) || []).filter(Boolean);
+      } else {
+        const opp = await loadOpponentData(t.id, data);
+        clubLabel = normalizeTeamName(opp?.name || t.name);
+        clubPlayers = (opp?.fullSquad || opp?.squad || []).filter(Boolean);
+      }
+      const ordered = sortByDisplayPosition(clubPlayers);
+      const rowsHtml = ordered.length
+        ? ordered
+            .map((p) => {
+              const pos = p.aptitude?.[0] || "?";
+              const ovr = Math.round(Number(p.ovr ?? p.rating) || 70);
+              return `<div class="league-club-squad-row">
+                <div class="league-club-squad-id">
+                  ${renderPosPill(pos)}
+                  <strong class="league-club-squad-name">${escapeHtml(p.name || "--")}</strong>
+                  <span class="league-club-squad-age">${p.age || 25}a</span>
+                  ${renderOvrBadge(ovr, 0)}
+                </div>
+                ${renderSpecificSkillPills(p, { limit: 3, showArchetype: true, showWeakFoot: true, compact: true })}
+              </div>`;
+            })
+            .join("")
+        : `<div style="color: #8a8a8a; padding: 18px; text-align: center;">Elenco indisponível para este clube.</div>`;
+      showCustomModal(
+        `<div style="max-width: 720px; width: 100%; text-align: left;">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+            ${getTeamLogoHTML(clubLabel, currentDiv.name, 36)}
+            <div>
+              <strong style="font-size:1.05rem; color:#fff;">${escapeHtml(clubLabel)}</strong>
+              <div style="font-size:0.75rem; color:#94a3b8;">${escapeHtml(getLeagueDisplayName(currentDiv.name))} · ${ordered.length} atletas</div>
+            </div>
+          </div>
+          <div class="league-club-squad-list">${rowsHtml}</div>
+        </div>`,
+        "alert",
+        "btn-primary",
+      );
+      loadBadgesLazy();
+    };
+    tr.onclick = openClubSquad;
+    tr.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openClubSquad();
+      }
+    };
     frag.appendChild(tr);
   });
   tbody.appendChild(frag);
@@ -723,9 +786,10 @@ export async function renderFixtures(forceUpdateParams = false) {
               ? `<span class="fixture-comp-badge fixture-comp-badge--continental">Continental</span>`
               : `<span class="fixture-comp-badge fixture-comp-badge--league">Liga</span>`;
 
+        const venueTag = `<span class="fixture-venue-badge ${item.isHome ? "is-home" : "is-away"}">${item.isHome ? "Casa" : "Fora"}</span>`;
         const roundHeader = document.createElement("div");
         roundHeader.className = "fixture-date-header";
-        roundHeader.innerHTML = `<span class="fixture-date-left">${compTag}<span>${escapeHtml(item.dateDisplay)} · ${escapeHtml(item.title)}</span></span>${statusLabel}`;
+        roundHeader.innerHTML = `<span class="fixture-date-left">${compTag}${venueTag}<span>${escapeHtml(item.dateDisplay)} · ${escapeHtml(item.title)}</span></span>${statusLabel}`;
 
         const homeTeamName = normalizeTeamName(item.homeName);
         const awayTeamName = normalizeTeamName(item.awayName);
@@ -834,7 +898,7 @@ export async function renderContinental() {
   const title = document.getElementById("continentalTitle");
   if (!container) return;
   if (!data || !data.continentalCup) {
-    if (title) title.textContent = "🌍 Copa Continental";
+    if (title) title.innerHTML = `${uiIcon("globe", 18)} <span>Copa Continental</span>`;
     container.innerHTML =
       `<div class="league-empty-state">Crie uma nova Liga para gerar a Copa Continental!</div>`;
     return;
@@ -859,7 +923,7 @@ export async function renderContinental() {
     const winnerName = getTeamName(data.continentalCup.winner);
     const banner = document.createElement("div");
     banner.className = "cup-champion-banner";
-    banner.innerHTML = `<span>🏆 O <strong>${escapeHtml(normalizeTeamName(winnerName))}</strong> é o Campeão da ${escapeHtml(normalizeTeamName(data.continentalCup.name))}!</span>`;
+    banner.innerHTML = `<span>${uiIcon("trophy", 16)} O <strong>${escapeHtml(normalizeTeamName(winnerName))}</strong> é o Campeão da ${escapeHtml(normalizeTeamName(data.continentalCup.name))}!</span>`;
     container.appendChild(banner);
   }
 
@@ -1019,7 +1083,7 @@ export async function renderCup() {
   const cupTitleEl = document.querySelector("#leagueCupContent .league-panel-title");
   if (!container) return;
   if (!data || !data.cup) {
-    if (cupTitleEl) cupTitleEl.textContent = "🏆 Chaveamento da Copa";
+    if (cupTitleEl) cupTitleEl.innerHTML = `${uiIcon("trophy", 18)} <span>Chaveamento da Copa</span>`;
     container.innerHTML =
       `<div class="league-empty-state">Crie uma nova Liga para gerar a Copa Nacional!</div>`;
     return;
@@ -1047,7 +1111,7 @@ export async function renderCup() {
     const winnerName = getTeamName(data.cup.winner);
     const banner = document.createElement("div");
     banner.className = "cup-champion-banner";
-    banner.innerHTML = `<span>🏆 O <strong>${escapeHtml(normalizeTeamName(winnerName))}</strong> é o Campeão da ${escapeHtml(cupName)}!</span>`;
+    banner.innerHTML = `<span>${uiIcon("trophy", 16)} O <strong>${escapeHtml(normalizeTeamName(winnerName))}</strong> é o Campeão da ${escapeHtml(cupName)}!</span>`;
     container.appendChild(banner);
   }
 

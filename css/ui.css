@@ -101,7 +101,7 @@
   color: var(--text);
 }
 .stats-player-pos {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   color: var(--text-dim);
   margin-left: 5px;
   font-weight: 600;
@@ -128,7 +128,7 @@
   position: relative;
 }
 .reserve-item-pos {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   background: var(--surface-3);
   color: var(--text);
   padding: 2px 5px;
@@ -173,7 +173,7 @@
   transition: width 0.3s ease;
 }
 .reserve-item-footer {
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   color: var(--text-muted);
   margin-top: 2px;
 }
@@ -277,7 +277,7 @@
   padding: 5px 14px;
   margin-bottom: 16px;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 2.2px;
   text-transform: uppercase;
@@ -365,87 +365,94 @@
   left: 0;
   width: 100%;
   height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
   background:
     radial-gradient(ellipse 70% 50% at 50% 0%, rgba(16, 229, 140, 0.1), transparent 65%),
     var(--bg);
   z-index: 10001;
-  padding: 24px;
+  padding: 14px 20px;
   overflow-y: auto;
 }
 .setup-card-inner {
   max-width: 620px;
   width: 100%;
-  padding: 40px;
-  border-radius: 24px;
+  margin: auto;
+  padding: 20px 26px;
+  border-radius: 20px;
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--specular), var(--shadow-lg);
 }
 .setup-header-inner {
   text-align: center;
-  margin-bottom: 30px;
+  margin-bottom: 14px;
 }
 .setup-icon {
-  width: 3.75rem;
-  height: 3.75rem;
+  width: 2rem;
+  height: 2rem;
   color: var(--accent);
-  margin-bottom: 14px;
-  filter: drop-shadow(0 0 18px rgba(16, 229, 140, 0.3));
+  margin-bottom: 6px;
+  filter: drop-shadow(0 0 14px rgba(16, 229, 140, 0.3));
 }
 .setup-title {
   font-family: var(--font-display);
-  font-size: 2.7rem;
+  font-size: 1.75rem;
   font-weight: 900;
-  letter-spacing: 1.5px;
+  letter-spacing: 1px;
   color: var(--text);
   margin: 0;
+  line-height: 1.1;
 }
 .setup-subtitle {
-  margin-top: 5px;
+  margin: 3px 0 0;
+  font-size: 0.85rem;
   color: var(--text-muted);
 }
 .setup-body-inner {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 12px;
 }
 .setup-label {
   display: block;
-  margin-bottom: 10px;
-  font-size: 0.72rem;
-  letter-spacing: 1px;
+  margin-bottom: 6px;
+  font-size: 0.7rem;
+  letter-spacing: 0.9px;
   font-weight: 800;
   color: var(--accent);
 }
 .setup-input {
   width: 100%;
-  padding: 14px 16px;
+  padding: 10px 14px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 10px;
   color: var(--text);
-  font-size: 0.98rem;
+  font-size: 0.92rem;
 }
 .setup-playstyle-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  gap: 8px;
 }
 .setup-actions {
   display: flex;
-  gap: 14px;
-  margin-top: 10px;
+  gap: 12px;
+  margin-top: 4px;
 }
 .btn-back-setup {
   flex: 1;
-  padding: 16px;
+  padding: 12px 14px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--text-muted);
   border-radius: 12px;
   font-weight: 800;
   cursor: pointer;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 .btn-back-setup:hover {
   color: var(--text);
@@ -454,14 +461,14 @@
 }
 .btn-next-setup {
   flex: 2;
-  padding: 16px;
+  padding: 12px 16px;
   background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
   border: none;
   color: #03150e;
   border-radius: 12px;
   font-weight: 900;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 0.95rem;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
     0 12px 28px rgba(16, 229, 140, 0.25);
@@ -634,7 +641,7 @@
 }
 .pv-compare-label {
   color: var(--danger);
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 800;
 }
 .pv-compare-select {
@@ -801,7 +808,7 @@
   gap: 6px;
   padding: 5px 11px;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.7px;
   text-transform: uppercase;
@@ -1138,22 +1145,18 @@
 }
 
 .ts-league-logo-box {
-  width: 60px;
-  height: 60px;
+  width: 64px;
+  height: 64px;
   flex-shrink: 0;
   margin-bottom: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 14px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  padding: 6px;
 }
 
 .ts-league-logo-img {
-  max-width: 48px;
-  max-height: 48px;
+  max-width: 64px;
+  max-height: 64px;
   object-fit: contain;
 }
 
@@ -1191,7 +1194,7 @@
 }
 
 .ts-league-raw {
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   color: var(--text-dim);
   margin-top: 3px;
 }
@@ -1200,40 +1203,30 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
+  gap: 14px;
   margin-top: auto;
   padding-top: 12px;
 }
 
 .ts-pill {
-  font-size: 0.66rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--text-muted);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  padding: 3px 8px;
-  border-radius: 6px;
   font-variant-numeric: tabular-nums;
 }
 
 .ts-pill-ovr {
-  color: var(--card-accent);
-  background: color-mix(in srgb, var(--card-accent) 14%, transparent);
-  border-color: color-mix(in srgb, var(--card-accent) 34%, transparent);
+  color: color-mix(in srgb, var(--card-accent) 60%, #fff);
   font-weight: 800;
 }
 
 .ts-league-header-badge {
   width: 46px;
   height: 46px;
-  border-radius: 12px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  padding: 5px;
 }
 
 .ts-league-header-title {
@@ -1261,6 +1254,8 @@
   padding: 20px 34px 36px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+  /* Liga com quatro fileiras rola; antes o cartão encolhia e o OVR sumia. */
+  grid-auto-rows: max-content;
   gap: 14px;
   align-content: start;
 }
@@ -1301,17 +1296,12 @@
 }
 
 .ts-team-crest-stage {
-  width: 68px;
-  height: 68px;
-  margin: 0 auto 12px;
-  position: relative;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 16px;
-  background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.06), rgba(2, 6, 23, 0.35));
-  border: 1px solid var(--border);
-  padding: 6px;
 }
 
 .ts-team-name {
@@ -1324,13 +1314,8 @@
 }
 
 .ts-ovr-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: 999px;
   font-family: var(--font-display);
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-weight: 900;
   letter-spacing: 0.4px;
   font-variant-numeric: tabular-nums;
@@ -1573,7 +1558,7 @@
   border-radius: 999px;
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
 }
 

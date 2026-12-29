@@ -548,8 +548,8 @@ test("Navigation: switchMainView alterna corretamente todas as 13 telas, header/
     assert.equal(mockDom.mainContent.scrollTop, 0);
 
     for (const [otherView, otherElId] of Object.entries(viewToElementId)) {
-      // O Painel de 16/12 é uma grade sem rolagem, como as telas da partida.
-      const expectedDisplay = otherView === view ? (view === "dashboard" ? "grid" : "block") : "none";
+      // Painel (16/12) e Mercado (17/12) são grades sem rolagem, como as telas da partida.
+      const expectedDisplay = otherView === view ? (["dashboard", "transfer"].includes(view) ? "grid" : "block") : "none";
       assert.equal(
         mockDom.byId.get(otherElId).style.display,
         expectedDisplay,
@@ -967,9 +967,9 @@ test("SquadSync: garantia de cobertura dá LD/LE/PD/PE como secundária sem troc
   assert.deepEqual(SquadSyncMod.ensureWideCoveragePlayers(squad), [], "idempotente com cobertura completa");
 });
 
-test("SquadSync: cache de clubes sincronizados usa a chave v3 (posições erradas não voltam)", () => {
+test("SquadSync: cache de clubes sincronizados usa a chave v4 (invalida elencos OVR 84 e posições antigas)", () => {
   const src = fs.readFileSync(path.resolve(__dirname, "../script/core/squadSync.js"), "utf8");
-  assert.match(src, /API_CLUB_CACHE_KEY\s*=\s*"fut_club_api_sync_v3"/);
+  assert.match(src, /API_CLUB_CACHE_KEY\s*=\s*"fut_club_api_sync_v4"/);
 });
 
 test("Criação de save: league_api vem marcado e em evidência; outras opções agrupadas e funcionais", () => {
@@ -2158,7 +2158,7 @@ test("Graves: Voltar com regra única (ícone, rótulo com destino e destino pre
   }
   // Os Voltar estáticos do index.html usam a mesma seta e dizem o destino.
   const staticBacks = [...sources["index.html"].matchAll(/<button[^>]*\bbtn-back\b[^>]*>([\s\S]*?)<\/button>/g)];
-  assert.ok(staticBacks.length >= 6, `poucos botões Voltar padronizados: ${staticBacks.length}`);
+  assert.ok(staticBacks.length >= 5, `poucos botões Voltar padronizados: ${staticBacks.length}`);
   for (const [, inner] of staticBacks) {
     assert.match(inner, /data-lucide="arrow-left"/);
     assert.match(inner, /Voltar (?:ao|à|aos|às) /);
@@ -2168,7 +2168,6 @@ test("Graves: Voltar com regra única (ícone, rótulo com destino e destino pre
 
   assert.equal(BackNav.backLabel("dashboard"), "Voltar ao Painel");
   assert.equal(BackNav.backLabel("table"), "Voltar ao Elenco");
-  assert.equal(BackNav.backLabel("marketSearch"), "Voltar à Busca");
 
   // Perfil do jogador: o rótulo mostra a tela de origem, a mesma que goBackView usa.
   ViewsMod.resetViewState();
@@ -2178,15 +2177,8 @@ test("Graves: Voltar com regra única (ícone, rótulo com destino e destino pre
   ViewsMod.goBackView("dashboard");
   assert.equal(ViewsMod.getCurrentView(), "table");
 
-  // Mercado: em Minhas Vendas o Voltar vai para a busca; ao reabrir o Mercado, volta ao Painel.
-  const marketBack = mockDom.byId.get("navTransferDashboardBtn");
-  BackNav.setBackButton(marketBack, "marketSearch");
-  assert.equal(marketBack.dataset.backTo, "marketSearch");
-  assert.match(marketBack.innerHTML, /Voltar à Busca/);
-  ViewsMod.switchMainView("transfer");
-  assert.equal(marketBack.dataset.backTo, "dashboard");
-  assert.match(marketBack.innerHTML, /Voltar ao Painel/);
-  assert.match(sources["script/ui/uiEvents.js"], /backTo === "marketSearch"[\s\S]{0,120}transferTabBuyBtn/);
+  // Mercado (17/12): sem Voltar próprio, sai pelas abas do cabeçalho como o Painel.
+  assert.doesNotMatch(sources["index.html"], /navTransferDashboardBtn/);
 });
 
 test("Graves: Painel abre sem piscar o menu e o cabeçalho não muda de lugar", () => {
@@ -2256,7 +2248,7 @@ test("Médios: Carregar Jogo com rodapé fixo, fontes, setas, capitão, emojis e
   // 7. Linhas de tabela só parecem clicáveis quando abrem algo.
   assert.match(css, /\.roster-table tr\s*{\s*cursor: default;/);
   assert.match(css, /\.roster-table tr\.is-clickable:hover/);
-  assert.match(read("script/ui/uiTableView.js"), /tr\.classList\.add\("is-clickable"\);\s*[\s\S]{0,4000}tr\.onclick/);
+  assert.match(read("script/ui/uiTableView.js"), /tr\.classList\.add\("is-clickable"\);\s*[\s\S]{0,6000}tr\.onclick/);
 });
 
 test("Baixos: xG, dinheiro, OVR inteiro, pós-jogo na ordem do placar, saída única e Mercado vazio", async () => {
@@ -2311,11 +2303,11 @@ test("Baixos: xG, dinheiro, OVR inteiro, pós-jogo na ordem do placar, saída ú
   assert.match(html, /<span class="nowrap">Corner Tactical Manager<\/span> &bull; <span class="nowrap">Simulador Tático de Futebol<\/span>/);
   assert.match(css, /\.subtitle-main {\s*text-wrap: balance;/);
 
-  // Mercado: estado vazio padrão (busca inicial, filtros sem resultado, sem vendas, sem propostas).
+  // Mercado: toda lista vazia diz o que aconteceu e o que fazer.
   assert.match(Cards.renderEmptyState("search", "Nada"), /class="empty-state"[\s\S]*Nada/);
   assert.match(html, /id="transferResultsList"[\s\S]{0,400}class="empty-state"/);
-  const market = read("script/core/transferMarket.js");
-  assert.ok((market.match(/renderEmptyState\(/g) || []).length >= 4);
+  const market = read("script/ui/marketView.js");
+  assert.ok((market.match(/\bempty\("/g) || []).length >= 4);
 });
 
 test("Contratos: zerado sai de graça respeitando 11 atletas e goleiro; renovação custa 3 salários", async () => {
@@ -2473,9 +2465,9 @@ test("Sem clube: liberado vai para a lista do Mercado por 6 meses", async () => 
   const core = fs.readFileSync(path.resolve(__dirname, "../script/core/appCore.js"), "utf8");
   assert.match(core, /toFreeAgentEntries\(departedByContract, coach\.currentDate/);
   assert.match(core, /if \(monthsToClose > 0\) \{\s*coach\.freeAgents = pruneFreeAgents/);
-  const market = fs.readFileSync(path.resolve(__dirname, "../script/core/transferMarket.js"), "utf8");
-  assert.match(market, /Sem clube \(agentes livres\)/);
-  assert.match(market, /signFreeAgent\(p\.faId\)/);
+  const market = fs.readFileSync(path.resolve(__dirname, "../script/ui/marketView.js"), "utf8");
+  assert.match(market, /free: \["sf", "Sem clube"\]/);
+  assert.match(market, /signFreeAgent\(d\.free\)/);
   const editor = fs.readFileSync(path.resolve(__dirname, "../script/player/playerEditor.js"), "utf8");
   assert.match(editor, /contractMonths: FREE_AGENT_CONTRACT_MONTHS/);
 });
@@ -2579,8 +2571,13 @@ test("Temporada: save legado anuncia antes, restaura backup e repõe o goleiro a
   const coach = await StorageMod.getCoachInfo();
   coach.freeAgents = [{ player: { retiresAfterSeason: 2027 } }, { player: { name: "Disponível" } }];
   coach.proposals = [{ playerId: 1 }, { playerId: 2 }];
+  const away = (id, extra) => ({ player: { id, name: "Emprestado " + id, nationality: "Brazil", ovr: 70, age: 20, goals: 9, aptitude: ["MC"], ...extra }, club: "X", since: "2027-02-01", until: "2027-12-31", option: 0, games: 0, noteSum: 0 });
+  coach.market = { loansOut: [away(901), away(902, { age: 38, retiresAfterSeason: 2027 })] };
   await StorageMod.saveCoachInfo(coach);
   const report = await AppCore.advanceSeason({ showModal: false, league: second });
+  await AppCore.advanceSeason({ showModal: false, league: second });
+  const loans = (await StorageMod.getCoachInfo()).market.loansOut;
+  assert.deepEqual(loans.map((l) => [l.player.id, l.player.age, l.player.goals]), [[901, 21, 0]], "emprestado vira o ano uma vez só, e quem ia parar para");
   const roster = await StorageMod.getSquad();
   assert.match(report.join(" "), /Atleta 1<\/strong> se aposentou/);
   assert.equal(roster.some((p) => p.id === 1), false);
@@ -2593,6 +2590,73 @@ test("Temporada: save legado anuncia antes, restaura backup e repõe o goleiro a
   assert.deepEqual(updated.proposals, [{ playerId: 2 }]);
   assert.deepEqual(updated.freeAgents, [{ player: { name: "Disponível" } }]);
   assert.ok(updated.retiredPlayers.some((p) => p.name === "Atleta 1" && p.nationality === "Brazil"));
+});
+
+test("Temporada encerrada: Data FIFA e amistoso não passam do início da próxima temporada", async () => {
+  const Cal = await import("../script/core/fifaCalendar.js");
+  const AppCore = await import("../script/core/appCore.js");
+  const eu = { baseYear: 2025, startMonth: 7 };
+  const br = { baseYear: 2026, startMonth: 0 };
+  assert.equal(Cal.capAtNextSeason("2026-06-27", "2026-07-04", eu, { calendarType: "eu" }), "2026-07-01");
+  assert.equal(Cal.capAtNextSeason("2026-05-16", "2026-05-23", eu, { calendarType: "eu" }), "2026-05-23");
+  assert.equal(Cal.capAtNextSeason("2026-12-14", "2027-01-04", br, { calendarType: "br" }), "2027-01-01");
+  assert.equal(Cal.capAtNextSeason("2026-07-11", "2026-07-18", eu, { calendarType: "eu" }), "2026-07-11", "save já adiantado não volta");
+  assert.equal(Cal.capAtNextSeason("2026-06-27", "2026-07-04", null, {}), "2026-07-04", "sem liga, sem limite");
+
+  const play = async (compType) => {
+    await StorageMod.clearAll();
+    await StorageMod.createSlot("Fim", "eu.json", "Clube");
+    await StorageMod.saveCoachInfo({ careerSeed: 5, currentDate: "2026-06-27", calendarType: "eu", teamFile: "eu.json" });
+    await StorageMod.saveSquad(Array.from({ length: 11 }, (_, i) => ({ id: i + 1, name: "Atleta " + i, ovr: 70, age: 24, aptitude: [i ? "MC" : "GOL"], number: i + 1 })));
+    await StorageMod.saveLeagueData({ ...eu, currentRound: 39, divisions: [] });
+    assert.equal(await AppCore.initSystem(), true);
+    await AppCore.applyMatchResults({ 1: 7 }, [], [], [], [], [], {}, compType);
+    return (await StorageMod.getCoachInfo()).currentDate;
+  };
+  assert.equal(await play("friendly"), "2026-07-01");
+  assert.equal(await play("league"), "2026-07-04", "jogo oficial segue o calendário normal");
+
+  const sim = fs.readFileSync(path.resolve(__dirname, "../script/simulation/simCore.js"), "utf8");
+  assert.match(sim, /seasonOver\s*\?\s*capAtNextSeason\(/, "Data FIFA usa o limite");
+  assert.ok(sim.indexOf("coachInfo.currentDate >= nextSeasonStart") < sim.indexOf("await openFIFAMatchSimulation("), "aviso vem antes da Data FIFA");
+});
+
+test("Base: jovem não repete nome de quem está no clube, emprestado ou da mesma fornada", async () => {
+  const AppCore = await import("../script/core/appCore.js");
+  const first = ["André", "Bruno", "Daniel", "Gabriel", "Hugo", "Lucas", "Mateus", "Rafael", "Tiago", "Tomás"];
+  const last = ["Alves", "Costa", "Dias", "Lima", "Martins", "Mendes", "Rocha", "Silva", "Sousa", "Vieira"];
+  const names = first.flatMap((f) => last.map((l) => f + " " + l));
+  const free = [7, 38, 61, 99].map((i) => names[i]);
+  const taken = names.filter((n) => !free.includes(n));
+  const mk = (name, i) => ({ id: i + 1, name, ovr: 70, age: 24, aptitude: [i < 2 ? "GOL" : "MC"], number: (i % 98) + 1 });
+  for (const seed of [1, 2, 3]) {
+    await StorageMod.clearAll();
+    await StorageMod.createSlot("Nomes", "eu.json", "Clube");
+    await StorageMod.saveCoachInfo({
+      careerSeed: seed, currentDate: "2026-05-31", calendarType: "eu",
+      market: { loansOut: [{ player: { ...mk(free[0], 500) }, club: "X", since: "2026-01-01", until: "2027-06-30", option: 0, games: 0, noteSum: 0 }] },
+    });
+    await StorageMod.saveSquad(taken.map(mk));
+    assert.equal(await AppCore.initSystem(), true);
+    await AppCore.advanceSeason({ showModal: false, league: { baseYear: 2025, startMonth: 7, gender: "male" } });
+    const promoted = (await StorageMod.getSquad()).filter((p) => p.academyPotential).map((p) => p.name);
+    assert.deepEqual([...promoted].sort(), free.slice(1).sort(), "semente " + seed);
+  }
+});
+
+test("Carta da torcida: abre com o papel e a coluna de confiança, inclusive em save sem o dado do jogo", async () => {
+  const { buildConversations, parseBody } = await import("../script/ui/inboxThreads.js");
+  const { paperHtml, sideHtml } = await import("../script/ui/inboxPapers.js");
+  for (const fans of [{ name: "Torcida Unida", crowd: 64, change: 4 }, { name: "Torcida Unida", crowd: 41, change: -3 }, undefined]) {
+    const [conv] = buildConversations([{ id: "fan-letter-2026-02-02", savedDate: "02/02/2026", timestamp: 1, title: "Carta", desc: "", longDesc: "Vamos juntos.", fans }]);
+    assert.equal(conv.style, "fans");
+    const ctx = { coach: { currentDate: "2026-02-02", crowdConfidence: 60, teamName: "Clube" }, schedule: [], update: 0, choice: 0 };
+    assert.ok(paperHtml(conv, conv.updates[0].msg, parseBody("Vamos juntos."), ctx).length > 0);
+    const side = sideHtml(conv, ctx);
+    assert.match(side, /Confiança hoje/);
+    assert.match(side, /60 · /);
+    assert.equal(side.includes("Depois do jogo"), Boolean(fans));
+  }
 });
 
 test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na ficha", async (t) => {
@@ -2660,8 +2724,16 @@ test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na fic
   assert.match(txt, /2 Amarelos 1 Vermelhos 1 Sem sofrer gol 8,1 Última nota/, "goleiro: jogos sem sofrer gol no lugar de desarmes");
   assert.match(txt, /Liga 2 1 1 6,9 1 0 Copa 1 0 1 8,1 1 1/);
   assert.doesNotMatch(rich, /detailRadarChart|detailStatsNumbers/, "atributos uma vez só: sem radar nem números repetidos");
-  const order = ["detailCondition", "detailAttributeBars", "detailSeasonStats"].map((id) => rich.indexOf(`id="${id}"`));
-  assert.ok(order.every((i, k) => i > (order[k - 1] ?? -1)), "Posição e Condição no topo, atributos abaixo, temporada na coluna do meio");
+  const order = ["detailCondition", "detailAttributeBars", "detailSeasonStats", "detailSpecificSkills"].map((id) => rich.indexOf(`id="${id}"`));
+  assert.ok(order.every((i, k) => i > (order[k - 1] ?? -1)), "Posição e Condição no topo, atributos abaixo, temporada e habilidades específicas na coluna central");
+  for (const areaCls of ["pd-area-condition", "pd-area-attrs", "pd-area-season", "pd-area-skills", "pd-area-contract", "pd-area-manage"]) {
+    assert.ok(rich.includes(areaCls), `ficha individual deve incluir classe ${areaCls}`);
+  }
+  const viewsCss = fs.readFileSync(path.resolve(__dirname, "../css/views.css"), "utf8");
+  assert.match(viewsCss, /\.player-detail-grid\s*\{[^}]*grid-template-areas:[^}]*"condition season contract"[^}]*"attrs\s+skills manage"/s);
+  assert.doesNotMatch(rich, /class="spec-meta-bar"/, "ficha individual não duplica barra meta dentro de habilidades específicas");
+  const { renderDetailedSkillsGrid } = await import(pathToFileURL(path.resolve(__dirname, "../script/ui/cardComponents.js")).href);
+  assert.match(renderDetailedSkillsGrid({ ...youth, aptitude: ["CA"] }), /class="spec-meta-bar"/, "renderDetailedSkillsGrid padrão (Mercado) mantém barra meta");
   assert.equal(AppCore.formatAcademyPotential({ academyPotential: [70, 82] }), "70–82 OVR");
 });
 
@@ -2880,4 +2952,463 @@ test("PNG da Prancheta: cores de color-mix viram rgba na cópia do html2canvas",
   assert.equal(P.srgbColorToRgba("rgb(1, 2, 3)"), "rgb(1, 2, 3)");
   const events = fs.readFileSync(path.resolve(__dirname, "../script/ui/uiEvents.js"), "utf8");
   assert.match(events, /exportPitchPng\(/, "o botão PNG passa pela exportação com conversão de cor");
+});
+
+test("Pós-jogo: MVP é idêntico entre tela dedicada, notícia do Inbox e histórico (inclusive quando é adversário)", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  await StorageMod.createSlot("PosJogoMVP", "vasco.json", "Vasco da Gama");
+  await StorageMod.saveCoachInfo({
+    name: "Teste MVP",
+    teamName: "Vasco da Gama",
+    teamFile: "vascodagama.json",
+    currentDate: "2026-01-10",
+    budget: 20000000,
+    calendarType: "br",
+    archivedNews: [],
+  });
+  const extraEls = {
+    postMatchView: createMockElement("div", "postMatchView"),
+    postMatchBand: createMockElement("div", "postMatchBand"),
+    postMatchBody: createMockElement("div", "postMatchBody"),
+    postMatchConfirmBtn: createMockElement("button", "postMatchConfirmBtn"),
+  };
+  const origGet = globalThis.document.getElementById;
+  const origFrag = globalThis.document.createDocumentFragment;
+  globalThis.document.getElementById = (id) => extraEls[id] || origGet(id);
+  globalThis.document.createDocumentFragment = () => createMockElement("#document-fragment");
+  let recordedMvp = null;
+  const userSquad = [
+    { id: 1, name: "Léo Jardim", aptitude: ["GOL"], status: "titular", ovr: 78 },
+    { id: 2, name: "Vegetti", aptitude: ["CA"], status: "titular", ovr: 78 },
+  ];
+  const oppPlayers = [
+    { id: 91, name: "Artilheiro Rival", aptitude: ["CA"], ovr: 80 },
+  ];
+  try {
+    const postPromise = MatchPostGameMod.handleMatchPostGame({
+      competitionName: "Brasileirão Série A",
+      homeScore: 0,
+      awayScore: 3,
+      matchInfo: { home: "Vasco da Gama", away: "Rival FC" },
+      currentOpponent: { name: "Rival FC", ovr: 78 },
+      homePlayedIds: new Set([1, 2]),
+      homeScorersIds: [],
+      homeCards: [],
+      homeScorers: [],
+      awayScorers: ["Artilheiro Rival", "Artilheiro Rival", "Artilheiro Rival"],
+      homeAssists: [],
+      awayAssists: [],
+      leagueData: null,
+      currentMatchDate: "2026-01-10",
+      homeInjuriesList: [],
+      homeFitnessTracker: {},
+      homeAssistsIds: [],
+      homeTacklesIds: [],
+      isLeagueMatch: false,
+      isCupMatch: false,
+      isContinentalMatch: false,
+      awayActivePlayers: oppPlayers,
+      closeSimulationView: () => {},
+      squad: userSquad,
+      applyMatchResults: async () => {},
+      registerMatchResult: async (_h, _a, _hs, _as, opts) => {
+        recordedMvp = opts.mvp;
+      },
+      liveRatings: { 1: 5.5, 2: 6.0 },
+      ratingsFinalized: true,
+      matchSeed: 12345,
+      matchEvents: {},
+    });
+    for (let i = 0; i < 40 && typeof extraEls.postMatchConfirmBtn.onclick !== "function"; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    assert.equal(typeof extraEls.postMatchConfirmBtn.onclick, "function", "botão confirmar ligado");
+    extraEls.postMatchConfirmBtn.onclick();
+    await postPromise;
+    const inbox = await StorageMod.getInbox();
+    const msg = inbox.find((m) => m.type === "match-result");
+    assert.equal(recordedMvp, "Artilheiro Rival", "histórico registra o rival como MVP");
+    assert.ok(msg && msg.desc.includes("MVP: Artilheiro Rival"), `inbox desc divergente: ${msg?.desc}`);
+    assert.ok(msg.longDesc.includes("<strong>MVP:</strong> Artilheiro Rival"), `inbox longDesc divergente: ${msg.longDesc}`);
+    assert.ok(extraEls.postMatchBody.innerHTML.includes("Artilheiro Rival"), "tela pós-jogo exibe o mesmo MVP");
+    assert.match(extraEls.postMatchBody.innerHTML, /MVP<\/span><b>Artilheiro Rival<\/b>/);
+    await new Promise((r) => setTimeout(r, 30));
+  } finally {
+    globalThis.document.getElementById = origGet;
+    if (origFrag === undefined) delete globalThis.document.createDocumentFragment;
+    else globalThis.document.createDocumentFragment = origFrag;
+  }
+});
+
+test("Pós-jogo: posições exibidas nas notas preservam as posições táticas do pré-jogo", async () => {
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  await StorageMod.createSlot("PosJogoPos", "vasco.json", "Vasco da Gama");
+  await StorageMod.saveCoachInfo({
+    name: "Teste Pos",
+    teamName: "Vasco da Gama",
+    teamFile: "vascodagama.json",
+    currentDate: "2026-01-12",
+    budget: 20000000,
+    calendarType: "br",
+    archivedNews: [],
+  });
+  const extraEls = {
+    postMatchView: createMockElement("div", "postMatchView"),
+    postMatchBand: createMockElement("div", "postMatchBand"),
+    postMatchBody: createMockElement("div", "postMatchBody"),
+    postMatchConfirmBtn: createMockElement("button", "postMatchConfirmBtn"),
+  };
+  const origGet = globalThis.document.getElementById;
+  const origFrag = globalThis.document.createDocumentFragment;
+  globalThis.document.getElementById = (id) => extraEls[id] || origGet(id);
+  globalThis.document.createDocumentFragment = () => createMockElement("#document-fragment");
+  try {
+    const postPromise = MatchPostGameMod.handleMatchPostGame({
+      competitionName: "Brasileirão Série A",
+      homeScore: 1,
+      awayScore: 1,
+      matchInfo: { home: "Vasco da Gama", away: "Rival FC" },
+      currentOpponent: { name: "Rival FC", ovr: 78 },
+      homePlayedIds: new Set([1]),
+      homeScorersIds: [],
+      homeCards: [],
+      homeScorers: [],
+      awayScorers: [],
+      homeAssists: [],
+      awayAssists: [],
+      leagueData: null,
+      currentMatchDate: "2026-01-12",
+      homeInjuriesList: [],
+      homeFitnessTracker: {},
+      homeAssistsIds: [],
+      homeTacklesIds: [],
+      isLeagueMatch: false,
+      isCupMatch: false,
+      isContinentalMatch: false,
+      awayActivePlayers: [{ id: 91, name: "Meia Rival", aptitude: ["MEI"], ovr: 79 }],
+      homePlayedPos: { 1: "PE" },
+      awayPlayedPos: { "Meia Rival": "MD" },
+      closeSimulationView: () => {},
+      squad: [{ id: 1, name: "Meia Vasco", aptitude: ["MEI"], status: "titular", ovr: 78 }],
+      applyMatchResults: async () => {},
+      registerMatchResult: async () => {},
+      liveRatings: { 1: 7.0 },
+      ratingsFinalized: true,
+      matchSeed: 777,
+      matchEvents: {},
+    });
+    for (let i = 0; i < 40 && typeof extraEls.postMatchConfirmBtn.onclick !== "function"; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    const html = extraEls.postMatchBody.innerHTML;
+    assert.match(html, /class="mx-pp">PE<\/span><span class="mx-pn">Meia Vasco/, "usuário mantém slot PE do pré-jogo");
+    assert.match(html, /class="mx-pp">MD<\/span><span class="mx-pn">Meia Rival/, "adversário mantém slot MD do pré-jogo");
+    extraEls.postMatchConfirmBtn.onclick();
+    await postPromise;
+    await new Promise((r) => setTimeout(r, 30));
+  } finally {
+    globalThis.document.getElementById = origGet;
+    if (origFrag === undefined) delete globalThis.document.createDocumentFragment;
+    else globalThis.document.createDocumentFragment = origFrag;
+  }
+});
+
+test("Decimais em pt-BR: vírgula nas notas do histórico e xG com duas casas no pós-jogo", () => {
+  assert.equal(
+    MatchPostGameMod.formatPostGameStats(
+      { homePossession: 55, homeShots: 10, awayShots: 5, homeXG: 1.5, awayXG: 0 },
+      true,
+    ),
+    "Posse 55% x 45% | Chutes 10 x 5 | xG 1,50 x 0,00",
+  );
+  const renderSrc = fs.readFileSync(path.resolve(__dirname, "../script/ui/render.js"), "utf8");
+  assert.doesNotMatch(renderSrc, /ratingHistory\.join\(/, "ratingHistory não deve exibir ponto decimal cru");
+  const syncSrc = fs.readFileSync(path.resolve(__dirname, "../script/core/squadSync.js"), "utf8");
+  assert.doesNotMatch(syncSrc, /realRating\.toFixed\(2\)\s*→/, "nota de log de sync deve usar vírgula decimal");
+});
+
+test("UI sem emojis: index.html, css/ e módulos fora de simCore não contêm emojis pictográficos", () => {
+  const root = path.resolve(__dirname, "..");
+  const walk = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const full = path.join(dir, e.name);
+      return e.isDirectory() ? walk(full) : [full];
+    });
+  const files = [
+    path.join(root, "index.html"),
+    ...walk(path.join(root, "css")).filter((f) => f.endsWith(".css")),
+    ...walk(path.join(root, "script")).filter((f) => f.endsWith(".js") && !f.endsWith("simCore.js")),
+  ];
+  const emojiRe = /\p{Extended_Pictographic}/u;
+  for (const file of files) {
+    const src = fs.readFileSync(file, "utf8");
+    assert.doesNotMatch(src, emojiRe, `emoji encontrado em ${path.relative(root, file)}`);
+  }
+});
+
+test("Pós-jogo: duas colunas de notas usam a mesma escala (dense simétrico e fonte fixa)", async () => {
+  const css = fs.readFileSync(path.resolve(__dirname, "../css/matchScreens.css"), "utf8");
+  const denseRule = css.match(/\.mx-notes\.dense\s+\.mx-pr\s*\{([^}]*)\}/);
+  assert.ok(denseRule, "regra .mx-notes.dense .mx-pr existe");
+  assert.doesNotMatch(denseRule[1], /font-size\s*:/, ".mx-notes.dense .mx-pr não deve diminuir font-size");
+
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  await StorageMod.createSlot("PosJogoDense", "vasco.json", "Vasco da Gama");
+  await StorageMod.saveCoachInfo({
+    name: "Teste Dense",
+    teamName: "Vasco da Gama",
+    teamFile: "vascodagama.json",
+    currentDate: "2026-01-12",
+    budget: 20000000,
+    calendarType: "br",
+    archivedNews: [],
+  });
+  const extraEls = {
+    postMatchView: createMockElement("div", "postMatchView"),
+    postMatchBand: createMockElement("div", "postMatchBand"),
+    postMatchBody: createMockElement("div", "postMatchBody"),
+    postMatchConfirmBtn: createMockElement("button", "postMatchConfirmBtn"),
+  };
+  const origGet = globalThis.document.getElementById;
+  const origFrag = globalThis.document.createDocumentFragment;
+  globalThis.document.getElementById = (id) => extraEls[id] || origGet(id);
+  globalThis.document.createDocumentFragment = () => createMockElement("#document-fragment");
+  try {
+    const homeSquad = Array.from({ length: 16 }, (_, i) => ({
+      id: i + 1,
+      name: `Vasco ${i + 1}`,
+      aptitude: [i === 0 ? "GOL" : "MC"],
+      status: i < 11 ? "titular" : "reserva",
+      ovr: 76,
+    }));
+    const awaySquad = Array.from({ length: 11 }, (_, i) => ({
+      id: 100 + i,
+      name: `Rival ${i + 1}`,
+      aptitude: [i === 0 ? "GOL" : "MC"],
+      ovr: 75,
+    }));
+    const liveRatings = Object.fromEntries(homeSquad.map((p) => [p.id, 6.5]));
+    const postPromise = MatchPostGameMod.handleMatchPostGame({
+      competitionName: "Brasileirão Série A",
+      homeScore: 2,
+      awayScore: 0,
+      matchInfo: { home: "Vasco da Gama", away: "Rival FC" },
+      currentOpponent: { name: "Rival FC", ovr: 75 },
+      homePlayedIds: new Set(homeSquad.map((p) => p.id)),
+      homeScorersIds: [],
+      homeCards: [],
+      homeScorers: [],
+      awayScorers: [],
+      homeAssists: [],
+      awayAssists: [],
+      leagueData: null,
+      currentMatchDate: "2026-01-12",
+      homeInjuriesList: [],
+      homeFitnessTracker: {},
+      homeAssistsIds: [],
+      homeTacklesIds: [],
+      isLeagueMatch: false,
+      isCupMatch: false,
+      isContinentalMatch: false,
+      awayActivePlayers: awaySquad,
+      closeSimulationView: () => {},
+      squad: homeSquad,
+      applyMatchResults: async () => {},
+      registerMatchResult: async () => {},
+      liveRatings,
+      ratingsFinalized: true,
+      matchSeed: 999,
+      matchEvents: {},
+    });
+    for (let i = 0; i < 40 && typeof extraEls.postMatchConfirmBtn.onclick !== "function"; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    const html = extraEls.postMatchBody.innerHTML;
+    const denseCols = html.match(/class="mx-box mx-notes dense"/g) || [];
+    assert.equal(denseCols.length, 2, "ambas as colunas de notas recebem .dense quando um lado passa de 13");
+    extraEls.postMatchConfirmBtn.onclick();
+    await postPromise;
+    await new Promise((r) => setTimeout(r, 30));
+  } finally {
+    globalThis.document.getElementById = origGet;
+    if (origFrag === undefined) delete globalThis.document.createDocumentFragment;
+    else globalThis.document.createDocumentFragment = origFrag;
+  }
+});
+
+test("Calendário: descanso mínimo de 3 dias entre jogos (inclusive meio de semana consecutivo e save legado)", async () => {
+  const Cal = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/fifaCalendar.js")).href
+  );
+  const { parseGameDate } = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/appUtils.js")).href
+  );
+  // Qualquer offset e qualquer competição respeita >= 3 dias.
+  for (let offset = 0; offset <= 6; offset++) {
+    for (const comp of ["league", "cup", "continental"]) {
+      const coach = { weekDayOffset: offset };
+      const step = Cal.advanceAfterMatch(coach, comp);
+      assert.ok(step.days >= 3, `offset=${offset} comp=${comp} deu apenas ${step.days} dia(s)`);
+    }
+  }
+  // Dois meios de semana seguidos + liga: 3, 4, 7 (nunca 3, 3, 1).
+  const seqCoach = { weekDayOffset: 0 };
+  assert.deepEqual(Cal.advanceAfterMatch(seqCoach, "cup"), { days: 3, newWeek: false });
+  assert.deepEqual(Cal.advanceAfterMatch(seqCoach, "continental"), { days: 4, newWeek: true });
+  assert.deepEqual(Cal.advanceAfterMatch(seqCoach, "league"), { days: 7, newWeek: true });
+  // Save legado preso em weekDayOffset=6.
+  const legacyCoach = { weekDayOffset: 6 };
+  assert.equal(Cal.advanceAfterMatch(legacyCoach, "league").days, 4);
+
+  mockIdb.setFail(false);
+  await StorageMod.clearAll();
+  const vasco = realTeamsList.find(
+    (t) => t.name.toLowerCase().includes("vasco") && t.league === "Brasileirão Série A",
+  );
+  await StorageMod.createSlot("Descanso3Dias", vasco.file, vasco.name);
+  await StorageMod.setCurrentTeamFile(vasco.file);
+  await LeagueCoreMod.autoInitLeague();
+  const ld = await StorageMod.getLeagueData();
+  const coach = { currentDate: "2026-01-01", weekDayOffset: 0, calendarType: "br" };
+  const schedule = LeagueCoreMod.buildUserSeasonSchedule(ld, vasco.file, coach);
+  assert.ok(schedule.length >= 38);
+  for (let i = 1; i < schedule.length; i++) {
+    const prev = parseGameDate(schedule[i - 1].dateISO);
+    const cur = parseGameDate(schedule[i].dateISO);
+    const diffDays = Math.round((cur - prev) / 86400000);
+    assert.ok(
+      diffDays >= 3,
+      `intervalo curto entre ${schedule[i - 1].dateISO} (${schedule[i - 1].type}) e ${schedule[i].dateISO} (${schedule[i].type}): ${diffDays} dia(s)`,
+    );
+  }
+  assert.ok(schedule.every((s) => s.dateISO.startsWith("2026-")), "temporada brasileira continua em 2026");
+});
+
+test("Calendário do Painel: exibe selos C (Casa) e F (Fora) nas células com jogo", async () => {
+  const { calendarHtml } = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/ui/painel.js")).href
+  );
+  const res = calendarHtml({
+    currentDate: "2026-02-05",
+    calendarType: "br",
+    nextKey: "league-1",
+    schedule: [
+      {
+        key: "league-0",
+        type: "league",
+        compName: "Brasileirão Série A",
+        title: "Rodada 1",
+        year: 2026,
+        month: 1,
+        day: 1,
+        isHome: true,
+        homeName: "Vasco da Gama",
+        awayName: "Mirassol",
+        opponentName: "Mirassol",
+        played: true,
+        match: { homeScore: 2, awayScore: 1 },
+      },
+      {
+        key: "league-1",
+        type: "league",
+        compName: "Brasileirão Série A",
+        title: "Rodada 2",
+        year: 2026,
+        month: 1,
+        day: 5,
+        isHome: false,
+        homeName: "Grêmio",
+        awayName: "Vasco da Gama",
+        opponentName: "Grêmio",
+        played: false,
+        match: {},
+      },
+    ],
+  });
+  assert.match(res.html, /<span class="vn hm" aria-label="Em casa">C<\/span>/);
+  assert.match(res.html, /<span class="vn aw" aria-label="Fora de casa">F<\/span>/);
+  assert.match(res.html, /<span class="sc">2×1<\/span><span class="vn hm"/);
+});
+
+test("Elenco: coluna Jogos aparece e ordena corretamente, com habilidades específicas diferenciando jogadores", async () => {
+  const { getTopSpecificSkills, getPlayerArchetype, renderSpecificSkillPills } = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/ui/cardComponents.js")).href
+  );
+  const vasco = JSON.parse(
+    fs.readFileSync(path.resolve(__dirname, "../data/teams/vascodagama.json"), "utf8"),
+  ).squad;
+  const colidio = vasco.find((p) => p.name === "Facundo Colidio");
+  const david = vasco.find((p) => p.name === "David");
+  const gomez = vasco.find((p) => p.name === "Andrés Gómez");
+  const adson = vasco.find((p) => p.name === "Adson");
+  assert.ok(colidio && david && gomez && adson, "atacantes do Vasco encontrados");
+  const sig = (p) => `${getPlayerArchetype(p)}|${getTopSpecificSkills(p, 3).skills.map((s) => s.key).join(",")}`;
+  assert.notEqual(sig(colidio), sig(david), "Colidio e David devem ter perfis diferenciados");
+  assert.notEqual(sig(gomez), sig(adson), "Andrés Gómez e Adson devem ter perfis diferenciados");
+
+  const emojiRe = /\p{Extended_Pictographic}/u;
+  const pillsHtml = renderSpecificSkillPills(colidio, { limit: 3, showArchetype: true, showWeakFoot: true, compact: true });
+  assert.doesNotMatch(pillsHtml, emojiRe, "renderSpecificSkillPills não deve conter emojis");
+  assert.ok(getTopSpecificSkills(colidio, 3).weakFoot >= 1);
+
+  const indexHtml = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
+  assert.match(indexHtml, /data-sort="matches"[^>]*>Jogos/);
+
+  const tableMod = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/ui/uiTableView.js")).href
+  );
+  const appCore = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/appCore.js")).href
+  );
+  appCore.squad.length = 0;
+  appCore.squad.push(
+    { ...colidio, matchesPlayed: 3, group: "principal" },
+    { ...david, matchesPlayed: 9, group: "principal" },
+  );
+  const tbody = mockDom.byId.get("rosterTableBody");
+  const origFrag = globalThis.document.createDocumentFragment;
+  const origAppend = tbody.appendChild;
+  globalThis.document.createDocumentFragment = () => createMockElement("#document-fragment");
+  tbody.appendChild = (ch) => {
+    if (ch?.tagName === "#DOCUMENT-FRAGMENT") {
+      tbody.children.push(...ch.children);
+      return ch;
+    }
+    return origAppend.call(tbody, ch);
+  };
+  try {
+    tableMod.setTableGroupTab("principal");
+    tableMod.initTableEvents();
+    tableMod.renderTable();
+    const rowsHtml = tbody.children.map((r) => r.innerHTML).join("\n");
+    assert.match(rowsHtml, />3<\/td>/);
+    assert.match(rowsHtml, />9<\/td>/);
+    // Habilidades ficam só no perfil; Grupo tem só o botão, sem etiqueta repetindo a aba.
+    assert.doesNotMatch(rowsHtml, /spec-archetype|spec-pill|TIME B</);
+    assert.doesNotMatch(indexHtml, /data-sort="playstyle"/);
+    const cells = tbody.children[0].innerHTML.match(/<td/g).length;
+    const thead = indexHtml.slice(0, indexHtml.indexOf('id="rosterTableBody"'));
+    assert.equal(cells, thead.slice(thead.lastIndexOf("<thead")).match(/<th[ >]/g).length, "uma célula por coluna");
+    assert.match(rowsHtml, /group-toggle-btn[^>]*title="Descer para o Time B"/);
+    assert.doesNotMatch(rowsHtml, emojiRe, "linhas do elenco sem emojis");
+  } finally {
+    tbody.appendChild = origAppend;
+    if (origFrag === undefined) delete globalThis.document.createDocumentFragment;
+    else globalThis.document.createDocumentFragment = origFrag;
+  }
+});
+
+test("Habilidades específicas: grade detalhada usa 2x2 simétrico e 1 coluna para goleiro", () => {
+  const css = fs.readFileSync(path.resolve(__dirname, "../css/components.css"), "utf8");
+  assert.match(
+    css,
+    /\.spec-detail-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s,
+  );
+  assert.match(
+    css,
+    /\.spec-detail-grid\.is-gk\s*\{[^}]*grid-template-columns:\s*1fr/s,
+  );
 });

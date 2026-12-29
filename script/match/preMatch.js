@@ -6,28 +6,14 @@ import { Storage } from "../core/appStorage.js";
 import { getNextUserFixture, getNationalCupName, buildUserSeasonSchedule } from "../league/leagueMain.js";
 import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 import { loadOpponentData } from "./matchEngine.js";
-import { getTacticalPositions, startingElevenFor, smartAssignToSlots, isBuiltInFormation } from "../simulation/simTactics.js";
+import { getTacticalPositions, startingElevenFor, smartAssignToSlots, inferFormation } from "../simulation/simTactics.js";
+export { inferFormation };
 import { getFIFAEvent } from "../core/fifaCalendar.js";
 import { getTeamLogoHTML } from "../ui/uiGraphics.js";
 import { renderOvrBadge } from "../ui/cardComponents.js";
 import { escapeHtml, formatGameDate, normalizeStr } from "../core/appUtils.js";
 import { switchMainView } from "../ui/uiMain.js";
 import { getCompetitionTheme } from "../ui/competitionTheme.js";
-
-const LINE_OF = {
-  GOL: 0, GL: 0,
-  ZAG: 1, ZE: 1, ZD: 1, LE: 1, LD: 1,
-  VOL: 2, MC: 2, ME: 2, MD: 2, MEI: 2,
-  PE: 3, PD: 3, SA: 3, CA: 3,
-};
-
-/** Formação do adversário pelas posições dos 11 (D-M-A); 4-3-3 se não existir. */
-export function inferFormation(players) {
-  const lines = [0, 0, 0, 0];
-  (players || []).forEach((p) => { lines[LINE_OF[p?.aptitude?.[0]] ?? 2]++; });
-  const name = `${lines[1]}-${lines[2]}-${lines[3]}`;
-  return isBuiltInFormation(name) ? name : "4-3-3";
-}
 
 /**
  * Jogo da vez pela fonte única do calendário, no formato que o pré-jogo mostra.
@@ -222,7 +208,7 @@ function teamColHtml(t) {
   const best = t.xi.reduce((a, p) => (ovrOf(p, t.side) > ovrOf(a, t.side) ? p : a), t.xi[0]);
   const avg = t.xi.length ? Math.round(t.xi.reduce((s, p) => s + ovrOf(p, t.side), 0) / t.xi.length) : 0;
   const alerts = t.alerts?.length ? `<div><h4 class="mx-h4">Antes de começar</h4><div class="mx-alr">${t.alerts.map((a) => `<div><i></i>${escapeHtml(a)}</div>`).join("")}</div></div>` : "";
-  return `<div class="mx-id"><span class="mx-crest">${getTeamLogoHTML(t.name, "", 44)}</span><div><h2 title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</h2><small>${t.role}</small>${t.side === "user" ? '<span class="mx-mine">SEU TIME</span>' : ""}</div><span class="mx-fm">${escapeHtml(t.formation)}</span></div>
+  return `<div class="mx-id"><span class="mx-crest">${getTeamLogoHTML(t.name, "", 56)}</span><div><h2 title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</h2><small>${t.role}</small>${t.side === "user" ? '<span class="mx-mine">SEU TIME</span>' : ""}</div><span class="mx-fm">${escapeHtml(t.formation)}</span></div>
 <div class="mx-kvs"><div class="mx-kv"><span>OVR médio</span><b>${avg}</b></div><div class="mx-kv"><span>Destaque</span><b class="sm">${best ? `${escapeHtml(surname(best.name))} · ${ovrOf(best, t.side)}` : "—"}</b></div><div class="mx-kv"><span>Técnico</span><b class="sm${t.coach ? "" : " na"}">${escapeHtml(t.coach || "—")}</b></div><div class="mx-kv"><span>Posição${t.pos ? "" : "<small>sem jogos na temporada</small>"}</span><b${t.pos ? "" : ' class="na"'}>${t.pos ? `${t.pos}º` : "—"}</b></div></div>
 ${alerts}${formHtml(t.results)}${outsHtml(t.squad)}`;
 }

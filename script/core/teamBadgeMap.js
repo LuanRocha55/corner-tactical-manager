@@ -1,4 +1,5 @@
 import { normalizeStr } from "./appUtils.js";
+import { TEAM_CRESTS } from "./teamCrestData.js";
 
 /**
  * Traduz abreviações e nomes fictícios (ex.: EA FC Serie A / Premier League)
@@ -333,7 +334,6 @@ const RAW_ESPN_TEAM_IDS = {
   "América Mineiro": 6154,
   "América-MG": 6154,
   Athletic: 20851,
-  "Athletic Club": 20851,
   "Atlético Goianiense": 10357,
   "Atlético-GO": 10357,
   Avaí: 9966,
@@ -363,6 +363,16 @@ for (const [name, id] of Object.entries(RAW_ESPN_TEAM_IDS)) {
   TEAM_ESPN_IDS.set(normalizeStr(name), id);
 }
 
+const CREST_BY_NAME = new Map(
+  Object.entries(TEAM_CRESTS).map(([name, ref]) => [normalizeStr(name).trim(), ref]),
+);
+
+function crestUrl(ref) {
+  if (typeof ref === "number") return `https://a.espncdn.com/i/teamlogos/soccer/500/${ref}.png`;
+  if (/^d\d+$/.test(ref)) return `https://a.espncdn.com/i/teamlogos/soccer/500-dark/${ref.slice(1)}.png`;
+  return ref;
+}
+
 export function getTeamBadgeFallbackUrls(teamName) {
   if (!teamName) return [];
   const cleaned = cleanClubNameForKey(teamName);
@@ -374,6 +384,17 @@ export function getTeamBadgeFallbackUrls(teamName) {
   const pushUnique = (url) => {
     if (url && !candidates.includes(url)) candidates.push(url);
   };
+
+  // Nome exato primeiro (com o "(Fem)"): evita trocar clubes de nome parecido,
+  // como Athletic Club (Bilbao) e Athletic (MG).
+  const curated =
+    CREST_BY_NAME.get(normalizeStr(String(teamName)).trim()) ??
+    CREST_BY_NAME.get(normCleaned) ??
+    CREST_BY_NAME.get(normExpanded);
+  if (curated !== undefined) {
+    pushUnique(crestUrl(curated));
+    if (/^d\d+$/.test(curated)) pushUnique(crestUrl(Number(curated.slice(1))));
+  }
 
   // Prioriza ESPN CDN (confiável e sem bloqueio cross-origin) antes da API-Sports
   const directEspn = TEAM_ESPN_IDS.get(normCleaned);

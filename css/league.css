@@ -157,7 +157,7 @@
   gap: 10px;
   padding: 6px 14px;
   color: var(--text-dim);
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -173,6 +173,55 @@
 
 .roster-table tr.standings-user-row {
   background: rgba(16, 229, 140, 0.09);
+}
+
+.roster-table tr.standings-team-row {
+  cursor: pointer;
+}
+
+.roster-table tr.standings-team-row:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.league-club-squad-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.league-club-squad-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.league-club-squad-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.league-club-squad-name {
+  color: #fff;
+  font-size: 0.86rem;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.league-club-squad-age {
+  color: #94a3b8;
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 
 .roster-table td.standings-pos-cell {
@@ -655,7 +704,7 @@
 }
 
 .continental-qual-tag {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -673,7 +722,7 @@
 }
 
 .continental-group-table th {
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   color: var(--text-dim);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -807,7 +856,7 @@
 .fixture-comp-badge {
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -831,10 +880,31 @@
   border: 1px solid rgba(56, 189, 248, 0.32);
 }
 
+.fixture-venue-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fixture-venue-badge.is-home {
+  background: rgba(46, 229, 157, 0.14);
+  color: var(--accent, #2ee59d);
+  border: 1px solid rgba(46, 229, 157, 0.35);
+}
+
+.fixture-venue-badge.is-away {
+  background: rgba(148, 163, 184, 0.14);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
 .fixture-status-pill {
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 0.66rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1041,7 +1111,7 @@
 }
 
 .season-history-scorer-label {
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;

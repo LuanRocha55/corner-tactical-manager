@@ -14,7 +14,6 @@ export const BACK_DESTINATIONS = {
   finance: "às Finanças",
   teamStats: "às Estatísticas",
   inbox: "à Caixa de Entrada",
-  marketSearch: "à Busca",
   mainMenu: "ao Menu",
   coachProfile: "ao Perfil",
   gender: "à Modalidade",

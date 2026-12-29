@@ -323,7 +323,7 @@ async function fullRun(seed = 424242) {
   const c = countingRng(seed);
   const sim = await openVasco(seed, { rng: c.rng });
   let guard = 0;
-  while (sim.getSnapshot().minute < 90 && guard++ < 80) await sim.stepMinute();
+  while (!sim.getSnapshot().isMatchEnded && guard++ < 120) await sim.stepMinute();
   const snap = sim.getSnapshot();
   sim.stop();
   return { snap, draws: c.counter.draws };
@@ -373,7 +373,7 @@ async function playtestFatia1() {
     "narração e estatísticas visíveis juntas, lado a lado");
 
   let guard = 0;
-  while (!(sim.getSnapshot().minute === 45) && guard++ < 40) await sim.stepMinute();
+  while (!sim.getSnapshot().isHalfTime && guard++ < 60) await sim.stepMinute();
   see("intervalo em cartão, nada abre sozinho", shown("simMatchCard") && /Intervalo/.test(elements.simMatchCard.innerHTML) && shown("simGameView") && !shown("simBenchView"),
     `cartão "${elements.simMatchCard.innerHTML.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 90)}…"; tela continua no jogo`);
   elements.startSimBtn.onclick();
@@ -467,7 +467,7 @@ async function playtestFatia3() {
   const sim = await openVasco();
   const possSeen = [];
   let guard = 0;
-  while (sim.getSnapshot().minute < 90 && guard++ < 80) {
+  while (!sim.getSnapshot().isMatchEnded && guard++ < 120) {
     await sim.stepMinute();
     if (possSeen.length < 3) possSeen.push(`${elements.simTime.innerText}: posse ${elements.statPossession.innerHTML.match(/<span class="sim-stat-num">(\d+%)<\/span>/g)?.map((x) => x.replace(/<[^>]*>/g, "")).join(" - ")}, passes ${elements.statPasses.innerHTML.match(/<span class="sim-stat-num">(\d+)<\/span>/g)?.map((x) => x.replace(/\D/g, "")).join("-")}`);
   }
@@ -496,7 +496,7 @@ async function playtestFatia3() {
   see("narrador sem número zerado", zeros.length === 0, `${L.filter((e) => /Narrador:/.test(e.text)).length} comentários do narrador, ${zeros.length} com número zerado`);
   const goalsLeft = elements.simHomeScorers.innerHTML.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
   see("artilheiros com minuto", snap.homeScorers.every((n) => new RegExp(`${n} \\d+`).test(goalsLeft)), `"${goalsLeft}"`);
-  see("relógio encerrado", elements.simTime.innerText === "Encerrado · 90'", `"${elements.simTime.innerText}"`);
+  see("relógio encerrado", /^Encerrado · 90(\+\d+)?'$/.test(elements.simTime.innerText), `"${elements.simTime.innerText}"`);
   sim.stop();
 
   // Fora de casa: mandante primeiro.
@@ -513,7 +513,7 @@ async function playtestFatia3() {
   const frozen = live.getClockMinute();
   const label = elements.simTime.innerText;
   await sleep(250);
-  see("pausa imediata com indicador", live.getClockMinute() === frozen && /^Pausado · \d+'$/.test(label),
+  see("pausa imediata com indicador", live.getClockMinute() === frozen && /^Pausado · \d+(\+\d+)?'$/.test(label),
     `relógio parado em ${frozen}' por 250ms; rótulo "${label}"`);
   elements.pauseSimBtn.onclick();
   await sleep(120);
@@ -576,21 +576,21 @@ async function playtestAjustes() {
   // Banco: cards compactos e Gestão de Campo mais larga.
   const out = elements.subOutList.innerHTML;
   const oneRow = (out.match(/class="sim-sub-row"/g) || []).length === 11 && !/<\/div>\s*<div class="sim-sub-energy"/.test(out.replace(/<div class="sim-sub-row-meta">[\s\S]*?<\/div>/g, ""));
-  see("cards compactos", oneRow, "posição, nome, 2 atributos, OVR e energia numa linha só");
+  see("cards compactos", oneRow, "posição, nome, 2 habilidades, OVR e energia numa linha só");
   see("Banco em 3 colunas da maquete", /id="simBenchView" class="mx-bench"[\s\S]*class="mx-main3"/.test(html) && /id="simMiniPitch"/.test(bench) && /id="simSwapOut"/.test(bench),
     "Tática | Em campo (campinho + SAI/ENTRA) | Reservas");
 
-  // Card com os 2 melhores atributos do próprio jogador.
-  const { topAttributes } = await import("../script/ui/cardComponents.js");
-  const fmtTop = (p) => topAttributes(p).map((a) => `${a.label} ${a.val}`).join(", ");
+  // Card com as 2 melhores habilidades específicas do próprio jogador.
+  const { bestSpecificSkills, renderDetailedSkillsGrid } = await import("../script/ui/cardComponents.js");
+  const fmtTop = (p) => bestSpecificSkills(p).map((a) => `${a.label} ${a.val}`).join(", ");
   const cardAttrs = [...out.matchAll(/title="([^"]+)">\s*<div class="sim-sub-row">[\s\S]*?<span class="sim-sub-attrs">([\s\S]*?)<\/span>\s*<div class="sim-sub-row-meta"/g)]
-    .map((m) => [m[1], [...m[2].matchAll(/>(\S+) <b>(\d+)<\/b>/g)].map((x) => `${x[1]} ${x[2]}`).join(", ")]);
+    .map((m) => [m[1], [...m[2].matchAll(/<span>([^<]+)<\/span> <b>(\d+)<\/b>/g)].map((x) => `${x[1]} ${x[2]}`).join(", ")]);
   const cardsOk = cardAttrs.length === 11 && cardAttrs.every(([name, txt]) => txt === fmtTop(appCore.squad.find((p) => p.name === name)) && txt.split(", ").length === 2);
   const benchHave = (elements.subInList.innerHTML.match(/<span class="sim-sub-attrs"><span class="sim-sub-attr"/g) || []).length;
   const real = JSON.parse(read("data/teams/vascodagama.json")).squad;
   const realSample = real.filter((p) => ["GOL", "ZE", "MC", "CA", "PE"].includes(p.aptitude?.[0])).slice(0, 5).map((p) => `${p.name} (${p.aptitude[0]}) ${fmtTop(p)}`);
-  const realOk = real.every((p) => topAttributes(p).map((a) => a.val).join() === Object.values(p.stats).map(Number).sort((a, b) => b - a).slice(0, 2).join());
-  see("2 melhores atributos no card", cardsOk && benchHave > 0 && realOk && real.every((p) => topAttributes(p).length === 2),
+  const realOk = real.every((p) => bestSpecificSkills(p).map((a) => a.val).join() === [...renderDetailedSkillsGrid(p, { showMetaBar: false }).matchAll(/<b>(\d+)<\/b>/g)].map((m) => Number(m[1])).sort((a, b) => b - a).slice(0, 2).join());
+  see("2 melhores habilidades no card", cardsOk && benchHave > 0 && realOk && real.every((p) => bestSpecificSkills(p).length === 2),
     `11 titulares e ${benchHave} reservas, cada card = os 2 maiores da ficha (ex.: ${cardAttrs[0]?.[0]}: ${cardAttrs[0]?.[1]}); elenco real do Vasco (${real.length}): ${realSample.join("; ")}`);
 
   // Mini-campo: arrastar para formação torta, clique segue funcionando, formação arruma.
@@ -636,7 +636,7 @@ async function playtestAjustes() {
   const c = countingRng(424242);
   const sim2 = await openVasco(424242, { rng: c.rng });
   let guard = 0;
-  while (sim2.getSnapshot().minute < 90 && guard++ < 80) {
+  while (!sim2.getSnapshot().isMatchEnded && guard++ < 120) {
     await sim2.stepMinute();
     if (guard === 5) for (const i of [2, 5, 8]) drag(i, spotOf(i), [15 + i * 5, 20 + i * 4]);
   }

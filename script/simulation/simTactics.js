@@ -268,6 +268,53 @@ export function getTacticalPositions(formation, customFormations = null, strict 
 
 export const isBuiltInFormation = (name) => getTacticalPositions(name, null, true) !== null;
 
+const INFER_LINE_OF = {
+  GOL: 0, GL: 0,
+  ZAG: 1, ZE: 1, ZD: 1, LE: 1, LD: 1,
+  VOL: 2, MC: 2, ME: 2, MD: 2, MEI: 2,
+  PE: 3, PD: 3, SA: 3, CA: 3,
+};
+
+const INFER_CANDIDATES = [
+  "4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "3-4-3",
+  "4-5-1", "4-1-4-1", "5-3-2", "5-4-1", "4-2-4",
+];
+
+/**
+ * Formação do adversário pelas posições dos 11 (D-M-A).
+ * Se a contagem exata não for uma formação nativa, escolhe a nativa
+ * que melhor encaixa as aptidões naturais (evita improvisações desnecessárias).
+ */
+export function inferFormation(players) {
+  const list = (players || []).filter(Boolean);
+  const lines = [0, 0, 0, 0];
+  list.forEach((p) => { lines[INFER_LINE_OF[p?.aptitude?.[0]] ?? 2]++; });
+  const exact = `${lines[1]}-${lines[2]}-${lines[3]}`;
+  if (isBuiltInFormation(exact)) return exact;
+
+  let bestName = "4-3-3";
+  let bestScore = -1;
+  for (const name of INFER_CANDIDATES) {
+    const slots = getTacticalPositions(name);
+    const assigned = smartAssignToSlots(list, name);
+    let score = 0;
+    for (let i = 0; i < slots.length; i++) {
+      const p = assigned[i];
+      if (!p) continue;
+      const slotPos = normalizePos(slots[i].pos);
+      const apt = (p.aptitude || ["MC"]).map(normalizePos);
+      if (apt[0] === slotPos) score += 4;
+      else if (apt.includes(slotPos)) score += 2;
+      else if (getRole(apt[0]) === getRole(slotPos)) score += 1;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestName = name;
+    }
+  }
+  return bestName;
+}
+
 /** XI na ordem dos slots: tática da Prancheta fica como está; senão, encaixe automático. */
 export function startingElevenFor(players, formation, customFormations = null) {
   const preserved = Array.isArray(customFormations?.[formation]) && customFormations[formation].length === 11;

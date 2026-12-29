@@ -1,7 +1,10 @@
 // Camada de armazenamento multi-backend com auto-reparo e backup portátil
+import { removeFromVault, syncVault, touchVault, vaultActive } from "./saveVaultClient.js";
+
 const MIRROR_PREFIX = "ctm_bk_";
 const LAST_BACKUP_KEY = "ctm_last_backup_at";
 const MAX_MIRROR_CHARS = 1_500_000;
+const MAX_POST_MATCH_REPORTS = 40;
 
 const CRITICAL_MIRROR_SUFFIXES = [
   "activeSaveSlot",
@@ -30,6 +33,7 @@ export const SLOT_DATA_KEYS = [
   "inboxMessages",
   "internationalData",
   "customSquads",
+  "postMatchReports",
 ];
 
 const _memoryStore = new Map();
@@ -159,6 +163,13 @@ function slotKey(slotId, key) {
   return !slotId || slotId === "default" ? key : `${slotId}_${key}`;
 }
 
+// Carreira dona de uma chave: "save_123_ab_coachInfo" → "save_123_ab".
+function slotOfKey(key) {
+  const suffix = SLOT_DATA_KEYS.find((k) => key === k || key.endsWith(`_${k}`));
+  if (!suffix) return null;
+  return key === suffix ? "default" : key.slice(0, -suffix.length - 1);
+}
+
 const get = async (key) => {
   const idb = getIdb();
   if (idb && typeof idb.get === "function") {
@@ -197,7 +208,9 @@ const get = async (key) => {
   return null;
 };
 
-const set = async (key, value) => {
+// Grava sem avisar o cofre em arquivo. Falso quando o IndexedDB recusou a gravação.
+const put = async (key, value) => {
+  let ok = true;
   _memoryStore.set(key, value);
 
   const idb = getIdb();
@@ -207,6 +220,7 @@ const set = async (key, value) => {
       _idbHealthy = true;
     } catch (err) {
       _idbHealthy = false;
+      ok = false;
       console.warn(`[Storage] IDB set falhou para ${key}:`, err?.message);
     }
   } else {
@@ -214,6 +228,13 @@ const set = async (key, value) => {
   }
 
   writeMirror(key, value);
+  return ok;
+};
+
+const set = async (key, value) => {
+  await put(key, value);
+  const owner = slotOfKey(key);
+  if (owner) touchVault(owner);
 };
 
 const del = async (key) => {
@@ -267,7 +288,64 @@ export const Storage = {
     _teamsListCache = null;
   },
 
+  /** Junta as carreiras deste navegador com o cofre em arquivo. Falso quando não há cofre. */
+  async syncSaves() {
+    const readAll = async (id) => {
+      const data = {};
+      for (const key of SLOT_DATA_KEYS) {
+        const val = await get(slotKey(id, key));
+        if (val !== undefined && val !== null) data[key] = val;
+      }
+      return data;
+    };
+    const writeAll = async (id, data) => {
+      for (const key of SLOT_DATA_KEYS) {
+        if (data[key] === undefined || data[key] === null) await del(slotKey(id, key));
+        else if (!(await put(slotKey(id, key), data[key]))) throw new Error("o navegador recusou a gravação");
+      }
+    };
+    return syncVault({
+      slots: () => this.getSlots(),
+      read: async (id) => {
+        const meta = (await this.getSlots()).find((s) => s.id === id);
+        return meta ? { meta, data: await readAll(id) } : null;
+      },
+      write: async ({ meta, data }) => {
+        await writeAll(meta.id, data);
+        const slots = await this.getSlots();
+        await this.saveSlotsList([...slots.filter((s) => s.id !== meta.id), meta]);
+      },
+      forget: (id) => this._dropSlot(id),
+      // Quem está jogando continua na própria versão, agora com id novo.
+      fork: async (id) => {
+        const copy = generateSlotId();
+        await writeAll(copy, await readAll(id));
+        const slots = await this.getSlots();
+        const meta = slots.find((s) => s.id === id);
+        await this.saveSlotsList([...slots, { ...meta, id: copy, name: `${meta.name} (outra cópia)` }]);
+        if ((await this.getActiveSlot()) === id) await this.setActiveSlot(copy);
+        return copy;
+      },
+      adoptDefault: async () => {
+        const slots = await this.getSlots();
+        const old = slots.find((s) => s.id === "default");
+        if (!old) return null;
+        const id = generateSlotId();
+        await writeAll(id, await readAll("default"));
+        await this.saveSlotsList(slots.map((s) => (s === old ? { ...s, id } : s)));
+        if ((await this.getActiveSlot()) === "default") await this.setActiveSlot(id);
+        return {
+          id,
+          dropOldKeys: async () => {
+            for (const key of SLOT_DATA_KEYS) await del(key);
+          },
+        };
+      },
+    });
+  },
+
   async clearAll() {
+    for (const slot of await this.getSlots()) await removeFromVault(slot.id);
     await clear();
     _activeSlot = "default";
     _teamsListCache = null;
@@ -314,6 +392,11 @@ export const Storage = {
   },
 
   async deleteSlot(id) {
+    await this._dropSlot(id);
+    await removeFromVault(id);
+  },
+
+  async _dropSlot(id) {
     const slots = await this.getSlots();
     const filtered = slots.filter((s) => s.id !== id);
     await this.saveSlotsList(filtered);
@@ -483,6 +566,19 @@ export const Storage = {
     return _inboxWriteQueue;
   },
 
+  // --- PÓS-JOGO PARA REVER PELO INBOX (só os últimos, para não pesar no save) ---
+  async getPostMatchReport(messageId) {
+    const reports = (await get(await this.k("postMatchReports"))) || [];
+    return reports.find((r) => r.id === messageId)?.report || null;
+  },
+  async getPostMatchReportIds() {
+    return ((await get(await this.k("postMatchReports"))) || []).map((r) => r.id);
+  },
+  async savePostMatchReport(messageId, report) {
+    const reports = (await get(await this.k("postMatchReports"))) || [];
+    await set(await this.k("postMatchReports"), [...reports, { id: messageId, report }].slice(-MAX_POST_MATCH_REPORTS));
+  },
+
   // --- CACHE DE ESCUDOS (BADGES) ---
   async getBadgeFromCache(name) {
     const cache = (await get("fut_badge_cache")) || {};
@@ -577,6 +673,7 @@ export const Storage = {
       idbHealthy: _idbHealthy,
       mirrorAvailable,
       slotCount: slots.length,
+      vault: vaultActive(),
       lastBackupAt,
     };
   },
@@ -614,6 +711,7 @@ export const Storage = {
       inboxMessages: raw.inboxMessages || [],
       internationalData: raw.internationalData,
       customSquads: raw.customSquads || {},
+      postMatchReports: raw.postMatchReports || [],
     };
   },
 
@@ -768,6 +866,7 @@ export const Storage = {
       inboxMessages: payload.inboxMessages,
       internationalData: payload.internationalData,
       customSquads: payload.customSquads,
+      postMatchReports: payload.postMatchReports,
     };
 
     for (const [key, val] of Object.entries(singleMap)) {

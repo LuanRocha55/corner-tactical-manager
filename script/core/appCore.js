@@ -8,15 +8,17 @@ import {
   initSeasonObjectives,
   evaluateObjectives,
   rollSeasonAgenda,
+  settleExpiredEvents,
   getEventRNG,
   initEventsState,
   maybeOfferMonthEvent,
 } from "./careerEvents.js";
+import { writeFanLetter } from "./fanLetters.js";
+import { describeInjury, drawInjury } from "./injuries.js";
 import { showCustomModal } from "../ui/uiModal.js";
+import { runMarketTick, postMarketNews } from "./marketData.js";
 import {
   calculateMarketValue,
-  isTransferWindowOpen,
-  getPlayerMarketValue,
   formatMoney,
   parseGameDate,
   toGameDateStr,
@@ -29,9 +31,12 @@ import {
   getFormOvrDelta,
 } from "./appUtils.js";
 import { processMonthlyFinances, toFreeAgentEntries, pruneFreeAgents, calculateClubAverageOvr } from "./financeEngine.js";
+import { applyGroupEffects, getClubMood } from "./clubMood.js";
+import { advanceContracts, closeContractsSeason } from "./clubContracts.js";
+import { checkRolePromises } from "./rolePromises.js";
 import { getLeagueInfo } from "./leagueCatalog.js";
 import { formatNationalityPt } from "./i18nPtBr.js";
-import { advanceAfterMatch, getSeasonStartDate } from "./fifaCalendar.js";
+import { advanceAfterMatch, capAtNextSeason, getSeasonStartDate } from "./fifaCalendar.js";
 import { dbgToast } from "../ui/uiUtils.js";
 import {
   migrateSquadGroups,
@@ -134,6 +139,7 @@ export function healSquad() {
       p.matchStatus = "normal";
       delete p.suspensionGames;
       delete p.injuryGames;
+      delete p.injury;
       updated = true;
     }
     if (p.yellowCards) {
@@ -160,7 +166,8 @@ export function setMatchInfo(info = {}) {
 /**
  * Registra o resultado no histórico e salva no Storage.
  * `userScore`/`oppScore` são sempre do ponto de vista do usuário;
- * `isHome` define a ordem mandante x visitante exibida.
+ * `isHome` define a ordem mandante x visitante exibida; `nextGame`
+ * ({ opponent, isHome }) é o compromisso seguinte, citado na carta da torcida.
  */
 export async function registerMatchResult(
   userTeam,
@@ -176,6 +183,7 @@ export async function registerMatchResult(
     scorers = null,
     seed = null,
     userMatch = false,
+    nextGame = null,
   } = {},
 ) {
   const stored = (await Storage.getMatchHistory()) || matchHistory || [];
@@ -218,10 +226,8 @@ export async function registerMatchResult(
       const matchKey = `${gameDate ?? ""}|${oppTeam}|${userScoreNum}|${oppScoreNum}`;
       if (coachInfo.confidenceLastMatchKey !== matchKey) {
         // Painel: variação da confiança "desde o último jogo" parte deste ponto.
-        coachInfo.confidenceBeforeLastMatch = {
-          board: coachInfo.boardConfidence,
-          crowd: coachInfo.crowdConfidence,
-        };
+        coachInfo.confidenceBeforeLastMatch = getClubMood(coachInfo);
+        applyGroupEffects(coachInfo, { squad: Math.sign(margin) }, { source: "resultado-partida" });
         if (margin > 0) {
           // Vitória
           const crowdDelta = margin >= 3 ? 3 : 2;
@@ -268,7 +274,17 @@ export async function registerMatchResult(
         }
         checkUltimato(coachInfo);
         coachInfo.confidenceLastMatchKey = matchKey;
+        const letter = writeFanLetter(coachInfo, {
+          date: gameDate || coachInfo.currentDate,
+          opponent: oppTeam,
+          isHome,
+          userScore: userScoreNum,
+          oppScore: oppScoreNum,
+          change: coachInfo.crowdConfidence - coachInfo.confidenceBeforeLastMatch.crowd,
+          nextGame,
+        });
         await Storage.saveCoachInfo(coachInfo);
+        if (letter) await Storage.appendInboxMessage(letter);
       }
     }
   }
@@ -298,7 +314,7 @@ export function applyStatDeltaToOvr(p, prevCalc, nextCalc) {
   syncPlayerOvrFromForm(p);
 }
 
-function replaceUnavailableStarter(unavailablePlayer) {
+export function replaceUnavailableStarter(unavailablePlayer) {
   const idx = squad.indexOf(unavailablePlayer);
   if (idx === -1 || idx >= 11) return;
   const pos = unavailablePlayer.aptitude?.[0];
@@ -368,6 +384,7 @@ export async function applyMatchResults(
         if (left <= 0) {
           p.matchStatus = "normal";
           delete p[key];
+          if (wasInjured) delete p.injury;
           if (wasInjured) recoveredNames.push(p.name);
         } else {
           p[key] = left;
@@ -497,7 +514,8 @@ export async function applyMatchResults(
     if (p) {
       p.matchStatus = "injury";
       p.injuryGames = 1 + careerRNG("injury", injuryDateKey, inj.id).int(0, 2);
-      newlyInjured.push({ name: p.name, games: p.injuryGames });
+      p.injury = drawInjury(injuryDateKey, inj.id);
+      newlyInjured.push({ name: p.name, games: p.injuryGames, ...p.injury });
       replaceUnavailableStarter(p);
       updated = true;
     }
@@ -527,6 +545,11 @@ export async function applyMatchResults(
       // Liga = fim de semana (fecha a semana); Copa/continental = meio de semana.
       const step = advanceAfterMatch(coach, compType);
       d.setDate(d.getDate() + step.days);
+      // Amistoso só existe sem jogo oficial pela frente: não passa da próxima temporada.
+      if (compType === "friendly") {
+        const capped = capAtNextSeason(coach.currentDate, toGameDateStr(d), await Storage.getLeagueData(), coach);
+        d.setTime(parseGameDate(capped).getTime());
+      }
       coach.currentDate = toGameDateStr(d);
       const monthsToClose = Math.max(0, Math.min(12, monthIdx(d) - lastClosed));
       coach.lastClosedMonthIdx = monthIdx(d);
@@ -552,6 +575,8 @@ export async function applyMatchResults(
       let monthlyFin = null;
       for (let m = 0; m < monthsToClose; m++) {
         validSquad.forEach((p) => {
+          // Emprestado ao clube: quem manda no prazo é o empréstimo.
+          if (p.loan) return;
           if (p.contractMonths === undefined) p.contractMonths = 24;
           if (p.contractMonths > 0) p.contractMonths--;
           if (p.contractMonths === 6 || p.contractMonths === 1) {
@@ -576,6 +601,13 @@ export async function applyMatchResults(
           : { ...fin, lastPayroll: fin.payrollExpense };
       }
 
+      const contracts = advanceContracts(coach, validSquad, monthsToClose);
+      contracts.messages.push(...checkRolePromises(coach, validSquad, advanceCareerOnly ? {} : safeRatings));
+      if (monthlyFin) {
+        monthlyFin.sponsorIncome += contracts.sleeveIncome;
+        monthlyFin.netMonthly += contracts.sleeveIncome;
+      }
+
       // Lista "Sem clube": vence quem passou 6 meses sem ser contratado e
       // entra quem acabou de sair por fim de contrato.
       if (monthsToClose > 0) {
@@ -594,65 +626,30 @@ export async function applyMatchResults(
         ensureCaptain();
       }
 
-      // Se a janela estiver aberta, chance de propostas para jogadores listados
-      if (isTransferWindowOpen(coach.currentDate, coach.calendarType || "eu")) {
-        if (!coach.proposals) coach.proposals = [];
-        const listedPlayers = validSquad.filter(
-          (p) => p.transferStatus && p.transferStatus !== "none",
-        );
-        const myTeamNorm = normalizeStr(coach.teamName || "");
-        const buyerClubs = [
-          "Real Madrid",
-          "Chelsea",
-          "Manchester City",
-          "Flamengo",
-          "Palmeiras",
-          "Al-Hilal",
-          "Juventus",
-          "PSG",
-          "Bayern",
-          "Liverpool",
-        ].filter((c) => normalizeStr(c) !== myTeamNorm);
-
-        listedPlayers.forEach((p, idx) => {
-          // Propostas com a semente da carreira (data + jogador).
-          const offerRng = careerRNG("proposal", coach.currentDate, p.id);
-          if (buyerClubs.length > 0 && offerRng.next() < 0.3) {
-            const club = buyerClubs[Math.floor(offerRng.next() * buyerClubs.length)];
-            const type = p.transferStatus === "transfer" ? "Compra" : "Empréstimo";
-            const variance = 0.9 + offerRng.next() * 0.2;
-            const mv = getPlayerMarketValue(p);
-            const offerValue =
-              type === "Empréstimo"
-                ? Math.round(mv * (0.15 + offerRng.next() * 0.1) * variance)
-                : Math.round(mv * variance);
-
-            if (!coach.proposals.some((pr) => pr.playerId === p.id && pr.from === club)) {
-              coach.proposals.push({
-                id: Date.now() + idx * 1000 + Math.floor(offerRng.next() * 1000),
-                playerId: p.id,
-                playerName: p.name,
-                from: club,
-                value: offerValue,
-                type: type,
-                date: coach.currentDate,
-              });
-            }
-          }
-        });
-      }
+      // Mercado: prazos, empréstimos, pré-contratos e propostas por quem está à venda.
+      const marketNews = await runMarketTick(coach);
       // Elenco antes do coach: quem saiu para "Sem clube" não pode ficar
       // gravado nos dois lugares se o app fechar entre as gravações.
       await saveToLocal();
       await Storage.saveCoachInfo(coach);
 
       const gameDateLabel = formatGameDateShort(coach.currentDate);
+      await postMarketNews(marketNews, coach);
+      for (const msg of contracts.messages) await Storage.appendInboxMessage(msg);
 
       // Oferta de evento de decisão do mês (se houver agenda da temporada).
+      // Antes dela, decisões com prazo vencido recebem a opção padrão.
+      try {
+        const settled = await settleExpiredEvents(coach, coach.currentDate);
+        if (settled.length > 0) await Storage.saveCoachInfo(coach);
+      } catch (e) {
+        console.error("[careerEvents] settleExpiredEvents:", e?.message);
+      }
       if (monthsToClose > 0) {
         try {
           const leagueData = await Storage.getLeagueData();
-          await maybeOfferMonthEvent(coach, leagueData, coach.currentDate);
+          const offered = await maybeOfferMonthEvent(coach, leagueData, coach.currentDate);
+          if (offered) await Storage.saveCoachInfo(coach);
         } catch (e) {
           console.error("[careerEvents] maybeOfferMonthEvent:", e?.message);
         }
@@ -743,10 +740,11 @@ export async function applyMatchResults(
           color: "#ff4444",
           title: `Boletim Médico: ${newlyInjured.length} Lesão(ões)`,
           desc: newlyInjured.map((x) => `${escapeHtml(x.name)} (${x.games} jogo(s))`).join(", "),
-          longDesc: `O departamento médico confirmou desfalques após a última partida:<br><br>${newlyInjured.map((x) => `• <strong>${escapeHtml(x.name)}</strong>: previsão de afastamento de <strong>${x.games}</strong> partida(s)`).join("<br>")}`,
+          longDesc: `O departamento médico confirmou desfalques após a última partida:<br><br>${newlyInjured.map((x) => `• <strong>${escapeHtml(x.name)}</strong>: ${describeInjury(x).text}, previsão de afastamento de <strong>${x.games}</strong> partida(s)`).join("<br>")}`,
           actionLabel: "AJUSTAR PRANCHETA",
           actionView: "pitch",
           savedDate: gameDateLabel,
+          injured: newlyInjured,
         });
       }
       if (newlySuspended.length > 0) {
@@ -883,7 +881,7 @@ export function saveTacticsToLocal() {
 }
 
 export async function initSystem(initialSquad) {
-  dbgToast("📂 Carregando dados do save...", "#333");
+  dbgToast("Carregando dados do save...", "#333");
   try {
     Object.keys(matchInfo).forEach((k) => delete matchInfo[k]);
     activePlayerId = null;
@@ -958,11 +956,11 @@ export async function initSystem(initialSquad) {
       formations = {};
     }
 
-    dbgToast("✅ Sistema pronto!", "#1a5c2a");
+    dbgToast("Sistema pronto!", "#1a5c2a");
     return true;
   } catch (err) {
     console.error("Erro no initSystem:", err);
-    dbgToast("❌ Erro ao iniciar: " + err.message, "#8b0000");
+    dbgToast("Erro ao iniciar: " + err.message, "#8b0000");
     return err.message;
   }
 }
@@ -1017,7 +1015,18 @@ const ACADEMY_FIRST_NAMES = {
 };
 const ACADEMY_LAST_NAMES = ["Alves", "Costa", "Dias", "Lima", "Martins", "Mendes", "Rocha", "Silva", "Sousa", "Vieira"];
 
-function promoteAcademyPlayers(roster, retired, year, gender, clubCountry = "") {
+/** Nome sorteado ou, se alguém do clube já usa, a próxima combinação livre (sem gastar sorteio). */
+function freeAcademyName(first, last, firstNames, usedNames) {
+  const all = firstNames.flatMap((f) => ACADEMY_LAST_NAMES.map((l) => f + " " + l));
+  const start = all.indexOf(first + " " + last);
+  for (let i = 0; i < all.length; i++) {
+    const name = all[(start + i) % all.length];
+    if (!usedNames.has(normalizeStr(name))) return name;
+  }
+  return all[start];
+}
+
+function promoteAcademyPlayers(roster, retired, year, gender, clubCountry = "", awayPlayers = []) {
   const retiredSet = new Set(retired);
   const active = roster.filter((p) => !retiredSet.has(p));
   // Jovem da base é do país do clube, não do aposentado que repõe: usa a dica
@@ -1036,6 +1045,7 @@ function promoteAcademyPlayers(roster, retired, year, gender, clubCountry = "") 
   // não da média do elenco inteiro, que os reservas puxam para baixo.
   const averageOvr = calculateClubAverageOvr(roster);
   const usedNumbers = new Set(active.map((p) => Number(p.number)));
+  const usedNames = new Set([...roster, ...awayPlayers].map((p) => normalizeStr(p?.name || "")));
   let nextId = Math.max(0, ...roster.map((p) => Number(p.id) || 0)) + 1;
 
   const vacancies = retired.map((player) => {
@@ -1081,9 +1091,11 @@ function promoteAcademyPlayers(roster, retired, year, gender, clubCountry = "") 
     let number = 1;
     while (usedNumbers.has(number) && number < 99) number++;
     usedNumbers.add(number);
+    const name = freeAcademyName(rng.pick(firstNames), rng.pick(ACADEMY_LAST_NAMES), firstNames, usedNames);
+    usedNames.add(normalizeStr(name));
     const player = normalizePlayer({
       id: nextId++,
-      name: rng.pick(firstNames) + " " + rng.pick(ACADEMY_LAST_NAMES),
+      name,
       nationality: fromAcademy ? clubNationality : vacancy?.player?.nationality || clubNationality,
       number, age, ovr, stats,
       aptitude: expandAptitudes([position]),
@@ -1114,6 +1126,96 @@ function promoteAcademyPlayers(roster, retired, year, gender, clubCountry = "") 
   return { nextSquad, promoted, emergency };
 }
 
+/** Vira o ano de um jogador: idade, evolução, números zerados e aposentadoria anunciada. */
+function rolloverPlayer(p, nextYear, savedDate, messages) {
+  const prevAge = Number(p.age) || 25;
+  p.age = prevAge + 1;
+  const isGK = isGoalkeeper(p);
+  const pos = p.aptitude?.[0] || null;
+  const stats = p.stats;
+  const oldRating = Number(p.baseOvr ?? p.ovr ?? p.rating) || 75;
+
+  if (stats) {
+    const beforeCalc = calculateOVR(stats, 0, isGK, pos);
+    // Evolução da temporada com a semente da carreira (jogador + idade).
+    const evoRng = careerRNG("season-evolution", p.id, prevAge);
+    for (const s in stats) {
+      let change = 0;
+      if (prevAge <= 23) change = Math.floor(evoRng.next() * 4);
+      else if (prevAge <= 28) change = Math.floor(evoRng.next() * 2);
+      else if (prevAge >= 33) change = -Math.floor(evoRng.next() * 3);
+
+      stats[s] = Math.min(99, Math.max(1, stats[s] + change));
+    }
+    const afterCalc = calculateOVR(stats, 0, isGK, pos);
+    applyStatDeltaToOvr(p, beforeCalc, afterCalc);
+  }
+
+  const updatedBase = Number(p.baseOvr ?? p.ovr ?? p.rating) || 75;
+  p.marketValue = calculateMarketValue(updatedBase, p.age);
+
+  p.matchesPlayed = 0;
+  p.sumRatings = 0;
+  p.avgRating = 0;
+  p.goals = 0;
+  p.assists = 0;
+  p.yellowCards = 0;
+  p.fitness = 100;
+  p.form = 0;
+  p.tackles = 0;
+  p.compStats = {};
+  p.ratingHistory = [];
+  p.lastMatchRating = null;
+  p.matchStatus = "normal";
+  delete p.suspensionGames;
+  delete p.injuryGames;
+  delete p.injury;
+  syncPlayerOvrFromForm(p);
+
+  const chance = getRetirementChance(p);
+  if (!p.retiresAfterSeason && chance > 0 && careerRNG("retirement", nextYear, p.id).chance(chance)) {
+    p.retiresAfterSeason = nextYear;
+    const name = escapeHtml(p.name);
+    messages.push({
+      id: "retirement-" + nextYear + "-" + p.id,
+      category: "squad",
+      icon: "history",
+      title: "Aposentadoria anunciada: " + name,
+      desc: name + " vai se aposentar ao fim desta temporada.",
+      longDesc: "<strong>" + name + "</strong> anunciou que esta será sua última temporada. Planeje a reposição para a próxima.",
+      actionLabel: "VER ELENCO",
+      actionView: "table",
+      savedDate,
+    });
+  }
+  return Number((updatedBase - oldRating).toFixed(1));
+}
+
+/** Seus emprestados também viram o ano. A marca no empréstimo evita repetir se a virada for retomada. */
+function rolloverLoansOut(coach, year, savedDate) {
+  const messages = [];
+  const retired = [];
+  const loans = coach.market?.loansOut || [];
+  const pending = loans.filter((l) => l.rolledYear !== year);
+  for (const l of pending) {
+    l.rolledYear = year;
+    if (Number.isInteger(l.player.retiresAfterSeason) && l.player.retiresAfterSeason <= year) retired.push(l);
+    else rolloverPlayer(l.player, year + 1, savedDate, messages);
+  }
+  if (retired.length) coach.market.loansOut = loans.filter((l) => !retired.includes(l));
+  for (const { player } of retired) {
+    messages.push({
+      id: "retired-on-loan-" + year + "-" + player.id,
+      category: "squad",
+      icon: "history",
+      title: "Aposentadoria: " + escapeHtml(player.name),
+      desc: escapeHtml(player.name) + " encerrou a carreira ao fim do empréstimo.",
+      savedDate,
+    });
+  }
+  return { changed: pending.length > 0, messages, retired: retired.map((l) => l.player) };
+}
+
 function buildSeasonRollover(year, league, coach) {
   const evolutionLog = [];
   const messages = [];
@@ -1127,80 +1229,20 @@ function buildSeasonRollover(year, league, coach) {
   const savedDate = coach?.currentDate
     ? formatGameDateShort(coach.currentDate)
     : getSeasonStartDate(nextYear, coach?.calendarType || (europeanCalendar ? "eu" : "br"));
-  for (const p of retired) evolutionLog.push("🏁 <strong>" + escapeHtml(p.name) + "</strong> se aposentou.");
+  for (const p of retired) evolutionLog.push(`<svg class="ui-svg-icon" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 21V4M5 4h12v9H5M9 4v9M13 4v9M5 8.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> <strong>` + escapeHtml(p.name) + "</strong> se aposentou.");
   for (const p of roster) {
     if (retired.includes(p)) continue;
-    const prevAge = Number(p.age) || 25;
-    p.age = prevAge + 1;
-    const isGK = isGoalkeeper(p);
-    const pos = p.aptitude?.[0] || null;
-    const stats = p.stats;
-    const oldRating = Number(p.baseOvr ?? p.ovr ?? p.rating) || 75;
-
-    if (stats) {
-      const beforeCalc = calculateOVR(stats, 0, isGK, pos);
-      // Evolução da temporada com a semente da carreira (jogador + idade).
-      const evoRng = careerRNG("season-evolution", p.id, prevAge);
-      for (const s in stats) {
-        let change = 0;
-        if (prevAge <= 23) change = Math.floor(evoRng.next() * 4);
-        else if (prevAge <= 28) change = Math.floor(evoRng.next() * 2);
-        else if (prevAge >= 33) change = -Math.floor(evoRng.next() * 3);
-
-        stats[s] = Math.min(99, Math.max(1, stats[s] + change));
-      }
-      const afterCalc = calculateOVR(stats, 0, isGK, pos);
-      applyStatDeltaToOvr(p, beforeCalc, afterCalc);
-    }
-
-    const updatedBase = Number(p.baseOvr ?? p.ovr ?? p.rating) || 75;
-    p.marketValue = calculateMarketValue(updatedBase, p.age);
-
-    const diffNum = Number((updatedBase - oldRating).toFixed(1));
+    const diffNum = rolloverPlayer(p, nextYear, savedDate, messages);
     const safeName = escapeHtml(p.name);
     if (Math.abs(diffNum) > 0.1) {
       if (diffNum > 0)
         evolutionLog.push(
-          `📈 <span style="color: var(--accent);">Evoluiu:</span> <strong>${safeName}</strong> (+${diffNum}).`,
+          `<svg class="ui-svg-icon" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6" fill="none" stroke="var(--accent, #2ee59d)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> <span style="color: var(--accent);">Evoluiu:</span> <strong>${safeName}</strong> (+${diffNum}).`,
         );
       else
         evolutionLog.push(
-          `📉 <span style="color: var(--danger);">Declinou:</span> <strong>${safeName}</strong> (${diffNum}).`,
+          `<svg class="ui-svg-icon" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8M15 17h6v-6" fill="none" stroke="var(--danger, #e5484d)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> <span style="color: var(--danger);">Declinou:</span> <strong>${safeName}</strong> (${diffNum}).`,
         );
-    }
-
-    p.matchesPlayed = 0;
-    p.sumRatings = 0;
-    p.avgRating = 0;
-    p.goals = 0;
-    p.assists = 0;
-    p.yellowCards = 0;
-    p.fitness = 100;
-    p.form = 0;
-    p.tackles = 0;
-    p.compStats = {};
-    p.ratingHistory = [];
-    p.lastMatchRating = null;
-    p.matchStatus = "normal";
-    delete p.suspensionGames;
-    delete p.injuryGames;
-    syncPlayerOvrFromForm(p);
-
-    const chance = getRetirementChance(p);
-    if (!p.retiresAfterSeason && chance > 0 && careerRNG("retirement", nextYear, p.id).chance(chance)) {
-      p.retiresAfterSeason = nextYear;
-      const name = escapeHtml(p.name);
-      messages.push({
-        id: "retirement-" + nextYear + "-" + p.id,
-        category: "squad",
-        icon: "history",
-        title: "Aposentadoria anunciada: " + name,
-        desc: name + " vai se aposentar ao fim desta temporada.",
-        longDesc: "<strong>" + name + "</strong> anunciou que esta será sua última temporada. Planeje a reposição para a próxima.",
-        actionLabel: "VER ELENCO",
-        actionView: "table",
-        savedDate,
-      });
     }
   }
 
@@ -1209,9 +1251,12 @@ function buildSeasonRollover(year, league, coach) {
   const catalogCountry = leagueNameForCountry ? getLeagueInfo(leagueNameForCountry).country : "";
   const clubCountry = (typeof league?.country === "string" && league.country) ||
     (catalogCountry && !["América do Sul", "Europa", "Internacional"].includes(catalogCountry) ? catalogCountry : "");
-  const { nextSquad, promoted, emergency } = promoteAcademyPlayers(roster, retired, nextYear, league?.gender, clubCountry);
+  const { nextSquad, promoted, emergency } = promoteAcademyPlayers(
+    roster, retired, nextYear, league?.gender, clubCountry,
+    [...(coach?.market?.loansOut || []), ...(coach?.dealDesk?.loans || [])].map((l) => l.player),
+  );
   for (const p of promoted) {
-    evolutionLog.push("🌱 <strong>" + escapeHtml(p.name) + "</strong> subiu da base (" + p.aptitude[0] + ").");
+    evolutionLog.push(`<svg class="ui-svg-icon" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21V11M12 13c-4 0-7-2.5-7-6 3.5 0 7 2 7 6zM12 11c0-4 3-6.5 7-6.5 0 3.5-3 6.5-7 6.5z" fill="none" stroke="var(--accent, #2ee59d)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> <strong>` + escapeHtml(p.name) + "</strong> subiu da base (" + p.aptitude[0] + ").");
   }
   const prospects = promoted.map((p) =>
     escapeHtml(p.name) + " (" + p.aptitude[0] + ", " + p.age + " anos) · potencial estimado " + formatAcademyPotential(p),
@@ -1229,7 +1274,7 @@ function buildSeasonRollover(year, league, coach) {
   });
   if (emergency.length) {
     for (const p of emergency) {
-      evolutionLog.push("✍️ <strong>" + escapeHtml(p.name) + "</strong> chegou como reforço emergencial.");
+      evolutionLog.push(`<svg class="ui-svg-icon" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> <strong>` + escapeHtml(p.name) + "</strong> chegou como reforço emergencial.");
     }
     messages.push({
       id: "emergency-signings-" + nextYear,
@@ -1272,25 +1317,32 @@ export async function advanceSeason({ showModal = true, league } = {}) {
     const expiredFreeAgents = (coach.freeAgents || []).filter(({ player }) =>
       Number.isInteger(player?.retiresAfterSeason) && player.retiresAfterSeason <= year,
     );
+    const onLoan = rolloverLoansOut(coach, year, coach.currentDate ? formatGameDateShort(coach.currentDate) : "");
     const retiredIds = new Set(retiredPlayers.map((p) => p.id));
     const proposals = (coach.proposals || []).filter((p) => !retiredIds.has(p.playerId));
     const retiredHistory = [...(coach.retiredPlayers || [])];
-    for (const player of [...retiredPlayers, ...expiredFreeAgents.map((entry) => entry.player)]) {
+    for (const player of [...retiredPlayers, ...onLoan.retired, ...expiredFreeAgents.map((entry) => entry.player)]) {
       if (!player.name || !player.nationality || player.fromAcademy || player.academyPotential) continue;
       const alreadyListed = retiredHistory.some((p) =>
         normalizeStr(p.name) === normalizeStr(player.name) && normalizeStr(p.nationality) === normalizeStr(player.nationality),
       );
       if (!alreadyListed) retiredHistory.push({ name: player.name, nationality: player.nationality });
     }
-    if (expiredFreeAgents.length || proposals.length !== (coach.proposals || []).length ||
+    if (onLoan.changed || expiredFreeAgents.length || proposals.length !== (coach.proposals || []).length ||
       retiredHistory.length !== (coach.retiredPlayers || []).length) {
       coach.freeAgents = (coach.freeAgents || []).filter((entry) => !expiredFreeAgents.includes(entry));
       coach.proposals = proposals;
       coach.retiredPlayers = retiredHistory;
       await Storage.saveCoachInfo(coach);
     }
+    for (const message of onLoan.messages) await Storage.appendInboxMessage(message);
   }
   for (const message of messages) await Storage.appendInboxMessage(message);
+  if (coach) {
+    const contractMessages = closeContractsSeason(coach, year + 1);
+    await Storage.saveCoachInfo(coach);
+    for (const message of contractMessages) await Storage.appendInboxMessage(message);
+  }
 
   // --- Determinismo de eventos: agenda da próxima temporada sorteada de uma vez na virada ---
   try {
@@ -1324,7 +1376,7 @@ export async function advanceSeason({ showModal = true, league } = {}) {
         icon: r.met ? "check-circle" : "alert-triangle",
         color: r.met ? "var(--accent)" : "#ff4444",
         title: `Objetivo de Temporada (fim): ${r.label}`,
-        desc: r.met ? "Cumprido ✅" : "Não cumprido ❌",
+        desc: r.met ? "Cumprido" : "Não cumprido",
         longDesc: `<strong>${r.label}</strong> — ${r.target}.<br>Situação: ${r.met ? "Cumprido" : "Não cumprido"}.<br>${r.note}`,
         actionLabel: "VER OBJETIVOS",
         actionView: "inbox",

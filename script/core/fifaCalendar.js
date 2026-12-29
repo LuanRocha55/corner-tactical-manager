@@ -182,17 +182,20 @@ export function advanceAfterMatch(coach, compType = "league") {
   let nextOffset;
   let newWeek;
   if (isMidweek) {
-    if (offset + 3 <= 6) {
+    // No máximo um jogo de meio de semana por semana, sempre deixando >= 3 dias até o próximo.
+    if (offset + 3 <= 4) {
       days = 3;
       nextOffset = offset + 3;
       newWeek = false;
     } else {
-      days = 7 - offset + 3;
-      nextOffset = 3;
+      days = Math.max(3, 7 - offset);
+      nextOffset = (offset + days) % 7;
       newWeek = true;
     }
   } else {
-    days = 7 - offset;
+    const remaining = 7 - offset;
+    // Garante descanso mínimo de 3 dias inclusive em saves antigos já salvos com offset >= 5.
+    days = remaining >= 3 ? remaining : remaining + 3;
     nextOffset = 0;
     newWeek = true;
   }
@@ -206,7 +209,8 @@ export function advanceAfterMatch(coach, compType = "league") {
 export function advanceAfterFIFAWindow(coach, isTournament = false) {
   const offset = Math.max(0, Math.min(6, Number(coach?.weekDayOffset) || 0));
   if (coach) coach.weekDayOffset = 0;
-  return 7 - offset + (isTournament ? 14 : 0);
+  const remaining = 7 - offset;
+  return (remaining >= 3 ? remaining : remaining + 3) + (isTournament ? 14 : 0);
 }
 
 /**
@@ -216,4 +220,22 @@ export function advanceAfterFIFAWindow(coach, isTournament = false) {
 export function getSeasonStartDate(baseYear, calendarType = "europe") {
   const y = Number(baseYear) || 2026;
   return isSouthAmCalendar(calendarType) ? `${y}-01-01` : `${y}-07-01`;
+}
+
+/** Início da temporada seguinte à da liga, ou null se a liga não diz o ano-base. */
+export function getNextSeasonStart(league, coach) {
+  const baseYear = Number(league?.baseYear);
+  if (!baseYear) return null;
+  return getSeasonStartDate(baseYear + 1, coach?.calendarType || (Number(league.startMonth) === 0 ? "br" : "eu"));
+}
+
+/**
+ * Com a temporada do clube encerrada, o relógio para no início da próxima: a
+ * virada leva a data para esse dia, e passar dele faria o tempo voltar.
+ * Datas no formato AAAA-MM-DD; nunca devolve antes de `fromISO`.
+ */
+export function capAtNextSeason(fromISO, toISO, league, coach) {
+  const limit = getNextSeasonStart(league, coach);
+  if (!limit || toISO <= limit) return toISO;
+  return fromISO > limit ? fromISO : limit;
 }

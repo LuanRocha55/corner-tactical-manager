@@ -33,7 +33,7 @@ export const startPenaltyShootout = ({
   };
 
   addLog(
-    "🎯 O juiz aponta para a marca da cal! Vamos para a emocionante DISPUTA DE PÊNALTIS!",
+    "O juiz aponta para a marca da cal! Vamos para a emocionante DISPUTA DE PÊNALTIS!",
     "log-chance",
   );
 
@@ -79,7 +79,7 @@ export const startPenaltyShootout = ({
     const safeGkName = escapeHtml(gk.name);
 
     addLog(
-      `🚶‍♂️ Vai para a cobrança ${safeKickerName} pelo ${teamName}...`,
+      `Vai para a cobrança ${safeKickerName} pelo ${teamName}...`,
       "log-neutral",
     );
     await delay(2000);
@@ -94,7 +94,7 @@ export const startPenaltyShootout = ({
     if (goal) {
       playSound(soundGoal);
       addLog(
-        `⚽ GOOOOOOOL! ${safeKickerName} bate com categoria e estufa a rede!`,
+        `GOOOOOOOL! ${safeKickerName} bate com categoria e estufa a rede!`,
         "log-goal",
       );
       if (isHome) homePenScore++;
@@ -103,11 +103,11 @@ export const startPenaltyShootout = ({
       playSound(soundMiss);
       if (activeRng.next() > 0.5) {
         addLog(
-          `🧤 DEFENDEU ${safeGkName}! O paredão vai buscar no cantinho!`,
+          `DEFENDEU ${safeGkName}! O paredão vai buscar no cantinho!`,
           "log-foul",
         );
       } else {
-        addLog(`❌ PRA FORAAAAA! ${safeKickerName} isola a cobrança!`, "log-foul");
+        addLog(`PRA FORAAAAA! ${safeKickerName} isola a cobrança!`, "log-foul");
       }
     }
 
@@ -138,7 +138,7 @@ export const startPenaltyShootout = ({
         diff > 0 ? matchInfo.home || "Seu Time" : currentOpponentName,
       );
       addLog(
-        `🏆 FIM DAS COBRANÇAS! O ${winner} VENCE A DISPUTA DE PÊNALTIS!`,
+        `FIM DAS COBRANÇAS! O ${winner} VENCE A DISPUTA DE PÊNALTIS!`,
         "log-goal",
       );
       playSound(soundWhistle);

@@ -297,7 +297,7 @@ async function runMatchCounted(seed) {
   const sim = await openMatchSimulation({ seed, fastDelays: true });
   let ticks = 0;
   let guard = 0;
-  while (sim.getSnapshot().minute < 90 && guard++ < 80) {
+  while (!sim.getSnapshot().isMatchEnded && guard++ < 120) {
     await sim.stepMinute();
     ticks++;
   }
@@ -322,7 +322,7 @@ async function runMatch(seed, { canvas = false } = {}) {
   await Storage.setCurrentTeamFile("vasco.json");
   const sim = await openMatchSimulation({ seed, fastDelays: true });
   let guard = 0;
-  while (sim.getSnapshot().minute < 90 && guard++ < 80) {
+  while (!sim.getSnapshot().isMatchEnded && guard++ < 120) {
     await sim.stepMinute();
   }
   const snap = sim.getSnapshot();
@@ -478,7 +478,7 @@ async function runBotafogo(seed, opts = {}) {
   await Storage.setCurrentTeamFile("vasco.json");
   const sim = await openMatchSimulation({ seed, fastDelays: true, ...opts });
   let guard = 0;
-  while (sim.getSnapshot().minute < 90 && guard++ < 80) {
+  while (!sim.getSnapshot().isMatchEnded && guard++ < 120) {
     await sim.stepMinute();
   }
   const snap = sim.getSnapshot();
@@ -541,9 +541,9 @@ test("F1: lista coerente — cobertura 1..90 sem buraco, cortes vazios, eventos 
     const r = registers[i];
     if (i > 0) assert.equal(r.from, registers[i - 1].to, `buraco/sobreposição no registro ${i}`);
     const span = r.to - r.from;
-    const cut = r.to === 45 || r.to === 90;
-    assert.ok(span >= 1 && span <= 4, `trecho ${r.from}-${r.to} fora de 2-4 (corte=${cut})`);
-    if (!cut) assert.ok(span >= 2, `trecho não cortado ${r.from}-${r.to} menor que 2`);
+    const cut = Boolean(r.whistle);
+    assert.ok(span >= (r.stoppage > 0 ? 0 : 1) && span <= 4, `trecho ${r.from}-${r.to} fora de 2-4 (corte=${cut}, stoppage=${r.stoppage})`);
+    if (!cut && r.stoppage === 0) assert.ok(span >= 2, `trecho não cortado ${r.from}-${r.to} menor que 2`);
     if (cut) assert.deepEqual(r.events, [], `lance cortado ${r.from}-${r.to} deve ter eventos vazios`);
     assert.equal(typeof r.possession, "number");
     assert.ok(r.tactics && typeof r.tactics.posture === "string" && typeof r.tactics.style === "string");
@@ -639,9 +639,10 @@ async function driveLoopToEnd(sim, timeoutMs = 25000) {
   while (Date.now() < deadline) {
     const snap = sim.getSnapshot();
     const state = sim.getClockState();
-    if (snap.minute >= 90 && state.minute >= 90 && !state.buffering) return snap;
+    if (snap.isMatchEnded && state.ended && state.minute >= 90 && state.stoppage >= snap.secondHalfAdded && !state.buffering) return snap;
     if (
-      snap.minute === 45 &&
+      snap.isHalfTime &&
+      !state.ended &&
       elements.startSimBtn.style.display === "block" &&
       elements.startSimBtn.innerText !== "Finalizar e Salvar Resultados"
     ) {
@@ -1150,7 +1151,7 @@ test("F3: placar pelo mando, artilheiros e cartões com minuto, xG em formato ú
   assert.match(elements.simRefereeName.innerText, /\S/, "árbitro preenchido (rótulo no HTML)");
   assert.equal(elements.simTime.innerText, "1º tempo · 0'", "relógio no formato único desde a abertura");
   let guard = 0;
-  while (sim.getSnapshot().minute < 90 && guard++ < 80) await sim.stepMinute();
+  while (!sim.getSnapshot().isMatchEnded && guard++ < 120) await sim.stepMinute();
   const snap = sim.getSnapshot();
   assert.equal(elements.simScore.innerText, `${snap.awayScore} x ${snap.homeScore}`, "placar mandante primeiro");
   const scorersLeft = elements.simHomeScorers.innerHTML;
@@ -1165,7 +1166,7 @@ test("F3: placar pelo mando, artilheiros e cartões com minuto, xG em formato ú
   for (const id of ["statShots", "statFouls", "statCards", "statOffsides"]) {
     assert.match(elements[id].innerHTML, /sim-stat-bar empty"><\/span>|sim-stat-seg opp[\s\S]*sim-stat-seg user/, `${id}: mandante (adversário) à esquerda em prata`);
   }
-  assert.equal(elements.simTime.innerText, "Encerrado · 90'");
+  assert.equal(elements.simTime.innerText, `Encerrado · 90+${snap.secondHalfAdded}'`);
   sim.stop();
   elements.simOpponentSelect.value = "liverpool.json";
 });
@@ -1220,8 +1221,8 @@ test("A1: campinho com nota ao vivo e símbolos; substituições no snapshot dos
   tap(elements.subInList, benchIdxOf("CA Reserva"));
   tap(elements.subOutList, 10);
   elements.confirmSubBtn.onclick();
-  for (let i = 0; i < 200 && sim.getSnapshot().minute < 90; i++) {
-    if (sim.getSnapshot().minute === 45) elements.startSimBtn.onclick?.();
+  for (let i = 0; i < 200 && !sim.getSnapshot().isMatchEnded; i++) {
+    if (sim.getSnapshot().isHalfTime && elements.startSimBtn.style.display === "block" && /2º Tempo/.test(elements.startSimBtn.innerText)) elements.startSimBtn.onclick?.();
     await sim.stepMinute();
   }
   const snap = sim.getSnapshot();
@@ -1231,8 +1232,8 @@ test("A1: campinho com nota ao vivo e símbolos; substituições no snapshot dos
   assert.equal(home[0].outName, "CA Titular");
   assert.equal(home[0].inName, "CA Reserva");
   assert.ok(Number.isFinite(home[0].minute) && home[0].minute >= 1);
-  assert.ok(away.length >= 1, "o adversário também troca e fica registrado");
-  for (const s of away) assert.ok(s.minute >= 55 && s.outName && s.inName);
+  // Nesta corrida com troca aos 4', o único esgotamento do rival só aconteceria aos 92' (bloqueado).
+  for (const s of away) assert.ok(s.minute >= 55 && s.minute < 90 && s.outName && s.inName);
   const pitch = elements.simMiniPitch.innerHTML;
   assert.match(pitch, new RegExp(`data-sym-idx="10">(?:(?!sim-mini-name)[^])*?sim-sym-sub" title="Saiu CA Titular, entrou CA Reserva ${home[0].minute}&#39;"`));
   // Cada gol conta: gols do mesmo jogador viram uma bola com o número e todos os minutos.
@@ -1242,6 +1243,10 @@ test("A1: campinho com nota ao vivo e símbolos; substituições no snapshot dos
   assert.equal((pitch.match(/class="sim-mini-note"/g) || []).length, 11 - (pitch.match(/expelled-player/g) || []).length);
   assert.match(pitch, /class="sim-mini-note"[^>]*style="background: var\(--perf-(blue|green|yellow|orange|red)\);"/);
   sim.stop();
+  const { snap: botSnap } = await runBotafogo(424242);
+  const botAway = botSnap.substitutions.filter((s) => s.side === "away");
+  assert.ok(botAway.length >= 1, "o adversário também troca e fica registrado");
+  for (const s of botAway) assert.ok(s.minute >= 55 && s.minute < 90 && s.outName && s.inName);
   elements.simOpponentSelect.value = "liverpool.json";
 });
 
@@ -1265,7 +1270,7 @@ test("A2: Auto-escalar só reorganiza os 11 sem gastar troca; arrastar reserva s
   tap(elements.subOutList, 6);
   assert.match(elements.simSwapOut.innerHTML, /Sai[\s\S]*VOL Titular/, "quem foi tocado aparece no cartão SAI");
   assert.doesNotMatch(elements.simSubPreview.innerHTML, /Titular escolhido/);
-  assert.match(elements.simSubPreview.innerHTML, /Fortes: [A-ZÁ-Ú][a-zô]{2} \d+ · [A-ZÁ-Ú][a-zô]{2} \d+/);
+  assert.match(elements.simSubPreview.innerHTML, /Fortes: [A-ZÁ-Ú][\p{L} ]{3,} \d+ · [A-ZÁ-Ú][\p{L} ]{3,} \d+/u);
   assert.match(elements.simSubPreview.innerHTML, /Ocupa MC, natural VOL: fora de posição/);
   elements.cancelSubSelBtn.onclick();
 
@@ -1351,7 +1356,7 @@ test("Apito do fim do tempo usa o minuto real: nunca abaixo do lance anterior (4
     await Storage.setCurrentTeamFile("vasco.json");
     const sim = await openMatchSimulation({ seed, fastDelays: true });
     let guard = 0;
-    while (sim.getSnapshot().minute < 90 && guard++ < 80) await sim.stepMinute();
+    while (!sim.getSnapshot().isMatchEnded && guard++ < 120) await sim.stepMinute();
     const logs = sim.getSnapshot().logs;
     sim.stop();
     logs.forEach((e, i) => {
@@ -1398,7 +1403,7 @@ test("A3: 0x0 só no trilho; narração com o mais novo em cima, acréscimo do 1
   while (Date.now() < deadline) {
     const snap = sim.getSnapshot();
     const state = sim.getClockState();
-    if (snap.minute >= 90 && state.minute >= 90 && !state.buffering) break;
+    if (snap.isMatchEnded && state.ended && state.minute >= 90 && state.stoppage >= snap.secondHalfAdded && !state.buffering) break;
     if (elements.startSimBtn.style.display === "block" && /2º Tempo/.test(elements.startSimBtn.innerText)) {
       htButtonAt.push(`${state.minute}${state.buffering ? " (lance ainda na tela)" : ""}`);
       elements.startSimBtn.onclick?.();
@@ -1417,7 +1422,7 @@ test("A3: 0x0 só no trilho; narração com o mais novo em cima, acréscimo do 1
   // Mais novo em cima, com minuto, ícone e texto em colunas.
   const feed = elements.simLog._children;
   assert.match(feed[0].innerHTML, /Fim de Papo/, "o último lance fica no topo");
-  assert.match(feed[0].innerHTML, /^<span class="log-min">90(\+\d+)?'<\/span><span class="log-icon" aria-hidden="true">📣<\/span><span class="log-text">/);
+  assert.match(feed[0].innerHTML, /^<span class="log-min">90(\+\d+)?'<\/span><span class="log-icon" aria-hidden="true"><svg[^>]*class="ui-svg-icon"[^>]*>.*<\/svg><\/span><span class="log-text">/);
   assert.match(feed[0].className, /log-special/, "apito final destacado");
   const goal = feed.find((el) => el.dataset.kind === "gol");
   if (goal) assert.match(goal.className, /log-special side-(user|opp)/, "gol destacado com fio na cor do time");
@@ -1504,7 +1509,7 @@ test("Troca na contagem: jogador substituído não é expulso pelo lance já cal
       elements.confirmSubBtn.onclick();
     }
     if (subbedAt !== null && !state.buffering && state.minute >= lance.to) break;
-    if (snap.minute === 45 && elements.startSimBtn.style.display === "block") elements.startSimBtn.onclick?.();
+    if (snap.isHalfTime && !state.ended && elements.startSimBtn.style.display === "block" && /2º Tempo/.test(elements.startSimBtn.innerText)) elements.startSimBtn.onclick?.();
     else if (state.paused && subbedAt === null) elements.pauseSimBtn.onclick?.();
     await sleepReal(3);
   }
@@ -1556,7 +1561,7 @@ test("Troca na contagem: gol do lance já sorteado continua, mas é de quem entr
       elements.confirmSubBtn.onclick();
     }
     if (subbedAt !== null && !state.buffering && state.minute >= lance.to) break;
-    if (snap.minute === 45 && elements.startSimBtn.style.display === "block") elements.startSimBtn.onclick?.();
+    if (snap.isHalfTime && !state.ended && elements.startSimBtn.style.display === "block" && /2º Tempo/.test(elements.startSimBtn.innerText)) elements.startSimBtn.onclick?.();
     else if (state.paused) elements.pauseSimBtn.onclick?.();
     await sleepReal(3);
   }
@@ -1574,7 +1579,7 @@ test("Troca na contagem: gol do lance já sorteado continua, mas é de quem entr
 test("Troca na contagem: quem saiu não se machuca no lance já sorteado", async () => {
   let found = null;
   // Semente achada varrendo: lesão do Vasco num lance com contagem (fora do apito).
-  for (const seed of [5]) {
+  for (let seed = 1; seed <= 60; seed++) {
     const { snap, registers } = await runBotafogo(seed);
     for (const e of snap.logs) {
       if (e.type !== "log-injury") continue;
@@ -1604,7 +1609,7 @@ test("Troca na contagem: quem saiu não se machuca no lance já sorteado", async
       elements.confirmSubBtn.onclick();
     }
     if (subbedAt !== null && !state.buffering && state.minute >= lance.to) break;
-    if (snap.minute === 45 && elements.startSimBtn.style.display === "block") elements.startSimBtn.onclick?.();
+    if (snap.isHalfTime && !state.ended && elements.startSimBtn.style.display === "block" && /2º Tempo/.test(elements.startSimBtn.innerText)) elements.startSimBtn.onclick?.();
     else if (state.paused) elements.pauseSimBtn.onclick?.();
     await sleepReal(3);
   }
@@ -1615,4 +1620,233 @@ test("Troca na contagem: quem saiu não se machuca no lance já sorteado", async
   const after = snap.logs.filter((e) => e.minute >= subbedAt && !/^🔄 Sai/.test(e.text));
   assert.ok(!after.some((e) => e.text.includes(name)), `${name} saiu aos ${subbedAt}' e ainda aparece no lance`);
   assert.ok(!snap.homeInjuries.some((x) => x.name === name), `${name} saiu e ficou lesionado`);
+});
+
+test("Substituição da IA não acontece após os 90 minutos (nem nos acréscimos do apito final)", async () => {
+  for (const seed of [424242, 1, 2, 7, 13, 42, 99, 1001, 2025, 77777]) {
+    const { snap } = await runBotafogo(seed);
+    for (const s of snap.substitutions || []) {
+      assert.ok(s.minute < 90, `seed ${seed}: substituição de ${s.side} (${s.outName}->${s.inName}) ocorreu em ${s.minute}'`);
+    }
+    const lateSubLogs = snap.logs.filter((e) => /SUBSTITUIÇÃO NO ADVERSÁRIO/.test(e.text) && e.minute >= 90);
+    assert.equal(lateSubLogs.length, 0, `seed ${seed}: log de substituição da IA aos 90+`);
+  }
+});
+
+test("Narração respeita concordância singular/plural (sem '1 desarmes', '1 faltas', etc.)", async () => {
+  const badRe = /(^|\D)1 (desarmes|passes|faltas|finalizações|cruzamentos|impedimentos)\b/;
+  for (const seed of [424242, 1, 2, 3, 4, 5, 7, 13, 42, 99, 1001, 2025, 77777]) {
+    const { snap } = await runBotafogo(seed);
+    for (const e of snap.logs) {
+      assert.doesNotMatch(e.text, badRe, `seed ${seed}: erro de concordância em "${e.text}"`);
+    }
+  }
+});
+
+test("Alerta de exaustão não dispara nos primeiros 30 minutos com titulares descansados", async () => {
+  for (const seed of [424242, 1, 2, 3, 4, 5, 7, 13, 42, 99, 1001, 2025, 77777]) {
+    const { snap } = await runBotafogo(seed);
+    const earlyExhaust = snap.logs.filter((e) => /parece exausto/.test(e.text) && e.minute < 35);
+    assert.equal(earlyExhaust.length, 0, `seed ${seed}: exaustão precoce ${JSON.stringify(earlyExhaust)}`);
+  }
+});
+
+test("Faltas e escanteios em volume realista e determinístico (sem mexer no RNG principal)", async () => {
+  const seeds = [424242, 1001, 2025, 77777, 98765, 1, 2, 3, 4, 5];
+  let totalFouls = 0;
+  let totalCorners = 0;
+  for (const seed of seeds) {
+    const { snap } = await runBotafogo(seed);
+    totalFouls += (snap.stats.homeFouls || 0) + (snap.stats.awayFouls || 0);
+    totalCorners += (snap.stats.homeCorners || 0) + (snap.stats.awayCorners || 0);
+  }
+  const avgFouls = totalFouls / seeds.length;
+  const avgCorners = totalCorners / seeds.length;
+  assert.ok(avgFouls >= 8 && avgFouls <= 30, `média de faltas fora da faixa: ${avgFouls.toFixed(1)}`);
+  assert.ok(avgCorners >= 5 && avgCorners <= 18, `média de escanteios fora da faixa: ${avgCorners.toFixed(1)}`);
+  const runA = await runBotafogo(424242);
+  const runB = await runBotafogo(424242);
+  assert.equal(runA.snap.stats.homeFouls, runB.snap.stats.homeFouls);
+  assert.equal(runA.snap.stats.awayFouls, runB.snap.stats.awayFouls);
+  assert.equal(runA.snap.stats.homeCorners, runB.snap.stats.homeCorners);
+  assert.equal(runA.snap.stats.awayCorners, runB.snap.stats.awayCorners);
+});
+
+test("Banco (regressão pointer capture): toque seleciona sem capturar ponteiro, troca titulares e passa braçadeira", async () => {
+  const sim = await openVascoSubs();
+  let captured = 0;
+  let released = 0;
+  elements.simMiniPitch.setPointerCapture = () => { captured++; };
+  elements.simMiniPitch.releasePointerCapture = () => { released++; };
+  try {
+    const target = (idx) => ({ closest: () => ({ dataset: { idx: String(idx) }, classList: { contains: () => false } }) });
+    // Toque sem arrastar (< 6px): NÃO pode capturar ponteiro.
+    elements.simMiniPitch.onpointerdown({ target: target(10), clientX: 10, clientY: 10, pointerId: 7 });
+    elements.simMiniPitch.onpointerup({ target: target(10), clientX: 11, clientY: 11, pointerId: 7 });
+    elements.simMiniPitch.onclick({ target: target(10) });
+    assert.equal(captured, 0, "toque simples não pode chamar setPointerCapture");
+    assert.match(elements.simMiniPitch.innerHTML, /class="sub-list-item sim-mini-node selected"[^>]*data-idx="10"/);
+    assert.match(elements.simSubPreview.innerHTML, /data-make-captain="1"/);
+
+    // Clicar em filho dentro do botão "Passar a braçadeira" também transfere a braçadeira.
+    elements.simSubPreview.onclick({
+      target: {
+        dataset: {},
+        closest: (sel) => (sel === "[data-make-captain]" ? { dataset: { makeCaptain: "1" } } : null),
+      },
+    });
+    assert.match(elements.simMiniPitch.innerHTML, /data-idx="10"[\s\S]*?sim-mini-cap" title="Capitão">C<\/span>/);
+
+    // Troca de posição entre dois titulares (10 ↔ 8).
+    const nameAt = (i) => elements.simMiniPitch.innerHTML.match(new RegExp(`data-idx="${i}"[^>]*title="([^"]+)"`))?.[1]?.split(" · ")[0];
+    const [n10, n8] = [nameAt(10), nameAt(8)];
+    tap(elements.simMiniPitch, 10);
+    tap(elements.simMiniPitch, 8);
+    assert.equal(elements.confirmSubBtn.innerText, "Confirmar troca de posição");
+    assert.equal(elements.confirmSubBtn.disabled, false);
+    elements.confirmSubBtn.onclick();
+    assert.equal(nameAt(10), n8);
+    assert.equal(nameAt(8), n10);
+
+    // Arraste real (>= 6px): captura e solta ponteiro.
+    elements.simMiniPitch.onpointerdown({ target: target(1), clientX: 0, clientY: 0, pointerId: 9 });
+    elements.simMiniPitch.onpointermove({ clientX: 40, clientY: 20 });
+    elements.simMiniPitch.onpointerup({ clientX: 40, clientY: 20 });
+    assert.equal(captured, 1, "arraste real chama setPointerCapture");
+    assert.equal(released, 1, "fim do arraste chama releasePointerCapture");
+  } finally {
+    delete elements.simMiniPitch.setPointerCapture;
+    delete elements.simMiniPitch.releasePointerCapture;
+    sim.stop();
+    elements.simOpponentSelect.value = "liverpool.json";
+  }
+});
+
+test("Narração e Banco renderizados usam ícones SVG (sem emojis pictográficos no DOM)", async () => {
+  await runBotafogo(424242);
+  const emojiRe = /\p{Extended_Pictographic}/u;
+  for (const el of elements.simLog._children) {
+    assert.doesNotMatch(el.innerHTML || "", emojiRe, `emoji no log renderizado: ${el.innerHTML}`);
+  }
+  assert.doesNotMatch(elements.simMiniPitch.innerHTML || "", emojiRe, "emoji no mini-campo");
+  assert.doesNotMatch(elements.subOutList.innerHTML || "", emojiRe, "emoji na lista de titulares");
+  assert.doesNotMatch(elements.simTimeline.innerHTML || "", emojiRe, "emoji na linha do tempo");
+});
+
+test("Acréscimos reais: placa nos dois tempos, relógio percorre 45+X e 90+X e botão Finalizar só aparece no fim", async () => {
+  const sim = await openLoopSim(424242, { clockMsPerMinute: 2 });
+  elements.startSimBtn.onclick?.();
+  const seenClocks = new Set();
+  let prematureFinalize = null;
+  const deadline = Date.now() + 25000;
+  while (Date.now() < deadline) {
+    const snap = sim.getSnapshot();
+    const state = sim.getClockState();
+    seenClocks.add(elements.simTime.innerText);
+    const finalizeVisible =
+      elements.startSimBtn.style.display === "block" &&
+      elements.startSimBtn.innerText === "Finalizar e Salvar Resultados";
+    const trulyEnded =
+      snap.isMatchEnded &&
+      state.ended &&
+      state.minute >= 90 &&
+      state.stoppage >= snap.secondHalfAdded &&
+      !state.buffering;
+    if (finalizeVisible && !trulyEnded) {
+      prematureFinalize = { clock: elements.simTime.innerText, state, ended: snap.isMatchEnded };
+      break;
+    }
+    if (trulyEnded) break;
+    if (
+      snap.isHalfTime &&
+      !state.ended &&
+      elements.startSimBtn.style.display === "block" &&
+      /2º Tempo/.test(elements.startSimBtn.innerText)
+    ) {
+      elements.startSimBtn.onclick?.();
+    } else if (state.paused) {
+      elements.pauseSimBtn.onclick?.();
+    }
+    await sleepReal(5);
+  }
+  const snap = sim.getSnapshot();
+  stopAndRestore(sim);
+
+  assert.equal(prematureFinalize, null, `Finalizar apareceu cedo: ${JSON.stringify(prematureFinalize)}`);
+  assert.ok(snap.firstHalfAdded >= 2 && snap.firstHalfAdded <= 4, `acréscimo 1T=${snap.firstHalfAdded}`);
+  assert.ok(snap.secondHalfAdded >= 3 && snap.secondHalfAdded <= 6, `acréscimo 2T=${snap.secondHalfAdded}`);
+  const logs = snap.logs.map((l) => l.text).join("\n");
+  assert.match(logs, /\+\d+ minutos de acréscimo no 1º tempo/);
+  assert.match(logs, /\+\d+ minutos de acréscimo no 2º tempo/);
+  assert.ok([...seenClocks].some((t) => /45\+\d+'/.test(t)), `não exibiu 45+X': ${[...seenClocks].join(" | ")}`);
+  assert.ok([...seenClocks].some((t) => /90\+\d+'/.test(t)), `não exibiu 90+X': ${[...seenClocks].join(" | ")}`);
+  assert.ok([...seenClocks].some((t) => /Encerrado · 90\+\d+'/.test(t)), "não exibiu Encerrado · 90+X'");
+});
+
+test("Assistências: nunca em falta/rebote, aparecem na narração quando existem e nem todo gol tem", async () => {
+  let sawWithAssist = false;
+  let sawWithoutAssist = false;
+  let sawFoulOrRebound = false;
+  for (const seed of [424242, 1, 2, 3, 4, 5, 7, 13, 42, 99, 2024, 77777]) {
+    const { snap } = await runBotafogo(seed);
+    const goalLogs = snap.logs.filter((l) => /GOOOOO/.test(l.text));
+    for (const l of goalLogs) {
+      if (/cobrança de falta|rebote/i.test(l.text)) {
+        sawFoulOrRebound = true;
+        assert.doesNotMatch(l.text, /Assistência de|assistência de/i, `falta/rebote com assistente: ${l.text}`);
+      }
+      if (/Assistência de |assistência de |cobra o escanteio na medida|escanteio de /i.test(l.text)) {
+        sawWithAssist = true;
+      } else {
+        sawWithoutAssist = true;
+      }
+    }
+    const totalGoals = snap.homeScore + snap.awayScore;
+    const totalAssists = snap.homeAssists.length + snap.awayAssists.length;
+    assert.ok(totalAssists <= totalGoals, `seed ${seed}: mais assistências (${totalAssists}) que gols (${totalGoals})`);
+  }
+  assert.ok(sawWithAssist, "algum gol teve assistente narrado");
+  assert.ok(sawWithoutAssist, "algum gol ocorreu sem assistente");
+  assert.ok(sawFoulOrRebound, "alguma semente gerou gol de falta ou rebote para validar");
+});
+
+test("IA adversária faz substituições táticas/por desgaste (todas antes dos 90')", async () => {
+  const counts = [];
+  for (const seed of [424242, 1, 7, 13, 99]) {
+    const { snap } = await runBotafogo(seed);
+    const away = (snap.substitutions || []).filter((s) => s.side === "away");
+    counts.push(away.length);
+    assert.ok(away.length >= 2, `seed ${seed}: adversário fez poucas trocas (${away.length})`);
+    for (const s of away) {
+      assert.ok(s.minute >= 55 && s.minute < 90, `seed ${seed}: troca rival fora da janela (${s.minute}')`);
+    }
+  }
+  assert.ok(counts.every((n) => n >= 2), `trocas rivais por semente: ${counts.join(",")}`);
+});
+
+test("Nota congelada: titular substituído mantém exatamente a mesma nota até o apito final", async () => {
+  const sim = await openVascoSubs();
+  elements.startSimBtn.onclick?.();
+  let guard = 0;
+  while (sim.getSnapshot().minute < 30 && guard++ < 25) await sim.stepMinute();
+  const outName = elements.simMiniPitch.innerHTML.match(/data-idx="8"[^>]*title="([^"]+)"/)?.[1]?.split(" · ")[0];
+  const noteAtSub = sim.getSnapshot().homeRatings[outName];
+  assert.ok(Number.isFinite(noteAtSub), `nota antes de sair inválida para ${outName}`);
+  elements.simMiniPitch.onclick?.({ target: { closest: (sel) => (sel === ".sub-list-item" ? { dataset: { idx: "8" }, classList: { contains: () => false } } : null) } });
+  const benchBtn = { dataset: { idx: "0" }, classList: { contains: () => false } };
+  elements.subInList.onclick?.({ target: { closest: (sel) => (sel === ".sub-list-item" ? benchBtn : null) } });
+  assert.equal(elements.confirmSubBtn.disabled, false);
+  elements.confirmSubBtn.onclick?.();
+  assert.ok(sim.getSnapshot().substitutions.some((s) => s.side === "home" && s.outName === outName), "substituição aplicada");
+
+  while (!sim.getSnapshot().isMatchEnded && guard++ < 120) {
+    if (sim.getSnapshot().isHalfTime && elements.startSimBtn.style.display === "block" && /2º Tempo/.test(elements.startSimBtn.innerText)) {
+      elements.startSimBtn.onclick?.();
+    }
+    await sim.stepMinute();
+  }
+  const finalNote = sim.getSnapshot().homeRatings[outName];
+  assert.equal(finalNote, noteAtSub, `nota de ${outName} mudou após sair (${noteAtSub} -> ${finalNote})`);
+  sim.stop();
+  elements.simOpponentSelect.value = "liverpool.json";
 });

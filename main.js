@@ -7,6 +7,7 @@
 const { app, BrowserWindow, protocol, net } = require("electron");
 const path = require("path");
 const { pathToFileURL } = require("url");
+const { createVault, handleVault } = require("./desktop/saveVault.js");
 
 const SCHEME = "app";
 const HOST = "game";
@@ -20,8 +21,18 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 function registerAppProtocol() {
-  protocol.handle(SCHEME, (request) => {
+  const vault = createVault();
+  protocol.handle(SCHEME, async (request) => {
     const { pathname } = new URL(request.url);
+    if (pathname.startsWith("/__saves")) {
+      const out = handleVault(vault, {
+        method: request.method,
+        pathname,
+        header: request.headers.get("x-corner"),
+        body: request.method === "PUT" ? await request.text() : "",
+      });
+      if (out) return new Response(out.body, { status: out.status, headers: { "content-type": "application/json" } });
+    }
     const relative = decodeURIComponent(pathname === "/" ? "/index.html" : pathname);
     const filePath = path.normalize(path.join(ROOT, relative));
 

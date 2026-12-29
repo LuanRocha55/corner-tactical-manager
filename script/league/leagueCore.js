@@ -1,7 +1,8 @@
 import { careerRNG } from "../core/rng.js";
 import { simulateAiMatch, simulatePenaltyShootout } from "./aiMatchSim.js";
 import { Storage } from "../core/appStorage.js";
-import { applyMatchResults, squad } from "../core/appCore.js";
+import { applyMatchResults, saveToLocal, squad } from "../core/appCore.js";
+import { advanceMarketAndSave } from "../core/marketData.js";
 import { renderLeagueData, updateLeagueState } from "./leagueRenderer.js";
 import { LEAGUES } from "./leagueConfig.js";
 import { showCustomModal } from "../ui/uiModal.js";
@@ -588,8 +589,10 @@ export function buildUserSeasonSchedule(leagueData, userTeamId, clock = null) {
     const d = new Date(dates[i + 1].getTime());
     const isMid = (it) => it && (it.type === "cup" || it.type === "continental");
     // Intervalo depois do jogo i (mesmas regras de advanceAfterMatch):
-    // meio de semana = 3 dias; liga = 4 se houve meio de semana antes, senão 7.
-    const gap = isMid(rawItems[i]) ? 3 : isMid(rawItems[i - 1]) ? 4 : 7;
+    // no máximo um meio de semana por semana, sempre >= 3 dias entre jogos.
+    const gap = isMid(rawItems[i])
+      ? (isMid(rawItems[i - 1]) ? 4 : 3)
+      : (isMid(rawItems[i - 1]) && !isMid(rawItems[i - 2]) ? 4 : 7);
     d.setDate(d.getDate() - gap);
     dates[i] = d;
   }
@@ -1652,7 +1655,7 @@ export async function createNewLeague(
       coach.currentDate = getSeasonStartDate(baseYear, coach.calendarType || (isEuro ? "eu" : "br"));
       coach.weekDayOffset = 0;
       coach.trainingUsed = false;
-      await Storage.saveCoachInfo(coach);
+      await advanceMarketAndSave(coach, saveToLocal);
     }
   }
 
