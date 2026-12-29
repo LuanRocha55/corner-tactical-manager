@@ -549,10 +549,14 @@ export function buildUserSeasonSchedule(leagueData, userTeamId, clock = null) {
         : "br",
   );
   const seasonStartISO = getSeasonStartDate(baseYear, calendarType);
+  // Âncora no DIA DO JOGO (matchDate); save antigo sem ele usa currentDate,
+  // que nesse caso já é o dia do jogo. Com o tempo dia a dia, currentDate é
+  // "hoje" e pode estar antes do jogo.
+  const clockDay = typeof clock?.matchDate === "string" && clock.matchDate ? clock.matchDate : clock?.currentDate;
   const clockISO =
-    typeof clock?.currentDate === "string" &&
-    /^\d{4}-\d{2}-\d{2}/.test(clock.currentDate)
-      ? clock.currentDate.slice(0, 10)
+    typeof clockDay === "string" &&
+    /^\d{4}-\d{2}-\d{2}/.test(clockDay)
+      ? clockDay.slice(0, 10)
       : null;
   const anchorIdx = clockISO
     ? rawItems.findIndex((it) => it.isCurrentActive && !it.match.played)
@@ -1204,6 +1208,9 @@ export async function repairNationalCupIfNeeded(data) {
       coach.currentDate.startsWith("2024-")
     ) {
       coach.currentDate = `${data.baseYear}${coach.currentDate.slice(4)}`;
+      if (typeof coach.matchDate === "string" && coach.matchDate.startsWith("2024-")) {
+        coach.matchDate = `${data.baseYear}${coach.matchDate.slice(4)}`;
+      }
       await Storage.saveCoachInfo(coach);
       coachChanged = true;
     }

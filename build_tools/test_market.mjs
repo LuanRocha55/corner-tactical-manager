@@ -175,15 +175,18 @@ test("propostas: preço baixo atrai mais, emprestado não recebe, prazo respeita
   const dear = { ...me(4), transferStatus: "transfer", askPrice: 30e6 };
   assert.ok(E.saleInterest(cheap) > E.saleInterest(dear));
   const clubs = [{ name: "Clube A", file: "a.json", ovr: 78 }, { name: "Clube B", file: "b.json", ovr: 77 }];
+  // Sorteio diário (chance semanal composta em 7 dias): 4 jogadores baratos em
+  // 31 dias esperam ~10 propostas (45% por semana cada).
+  const cheaps = [3, 6, 7, 8].map((id) => ({ ...me(id), transferStatus: "transfer", askPrice: 8e6 }));
   let got = 0;
   for (let d = 1; d <= 31; d++) {
     const coach = coachOf({ currentDate: `2026-01-${String(d).padStart(2, "0")}` });
     E.ensureMarketState(coach);
-    const list = E.rollProposals(coach, [cheap, { ...me(5), transferStatus: "transfer", loan: {} }], clubs);
-    assert.ok(list.every((p) => p.playerId === 3 && p.deadline <= "2026-01-31"));
+    const list = E.rollProposals(coach, [...cheaps, { ...me(5), transferStatus: "transfer", loan: {} }], clubs);
+    assert.ok(list.every((p) => p.playerId !== 5 && p.deadline <= "2026-01-31"));
     got += list.length;
   }
-  assert.ok(got > 4 && got < 25, `${got} propostas em 31 dias`);
+  assert.ok(got > 3 && got < 20, `${got} propostas em 31 dias`);
   assert.equal(E.rollProposals(coachOf({ currentDate: "2026-04-01" }), [cheap], clubs).length, 0);
 });
 

@@ -2291,6 +2291,10 @@
   border-radius: calc(6 * var(--k));
   padding: calc(2 * var(--k)) calc(8 * var(--k));
 }
+.mx-theme.pn-th .hj.fut {
+  background: #ffffff1f;
+  color: var(--mx-t);
+}
 .pn-vs {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -2652,6 +2656,10 @@
 }
 .pn-cd.hj .bg {
   box-shadow: 0 0 0 2px var(--mx-y), 0 0 calc(14 * var(--k)) #f5c51855;
+}
+/* Tempo dia a dia: dia do próximo jogo, quando não é hoje (hoje tem o anel amarelo) */
+.pn-cd.nx .bg {
+  box-shadow: 0 0 0 2px #ffffffb3;
 }
 .pn-cd[data-t] {
   cursor: pointer;

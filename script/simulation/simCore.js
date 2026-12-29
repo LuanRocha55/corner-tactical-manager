@@ -16,6 +16,7 @@ import { switchMainView } from "../ui/uiMain.js";
 import { setTableView } from "../ui/uiTableView.js";
 import { Storage } from "../core/appStorage.js";
 import { advanceMarketAndSave } from "../core/marketData.js";
+import { catchUpToMatchDay } from "../core/dayClock.js";
 import { getNextUserFixture, getNationalCupName } from "../league/leagueMain.js";
 import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 import {
@@ -160,6 +161,9 @@ export async function openMatchSimulation(options = {}) {
       ? options
       : {};
   try {
+  // Tempo dia a dia: a partida é sempre no dia dela. Se hoje ainda está antes,
+  // os dias que faltam passam aqui (sem parar), como antes do relógio diário.
+  await catchUpToMatchDay();
   const coachInfo = await Storage.getCoachInfo();
   // Clube sem jogos pela frente e já no dia da próxima temporada: nada mais a
   // jogar neste ano, nem Data FIFA nem amistoso.

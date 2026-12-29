@@ -2,6 +2,7 @@ import { Storage } from "../core/appStorage.js";
 import { backButtonHtml } from "../ui/backNav.js";
 import { squad } from "../core/appCore.js";
 import { getFIFAEvent, getMajorTournamentForYear } from "../core/fifaCalendar.js";
+import { matchDayOf } from "../core/dayClock.js";
 import {
   CONFEDERATIONS,
   getNationByCode,
@@ -59,7 +60,7 @@ export async function renderInternationalHub(
     getNationByCode(selectedNationCode)?.code || userNat?.code || "BRA";
 
   const fifaEvent = getFIFAEvent(
-    coachInfo.currentDate,
+    matchDayOf(coachInfo),
     coachInfo.calendarType || "europe",
   );
   const year = coachInfo.currentDate

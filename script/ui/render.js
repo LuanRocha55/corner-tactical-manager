@@ -71,6 +71,7 @@ import {
   normalizeStr,
 } from "../core/appUtils.js";
 import { getFIFAEvent, getSeasonWeek } from "../core/fifaCalendar.js";
+import { matchDayOf } from "../core/dayClock.js";
 import { getNextUserFixture } from "../league/leagueCore.js";
 import {
   formatTacticalStylePt,
@@ -1134,13 +1135,13 @@ export async function getNewsList(info, includeArchived = false) {
 
   // 2. Próximo Jogo / Data FIFA / Copa / Continental
   const fifaEvent = getFIFAEvent(
-    info.currentDate,
+    matchDayOf(info),
     info.calendarType || "europe",
   );
   if (fifaEvent) {
     const isTournament = fifaEvent.type === "tournament";
     news.push({
-      id: `fifa-match-alert-${info.currentDate || "active"}`,
+      id: `fifa-match-alert-${matchDayOf(info) || "active"}`,
       type: "match",
       category: "match",
       icon: isTournament ? "globe" : "flag",
@@ -1156,7 +1157,7 @@ export async function getNewsList(info, includeArchived = false) {
       actionView: "simulation",
       savedDate: gameDateStr,
       secondaryAction: () =>
-        import("../simulation/simMain.js").then((m) => m.openMatchSimulation()),
+        import("./dayControls.js").then((d) => d.playOrSkip(() => import("../simulation/simMain.js").then((m) => m.openMatchSimulation()))),
     });
   } else if (leagueData && !leagueData.finished) {
     // Fonte única (leagueCore.getNextUserFixture): o mesmo jogo que a aba
@@ -1186,7 +1187,7 @@ export async function getNewsList(info, includeArchived = false) {
         actionView: "simulation",
         savedDate: gameDateStr,
         secondaryAction: () =>
-          import("../match/preMatch.js").then((m) => m.openPreMatch()),
+          import("./dayControls.js").then((d) => d.playOrSkip(() => import("../match/preMatch.js").then((m) => m.openPreMatch()))),
       });
     } else if (nextContMatch && nextKind === "continental") {
       const oppId = nextContMatch.home === info.teamFile ? nextContMatch.away : nextContMatch.home;
@@ -1204,7 +1205,7 @@ export async function getNewsList(info, includeArchived = false) {
         actionView: "simulation",
         savedDate: gameDateStr,
         secondaryAction: () =>
-          import("../match/preMatch.js").then((m) => m.openPreMatch()),
+          import("./dayControls.js").then((d) => d.playOrSkip(() => import("../match/preMatch.js").then((m) => m.openPreMatch()))),
       });
     } else if (userMatch && nextKind === "league") {
       const opponent =
@@ -1227,7 +1228,7 @@ export async function getNewsList(info, includeArchived = false) {
         actionView: "simulation",
         savedDate: gameDateStr,
         secondaryAction: () =>
-          import("../match/preMatch.js").then((m) => m.openPreMatch()),
+          import("./dayControls.js").then((d) => d.playOrSkip(() => import("../match/preMatch.js").then((m) => m.openPreMatch()))),
       });
     }
   }
@@ -2282,11 +2283,11 @@ export async function renderTraining() {
       if (proceed) {
         dbgToast("Simulando treinamentos...", "#f59e0b");
         const teamReport = applyTeamTrainingPlan(squad, activePlanKey, {
-          dateKey: coach.currentDate,
+          dateKey: matchDayOf(coach),
         });
         const logs = runWeeklyTraining(squad, selectedSlots, {
           intensityMult: teamReport.intensityMult * getTrainingMultiplier(coach),
-          dateKey: coach.currentDate,
+          dateKey: matchDayOf(coach),
         });
 
         coach.trainingUsed = true;

@@ -10,11 +10,12 @@ import { describeRolePromise } from "../core/rolePromises.js";
 import { countPrincipal, PRINCIPAL_MAX, primaryPosition } from "../core/squadGroups.js";
 import {
   ROUNDS, ROLES, FORMS, BUY_FORMS, GOAL_MATCHES, LOAN_FEE,
-  addDays, advanceDeals, canWaitDay, clubAsk, daysBetween, dealCash, draftPurchase, extraOptions, findDeal, formOf, freePayroll,
+  addDays, advanceDeals, clubAsk, daysBetween, dealCash, draftPurchase, extraOptions, findDeal, formOf, freePayroll,
   isLoanForm, moneyText as money, niceStep, owedShare, pendingDeals, projectBudget, respond, roundTo, saleRestriction,
-  seasonEnd, upfront, waitOneDay, windowEnd,
+  seasonEnd, upfront, windowEnd,
 } from "../core/dealDesk.js";
 import { marketBudget } from "../core/transferEngine.js";
+import { advanceOneDay, isMatchDay } from "../core/dayClock.js";
 import { SPECIFIC_SKILL_META, renderDetailedSkillsGrid, resolvePlayerDetailedSkills } from "./cardComponents.js";
 import { getMatchNoteColor, getRatingColor, getTeamKitColors, getTeamLogoHTML, normalizeTeamName } from "./uiGraphics.js";
 import { showToast } from "./uiUtils.js";
@@ -69,6 +70,10 @@ export function syncDesk() {
     updateBadge(coach);
     return { coach, out };
   });
+}
+/** Badge do Mercado com as negociações que esperam resposta (também usado pelo cabeçalho). */
+export function updateDeskBadge(coach) {
+  updateBadge(coach);
 }
 function updateBadge(coach) {
   const tab = document.querySelector('#globalNavBar .global-nav-btn[data-nav="transfer"]');
@@ -577,11 +582,11 @@ function doneBox() {
   }
   let wait = "", waitNote = "";
   if (done === "counter") {
-    const day = addDays(coach.currentDate, 1);
-    if (canWaitDay(coach, ui.next?.type)) {
-      wait = `<button type="button" class="ngx-btn pri" data-wait>Avançar para ${weekday(day)}</button>`;
-      waitNote = `<p>Avançar um dia passa o jogo contra o ${esc(team(ui.next.opponentName))} para ${weekday(day)}.</p>`;
-    } else waitNote = "<p>Nesta semana não dá mais para adiar o jogo: a resposta chega depois dele.</p>";
+    // Tempo dia a dia: avançar um dia só passa o dia (o jogo fica na data
+    // dele). No dia do jogo não se avança: a resposta vem depois da partida.
+    if (!isMatchDay(coach)) {
+      wait = '<button type="button" class="ngx-btn pri" data-wait>Avançar um dia</button>';
+    } else waitNote = "<p>Hoje é dia de jogo: a resposta chega no dia seguinte à partida.</p>";
   }
   return `<div class="ngx-done" role="status"><b>${title}</b><p>${text}</p>${waitNote}<div class="ngx-actions">${wait}<button type="button" class="ngx-btn" data-go="market">Voltar ao Mercado</button>${done === "accept" && deal.kind === "buy" && !preBuy(deal) ? '<button type="button" class="ngx-btn out" data-go="table">Ver no Elenco</button>' : ""}</div></div>`;
 }
@@ -752,19 +757,18 @@ function waitDay() {
   return exclusive(async () => {
     const id = ui.deal.id;
     const kind = ui.deal.kind;
-    const coach = await Storage.getCoachInfo();
-    const next = await loadNext(coach);
-    if (!waitOneDay(coach, next?.type)) {
-      showToast("Nesta semana não dá mais para adiar o jogo.", "info");
+    // A função diária (dayClock.js) já roda a mesa, grava e manda as mensagens.
+    const step = await advanceOneDay();
+    if (!step.advanced) {
+      showToast("Hoje é dia de jogo: a resposta chega no dia seguinte à partida.", "info");
       return render();
     }
-    const out = advanceDeals(coach, squad);
-    await persist(coach, out);
+    const coach = await Storage.getCoachInfo();
     updateBadge(coach);
     await refreshHeader(coach);
     const deal = findDeal(coach, id);
     if (deal) return show(coach, deal);
-    const last = out.messages.find((m) => m.dealId === id);
+    const last = (await Storage.getInbox()).findLast((m) => m.dealId === id);
     if (last) showToast(`${last.title}. ${last.desc}`, "info", 6000);
     goMarket(kind === "sell");
   });

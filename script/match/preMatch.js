@@ -9,6 +9,7 @@ import { loadOpponentData } from "./matchEngine.js";
 import { getTacticalPositions, startingElevenFor, smartAssignToSlots, inferFormation } from "../simulation/simTactics.js";
 export { inferFormation };
 import { getFIFAEvent } from "../core/fifaCalendar.js";
+import { matchDayOf } from "../core/dayClock.js";
 import { getTeamLogoHTML } from "../ui/uiGraphics.js";
 import { renderOvrBadge } from "../ui/cardComponents.js";
 import { escapeHtml, formatGameDate, normalizeStr } from "../core/appUtils.js";
@@ -225,7 +226,7 @@ export async function openPreMatch() {
     const coachInfo = await Storage.getCoachInfo();
     const titulares = squad.filter((p) => p && p.status === "titular" && p.group !== "B").slice(0, 11);
     // Data FIFA, escalação incompleta e amistoso seguem o caminho de antes.
-    if (getFIFAEvent(coachInfo?.currentDate, coachInfo?.calendarType || "europe") || titulares.length < 11) {
+    if (getFIFAEvent(matchDayOf(coachInfo), coachInfo?.calendarType || "europe") || titulares.length < 11) {
       return startMatch();
     }
     const leagueData = await Storage.getLeagueData();
@@ -250,7 +251,7 @@ export async function openPreMatch() {
       const parts = [
         fixture.phase,
         fixture.aggregate && `Agregado ${fixture.aggregate}`,
-        formatGameDate(coachInfo?.currentDate),
+        formatGameDate(matchDayOf(coachInfo)),
         `Estádio do ${homeName}`,
       ].filter(Boolean);
       band.classList.add("comp-themed");

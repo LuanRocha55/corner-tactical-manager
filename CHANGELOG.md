@@ -1,5 +1,17 @@
 # Changelog - Corner Tactical Manager
 
+## Em desenvolvimento
+
+### Tempo dia a dia
+
+- A data da carreira passa a ser o dia de hoje, e o dia do próximo jogo fica guardado à parte. Fora do dia de jogo, o botão amarelo do cabeçalho vira Continuar (passa um dia); "Ir até o jogo" avança sozinho e para no primeiro dia que pede decisão (proposta, negociação, evento, Federação, patrocínio).
+- Tudo que dependia do pulo entre jogos passa a acontecer no dia certo: virada do mês no dia 1, contratos e Federação, Sem clube, Mercado, mesa de negociação e eventos. As datas dos jogos e a temporada continuam as mesmas.
+- Propostas por jogadores à venda são sorteadas todo dia, com a chance diária ajustada para dar a mesma chance semanal de receber proposta. Como cada dia sorteia, a média semanal sobe um pouco (interesse alto: de 0,45 para cerca de 0,57 proposta por semana; continua o limite de 3 por jogador). Nos pulos (Data FIFA, virada de temporada) a chance soma os dias do pulo.
+- Os botões de jogo dos cartões da Inbox seguem a mesma regra: antes do dia do jogo, avançam até ele parando no que pede decisão. O treino continua sorteado pelo dia do jogo, então treinar em outro dia da semana não muda o resultado.
+- O "Avançar um dia" da negociação só passa o dia; não adia mais o jogo.
+- Save antigo abre no dia do jogo, como antes.
+- Impressão digital 424242: os 10 jogos, sorteios, gols, cartões, lesões e tabela iguais. Referência regravada só por causa do extrato: a oferta das mangas agora chega no dia seguinte ao 1º jogo, a marca padrão é escolhida em 24/01 e a 1ª parcela (+€185.000) já entra no fechamento de 01/02; o extrato fica em ordem cronológica (caixa de 29.310.161 para 29.495.161).
+
 ## 3.12.0
 
 ### Mercado novo

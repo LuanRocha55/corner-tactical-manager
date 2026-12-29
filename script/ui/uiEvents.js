@@ -26,7 +26,7 @@ import {
 import {
   autoFillTeam,
 } from "../tactics/pitchTactics.js";
-import { openPreMatch } from "../match/preMatch.js";
+import { onHeaderPlay, onSkipToMatch } from "./dayControls.js";
 import { showCustomModal } from "./uiModal.js";
 import { backButtonInner } from "./backNav.js";
 
@@ -599,7 +599,11 @@ export async function setupEventListeners() {
 
   document
     .getElementById("simulateMatchBtn")
-    ?.addEventListener("click", () => openPreMatch());
+    ?.addEventListener("click", () => onHeaderPlay());
+  // Tempo dia a dia: fora do dia do jogo, avança até ele (para se algo pedir decisão).
+  document
+    .getElementById("headerSkipToMatchBtn")
+    ?.addEventListener("click", () => onSkipToMatch());
 
   const syncBtn = document.getElementById("syncSquadBtn");
   syncBtn?.addEventListener("click", async () => {

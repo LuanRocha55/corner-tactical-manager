@@ -45,6 +45,7 @@
             "./script/core/careerEvents.js": "./script/core/careerEvents.js?v=3.12.0",
             "./script/core/clubContracts.js": "./script/core/clubContracts.js?v=3.12.0",
             "./script/core/clubMood.js": "./script/core/clubMood.js?v=3.12.0",
+            "./script/core/dayClock.js": "./script/core/dayClock.js?v=3.12.0",
             "./script/core/dealDesk.js": "./script/core/dealDesk.js?v=3.12.0",
             "./script/core/fanLetters.js": "./script/core/fanLetters.js?v=3.12.0",
             "./script/core/federation.js": "./script/core/federation.js?v=3.12.0",
@@ -99,6 +100,7 @@
             "./script/ui/competitionTheme.js": "./script/ui/competitionTheme.js?v=3.12.0",
             "./script/ui/competitionThemeMap.js": "./script/ui/competitionThemeMap.js?v=3.12.0",
             "./script/ui/contractsView.js": "./script/ui/contractsView.js?v=3.12.0",
+            "./script/ui/dayControls.js": "./script/ui/dayControls.js?v=3.12.0",
             "./script/ui/dragDrop.js": "./script/ui/dragDrop.js?v=3.12.0",
             "./script/ui/inboxPapers.js": "./script/ui/inboxPapers.js?v=3.12.0",
             "./script/ui/inboxThreads.js": "./script/ui/inboxThreads.js?v=3.12.0",
@@ -342,7 +344,11 @@
                 </div>
                 <div class="app-header-actions">
                     <!-- Único Jogar, amarelo, no canto do cabeçalho (maquete do Painel de 16/12) -->
-                    <button id="simulateMatchBtn" type="button" class="app-play-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg><span>Jogar</span><span id="headerPlayMatch" class="app-play-match"></span></button>
+                    <button id="simulateMatchBtn" type="button" class="app-play-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg><span id="headerPlayLabel">Jogar</span><span id="headerPlayMatch" class="app-play-match"></span></button>
+                    <!-- Fora do dia do jogo: avança até ele, parando se algo pedir decisão -->
+                    <button id="headerSkipToMatchBtn" type="button" class="header-menu-btn header-skip-btn" title="Ir até o jogo" aria-label="Ir até o jogo" hidden>
+                        <i data-lucide="skip-forward" aria-hidden="true"></i><span class="sr-only">Ir até o jogo</span>
+                    </button>
                     <div class="header-menu-wrap">
                         <button id="headerMenuBtn" type="button" class="header-menu-btn"
                             aria-expanded="false" aria-controls="headerMenu" title="Mais opções">
