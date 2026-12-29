@@ -159,7 +159,7 @@ Ou, com Python instalado: `python3 -m http.server` na pasta do projeto e abra `h
 O jogo também roda no **GitHub Pages**, publicado a partir da branch `main`.
 
 ### Publicar uma nova versão
-A versão de cache do jogo fica só em `script/core/appVersion.js` (`APP_VERSION`, hoje `3.11.1`). A cada deploy:
+A versão de cache do jogo fica só em `script/core/appVersion.js` (`APP_VERSION`, hoje `3.12.0`). A cada deploy:
 
 1. Mude `APP_VERSION`.
 2. Rode `npm run version:sync`. Ele atualiza o `?v=` dos CSS e scripts e o rótulo de versão do rodapé no `index.html`, e regenera o import map que versiona cada módulo de `script/`.
@@ -273,7 +273,13 @@ O `index.html` inclui um monitor de inicialização que detecta abertura incorre
 
 ## Changelog
 
-### 3.11.1 (atual)
+### 3.12.0 (atual)
+* **Mercado e Negociação:** lista com filtros, tela de negociação com prazos e rodadas, empréstimo com opção de compra, pré-contrato e compra no crédito.
+* **Inbox por assunto:** conversas com um papel para cada remetente, decisões respondidas ali mesmo e carta da torcida.
+* **Contratos:** patrocínio das mangas, dispensas, Federação e clima de quatro grupos.
+* **Saves em arquivo**, 739 clubes com fonte de escudo conferida, narração variada e telas em escala única.
+
+### 3.11.1
 * **Telas dedicadas da partida:** Pré-jogo → Jogo → Banco → Pós-jogo (no lugar do modal), com tema da competição, fluxo da partida, linha do tempo, notas SofaScore dos dois times e impacto na tabela/agregado.
 * **Painel e navegação:** Painel reorganizado e botão *Jogar* único no canto direito do cabeçalho.
 * **Partida:** acréscimos reais nos dois tempos, adversário com substituições táticas e por desgaste, e descanso mínimo de 3 dias entre jogos. A referência da semente `424242` mudou de 2x1 para 3x0.
