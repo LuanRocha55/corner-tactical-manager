@@ -1,8 +1,8 @@
 import { Storage } from "../core/appStorage.js";
 import { backButtonHtml } from "../ui/backNav.js";
 import { squad } from "../core/appCore.js";
-import { getFIFAEvent, getMajorTournamentForYear } from "../core/fifaCalendar.js";
-import { matchDayOf } from "../core/dayClock.js";
+import { getMajorTournamentForYear } from "../core/fifaCalendar.js";
+import { fifaEventOf } from "./fifaWindow.js";
 import {
   CONFEDERATIONS,
   getNationByCode,
@@ -59,10 +59,7 @@ export async function renderInternationalHub(
   const effectiveNationCode =
     getNationByCode(selectedNationCode)?.code || userNat?.code || "BRA";
 
-  const fifaEvent = getFIFAEvent(
-    matchDayOf(coachInfo),
-    coachInfo.calendarType || "europe",
-  );
+  const fifaEvent = fifaEventOf(coachInfo, coachInfo.calendarType || "europe");
   const year = coachInfo.currentDate
     ? parseGameDate(coachInfo.currentDate).getFullYear()
     : 2026;
@@ -505,6 +502,8 @@ export async function renderInternationalHub(
   if (refreshBtn) {
     refreshBtn.onclick = async () => {
       // Cada atualização sorteia de novo (contador entra na chave da semente).
+      // Relê o save: uma etapa da Data FIFA pode ter sido gravada depois do desenho.
+      Object.assign(intlData, await getOrInitInternationalData());
       intlData.offerRefreshCount = (intlData.offerRefreshCount || 0) + 1;
       intlData.jobOffers = generateNationalJobOffers(coachInfo, squad, intlData);
       await Storage.saveInternationalData(intlData);

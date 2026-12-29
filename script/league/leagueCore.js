@@ -552,7 +552,15 @@ export function buildUserSeasonSchedule(leagueData, userTeamId, clock = null) {
   // Âncora no DIA DO JOGO (matchDate); save antigo sem ele usa currentDate,
   // que nesse caso já é o dia do jogo. Com o tempo dia a dia, currentDate é
   // "hoje" e pode estar antes do jogo.
-  const clockDay = typeof clock?.matchDate === "string" && clock.matchDate ? clock.matchDate : clock?.currentDate;
+  // Data FIFA aberta (fifaWindow.js): matchDate é o dia da etapa, e o clube
+  // volta a jogar em fifaWindow.end, o dia em que o pulo antigo caía.
+  // Fim anterior a hoje (janela de uma temporada passada) não ancora.
+  const fifaEnd =
+    clock?.fifaWindow && !clock.fifaWindow.closed && typeof clock.fifaWindow.end === "string" &&
+    !(typeof clock.currentDate === "string" && clock.fifaWindow.end < clock.currentDate)
+      ? clock.fifaWindow.end
+      : null;
+  const clockDay = fifaEnd || (typeof clock?.matchDate === "string" && clock.matchDate ? clock.matchDate : clock?.currentDate);
   const clockISO =
     typeof clockDay === "string" &&
     /^\d{4}-\d{2}-\d{2}/.test(clockDay)
@@ -1661,6 +1669,15 @@ export async function createNewLeague(
     if (coach) {
       coach.currentDate = getSeasonStartDate(baseYear, coach.calendarType || (isEuro ? "eu" : "br"));
       coach.weekDayOffset = 0;
+      // Data FIFA ainda aberta da temporada que acabou: descarta as etapas que
+      // faltavam, para não serem jogadas no primeiro dia da temporada nova.
+      delete coach.fifaWindow;
+      const intl = await Storage.getInternationalData();
+      const w = intl?.fifaWindow;
+      if (w && !w.closed) {
+        intl.fifaWindow = { v: 1, id: w.id, start: w.start, end: w.end, closed: true, discarded: true };
+        await Storage.saveInternationalData(intl);
+      }
       coach.trainingUsed = false;
       await advanceMarketAndSave(coach, saveToLocal);
     }

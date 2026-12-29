@@ -2422,7 +2422,8 @@ test("Jogar único no cabeçalho e caixa em Finanças", () => {
   assert.equal((header.match(/class="app-play-btn"/g) || []).length, 1, "um botão amarelo só no cabeçalho");
   assert.match(header, /<button id="headerSkipToMatchBtn" type="button" class="header-menu-btn header-skip-btn"[^>]*hidden>/);
   const painel = fs.readFileSync(path.resolve(__dirname, "../script/ui/painel.js"), "utf8");
-  assert.match(painel, /playLabel\.textContent = playDay \? "Jogar" : "Continuar"/);
+  // Data FIFA (etapa 2): no dia da etapa o verbo vem da janela (Simular, ou Jogar se a seleção do usuário joga).
+  assert.match(painel, /playLabel\.textContent = playDay \? \(fifaLabel \? fifaLabel\.verb : "Jogar"\) : "Continuar"/);
   assert.match(painel, /skipBtn\.hidden = playDay/);
   const events = fs.readFileSync(path.resolve(__dirname, "../script/ui/uiEvents.js"), "utf8");
   assert.match(events, /getElementById\("simulateMatchBtn"\)\s*\?\.addEventListener\("click", \(\) => onHeaderPlay\(\)\)/);
@@ -2639,7 +2640,9 @@ test("Temporada encerrada: Data FIFA e amistoso não passam do início da próxi
   assert.equal(await play("league"), "2026-07-04", "jogo oficial segue o calendário normal");
 
   const sim = fs.readFileSync(path.resolve(__dirname, "../script/simulation/simCore.js"), "utf8");
-  assert.match(sim, /seasonOver\s*\?\s*capAtNextSeason\(/, "Data FIFA usa o limite");
+  // Data FIFA dia a dia: o fim da janela (próximo jogo do clube) é calculado em fifaWindow.js.
+  const fifaWin = fs.readFileSync(path.resolve(__dirname, "../script/international/fifaWindow.js"), "utf8");
+  assert.match(fifaWin, /seasonOver\s*\?\s*capAtNextSeason\(/, "Data FIFA usa o limite");
   assert.ok(sim.indexOf("coachInfo.currentDate >= nextSeasonStart") < sim.indexOf("await openFIFAMatchSimulation("), "aviso vem antes da Data FIFA");
 });
 

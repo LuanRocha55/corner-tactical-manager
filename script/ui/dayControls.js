@@ -5,6 +5,9 @@
 // discreto "Ir até o jogo" avança dia a dia até o dia do jogo, parando antes
 // se algo pedir decisão (DAY_STOPS do dayClock.js). O texto dos botões é
 // montado no Painel (painel.js), que já sabe o adversário e a Data FIFA.
+// Data FIFA (etapa 2, international/fifaWindow.js): a janela é uma sequência
+// de dias; matchDate é o dia da próxima etapa, o botão vira "Simular" (ou
+// "Jogar", se a sua seleção joga a etapa) e "Ir até o jogo" para na etapa.
 import { Storage } from "../core/appStorage.js";
 import { advanceOneDay, advanceToMatchDay, isMatchDay, matchDayOf } from "../core/dayClock.js";
 import { parseGameDate } from "../core/appUtils.js";

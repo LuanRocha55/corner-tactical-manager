@@ -70,7 +70,8 @@ import {
   getEffectiveOvr,
   normalizeStr,
 } from "../core/appUtils.js";
-import { getFIFAEvent, getSeasonWeek } from "../core/fifaCalendar.js";
+import { getSeasonWeek } from "../core/fifaCalendar.js";
+import { fifaEventOf } from "../international/fifaWindow.js";
 import { matchDayOf } from "../core/dayClock.js";
 import { getNextUserFixture } from "../league/leagueCore.js";
 import {
@@ -1134,10 +1135,7 @@ export async function getNewsList(info, includeArchived = false) {
   }
 
   // 2. Próximo Jogo / Data FIFA / Copa / Continental
-  const fifaEvent = getFIFAEvent(
-    matchDayOf(info),
-    info.calendarType || "europe",
-  );
+  const fifaEvent = fifaEventOf(info, info.calendarType || "europe");
   if (fifaEvent) {
     const isTournament = fifaEvent.type === "tournament";
     news.push({

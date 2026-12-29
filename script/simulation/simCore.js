@@ -8,14 +8,13 @@ import {
   saveToLocal,
   saveTacticsToLocal,
 } from "../core/appCore.js";
-import { createRNG, careerRNG } from "../core/rng.js";
+import { createRNG } from "../core/rng.js";
 import { eligibleBench, positionLine } from "../core/squadGroups.js";
 import { logInfo, logWarn, logError } from "../core/appLogger.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import { switchMainView } from "../ui/uiMain.js";
 import { setTableView } from "../ui/uiTableView.js";
 import { Storage } from "../core/appStorage.js";
-import { advanceMarketAndSave } from "../core/marketData.js";
 import { catchUpToMatchDay } from "../core/dayClock.js";
 import { getNextUserFixture, getNationalCupName } from "../league/leagueMain.js";
 import { getLeagueDisplayName } from "../core/leagueCatalog.js";
@@ -92,10 +91,8 @@ import {
 } from "./simTactics.js";
 import { getEfootballPosition } from "../tactics/pitchTactics.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "../ui/teams.js";
-import { getFIFAEvent, advanceAfterFIFAWindow, capAtNextSeason, getNextSeasonStart } from "../core/fifaCalendar.js";
+import { getFIFAEvent, getNextSeasonStart } from "../core/fifaCalendar.js";
 import {
-  parseGameDate,
-  toGameDateStr,
   formatGameDateShort,
   escapeHtml,
   isGoalkeeper,
@@ -104,19 +101,19 @@ import {
 import {
   CONFEDERATIONS,
   getNationByCode,
-  resolveNation,
 } from "../international/nationsData.js";
+import { buildNationalSquad23 } from "../international/nationalSquads.js";
 import {
-  detectClubCallUps,
-  applyInternationalDutyToClubSquad,
-  buildNationalSquad23,
-} from "../international/nationalSquads.js";
-import {
-  getOrInitInternationalData,
-  generateConfederationMatchday,
-  simulateNationalMatch,
-  generateNationalJobOffers,
-} from "../international/internationalEngine.js";
+  ensureFifaWindow,
+  activeFifaWindow,
+  playFifaStep,
+  closeFifaWindow,
+  windowReadyToClose,
+  windowCallUps,
+  stepCount,
+  stepIndices,
+  stepMatches,
+} from "../international/fifaWindow.js";
 /**
  * Probabilidade (%) de uma finalização virar gol: finalização do atacante
  * contra reflexo do goleiro, com leve penalidade por cansaço.
@@ -180,6 +177,12 @@ export async function openMatchSimulation(options = {}) {
       "alert",
       "btn-primary",
     );
+    return;
+  }
+  // Data FIFA aberta (dia a dia): o clube não joga até ela fechar.
+  const openWindow = activeFifaWindow(await Storage.getInternationalData());
+  if (openWindow) {
+    await openFIFAMatchSimulation(openWindow.event, coachInfo);
     return;
   }
   const fifaEvent = getFIFAEvent(coachInfo?.currentDate, coachInfo?.calendarType || "europe");
@@ -4606,29 +4609,32 @@ export async function openMatchSimulation(options = {}) {
 
 export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
   coachInfo = coachInfo || (await Storage.getCoachInfo()) || { currentDate: "2025-09-02" };
-  const isTournament = fifaEvent.type === "tournament";
-  const tournamentKind =
-    fifaEvent.tournamentKind || (isTournament ? "continental" : "qualifiers");
-  const isFemale = coachInfo.gender === "female";
+  // Data FIFA dia a dia (fifaWindow.js): a janela é criada no dia de início e
+  // gravada; esta tela mostra só a etapa do dia.
+  const { win, intlData } = await ensureFifaWindow(coachInfo, fifaEvent);
+  const refreshDashboard = async () => {
+    const { updateDashboardCoach, renderApp } = await import("../ui/render.js");
+    const fresh = (await Storage.getCoachInfo()) || coachInfo;
+    updateDashboardCoach(fresh);
+    renderApp();
+  };
+  if (!win) {
+    await refreshDashboard();
+    return;
+  }
+  fifaEvent = win.event;
+  // Hoje ainda não é o dia da próxima etapa (save retomado): só acerta o relógio.
+  const dueDate = win.stepDates[win.step];
+  if (!windowReadyToClose(win) && dueDate && coachInfo.currentDate < dueDate) {
+    await refreshDashboard();
+    return;
+  }
+  const isTournament = win.isTournament;
+  const tournamentKind = win.tournamentKind;
+  const isFemale = win.isFemale;
+  const userNatCode = win.userNatCode;
 
-  const intlData = await getOrInitInternationalData();
-  const userNationObj = resolveNation(coachInfo.nationalTeam);
-  const userNatCode = userNationObj?.code || null;
-
-  const clubCallUps = await detectClubCallUps(
-    squad,
-    intlData,
-    isFemale,
-    userNatCode,
-  );
-  intlData.lastCallUps = clubCallUps.map((c) => ({
-    playerId: c.player.id,
-    name: c.player.name,
-    nationCode: c.nation.code,
-    nationName: c.nation.name,
-    isStarter: c.isStarter,
-    date: coachInfo.currentDate,
-  }));
+  const clubCallUps = windowCallUps(win, squad);
 
   const overlay = document.createElement("div");
   overlay.id = "fifaSimOverlay";
@@ -4651,29 +4657,13 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     box-sizing: border-box;
   `;
 
-  const plan = generateConfederationMatchday(
-    fifaEvent.type,
-    tournamentKind,
-    intlData,
-    careerRNG("intl-matchday", coachInfo.currentDate, fifaEvent.type, tournamentKind),
-  );
+  const plan = win.plan;
   const confedKeys = Object.keys(CONFEDERATIONS);
-  let activeConfedFilter =
-    plan.mode === "continental"
-      ? userNationObj?.confed ||
-        (coachInfo.calendarType === "br" ? "CONMEBOL" : "UEFA")
-      : "ALL";
-  let currentRoundIdx = 0;
-  let currentPhaseIdx = 0;
-  const maxPhases =
-    plan.mode === "world_cup"
-      ? plan.phases.length
-      : plan.mode === "continental"
-        ? 3
-        : 0;
-
-  const simulationHistory = [];
-  const coachRoundResults = [];
+  let activeConfedFilter = win.confedView || "ALL";
+  // Só a etapa do dia (a que está para ser jogada).
+  const shownStep = Math.min(win.step, Math.max(0, stepCount(plan) - 1));
+  const { roundIdx: currentRoundIdx, phaseIdx: currentPhaseIdx } = stepIndices(plan, shownStep);
+  const isLastStep = () => win.step >= stepCount(plan);
 
   const container = document.createElement("div");
   container.style.cssText = `
@@ -4736,7 +4726,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
   }
 
   function renderHeader() {
-    const yearStr = String(coachInfo.currentDate || "2024").split("-")[0];
+    const yearStr = String(win.start || "2024").split("-")[0];
     const kindLabel =
       tournamentKind === "world_cup"
         ? "Copa do Mundo"
@@ -4810,61 +4800,18 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
   }
 
   function getAllActiveMatchesForCurrentStep() {
-    if (plan.mode === "short") {
-      return plan.rounds[currentRoundIdx]?.matches || [];
-    }
-    if (plan.mode === "world_cup") {
-      return plan.phases[currentPhaseIdx]?.matches || [];
-    }
-    const all = [];
-    confedKeys.forEach((ck) => {
-      const t = plan.confedTournaments[ck];
-      const phase = t?.phases?.[currentPhaseIdx];
-      if (phase && Array.isArray(phase.matches)) {
-        phase.matches.forEach((m) => all.push(m));
-      }
-    });
-    return all;
+    return stepMatches(plan, shownStep);
   }
 
-  function advanceKnockoutRound() {
-    if (plan.mode === "world_cup") {
-      const cur = plan.phases[currentPhaseIdx];
-      const next = plan.phases[currentPhaseIdx + 1];
-      if (cur && next) {
-        next.matches = [];
-        for (let i = 0; i + 1 < cur.matches.length; i += 2) {
-          next.matches.push({
-            homeCode: cur.matches[i].winnerCode || cur.matches[i].homeCode,
-            awayCode:
-              cur.matches[i + 1].winnerCode || cur.matches[i + 1].homeCode,
-            confed: "WORLD",
-          });
-        }
-      }
-      currentPhaseIdx++;
-      return;
-    }
+  // Fecha a tela da etapa; a próxima é outro dia (Continuar / Ir até o jogo).
+  async function closeStepView() {
+    overlay.remove();
+    await refreshDashboard();
+  }
 
-    if (plan.mode === "continental") {
-      confedKeys.forEach((ck) => {
-        const t = plan.confedTournaments[ck];
-        const cur = t?.phases?.[currentPhaseIdx];
-        const next = t?.phases?.[currentPhaseIdx + 1];
-        if (cur && next && Array.isArray(cur.matches) && cur.matches.length > 0) {
-          next.matches = [];
-          for (let i = 0; i + 1 < cur.matches.length; i += 2) {
-            next.matches.push({
-              homeCode: cur.matches[i].winnerCode || cur.matches[i].homeCode,
-              awayCode:
-                cur.matches[i + 1].winnerCode || cur.matches[i + 1].homeCode,
-              confed: ck,
-            });
-          }
-        }
-      });
-      currentPhaseIdx++;
-    }
+  function nextStepLabel() {
+    const next = win.stepDates[win.step];
+    return next ? `Próxima etapa em ${formatGameDateShort(next)} →` : "Continuar →";
   }
 
   function formatMatchScoreStr(res) {
@@ -4877,8 +4824,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
   }
 
   function hasMoreSteps() {
-    if (plan.mode === "short") return currentRoundIdx < plan.rounds.length - 1;
-    return currentPhaseIdx < maxPhases - 1;
+    return !isLastStep();
   }
 
   async function showSpectatorSimulation() {
@@ -5017,14 +4963,8 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
       nextBtn.style.cssText =
         "padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase;";
       if (hasMoreSteps()) {
-        nextBtn.innerText = isTournament
-          ? "Avançar de Fase →"
-          : "Ir para a Rodada 2 →";
-        nextBtn.onclick = () => {
-          if (isTournament) advanceKnockoutRound();
-          else currentRoundIdx++;
-          showSpectatorSimulation();
-        };
+        nextBtn.innerText = nextStepLabel();
+        nextBtn.onclick = closeStepView;
       } else {
         if (isTournament) setIconLabel(nextBtn, "trophy", "Concluir Torneio FIFA");
         else nextBtn.innerText = "Concluir Data FIFA →";
@@ -5043,24 +4983,21 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
         simBtn.disabled = true;
         simBtn.innerText = "Simulando Rodada...";
 
-        const stepResults = [];
-        for (const m of stepAllMatches) {
-          const res = await simulateNationalMatch(
-            m.homeCode,
-            m.awayCode,
-            squad,
-            intlData,
-            {
-              isFemale,
-              allowPenalties: isTournament,
-              userNationalTeam: userNatCode,
-              rngKey: `${coachInfo.currentDate}|${currentRoundIdx}|${currentPhaseIdx}`,
-            },
-          );
-          stepResults.push({ m, res });
+        // Simula e grava a etapa (resultados, ranking e o dia da próxima).
+        let stepOut = null;
+        try {
+          stepOut = await playFifaStep(win, intlData, squad);
+        } catch (err) {
+          logError("FIFA", "Falha ao simular a etapa da Data FIFA", err);
         }
+        if (!stepOut) {
+          simBtn.disabled = false;
+          simBtn.innerText = "Simular Confrontos →";
+          showCustomModal("Não foi possível simular esta etapa da Data FIFA. Tente de novo.", "alert", "btn-danger");
+          return;
+        }
+        const stepResults = stepOut.results;
 
-        const visibleSet = new Set(visibleMatches);
         for (let min = 15; min <= 90; min += 25) {
           visibleMatches.forEach((vm, idx) => {
             const pair = stepResults.find((x) => x.m === vm);
@@ -5072,30 +5009,6 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
           });
           await new Promise((resolve) => setTimeout(resolve, 220));
         }
-
-        stepResults.forEach(({ m, res }) => {
-          m.played = true;
-          m.score = res;
-          m.winnerCode = res.winnerCode;
-          simulationHistory.push({
-            phaseName: ctx.title,
-            homeCode: m.homeCode,
-            awayCode: m.awayCode,
-            home: res.homeName,
-            away: res.awayName,
-            homeScore: res.homeScore,
-            awayScore: res.awayScore,
-            confed: m.confed,
-            scoreText:
-              `${res.homeScore} x ${res.awayScore}` +
-              (res.penalties
-                ? ` (Pen: ${res.penalties.home}-${res.penalties.away})`
-                : ""),
-          });
-          if (visibleSet.has(m)) {
-            // Re-renderização abaixo garante atualização limpa de todos os placares e goleadores
-          }
-        });
 
         showSpectatorSimulation();
       };
@@ -5217,22 +5130,20 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
       const coachLogEl = document.getElementById("coachLogEl");
       coachLogEl.innerHTML = `<div>${uiIcon("ball", 13)} <strong>0' Apita o árbitro! Rola a bola na Data FIFA!</strong></div>`;
 
-      const stepResults = [];
-      for (const m of stepAllMatches) {
-        const res = await simulateNationalMatch(
-          m.homeCode,
-          m.awayCode,
-          squad,
-          intlData,
-          {
-            isFemale,
-            allowPenalties: isTournament,
-            userNationalTeam: userNatCode,
-            rngKey: `${coachInfo.currentDate}|${currentRoundIdx}|${currentPhaseIdx}`,
-          },
-        );
-        stepResults.push({ m, res });
+      // Simula e grava a etapa (resultados, ranking e o dia da próxima).
+      let stepOut = null;
+      try {
+        stepOut = await playFifaStep(win, intlData, squad);
+      } catch (err) {
+        logError("FIFA", "Falha ao simular a etapa da Data FIFA", err);
       }
+      if (!stepOut) {
+        simBtn.disabled = false;
+        simBtn.innerText = "Comandar Seleção na Rodada →";
+        showCustomModal("Não foi possível simular esta etapa da Data FIFA. Tente de novo.", "alert", "btn-danger");
+        return;
+      }
+      const stepResults = stepOut.results;
 
       const userPair = stepResults.find((x) => x.m === userMatch);
       const userRes = userPair.res;
@@ -5294,9 +5205,6 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
       coachLogEl.scrollTop = coachLogEl.scrollHeight;
 
       stepResults.forEach(({ m, res }) => {
-        m.played = true;
-        m.score = res;
-        m.winnerCode = res.winnerCode;
         const idxAside = otherMatches.indexOf(m);
         if (idxAside >= 0) {
           const asideEl = document.getElementById(`aside-score-${idxAside}`);
@@ -5308,40 +5216,6 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
                 : "");
           }
         }
-        simulationHistory.push({
-          phaseName: ctx.title,
-          homeCode: m.homeCode,
-          awayCode: m.awayCode,
-          home: res.homeName,
-          away: res.awayName,
-          homeScore: res.homeScore,
-          awayScore: res.awayScore,
-          confed: m.confed,
-          scoreText:
-            `${res.homeScore} x ${res.awayScore}` +
-            (res.penalties
-              ? ` (Pen: ${res.penalties.home}-${res.penalties.away})`
-              : ""),
-        });
-      });
-
-      const userIsHome = userMatch.homeCode === userNatCode;
-      const myG = userIsHome ? userRes.homeScore : userRes.awayScore;
-      const oppG = userIsHome ? userRes.awayScore : userRes.homeScore;
-      const matchResChar =
-        userRes.winnerCode === userNatCode
-          ? "V"
-          : userRes.winnerCode === null
-            ? "E"
-            : "D";
-      coachRoundResults.push({
-        home: userRes.homeName,
-        away: userRes.awayName,
-        oppTeam: userIsHome ? userRes.awayName : userRes.homeName,
-        userScore: myG,
-        oppScore: oppG,
-        score: `${myG} x ${oppG}`,
-        result: matchResChar,
       });
 
       simBtn.style.display = "none";
@@ -5351,14 +5225,8 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
         "padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase;";
 
       if (hasMoreSteps()) {
-        nextBtn.innerText = isTournament
-          ? "Avançar de Fase →"
-          : "Ir para a Rodada 2 →";
-        nextBtn.onclick = () => {
-          if (isTournament) advanceKnockoutRound();
-          else currentRoundIdx++;
-          showCoachSimulation();
-        };
+        nextBtn.innerText = nextStepLabel();
+        nextBtn.onclick = closeStepView;
       } else {
         if (isTournament) setIconLabel(nextBtn, "trophy", "Concluir Copa de Seleções");
         else nextBtn.innerText = "Concluir Data FIFA →";
@@ -5368,171 +5236,26 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     };
   }
 
+  // Última etapa jogada: fechamento único da janela (fifaWindow.js). Os dias
+  // já passaram um a um; o próximo compromisso volta a ser o jogo do clube.
   async function finishFIFADate() {
     renderHeader();
     container.innerHTML += `<div style="text-align:center; padding: 20px; color:#888;"><div style="margin-bottom:6px;">${uiIcon("gear", 24)}</div>Atualizando Ranking FIFA, histórico e retorno dos convocados...</div>`;
 
-    const yearNum = parseInt(
-      String(coachInfo.currentDate || "2024").split("-")[0],
-      10,
-    );
-
-    // Persiste resultados recentes & campeões
-    intlData.recentResults = [
-      ...(intlData.recentResults || []),
-      ...simulationHistory.map((item) => ({
-        phaseName: item.phaseName,
-        homeCode: item.homeCode,
-        awayCode: item.awayCode,
-        homeName: item.home,
-        awayName: item.away,
-        homeScore: item.homeScore,
-        awayScore: item.awayScore,
-        confed: item.confed,
-        date: coachInfo.currentDate,
-      })),
-    ].slice(-60);
-
-    if (!Array.isArray(intlData.history)) intlData.history = [];
-    if (isTournament && plan.mode === "world_cup") {
-      const finalPhase = plan.phases[plan.phases.length - 1];
-      const fm = finalPhase?.matches?.[0];
-      if (fm?.winnerCode) {
-        const runnerCode =
-          fm.winnerCode === fm.homeCode ? fm.awayCode : fm.homeCode;
-        intlData.history.unshift({
-          year: yearNum,
-          title: fifaEvent.name,
-          confed: "WORLD",
-          championCode: fm.winnerCode,
-          championName: getNationByCode(fm.winnerCode)?.name || fm.winnerCode,
-          runnerUpCode: runnerCode,
-          runnerUpName: getNationByCode(runnerCode)?.name || runnerCode,
-        });
-      }
-    } else if (isTournament && plan.mode === "continental") {
-      confedKeys.forEach((ck) => {
-        const t = plan.confedTournaments[ck];
-        const finalPhase = t?.phases?.[t.phases.length - 1];
-        const fm = finalPhase?.matches?.[0];
-        if (fm?.winnerCode) {
-          const runnerCode =
-            fm.winnerCode === fm.homeCode ? fm.awayCode : fm.homeCode;
-          intlData.history.unshift({
-            year: yearNum,
-            title: t.title,
-            confed: ck,
-            championCode: fm.winnerCode,
-            championName: getNationByCode(fm.winnerCode)?.name || fm.winnerCode,
-            runnerUpCode: runnerCode,
-            runnerUpName: getNationByCode(runnerCode)?.name || runnerCode,
-          });
-        }
-      });
+    let closed = null;
+    try {
+      closed = await closeFifaWindow(win, intlData, squad);
+    } catch (err) {
+      logError("FIFA", "Falha ao fechar a Data FIFA", err);
     }
-    intlData.history = intlData.history.slice(0, 40);
-
-    if (!userNatCode) {
-      intlData.jobOffers = generateNationalJobOffers(
-        coachInfo,
-        squad,
-        intlData,
-      );
-      if (
-        intlData.jobOffers.length > 0 &&
-        createRNG(`${coachInfo.currentDate || "fifa"}-offers`).next() < 0.5
-      ) {
-        const topOffer = intlData.jobOffers[0];
-        await Storage.appendInboxMessage({
-          id: `nat-offer-${topOffer.code}-${coachInfo.currentDate}`,
-          type: "info",
-          category: "match",
-          icon: "globe",
-          color: "#38bdf8",
-          title: `Convite de Seleção: ${topOffer.name}`,
-          desc: `A federação da ${topOffer.name} demonstrou interesse no seu trabalho para o próximo ciclo.`,
-          longDesc: `Após acompanhar seu desempenho no clube, federações internacionais entraram em contato — entre elas a seleção <strong>${escapeHtml(topOffer.name)}</strong> (${CONFEDERATIONS[topOffer.confed]?.shortName || topOffer.confed}).<br><br>Confira todas as propostas disponíveis na aba <strong>Seleções &gt; Carreira &amp; Convocação</strong>.`,
-          actionLabel: "VER PROPOSTAS",
-          actionView: "international",
-          savedDate: formatGameDateShort(coachInfo.currentDate),
-        });
-      }
-    }
-    await Storage.saveInternationalData(intlData);
-
-    // Impacto real da Data FIFA sobre o elenco do clube
-    const dutyReport = applyInternationalDutyToClubSquad(squad, clubCallUps, {
-      isTournament,
-      rngKey: coachInfo.currentDate,
-    });
-    await saveToLocal();
-
-    const d = parseGameDate(coachInfo.currentDate);
-    const advanceDays = advanceAfterFIFAWindow(coachInfo, isTournament);
-    d.setDate(d.getDate() + advanceDays);
-    const dutyLeague = await Storage.getLeagueData();
-    const seasonOver =
-      dutyLeague && coachInfo.teamFile && !getNextUserFixture(dutyLeague, coachInfo.teamFile, coachInfo);
-    coachInfo.currentDate = seasonOver
-      ? capAtNextSeason(coachInfo.currentDate, toGameDateStr(d), dutyLeague, coachInfo)
-      : toGameDateStr(d);
-    coachInfo.trainingUsed = false;
-    await advanceMarketAndSave(coachInfo, saveToLocal);
-
-    if (userNatCode && coachRoundResults.length > 0) {
-      const history = (await Storage.getMatchHistory()) || [];
-      coachRoundResults.forEach((cr, idx) => {
-        history.push({
-          home: cr.home,
-          away: cr.away,
-          oppTeam: cr.oppTeam,
-          userScore: cr.userScore,
-          oppScore: cr.oppScore,
-          score: cr.score,
-          result: cr.result,
-          date: coachInfo.currentDate.split("-").reverse().join("/"),
-          compType: "fifa",
-          timestamp: Date.now() + idx * 0.001,
-        });
-      });
-      await Storage.saveMatchHistory(history.slice(-100));
-    }
-
-    const dutyLines =
-      dutyReport.length > 0
-        ? dutyReport
-            .map((r) => {
-              const injTxt = r.injured
-                ? ` • <span style="color:#ff5555;">Lesão na seleção!</span>`
-                : "";
-              const statTxt =
-                r.gamesPlayed > 0
-                  ? `${r.gamesPlayed} jogo(s)${r.goals ? `, ${r.goals} gol(s)` : ""}`
-                  : "Não entrou em campo (viagem)";
-              return `<li><strong>${escapeHtml(r.name)}</strong> (${escapeHtml(r.nationName)}): ${statTxt} • Energia: <strong>${r.fitnessAfter}%</strong>${injTxt}</li>`;
-            })
-            .join("")
-        : `<li>Nenhum atleta do clube convocado — todo o elenco recuperou energia para 100%.</li>`;
-
-    await Storage.appendInboxMessage({
-      id: `fifa-return-${coachInfo.currentDate}`,
-      type: dutyReport.some((r) => r.injured) ? "warning" : "info",
-      category: "squad",
-      icon: "globe",
-      color: "var(--accent)",
-      title: `Retorno Data FIFA: ${fifaEvent.name}`,
-      desc:
-        dutyReport.length > 0
-          ? `${dutyReport.length} convocado(s) retornaram ao clube após compromissos internacionais.`
-          : "Janela internacional encerrada sem convocados do clube — elenco 100% recuperado.",
-      longDesc: `Confira o relatório físico do departamento médico após o fim de <strong>${escapeHtml(fifaEvent.name)}</strong>:<ul style="margin:8px 0 0 18px;padding:0;line-height:1.55;">${dutyLines}</ul>`,
-      actionLabel: "VER ELENCO",
-      actionView: "table",
-      savedDate: formatGameDateShort(coachInfo.currentDate),
-    });
-
     overlay.remove();
+    if (!closed) {
+      showCustomModal("Não foi possível concluir a Data FIFA. Tente de novo.", "alert", "btn-danger");
+      await refreshDashboard();
+      return;
+    }
 
+    const dutyReport = closed.dutyReport;
     const injuredCount = dutyReport.filter((r) => r.injured).length;
     const modalSummary =
       dutyReport.length > 0
@@ -5545,14 +5268,18 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
       "btn-primary",
     );
 
-    const { updateDashboardCoach, renderApp } = await import("../ui/render.js");
-    updateDashboardCoach(coachInfo);
-    renderApp();
+    await refreshDashboard();
+  }
+
+  // Fechamento pendente (app fechado entre a última etapa e o fechamento).
+  if (windowReadyToClose(win)) {
+    await finishFIFADate();
+    return;
   }
 
   if (userNatCode) {
-    showCoachSimulation();
+    await showCoachSimulation();
   } else {
-    showSpectatorSimulation();
+    await showSpectatorSimulation();
   }
 }

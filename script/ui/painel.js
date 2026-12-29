@@ -8,6 +8,7 @@ import { describeFixture, lastResults, favoritism, teamPosition, ovrOf, inferFor
 import { loadOpponentData } from "../match/matchEngine.js";
 import { startingElevenFor, smartAssignToSlots } from "../simulation/simTactics.js";
 import { getFIFAEvent } from "../core/fifaCalendar.js";
+import { fifaEventOf, fifaPlayLabel } from "../international/fifaWindow.js";
 import { matchDayOf, isMatchDay } from "../core/dayClock.js";
 import { daysUntilMatch, daysLeftText } from "./dayControls.js";
 import { getConfidence, isUltimatoActive } from "../core/careerEvents.js";
@@ -266,8 +267,9 @@ export async function renderPainel(info) {
   const active = leagueData && !leagueData.finished && teamFile;
   const schedule = active ? buildUserSeasonSchedule(leagueData, teamFile, info) : [];
   const next = active ? getNextUserFixture(leagueData, teamFile, info) : null;
-  // Próximo compromisso: Data FIFA ou jogo (no dia dele, igual a hoje).
-  const fifaToday = getFIFAEvent(matchDayOf(info), fifaCal);
+  // Próximo compromisso: Data FIFA (a janela aberta ou a do calendário) ou jogo.
+  const fifaToday = fifaEventOf(info, fifaCal);
+  const fifaLabel = fifaToday ? fifaPlayLabel(info, fifaToday) : null;
   const fixture = active && !fifaToday ? describeFixture(leagueData, teamFile, info) : null;
 
   // Times do próximo jogo: os mesmos onze e a mesma conta de favoritismo do pré-jogo.
@@ -291,12 +293,13 @@ export async function renderPainel(info) {
   const playDay = isMatchDay(info);
   const daysLeft = daysUntilMatch(info);
   const playLabel = document.getElementById("headerPlayLabel");
-  if (playLabel) playLabel.textContent = playDay ? "Jogar" : "Continuar";
+  // Data FIFA: "Simular · evento · etapa" ("Jogar" se a sua seleção joga a etapa).
+  if (playLabel) playLabel.textContent = playDay ? (fifaLabel ? fifaLabel.verb : "Jogar") : "Continuar";
   const playMatch = document.getElementById("headerPlayMatch");
   if (playMatch) {
     const short = (n) => esc(shortClubName(n));
     const what = fifaToday
-      ? esc(shortEvent(fifaToday.name))
+      ? `${esc(shortEvent(fifaToday.name))}${fifaLabel?.step ? ` · ${esc(fifaLabel.step)}` : ""}`
       : fixture
         ? `${short(fixture.isUserHome ? userT.name : oppT.name)} × ${short(fixture.isUserHome ? oppT.name : userT.name)}`
         : "";
@@ -314,7 +317,7 @@ export async function renderPainel(info) {
     const spoken = !playDay
       ? `Continuar: avançar um dia. ${daysLeftText(daysLeft).replace(/^f/, "F")} para ${target}`
       : fifaToday
-        ? `Jogar: ${fifaToday.name}`
+        ? `${fifaLabel?.verb || "Jogar"}: ${fifaToday.name}${fifaLabel?.step ? `, ${fifaLabel.step}` : ""}`
         : fixture
           ? `Jogar contra ${oppT.name}, ${fixture.isUserHome ? "em casa" : "fora de casa"}`
           : "Jogar a próxima partida";

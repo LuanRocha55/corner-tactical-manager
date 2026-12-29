@@ -13,7 +13,7 @@
     "fetch:csv": "node build_tools/fetch_ea_ratings.js",
     "update:all": "node build_tools/update_all.js",
     "test:tools": "node --test build_tools/test_pipeline.js",
-    "test:app": "node --test build_tools/test_resilience_nav.js build_tools/test_inbox_threads.mjs build_tools/test_ai_match_sim.js build_tools/test_selecoes_convocacao.mjs build_tools/test_day_clock.mjs",
+    "test:app": "node --test build_tools/test_resilience_nav.js build_tools/test_inbox_threads.mjs build_tools/test_ai_match_sim.js build_tools/test_selecoes_convocacao.mjs build_tools/test_day_clock.mjs build_tools/test_fifa_window.mjs",
     "test:rng": "node --test build_tools/test_rng_determinism.mjs build_tools/test_fingerprint_424242.mjs",
     "test:narrator": "node --test build_tools/test_narrator.mjs",
     "test:saves": "node --test build_tools/test_save_vault.mjs",

@@ -8,7 +8,7 @@ import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 import { loadOpponentData } from "./matchEngine.js";
 import { getTacticalPositions, startingElevenFor, smartAssignToSlots, inferFormation } from "../simulation/simTactics.js";
 export { inferFormation };
-import { getFIFAEvent } from "../core/fifaCalendar.js";
+import { fifaEventOf } from "../international/fifaWindow.js";
 import { matchDayOf } from "../core/dayClock.js";
 import { getTeamLogoHTML } from "../ui/uiGraphics.js";
 import { renderOvrBadge } from "../ui/cardComponents.js";
@@ -226,7 +226,7 @@ export async function openPreMatch() {
     const coachInfo = await Storage.getCoachInfo();
     const titulares = squad.filter((p) => p && p.status === "titular" && p.group !== "B").slice(0, 11);
     // Data FIFA, escalação incompleta e amistoso seguem o caminho de antes.
-    if (getFIFAEvent(matchDayOf(coachInfo), coachInfo?.calendarType || "europe") || titulares.length < 11) {
+    if (fifaEventOf(coachInfo, coachInfo?.calendarType || "europe") || titulares.length < 11) {
       return startMatch();
     }
     const leagueData = await Storage.getLeagueData();
