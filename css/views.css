@@ -481,29 +481,176 @@
   flex: 1 0 auto;
 }
 
-.player-detail-header {
-  padding: 13px 22px;
-  background: var(--surface-2);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid var(--border-strong);
-  gap: 16px;
+/* Ficha do jogador no visual das telas novas (Mercado, Negociação). --u é 1px do
+   desenho em 1366x768 e cresce pela menor folga entre largura e altura, como a .ngx.
+   O cabeçalho do jogo fica visível; a ficha ocupa só a área abaixo dele, sem rolagem. */
+#playerDetailView.table-view {
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg);
+  box-shadow: none;
+  overflow: hidden;
 }
 
-.player-detail-grid {
-  flex: 1;
+.pd {
+  --u: max(0.92px, min(calc(100vw / 1366), calc(100vh / 768)));
+  height: 100%;
+  max-width: calc(var(--u) * 1330);
+  margin: 0 auto;
+  padding: calc(var(--u) * 10) calc(var(--u) * 18) calc(var(--u) * 14);
   display: grid;
-  grid-template-columns: minmax(285px, 345px) minmax(440px, 1fr) minmax(260px, 305px);
-  grid-template-rows: auto auto;
+  grid-template-rows: calc(var(--u) * 40) minmax(0, 1fr);
+  gap: calc(var(--u) * 10);
+  box-sizing: border-box;
+  color: var(--text);
+  font: calc(var(--u) * 14) / 1.4 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.pd * {
+  min-width: 0;
+}
+
+.pd button {
+  width: auto;
+  margin: 0;
+  font-family: inherit;
+  letter-spacing: normal;
+}
+
+.pd .pd-up {
+  color: var(--accent);
+}
+
+.pd .pd-dn {
+  color: var(--danger);
+}
+
+.pd .pd-wa {
+  color: var(--action);
+}
+
+/* Trilha: Voltar / identificação */
+.player-detail-header.pd-trail {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+  white-space: nowrap;
+}
+
+.pd .pd-back {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 8) 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: calc(var(--u) * 13);
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: normal;
+  flex: none;
+}
+
+.pd .pd-back:hover {
+  color: var(--text);
+  transform: none;
+  background: none;
+}
+
+.pd .pd-back svg,
+.pd .pd-back .btn-back-icon {
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 14);
+}
+
+.pd-sep {
+  color: var(--text-dim);
+  font-style: normal;
+}
+
+.pd-ident {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  overflow: hidden;
+  flex: 1;
+}
+
+.pd-ovr {
+  width: calc(var(--u) * 34);
+  height: calc(var(--u) * 34);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: calc(var(--u) * 8);
+  color: var(--on-accent);
+  font-size: calc(var(--u) * 17);
+  font-weight: 800;
+}
+
+.pd-name {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: calc(var(--u) * 18);
+  font-weight: 700;
+  line-height: 1.2;
+  flex: none;
+  max-width: 40%;
+}
+
+.pd-meta {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+  overflow: hidden;
+}
+
+.pd-form {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 5);
+  padding: calc(var(--u) * 2) calc(var(--u) * 7);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--u) * 6);
+  color: var(--text-muted);
+  font-size: calc(var(--u) * 12);
+  font-weight: 700;
+}
+
+.pd-form.pd-form-bare {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.pd-bio {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-size: calc(var(--u) * 13);
+  font-weight: 600;
+}
+
+/* Grade: condição/atributos, temporada/habilidades, contrato/gestão */
+.player-detail-grid {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 300) minmax(0, 1fr) calc(var(--u) * 300);
+  grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
     "condition season contract"
     "attrs     skills manage";
-  gap: 14px;
-  padding: 14px 20px;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  align-items: stretch;
+  gap: calc(var(--u) * 12);
+  min-height: 0;
 }
 
 .pd-area-condition {
@@ -533,85 +680,389 @@
 .player-detail-card {
   display: flex;
   flex-direction: column;
+  gap: calc(var(--u) * 8);
+  min-height: 0;
+  padding: calc(var(--u) * 11) calc(var(--u) * 16);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-3) transparent;
   background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 14px;
-  padding: 15px 18px;
-  min-width: 0;
-  height: 100%;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--u) * 12);
   box-sizing: border-box;
 }
 
+.player-detail-card > * {
+  flex: none;
+}
+
 .player-detail-title {
-  color: #8a8a8a;
-  font-size: 0.7rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: calc(var(--u) * 11.5);
+  font-weight: 700;
+  letter-spacing: 0.6px;
   text-transform: uppercase;
-  letter-spacing: 1.8px;
-  margin: 0 0 12px;
 }
 
 .player-detail-title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: calc(var(--u) * 10);
 }
 
 .player-detail-title-row h4 {
   margin: 0;
 }
 
-.pd-stars-val {
-  color: #fff;
-  font-size: 0.76rem;
+.pd .spec-archetype {
+  font-size: calc(var(--u) * 11);
+  padding: calc(var(--u) * 1) calc(var(--u) * 8);
+}
+
+.pd-lbl {
+  display: block;
+  margin: 0 0 calc(var(--u) * 3);
+  color: var(--text-muted);
+  font-size: calc(var(--u) * 11.5);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.pd-val {
+  font-size: calc(var(--u) * 13.5);
   font-weight: 700;
+  line-height: 1.25;
+}
+
+.pd-none {
+  color: var(--text-dim);
+  font-size: calc(var(--u) * 12.5);
+  font-weight: 600;
+}
+
+.pd-kv {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 7) calc(var(--u) * 12);
+}
+
+.pd-stars-val {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: calc(var(--u) * 3);
   white-space: nowrap;
+  color: var(--text);
+  font-size: calc(var(--u) * 12);
+  font-weight: 700;
+}
+
+.pd-stars-val small {
+  margin-left: calc(var(--u) * 2);
+  color: var(--text-muted);
+  font-size: inherit;
 }
 
 .pd-push-bottom {
   margin-top: auto;
 }
 
-.pd-danger-zone {
-  margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  display: flex;
-  flex-direction: column;
-}
-
+/* Atributos */
 #detailAttributeBars {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
-  flex: 1;
+  gap: calc(var(--u) * 4);
+  flex: 1 0 auto;
 }
 
+.pd-attr-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: calc(var(--u) * 3);
+  color: var(--text-muted);
+  font-size: calc(var(--u) * 11.5);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.pd-attr-head b {
+  color: var(--text);
+  font-size: calc(var(--u) * 14);
+  letter-spacing: 0;
+}
+
+.pd-bar {
+  height: calc(var(--u) * 6);
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: calc(var(--u) * 3);
+}
+
+.pd-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+/* Temporada */
+.pd-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--u) * 8);
+}
+
+.pd-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 6);
+  background: var(--surface-2);
+  border-radius: calc(var(--u) * 8);
+  text-align: center;
+}
+
+.pd-tile b {
+  font-size: calc(var(--u) * 21);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.pd-tile span {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--text-muted);
+  font-size: calc(var(--u) * 11.5);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pd-season-foot {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 16);
+}
+
+.pd-recent {
+  flex: none;
+}
+
+#detailRecentForm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 6);
+}
+
+.pd-trend {
+  margin-left: calc(var(--u) * 4);
+}
+
+.pd-comp {
+  flex: 1;
+  width: auto;
+  border-collapse: collapse;
+  background: none;
+  color: color-mix(in srgb, var(--text) 82%, transparent);
+  font-size: calc(var(--u) * 12);
+}
+
+.pd-comp th {
+  padding: 0 calc(var(--u) * 6) calc(var(--u) * 4);
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: calc(var(--u) * 11);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-align: right;
+  text-transform: none;
+}
+
+.pd-comp td {
+  padding: calc(var(--u) * 2) calc(var(--u) * 6);
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  text-align: right;
+}
+
+.pd-comp th:first-child,
+.pd-comp td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.pd-comp td:first-child {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Habilidades específicas: as quatro categorias lado a lado */
 #detailSpecificSkills .spec-detail-grid {
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--u) * 8);
+}
+
+#detailSpecificSkills .spec-detail-grid.is-gk {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#detailSpecificSkills .spec-detail-grid.is-gk .spec-cat-card {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--u) * 8) calc(var(--u) * 16);
 }
 
 #detailSpecificSkills .spec-cat-card {
-  padding: 9px 11px;
-  gap: 5px;
+  gap: calc(var(--u) * 5);
+  padding: calc(var(--u) * 8) calc(var(--u) * 10);
+  background: var(--surface-2);
+  border: 0;
+  border-radius: calc(var(--u) * 9);
+}
+
+#detailSpecificSkills .spec-cat-title {
+  padding-bottom: calc(var(--u) * 4);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: calc(var(--u) * 11);
+  font-weight: 700;
+  letter-spacing: 0.4px;
 }
 
 #detailSpecificSkills .spec-stat-row {
-  gap: 2px;
+  gap: calc(var(--u) * 2);
 }
 
 #detailSpecificSkills .spec-stat-head {
-  font-size: 0.7rem;
-  line-height: 1.2;
+  color: color-mix(in srgb, var(--text) 82%, transparent);
+  font-size: calc(var(--u) * 11.5);
+  line-height: 1.25;
+}
+
+#detailSpecificSkills .spec-stat-head span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 #detailSpecificSkills .spec-stat-bar {
-  height: 4px;
+  height: calc(var(--u) * 3);
+}
+
+/* Contrato */
+.pd-contract {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 10);
+  flex: 1 0 auto;
+}
+
+.pd-money {
+  color: var(--accent);
+  font-size: calc(var(--u) * 22);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.pd-note {
+  color: var(--text-muted);
+  font-size: calc(var(--u) * 12.5);
+  font-weight: 600;
+}
+
+.pd-note strong {
+  color: var(--text);
+}
+
+/* Gestão */
+.pd-actions {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 8);
+  flex: 1 0 auto;
+}
+
+.pd .pd-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 6);
+  width: 100%;
+  min-height: calc(var(--u) * 36);
+  padding: calc(var(--u) * 7) calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 12);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.pd .pd-btn:hover:not(:disabled) {
+  transform: none;
+}
+
+.pd .pd-cap {
+  background: color-mix(in srgb, var(--action) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--action) 45%, transparent);
+  color: var(--action);
+}
+
+.pd .pd-cap:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--action) 16%, transparent);
+}
+
+.pd .pd-cap.is-on {
+  opacity: 1;
+  filter: none;
+  cursor: default;
+  background: color-mix(in srgb, var(--action) 16%, transparent);
+  border-color: color-mix(in srgb, var(--action) 50%, transparent);
+}
+
+.pd .pd-cap.is-off {
+  background: none;
+  border-color: var(--border);
+  color: var(--text-dim);
+}
+
+.pd .pd-sell {
+  min-height: calc(var(--u) * 40);
+  font-size: calc(var(--u) * 13);
+  font-weight: 900;
+}
+
+.pd .pd-select {
+  width: 100%;
+  padding: calc(var(--u) * 8) calc(var(--u) * 11);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--u) * 8);
+  color: var(--text);
+  font: 600 calc(var(--u) * 13) / 1.3 var(--font-sans);
+}
+
+.pd-danger-zone {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+  padding-top: calc(var(--u) * 10);
+  border-top: 1px solid var(--border);
+}
+
+.pd .pd-release {
+  background: none;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+}
+
+.pd .pd-release:hover {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
 }
 
 .finance-kpi-grid {
@@ -620,15 +1071,23 @@
   gap: 16px;
 }
 
-@media (max-width: 1280px) {
+/* Janela estreita: duas colunas e a ficha rola por dentro. */
+@media (max-width: 1100px) {
+  .pd {
+    height: auto;
+    min-height: 100%;
+  }
+  #playerDetailView.table-view {
+    overflow-y: auto;
+  }
   .player-detail-grid {
     grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
     grid-template-areas:
       "condition contract"
       "season    season"
       "attrs     manage"
       "skills    skills";
-    padding: 14px;
   }
 }
 
@@ -657,6 +1116,12 @@
 }
 
 @media (max-width: 860px) {
+  .pd-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #detailSpecificSkills .spec-detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .player-detail-grid {
     grid-template-columns: 1fr;
     grid-template-areas:
@@ -1111,6 +1576,6 @@
 
 /* Escala única (script/ui/uiScale.js): estas telas crescem na mesma proporção da janela
    que o Painel e as telas da partida (--k), sem degraus. */
-:is(#leagueView, #teamStatsView, #internationalView, #financeView, #trainingView, #inboxView, #playerDetailView, #tableView, .main-menu-panel, .setup-card-inner, .team-sel-container, .ts-screen-wrap, .sidebar, .bottom-bench, .pitch .player-card) {
+:is(#leagueView, #teamStatsView, #internationalView, #financeView, #trainingView, #inboxView, #tableView, .main-menu-panel, .setup-card-inner, .team-sel-container, .ts-screen-wrap, .sidebar, .bottom-bench, .pitch .player-card) {
   zoom: var(--ui, 1);
 }

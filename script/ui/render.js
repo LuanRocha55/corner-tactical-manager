@@ -1508,8 +1508,8 @@ export async function renderPlayerDetail(playerId) {
   const formDeltaStr = formNum !== 0 ? `${formNum > 0 ? "+" : ""}${(formNum * 1.5).toFixed(1).replace(".", ",")}` : "";
   const formBadgeHtml =
     formNum !== 0
-      ? `<span style="background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: #bbb; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;">${getFormHTML(p.form)} Base ${Math.round(p.baseOvr ?? pRating)} (${formDeltaStr})</span>`
-      : `<span style="display: inline-flex; align-items: center;">${getFormHTML(p.form)}</span>`;
+      ? `<span class="pd-form">${getFormHTML(p.form)} Base ${Math.round(p.baseOvr ?? pRating)} (${formDeltaStr})</span>`
+      : `<span class="pd-form pd-form-bare">${getFormHTML(p.form)}</span>`;
   const mainPos = p.aptitude?.[0] || "CA";
   const styleText = formatPlayerPlaystylesPt(p, "--");
   const natDisplay = formatNationalityPt(p.nationality || "Brasil");
@@ -1530,59 +1530,54 @@ export async function renderPlayerDetail(playerId) {
   const secondaryPos = (p.aptitude || []).slice(1);
   const availability =
     p.matchStatus === "injury"
-      ? `<span style="color: var(--danger);">Lesionado · fora por ${Number(p.injuryGames) || 1} jogo(s)</span>`
+      ? `<span class="pd-dn">Lesionado · fora por ${Number(p.injuryGames) || 1} jogo(s)</span>`
       : p.matchStatus === "red"
-        ? `<span style="color: var(--danger);">Suspenso · ${Number(p.suspensionGames) || 1} jogo(s)</span>`
-        : `<span style="color: var(--accent);">Disponível</span>`;
-  const statTile = (value, label, color = "#fff") => `
-               <div style="text-align: center; background: rgba(255,255,255,0.02); padding: 11px 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.04);">
-                 <div style="color: ${color}; font-size: 1.35rem; font-weight: 900;">${value}</div>
-                 <div style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase; margin-top: 4px;">${label}</div>
-               </div>`;
-  const detailLabel = (text) => `<label style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase; display: block; margin-bottom: 5px;">${text}</label>`;
-
+        ? `<span class="pd-dn">Suspenso · ${Number(p.suspensionGames) || 1} jogo(s)</span>`
+        : `<span class="pd-up">Disponível</span>`;
+  const yellowCount = Number(p.yellowCards) || 0;
+  const statTile = (value, label, color = "") => `
+               <div class="pd-tile"><b${color ? ` style="color: ${color};"` : ""}>${value}</b><span>${label}</span></div>`;
+  const detailLabel = (text) => `<label class="pd-lbl">${text}</label>`;
+  // Ficha no visual das telas novas (Mercado, Negociação): trilha no topo e cartões em 3 colunas.
   container.innerHTML = `
-    <div style="height: 100%; display: flex; flex-direction: column; background: var(--surface); border-radius: 15px; overflow: hidden; border: 1px solid var(--border);">
-      
-      <!-- Top Bar: Nome e Botão Voltar -->
-      <div class="player-detail-header">
-        <div style="display: flex; align-items: center; gap: 16px; min-width: 0; flex: 1;">
-          <div style="background: ${rColor}; color: #000; width: 52px; height: 52px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.55rem; font-weight: 900; box-shadow: 0 0 20px color-mix(in srgb, ${rColor} 28%, transparent); flex-shrink: 0;">
-            ${formatOvr(pRating)}
-          </div>
-          <div style="overflow: hidden; min-width: 0;">
-            <h1 style="margin: 0; color: #fff; font-size: 1.65rem; font-weight: 900; letter-spacing: -0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(p.name.toUpperCase())}</h1>
-            <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap;">
-              ${renderPosPill(mainPos)}
-              ${formBadgeHtml}
-              <span style="color: #94a3b8; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${getFlag(p.nationality || "Brasil")}${escapeHtml(natDisplay)} · ${p.age || 25} Anos · Camisa ${p.number || 99}</span>
-            </div>
+    <div class="pd">
+
+      <!-- Trilha: Voltar e identificação do jogador -->
+      <div class="player-detail-header pd-trail">
+        ${backButtonHtml(getBackTarget("dashboard"), { id: "playerDetailBackBtn", className: "player-detail-back pd-back", onclick: "window.goBackView('dashboard')" })}
+        <i class="pd-sep">/</i>
+        <div class="pd-ident">
+          <span class="pd-ovr" style="background: ${rColor};">${formatOvr(pRating)}</span>
+          <h1 class="pd-name">${escapeHtml(p.name)}</h1>
+          <div class="pd-meta">
+            ${renderPosPill(mainPos)}
+            ${formBadgeHtml}
+            <span class="pd-bio">${getFlag(p.nationality || "Brasil")}${escapeHtml(natDisplay)} · ${p.age || 25} Anos · Camisa ${p.number || 99}</span>
           </div>
         </div>
-        ${backButtonHtml(getBackTarget("dashboard"), { id: "playerDetailBackBtn", className: "player-detail-back", onclick: "window.goBackView('dashboard')", style: "background: var(--surface-2); border: 1px solid var(--border); color: #fff; min-width: 112px; height: 42px; padding: 0 16px; border-radius: 8px; cursor: pointer; flex-shrink: 0;" })}
       </div>
 
-      <!-- Main Content: Grade 2x3 Alinhada -->
+      <!-- Grade 3 colunas: condição/atributos, temporada/habilidades, contrato/gestão -->
       <div class="player-detail-grid">
-        
+
         <!-- Linha 1 Col 1: Posição e Condição -->
-        <div id="detailCondition" class="player-detail-card pd-area-condition" style="gap: 12px;">
-          <h4 class="player-detail-title" style="margin: 0;">Posição e Condição</h4>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px;">
+        <div id="detailCondition" class="player-detail-card pd-area-condition">
+          <h4 class="player-detail-title">Posição e Condição</h4>
+          <div class="pd-kv">
             <div>${detailLabel("Posição natural")}${renderPosPill(mainPos)}</div>
-            <div>${detailLabel("Secundárias")}${secondaryPos.length ? secondaryPos.map((pos) => renderPosPill(pos)).join(" ") : `<span style="color: #666; font-size: 0.85rem;">Nenhuma</span>`}</div>
-            <div>${detailLabel("Pé")}<span style="color: #fff; font-size: 0.85rem; font-weight: bold;">${escapeHtml(p.foot || "--")}</span></div>
-            <div>${detailLabel("Situação")}<span style="font-size: 0.85rem; font-weight: bold;">${availability}</span></div>
-            <div>${detailLabel("Perfil")}<span style="color: var(--accent); font-size: 0.82rem; font-weight: 800;">${escapeHtml(archetypeLabel)}</span></div>
-            <div>${detailLabel("Amarelos (3 suspendem)")}<span style="color: ${(Number(p.yellowCards) || 0) >= 2 ? "var(--warning)" : "#fff"}; font-size: 0.85rem; font-weight: bold;">${Number(p.yellowCards) || 0}/3${(Number(p.yellowCards) || 0) >= 2 ? " · pendurado" : ""}</span></div>
+            <div>${detailLabel("Secundárias")}${secondaryPos.length ? secondaryPos.map((pos) => renderPosPill(pos)).join(" ") : `<span class="pd-none">Nenhuma</span>`}</div>
+            <div>${detailLabel("Pé")}<span class="pd-val">${escapeHtml(p.foot || "--")}</span></div>
+            <div>${detailLabel("Situação")}<span class="pd-val">${availability}</span></div>
+            <div>${detailLabel("Perfil")}<span class="pd-val pd-up">${escapeHtml(archetypeLabel)}</span></div>
+            <div>${detailLabel("Amarelos (3 suspendem)")}<span class="pd-val${yellowCount >= 2 ? " pd-wa" : ""}">${yellowCount}/3${yellowCount >= 2 ? " · pendurado" : ""}</span></div>
             ${
               isGK
                 ? ""
-                : `<div>${detailLabel("Perna Ruim")}<span class="pd-stars-val">${weakFootStars} <small style="color: #999;">${specInfo.weakFoot}/5</small></span></div>
-                   <div>${detailLabel("Fintas")}<span class="pd-stars-val">${skillMovesStars} <small style="color: #999;">${specInfo.skillMoves}/5</small></span></div>`
+                : `<div>${detailLabel("Perna Ruim")}<span class="pd-stars-val">${weakFootStars} <small>${specInfo.weakFoot}/5</small></span></div>
+                   <div>${detailLabel("Fintas")}<span class="pd-stars-val">${skillMovesStars} <small>${specInfo.skillMoves}/5</small></span></div>`
             }
           </div>
-          <div class="pd-push-bottom" style="padding-top: 6px;">
+          <div class="pd-push-bottom pd-energy">
             ${detailLabel(`Energia (${Math.floor(p.fitness ?? 100)}%)`)}
             ${renderStaminaBar(p.fitness ?? 100)}
           </div>
@@ -1599,7 +1594,7 @@ export async function renderPlayerDetail(playerId) {
         <!-- Linha 1 Col 2: Estatísticas na Temporada -->
         <div class="player-detail-card pd-area-season">
            <h4 class="player-detail-title">Estatísticas na Temporada</h4>
-           <div id="detailSeasonStats" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
+           <div id="detailSeasonStats" class="pd-tiles">
              ${statTile(p.matchesPlayed || 0, "Jogos")}
              ${statTile(p.goals || 0, "Gols Marcados", "var(--accent)")}
              ${statTile(p.assists || 0, "Assistências", "#00aaff")}
@@ -1609,23 +1604,25 @@ export async function renderPlayerDetail(playerId) {
              ${isGK ? statTile(seasonSum("cleanSheets"), "Sem sofrer gol") : statTile(p.tackles || 0, "Desarmes")}
              ${statTile(p.lastMatchRating ? Number(p.lastMatchRating).toFixed(1).replace(".", ",") : "--", "Última nota", p.lastMatchRating ? getMatchNoteColor(p.lastMatchRating) : undefined)}
            </div>
-           <div class="pd-push-bottom" style="padding-top: 12px;">
-             ${detailLabel("Forma recente (últimos 5 jogos)")}
-             <div id="detailRecentForm" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-               ${recentRatings.length ? recentRatings.map((r) => renderMatchNoteBadge(r)).join("") : `<span style="color: #666; font-size: 0.85rem;">Sem jogos nesta temporada</span>`}
-               <span style="margin-left: 6px;">${getFormHTML(p.form)}</span>
+           <div class="pd-push-bottom pd-season-foot">
+             <div class="pd-recent">
+               ${detailLabel("Forma recente (últimos 5 jogos)")}
+               <div id="detailRecentForm">
+                 ${recentRatings.length ? recentRatings.map((r) => renderMatchNoteBadge(r)).join("") : `<span class="pd-none">Sem jogos nesta temporada</span>`}
+                 <span class="pd-trend">${getFormHTML(p.form)}</span>
+               </div>
              </div>
-           </div>
-           ${
-             compRows.length
-               ? `<table id="detailCompStats" style="width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 0.8rem; color: #bbb;">
-               <thead><tr style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase; text-align: right;"><th style="text-align: left; padding: 4px 0;">Competição</th><th>J</th><th>G</th><th>A</th><th>Nota</th><th>CA</th><th>CV</th></tr></thead>
+             ${
+               compRows.length
+                 ? `<table id="detailCompStats" class="pd-comp">
+               <thead><tr><th>Competição</th><th>J</th><th>G</th><th>A</th><th>Nota</th><th>CA</th><th>CV</th></tr></thead>
                <tbody>${compRows
-                 .map(([key, cs]) => `<tr style="text-align: right; border-top: 1px solid var(--border);"><td style="text-align: left; padding: 5px 0; color: #fff;">${escapeHtml(COMP_LABEL[key] || key)}</td><td>${cs.matches}</td><td>${Number(cs.goals) || 0}</td><td>${Number(cs.assists) || 0}</td><td style="color: ${getMatchNoteColor(cs.sumRatings / cs.matches)}; font-weight: 700;">${(cs.sumRatings / cs.matches).toFixed(1).replace(".", ",")}</td><td>${Number(cs.yellowCards) || 0}</td><td>${Number(cs.redCards) || 0}</td></tr>`)
+                 .map(([key, cs]) => `<tr><td>${escapeHtml(COMP_LABEL[key] || key)}</td><td>${cs.matches}</td><td>${Number(cs.goals) || 0}</td><td>${Number(cs.assists) || 0}</td><td style="color: ${getMatchNoteColor(cs.sumRatings / cs.matches)}; font-weight: 700;">${(cs.sumRatings / cs.matches).toFixed(1).replace(".", ",")}</td><td>${Number(cs.yellowCards) || 0}</td><td>${Number(cs.redCards) || 0}</td></tr>`)
                  .join("")}</tbody>
              </table>`
-               : ""
-           }
+                 : ""
+             }
+           </div>
         </div>
 
         <!-- Linha 2 Col 2: Habilidades Específicas -->
@@ -1640,60 +1637,58 @@ export async function renderPlayerDetail(playerId) {
         <!-- Linha 1 Col 3: Contrato -->
         <div class="player-detail-card pd-area-contract">
           <h4 class="player-detail-title">Contrato</h4>
-          <div style="display: flex; flex-direction: column; gap: 14px; flex: 1;">
+          <div class="pd-contract">
             <div>
-              <label style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase; display: block; margin-bottom: 4px;">Valor de Mercado</label>
-              <div style="color: var(--accent); font-size: 1.45rem; font-weight: 900;">${formatMoney(getPlayerMarketValue(p))}</div>
+              ${detailLabel("Valor de Mercado")}
+              <div class="pd-money">${formatMoney(getPlayerMarketValue(p))}</div>
             </div>
-            <div class="pd-push-bottom" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px;">
+            <div class="pd-push-bottom pd-kv">
               <div>
-                <label style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase;">Mercado</label>
-                <div style="color: #fff; font-size: 0.84rem; font-weight: bold; margin-top: 2px;">${p.loan ? `EMPRESTADO ATÉ ${formatGameDateShort(p.loan.until)}` : p.transferStatus === "transfer" ? "À VENDA" : p.transferStatus === "loan" ? "EMPRÉSTIMO" : "INTOCÁVEL"}</div>
+                ${detailLabel("Mercado")}
+                <div class="pd-val">${p.loan ? `EMPRESTADO ATÉ ${formatGameDateShort(p.loan.until)}` : p.transferStatus === "transfer" ? "À VENDA" : p.transferStatus === "loan" ? "EMPRÉSTIMO" : "INTOCÁVEL"}</div>
               </div>
               <div>
-                <label style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase;">Vínculo</label>
-                <div style="color: #fff; font-size: 0.84rem; font-weight: bold; margin-top: 2px;">${Math.floor((p.contractMonths ?? 24) / 12)}a ${(p.contractMonths ?? 24) % 12}m</div>
+                ${detailLabel("Vínculo")}
+                <div class="pd-val">${Math.floor((p.contractMonths ?? 24) / 12)}a ${(p.contractMonths ?? 24) % 12}m</div>
               </div>
               <div>
-                <label style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase;">Estilo</label>
-                <div style="color: var(--warning); font-size: 0.84rem; font-weight: bold; margin-top: 2px;">${escapeHtml(styleText)}</div>
+                ${detailLabel("Estilo")}
+                <div class="pd-val pd-wa">${escapeHtml(styleText)}</div>
               </div>
               <div>
-                <label style="color: #8a8a8a; font-size: 0.7rem; text-transform: uppercase;">Salário</label>
-                <div style="color: #fff; font-size: 0.84rem; font-weight: bold; margin-top: 2px;">${formatMoney(getPlayerMonthlyWage(p))} /mês</div>
+                ${detailLabel("Salário")}
+                <div class="pd-val">${formatMoney(getPlayerMonthlyWage(p))} /mês</div>
               </div>
             </div>
-            ${academyPotential ? `<div style="color: #bbb; font-size: 0.82rem;">Potencial estimado (base) <strong style="color: #fff;">${academyPotential}</strong></div>` : ""}
-            ${p.retiresAfterSeason ? `<div style="color: var(--warning); font-size: 0.82rem;">Aposentadoria anunciada</div>` : ""}
+            ${academyPotential ? `<div class="pd-note">Potencial estimado (base) <strong>${academyPotential}</strong></div>` : ""}
+            ${p.retiresAfterSeason ? `<div class="pd-note pd-wa">Aposentadoria anunciada</div>` : ""}
           </div>
         </div>
 
         <!-- Linha 2 Col 3: Gestão -->
         <div class="player-detail-card pd-area-manage">
           <h4 class="player-detail-title">Gestão</h4>
-          <div style="display: flex; flex-direction: column; gap: 10px; flex: 1;">
+          <div class="pd-actions">
             ${
               p.captain
-                ? `<button id="detailSetCaptainBtn" disabled style="background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.5); color: #fbbf24; padding: 11px; border-radius: 10px; font-weight: 800; font-size: 0.78rem; cursor: default;"><span class="pc-captain" aria-hidden="true">C</span> ATUAL CAPITÃO DA EQUIPE</button>`
+                ? `<button id="detailSetCaptainBtn" class="pd-btn pd-cap is-on" disabled><span class="pc-captain" aria-hidden="true">C</span> ATUAL CAPITÃO DA EQUIPE</button>`
                 : p.status === "titular"
-                  ? `<button id="detailSetCaptainBtn" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.45); color: #fbbf24; padding: 11px; border-radius: 10px; font-weight: 800; font-size: 0.78rem; cursor: pointer;"><span class="pc-captain" aria-hidden="true">C</span> DEFINIR COMO CAPITÃO</button>`
-                  : `<button id="detailSetCaptainBtn" disabled style="background: var(--surface); border: 1px solid var(--border); color: #666; padding: 11px; border-radius: 10px; font-weight: 700; font-size: 0.75rem; cursor: not-allowed;">ESCALE COMO TITULAR PARA SER CAPITÃO</button>`
+                  ? `<button id="detailSetCaptainBtn" class="pd-btn pd-cap"><span class="pc-captain" aria-hidden="true">C</span> DEFINIR COMO CAPITÃO</button>`
+                  : `<button id="detailSetCaptainBtn" class="pd-btn pd-cap is-off" disabled>ESCALE COMO TITULAR PARA SER CAPITÃO</button>`
             }
-            <button id="detailSellBtn" class="btn-primary" style="padding: 13px; font-weight: 900; font-size: 0.84rem; border-radius: 10px;">VENDER AGORA (80%)</button>
-            <div>
-              <select id="detailMarketStatusSelect" ${p.loan ? "disabled" : ""} style="width: 100%; padding: 11px; background: var(--surface-2); border: 1px solid var(--border); color: #fff; border-radius: 10px; outline: none; font-size: 0.84rem;">
-                <option value="none" ${p.transferStatus === "none" ? "selected" : ""}>Status: Intocável</option>
-                <option value="transfer" ${p.transferStatus === "transfer" ? "selected" : ""}>Status: Listar Venda</option>
-                <option value="loan" ${p.transferStatus === "loan" ? "selected" : ""}>Status: Listar Empréstimo</option>
-              </select>
-            </div>
+            <button id="detailSellBtn" class="btn-primary pd-btn pd-sell">VENDER AGORA (80%)</button>
+            <select id="detailMarketStatusSelect" class="pd-select" ${p.loan ? "disabled" : ""}>
+              <option value="none" ${p.transferStatus === "none" ? "selected" : ""}>Status: Intocável</option>
+              <option value="transfer" ${p.transferStatus === "transfer" ? "selected" : ""}>Status: Listar Venda</option>
+              <option value="loan" ${p.transferStatus === "loan" ? "selected" : ""}>Status: Listar Empréstimo</option>
+            </select>
             ${
               canRenewContract(p)
-                ? `<button id="detailRenewBtn" class="btn-secondary" style="padding: 11px; border-radius: 10px; font-weight: 800; font-size: 0.75rem;">PROPOR RENOVAÇÃO (luvas ${formatMoney(getContractRenewalCost(p))})</button>`
-                : `<button id="detailRenewBtn" class="btn-secondary" disabled title="A renovação abre com ${CONTRACT_RENEWAL_WINDOW_MONTHS} meses ou menos de contrato." style="padding: 11px; border-radius: 10px; font-weight: 700; font-size: 0.72rem;">RENOVAÇÃO A PARTIR DE ${CONTRACT_RENEWAL_WINDOW_MONTHS} MESES</button>`
+                ? `<button id="detailRenewBtn" class="btn-secondary pd-btn">PROPOR RENOVAÇÃO (luvas ${formatMoney(getContractRenewalCost(p))})</button>`
+                : `<button id="detailRenewBtn" class="btn-secondary pd-btn" disabled title="A renovação abre com ${CONTRACT_RENEWAL_WINDOW_MONTHS} meses ou menos de contrato.">RENOVAÇÃO A PARTIR DE ${CONTRACT_RENEWAL_WINDOW_MONTHS} MESES</button>`
             }
             <div class="pd-danger-zone">
-              <button id="detailReleaseBtn" style="background: transparent; border: 1px solid var(--danger); color: var(--danger); padding: 11px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 0.75rem; transition: background-color 0.2s ease;" onmouseover="this.style.background='rgba(255,0,0,0.05)'" onmouseout="this.style.background='transparent'">RESCINDIR CONTRATO</button>
+              <button id="detailReleaseBtn" class="pd-btn pd-release">RESCINDIR CONTRATO</button>
             </div>
           </div>
         </div>
@@ -1736,14 +1731,9 @@ export async function renderPlayerDetail(playerId) {
             : "#ff4444";
 
     barsContainer.innerHTML += `
-      <div>
-        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
-          <span style="font-size: 0.7rem; color: #888; font-weight: 800; letter-spacing: 0.5px;">${s.label}</span>
-          <span style="font-size: 0.85rem; color: #fff; font-weight: 900;">${val}</span>
-        </div>
-        <div style="width: 100%; height: 7px; background: var(--surface-2); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.03);">
-          <div style="width: ${val}%; height: 100%; background: ${barColor}; border-radius: 4px; box-shadow: 0 0 12px color-mix(in srgb, ${barColor} 40%, transparent);"></div>
-        </div>
+      <div class="pd-attr">
+        <div class="pd-attr-head"><span>${s.label}</span><b>${val}</b></div>
+        <div class="pd-bar"><i style="width: ${val}%; background: ${barColor};"></i></div>
       </div>
     `;
   });
