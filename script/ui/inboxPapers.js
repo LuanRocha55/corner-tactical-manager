@@ -2,7 +2,7 @@
 // e a coluna ao lado dele. Só apresentação: lê a carreira pelo `ctx` e não grava.
 import { squad } from "../core/appCore.js";
 import { escapeHtml, formatMoney, getPlayerMarketValue, parseGameDate } from "../core/appUtils.js";
-import { defaultChoiceIndex } from "../core/careerEvents.js";
+import { defaultChoiceIndex, getConfidence } from "../core/careerEvents.js";
 import { MOOD_GROUPS, getClubMood, getTransferAllowance } from "../core/clubMood.js";
 import { getPlayerMonthlyWage } from "../core/financeEngine.js";
 import { describeInjury } from "../core/injuries.js";

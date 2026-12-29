@@ -245,7 +245,7 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 
 ```bash
 npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
-npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 107 testes
+npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 108 testes
 npm run test:rng     # determinismo do RNG de partidas e da carreira, impressão digital 424242 — 13 testes
 npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 95 testes
 npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 30 testes

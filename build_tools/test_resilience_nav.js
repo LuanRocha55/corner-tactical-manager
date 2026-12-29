@@ -2644,6 +2644,21 @@ test("Base: jovem não repete nome de quem está no clube, emprestado ou da mesm
   }
 });
 
+test("Carta da torcida: abre com o papel e a coluna de confiança, inclusive em save sem o dado do jogo", async () => {
+  const { buildConversations, parseBody } = await import("../script/ui/inboxThreads.js");
+  const { paperHtml, sideHtml } = await import("../script/ui/inboxPapers.js");
+  for (const fans of [{ name: "Torcida Unida", crowd: 64, change: 4 }, { name: "Torcida Unida", crowd: 41, change: -3 }, undefined]) {
+    const [conv] = buildConversations([{ id: "fan-letter-2026-02-02", savedDate: "02/02/2026", timestamp: 1, title: "Carta", desc: "", longDesc: "Vamos juntos.", fans }]);
+    assert.equal(conv.style, "fans");
+    const ctx = { coach: { currentDate: "2026-02-02", crowdConfidence: 60, teamName: "Clube" }, schedule: [], update: 0, choice: 0 };
+    assert.ok(paperHtml(conv, conv.updates[0].msg, parseBody("Vamos juntos."), ctx).length > 0);
+    const side = sideHtml(conv, ctx);
+    assert.match(side, /Confiança hoje/);
+    assert.match(side, /60 · /);
+    assert.equal(side.includes("Depois do jogo"), Boolean(fans));
+  }
+});
+
 test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na ficha", async (t) => {
   const AppCore = await import("../script/core/appCore.js");
   const Render = await import("../script/ui/render.js");
