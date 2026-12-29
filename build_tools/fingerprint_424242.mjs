@@ -1,12 +1,14 @@
 // Impressão digital da semente 424242 (fatia 0 da rodada 2).
 // Vasco x Botafogo (partida isolada) e 10 rodadas de carreira do Vasco no Brasileirão.
-// Uso: node build_tools/fingerprint_424242.mjs [--write]  (sem --write, imprime o JSON)
+// Uso: node build_tools/fingerprint_424242.mjs [--mundo] [--write]  (sem --write, imprime o JSON)
 import fs from "node:fs";
 import path from "node:path";
 import { elements, fullRun, countingRng } from "./playtest_partida.mjs";
 
 const rootDir = process.cwd();
 export const FINGERPRINT_FILE = path.join(rootDir, "build_tools", "fixtures", "fingerprint_424242.json");
+// Segunda impressão: a mesma carreira com os clubes negociando entre si.
+export const WORLD_FINGERPRINT_FILE = path.join(rootDir, "build_tools", "fixtures", "fingerprint_424242_mundo.json");
 
 // A carreira lê clubes e listas do disco, como o app faz pelo fetch.
 const realFetch = globalThis.fetch;
@@ -24,6 +26,7 @@ const appCore = await import("../script/core/appCore.js");
 const { setCareerSeed } = await import("../script/core/rng.js");
 const { Storage } = await import("../script/core/appStorage.js");
 const { createNewLeague } = await import("../script/league/leagueCore.js");
+const { syncClubRosters } = await import("../script/core/clubRosters.js");
 const { openMatchSimulation } = await import("../script/simulation/simCore.js");
 const { catchUpToMatchDay } = await import("../script/core/dayClock.js");
 
@@ -49,7 +52,7 @@ async function matchPart() {
   };
 }
 
-async function careerPart(rounds = 10) {
+async function careerPart({ rounds = 10, worldMarket = false } = {}) {
   await Storage.clearAll();
   const vasco = JSON.parse(fs.readFileSync(path.join(rootDir, "data/teams/vascodagama.json"), "utf8"));
   appCore.squad.length = 0;
@@ -59,18 +62,20 @@ async function careerPart(rounds = 10) {
     specialty: "4-3-3", playstyle: "possession", startDate: "1/1/2026", currentDate: "2026-01-01",
     budget: 20000000, calendarType: "br", careerSeed: SEED, archivedNews: [], proposals: [],
     boardConfidence: 50, crowdConfidence: 50, seasonObjectives: [],
-    events: { pending: null, history: [], seasonAgenda: [], rngSeed: 0, season: null }, careerSchema: 2,
+    events: { pending: null, history: [], seasonAgenda: [], rngSeed: 0, season: null }, careerSchema: 2, worldMarket,
   });
   setCareerSeed(SEED);
   await Storage.setCurrentTeamFile("vascodagama.json");
   await Storage.setCurrentFormation("4-3-3");
   await Storage.saveSquad(appCore.squad);
   await createNewLeague("br");
+  await syncClubRosters(); // no jogo, a primeira tela da carreira faz isso
 
   const played = [];
   for (let r = 0; r < rounds; r++) {
     // Tempo dia a dia: hoje vai até o dia do jogo antes de cada partida.
     await catchUpToMatchDay();
+    await syncClubRosters(); // no jogo, Continuar e "Ir até o jogo" fazem isso (dayControls.js)
     const c = countingRng(SEED + r);
     const sim = await openMatchSimulation({ rng: c.rng, fastDelays: true });
     let guard = 0;
@@ -109,12 +114,18 @@ export async function fingerprint() {
   return { seed: SEED, match: await matchPart(), career: await careerPart() };
 }
 
+export async function worldFingerprint() {
+  return { seed: SEED, career: await careerPart({ worldMarket: true }) };
+}
+
 if (process.argv[1] && process.argv[1].endsWith("fingerprint_424242.mjs")) {
-  const fp = await fingerprint();
+  const world = process.argv.includes("--mundo");
+  const file = world ? WORLD_FINGERPRINT_FILE : FINGERPRINT_FILE;
+  const fp = await (world ? worldFingerprint() : fingerprint());
   if (process.argv.includes("--write")) {
-    fs.mkdirSync(path.dirname(FINGERPRINT_FILE), { recursive: true });
-    fs.writeFileSync(FINGERPRINT_FILE, JSON.stringify(fp, null, 2) + "\n");
-    console.log(`gravado ${path.relative(rootDir, FINGERPRINT_FILE)}`);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(fp, null, 2) + "\n");
+    console.log(`gravado ${path.relative(rootDir, file)}`);
   } else {
     console.log(JSON.stringify(fp, null, 2));
   }

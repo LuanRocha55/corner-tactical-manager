@@ -32,6 +32,8 @@ import { nextPlayerId } from "../core/transferEngine.js";
 import { getRefusalShift } from "../core/clubMood.js";
 import { getTransferBanNotice } from "../core/federation.js";
 import { groupForNewSigning } from "../core/squadGroups.js";
+import { movePlayer } from "../core/clubMoves.js";
+import { pickBuyerClub, syncClubRosters } from "../core/clubRosters.js";
 
 export async function openMenu(id) {
   setActivePlayerId(id);
@@ -89,9 +91,28 @@ export async function sellPlayer(id) {
 
   const sellValue = Math.round(getPlayerMarketValue(p) * 0.8);
   const safeName = escapeHtml(p.name);
+  // Oferecido por este preço: compra quem tem interesse, vaga e verba.
+  let buyer;
+  try {
+    buyer = await pickBuyerClub(p, sellValue, `${p.id}-${coach.currentDate}`);
+  } catch (e) {
+    console.error("[clubRosters]", e?.message);
+    showCustomModal("Não foi possível consultar os outros clubes agora. Tente de novo.", "alert", "btn-warning");
+    return;
+  }
+  if (!buyer) {
+    showCustomModal(
+      `Nenhum clube quis <strong>${safeName}</strong> por ${formatMoney(sellValue)} agora.<br><br>Tente de novo em outra data ou coloque o jogador à venda para receber propostas.`,
+      "alert",
+      "btn-warning",
+    );
+    return;
+  }
+  const buyerName = buyer.name;
+  const safeBuyer = escapeHtml(buyerName);
 
   const proceed = await showCustomModal(
-    `Deseja vender <strong>${safeName}</strong>?<br><br>Retorno financeiro: <strong>${formatMoney(sellValue)}</strong>.`,
+    `Deseja vender <strong>${safeName}</strong> ao <strong>${safeBuyer}</strong>?<br><br>Retorno financeiro: <strong>${formatMoney(sellValue)}</strong>.`,
     "confirm",
     "btn-danger",
   );
@@ -104,13 +125,14 @@ export async function sellPlayer(id) {
     recordFinanceTransaction(latestCoach, {
       type: "revenue",
       category: "transfers",
-      desc: `Venda de ${p.name} (mercado)`,
+      desc: `Venda de ${p.name} para ${buyerName}`,
       amount: sellValue,
       dateStr: saleDate,
     });
     latestCoach.proposals = (latestCoach.proposals || []).filter(
       (x) => x.playerId !== id,
     );
+    movePlayer(latestCoach, { player: p, to: buyer, fee: sellValue });
     await Storage.saveCoachInfo(latestCoach);
     await Storage.appendInboxMessage({
       id: `transfer-sell-${id}-${Date.now()}`,
@@ -120,12 +142,13 @@ export async function sellPlayer(id) {
       color: "var(--accent)",
       title: `Venda Concluída: ${escapeHtml(p.name)}`,
       desc: `Negociação direta rendeu ${formatMoney(sellValue)} ao caixa do clube.`,
-      longDesc: `O atleta <strong>${safeName}</strong> foi negociado no mercado por <strong>${formatMoney(sellValue)}</strong>.<br><br>O valor já foi creditado no saldo do clube e na verba de transferências.`,
+      longDesc: `O atleta <strong>${safeName}</strong> foi vendido ao <strong>${safeBuyer}</strong> por <strong>${formatMoney(sellValue)}</strong>.<br><br>O valor já foi creditado no saldo do clube e na verba de transferências.`,
       actionLabel: "VER FINANÇAS",
       actionView: "finance",
       savedDate: saleDate,
     });
     removePlayer(id);
+    await syncClubRosters().catch((e) => console.error("[clubRosters]", e?.message));
     const { goBackView } = await import("../ui/views.js");
     renderApp();
     await showCustomModal(

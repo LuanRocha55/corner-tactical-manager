@@ -279,6 +279,7 @@ export function boardHtml(b) {
       <span>${SECTORS[top.key]} é o setor mais forte (${top.ovr})</span>
       <span>OVR médio ${b.ovr} × nosso ${b.myOvr}</span>
       ${b.best ? `<span>Cuidado com ${escapeHtml(b.best)}</span>` : ""}
+      ${(b.news || []).map((n) => `<span>${escapeHtml(n)}</span>`).join("\n      ")}
       <span>Favoritismo: nós ${b.chance}%</span></div>`;
 }
 

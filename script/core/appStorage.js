@@ -34,6 +34,7 @@ export const SLOT_DATA_KEYS = [
   "internationalData",
   "customSquads",
   "postMatchReports",
+  "worldMoves",
 ];
 
 const _memoryStore = new Map();
@@ -505,6 +506,13 @@ export const Storage = {
     };
     await this.saveCustomSquads(all);
   },
+  // Transferências entre os outros clubes (script/core/worldMarket.js).
+  async getWorldMoves() {
+    return (await get(await this.k("worldMoves"))) || null;
+  },
+  async saveWorldMoves(world) {
+    await set(await this.k("worldMoves"), world);
+  },
   async removeLeagueData() {
     await del(await this.k("leagueData"));
   },
@@ -712,6 +720,7 @@ export const Storage = {
       internationalData: raw.internationalData,
       customSquads: raw.customSquads || {},
       postMatchReports: raw.postMatchReports || [],
+      worldMoves: raw.worldMoves || null,
     };
   },
 
@@ -867,6 +876,7 @@ export const Storage = {
       internationalData: payload.internationalData,
       customSquads: payload.customSquads,
       postMatchReports: payload.postMatchReports,
+      worldMoves: payload.worldMoves,
     };
 
     for (const [key, val] of Object.entries(singleMap)) {

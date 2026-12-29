@@ -51,6 +51,8 @@ test("empréstimo: o clube responde no dia seguinte e o jogador chega até o fim
   assert.equal(coach.market.history[0].type, "Empréstimo");
   assert.ok(coach.signedPlayers.includes(deal.key));
   assert.equal(coach.dealDesk.deals.length, 0);
+  // Elencos vivos: fica registrado como empréstimo (volta ao Bahia no fim), não como compra.
+  assert.ok(coach.clubMoves.out.some((o) => o.borrowed === deal.key && o.club === "Bahia"), "registrado como empréstimo");
 });
 
 test("empréstimo com opção: a forma se escolhe na 1ª oferta e o preço da opção vem da lista", () => {

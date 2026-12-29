@@ -45,6 +45,8 @@ import {
 import { initLeagueEvents } from "../league/leagueMain.js";
 import { renderLeagueData } from "../league/leagueRenderer.js";
 import { Storage } from "../core/appStorage.js";
+import { resetMoves } from "../core/clubMoves.js";
+import { resetWorld } from "../core/clubRosters.js";
 import {
   toggleFitFilter,
   toggleSwapMode,
@@ -363,6 +365,15 @@ async function openSettingsModal() {
         await saveToLocal();
       }
       await Storage.saveCustomSquads(mergedMap);
+      const coach = await Storage.getCoachInfo();
+      if (coach) {
+        // O seu elenco também voltou ao real: as negociações da carreira deixam de valer.
+        if (syncedClub?.length > 0) {
+          resetMoves(coach);
+          await Storage.saveCoachInfo(coach);
+        }
+        await resetWorld(coach);
+      }
       renderApp();
 
       const usedSrc = escapeHtml(syncedClub?.source || "Base Global EA FC");

@@ -94,12 +94,14 @@ async function run(step) {
 
 /** Cabeçalho, Painel e badges com o dia novo. */
 async function refresh() {
+  if (!(await Storage.getCoachInfo())) return;
+  // Mesa e elencos dos outros clubes até hoje, como a troca de aba faz: sem
+  // isso, os rivais chegariam ao dia do jogo com a força da semana anterior.
+  const desk = await import("./negotiationView.js");
+  await desk.syncDesk();
   const coach = await Storage.getCoachInfo();
-  if (!coach) return;
   const { updateDashboardCoach } = await import("./render.js");
   await updateDashboardCoach(coach);
-  const desk = await import("./negotiationView.js");
-  desk.updateDeskBadge?.(coach);
   // Mercado, Inbox e Finanças abertos mostram o dia novo.
   const view = getCurrentView();
   if (view === "transfer" || view === "inbox" || view === "finance") switchMainView(view);
