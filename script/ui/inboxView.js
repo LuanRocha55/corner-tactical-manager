@@ -347,6 +347,19 @@ async function loadBoard(conv) {
   drawIcons();
 }
 
+/** Até duas novidades do adversário: ex-jogador seu, reforço que já é titular ou titular que saiu. */
+function opponentNews(changes, dots, level) {
+  if (!changes) return [];
+  const plays = (name) => dots.find((d) => d.name === name);
+  return [
+    ...changes.formerlyYours.filter(plays).map((name) => `${name}, seu ex-jogador, é titular`),
+    ...changes.arrived.filter((d) => plays(d.name) && !changes.formerlyYours.includes(d.name))
+      .sort((a, b) => plays(b.name).ovr - plays(a.name).ovr)
+      .map((d) => `Reforço: ${d.name} (${plays(d.name).pos}, ${plays(d.name).ovr}), ex-${d.from}`),
+    ...changes.left.filter((d) => d.ovr >= level).map((d) => `Perdeu ${d.name} (${d.ovr}) para o ${d.to}`),
+  ].slice(0, 2);
+}
+
 /** Escalação provável e força do adversário do jogo da vez. */
 async function opponentReport() {
   const [pre, engine, tactics, leagueData, teamFile, formation] = await Promise.all([
@@ -360,6 +373,8 @@ async function opponentReport() {
   const fixture = pre.describeFixture(leagueData, teamFile || "meu_time", _coach);
   if (!fixture) throw new Error("sem jogo ativo");
   const opp = await engine.loadOpponentData(fixture.opponentId, leagueData);
+  const { recentChanges } = await import("../core/clubRosters.js");
+  const news = await recentChanges(fixture.opponentId).catch(() => null);
   const shape = pre.inferFormation(opp.squad);
   const slots = tactics.getTacticalPositions(shape) || [];
   const xi = tactics.smartAssignToSlots(opp.squad || [], shape);
@@ -393,6 +408,7 @@ async function opponentReport() {
     points: Number(rows.find((t) => t.id === fixture.opponentId)?.pts) || 0,
     best: dots.reduce((a, d) => (d.ovr > a.ovr ? d : a)).name,
     chance: fixture.isUserHome ? odds[0] : odds[1],
+    news: opponentNews(news, dots, Math.round(oppAvg)),
   };
 }
 

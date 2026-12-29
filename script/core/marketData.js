@@ -6,6 +6,7 @@ import { Storage } from "./appStorage.js";
 import { squad, ensureCaptain, replaceUnavailableStarter } from "./appCore.js";
 import { calculateMarketValue, escapeHtml, formatGameDateShort, formatMoney, isGoalkeeper, isTransferWindowOpen } from "./appUtils.js";
 import { applyConfidenceChange } from "./careerEvents.js";
+import { loadClubRoster, loadMarketSquads, loadWindowDeals, openBidding, whereabouts } from "./clubRosters.js";
 import { isFemaleLeague } from "./leagueCatalog.js";
 import {
   buildListing,
@@ -13,92 +14,57 @@ import {
   processMarketTick,
   rollProposals,
   windowKey,
-  worldTransfers,
 } from "./transferEngine.js";
-
-let _index = null;
-
-async function loadIndex() {
-  if (_index) return _index;
-  const res = await fetch("data/marketIndex.json");
-  if (!res.ok) throw new Error("marketIndex.json não carregou");
-  const raw = await res.json();
-  _index = {
-    clubs: raw.clubs.map(([file, name, league, ovr]) => ({ file, name, league, ovr })),
-    players: raw.players,
-  };
-  return _index;
-}
 
 const SOUTH_AMERICA = /^(Brasileirão|LPF$|Liga (Peru|Colombia|Ecuador|Bolivia|Uruguay|Venezuela|Paraguay|Chile)$)/;
 
 /** Clubes que jogam no mesmo gênero do clube do treinador. */
 export async function loadMarketClubs(coach) {
-  const { clubs } = await loadIndex();
+  const clubs = (await Storage.getTeamsList()).map((t) => ({ file: t.file, name: t.name, league: t.league || "Outros", ovr: t.ovr || 75 }));
   const mine = clubs.find((c) => c.file === coach?.teamFile) || clubs.find((c) => c.name === coach?.teamName);
   const female = mine ? isFemaleLeague(mine.league) : false;
   return clubs.filter((c) => isFemaleLeague(c.league) === female);
 }
 
-/** Todos os jogadores de outros clubes, com os elencos editados ou sincronizados do save por cima. */
+/** Todos os jogadores de outros clubes, cada um no clube e com a idade de hoje (clubRosters.js). */
 export async function loadMarketPlayers(coach) {
-  const { clubs, players } = await loadIndex();
-  const custom = (await Storage.getCustomSquads()) || {};
-  const allowed = new Set(await loadMarketClubs(coach));
-  const myFile = (await Storage.getCurrentTeamFile()) || coach?.teamFile;
-  const base = clubs.map((c) => ({
-    club: c.file,
-    clubName: c.name,
-    league: c.league,
-    clubOvr: c.ovr,
-    southAmerican: SOUTH_AMERICA.test(c.league),
-  }));
-  const customList = (file) => {
-    const e = custom[file];
-    const list = Array.isArray(e) ? e : e?.squad;
-    return Array.isArray(list) && list.length ? list : null;
-  };
-  const skip = clubs.map((c) => !allowed.has(c) || c.file === myFile || Boolean(customList(c.file)));
-  const out = [];
-  const add = (club, id, name, age, ovr, positions, value) =>
-    out.push({ ...club, key: `${club.club}#${id}`, id, name, age, ovr, positions, value });
-  for (const [ci, id, name, age, ovr, pos, value] of players) {
-    if (!skip[ci]) add(base[ci], id, name, age, ovr, pos.split(","), value);
-  }
-  clubs.forEach((c, i) => {
-    const list = customList(c.file);
-    if (!list || !allowed.has(c) || c.file === myFile) return;
-    for (const p of list.filter(Boolean)) {
-      const ovr = Math.round(Number(p.ovr ?? p.rating) || 70);
-      const age = Number(p.age) || 25;
-      add(base[i], p.id, p.name, age, ovr, p.aptitude?.length ? p.aptitude : ["MC"], Number(p.marketValue) || calculateMarketValue(ovr, age));
-    }
+  const [clubs, squads] = await Promise.all([loadMarketClubs(coach), loadMarketSquads(coach)]);
+  return clubs.flatMap((c) => {
+    if (c.file === coach?.teamFile) return [];
+    const base = { club: c.file, clubName: c.name, league: c.league, clubOvr: c.ovr, southAmerican: SOUTH_AMERICA.test(c.league) };
+    return (squads.get(c.file) || []).map((p) => {
+      const ovr = Math.round(p.ovr);
+      return {
+        ...base, key: `${c.file}#${p.id}`, id: p.id, name: p.name, age: p.age, ovr,
+        positions: p.aptitude.length ? p.aptitude.map((x) => (x === "GL" ? "GOL" : x)) : ["MC"],
+        value: p.marketValue || calculateMarketValue(ovr, p.age),
+      };
+    });
   });
-  return out;
 }
 
 /** Ficha completa (atributos, notas) de um jogador do mercado. */
 export async function loadFullPlayer(entry) {
-  const custom = await Storage.getCustomClubSquad(entry.club);
-  let list = custom?.squad;
-  if (!list) {
-    const res = await fetch(`data/teams/${encodeURIComponent(entry.club)}`, { cache: "no-store" });
-    if (!res.ok) throw new Error("Falha ao carregar o clube");
-    const data = await res.json();
-    list = data.fullSquad || data.squad || [];
-  }
-  const p = list.find((x) => x && x.id === entry.id);
+  const club = await loadClubRoster(entry.club);
+  const p = club?.squad.find((x) => x && x.id === entry.id && x.name === entry.name);
   if (!p) throw new Error("Jogador não encontrado no clube");
   return { ...p, ovr: p.ovr ?? p.rating ?? entry.ovr, marketValue: entry.value, clubName: entry.clubName };
 }
 
-export async function loadWorldTransfers(coach, players = null) {
-  const list = players || (await loadMarketPlayers(coach));
-  const skipKeys = new Set([...(coach.signedPlayers || []), ...(coach.market?.preContracts || []).map((c) => c.key)]);
-  return worldTransfers(list, await loadMarketClubs(coach), coach.currentDate, coach.calendarType || "eu", {
-    skipClub: coach.teamFile,
-    skipKeys,
-  });
+/** Transferências entre os outros clubes nesta janela, as mais novas primeiro. */
+export async function loadWorldTransfers(coach) {
+  const clubs = new Map((await loadMarketClubs(coach)).map((c) => [c.file, c]));
+  return (await loadWindowDeals(coach)).map((d) => ({
+    date: d.date,
+    name: d.name,
+    from: clubs.get(d.from)?.name || "",
+    fromLeague: clubs.get(d.from)?.league,
+    to: clubs.get(d.to)?.name || "",
+    toFile: d.to,
+    toLeague: clubs.get(d.to)?.league,
+    value: d.fee,
+    type: "Compra",
+  }));
 }
 
 /** O elenco aguenta perder este jogador? Devolve o motivo ou null. */
@@ -122,10 +88,11 @@ export async function runMarketTick(coach) {
     beforeLeave: (p) => replaceUnavailableStarter(p),
   });
   if (news.some((n) => n.kind === "loanEnd")) ensureCaptain();
-  if (squad.some((p) => p?.transferStatus && p.transferStatus !== "none")) {
+  const open = isTransferWindowOpen(coach.currentDate, coach.calendarType || "eu");
+  if (open && squad.some((p) => p?.transferStatus && p.transferStatus !== "none")) {
     try {
-      const clubs = (await loadMarketClubs(coach)).filter((c) => c.file !== coach.teamFile && c.name !== coach.teamName);
-      for (const p of rollProposals(coach, squad, clubs)) news.push({ kind: "proposal", prop: p });
+      const bid = await openBidding(coach);
+      for (const p of rollProposals(coach, squad, bid)) news.push({ kind: "proposal", prop: p });
     } catch (e) {
       console.error("[mercado] propostas:", e?.message);
     }
@@ -145,16 +112,19 @@ export async function runMarketTick(coach) {
 async function checkWatchList(coach) {
   const m = coach.market;
   const wk = windowKey(coach.currentDate);
-  const open = isTransferWindowOpen(coach.currentDate, coach.calendarType || "eu");
-  if (!m.watch.length || (!open && m.watch.every((w) => w.wk === wk))) return [];
+  if (!m.watch.length) return [];
   try {
     const byKey = new Map((await loadMarketPlayers(coach)).map((p) => [p.key, p]));
-    const sold = new Map((await loadWorldTransfers(coach)).map((t) => [t.key, t]));
-    const news = m.watch.filter((w) => sold.has(w.key)).map((w) => ({ kind: "watchSold", name: sold.get(w.key).name, club: sold.get(w.key).to }));
-    m.watch = m.watch.filter((w) => !sold.has(w.key));
+    const news = [];
+    // Quem saiu do clube foi para outro (avisa) ou parou de jogar.
+    for (const w of m.watch.filter((x) => !byKey.has(x.key))) {
+      const now = await whereabouts(w.key);
+      if (now) news.push({ kind: "watchSold", name: now.name, club: (await loadMarketClubs(coach)).find((c) => c.file === now.file)?.name || "" });
+    }
+    m.watch = m.watch.filter((w) => byKey.has(w.key));
     for (const w of m.watch) {
       const p = byKey.get(w.key);
-      if (!p || w.wk === wk) continue;
+      if (w.wk === wk) continue;
       const l = buildListing(p, coach.currentDate);
       if (l.status !== w.status || l.ask !== w.ask) news.push({ kind: "watch", name: p.name, club: p.clubName, listing: l, was: w.status });
       Object.assign(w, { wk, status: l.status, ask: l.ask });

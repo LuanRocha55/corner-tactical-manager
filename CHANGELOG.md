@@ -1,5 +1,25 @@
 # Changelog - Corner Tactical Manager
 
+## Em desenvolvimento
+
+### Os clubes negociam entre si
+- A cada janela, os outros clubes compram e vendem conforme a verba e o setor mais fraco. Elenco, Mercado, partida e força na liga acompanham (regras e medições em `docs/ELENCOS_DOS_CLUBES.md`).
+- Os jogadores dos outros clubes envelhecem, evoluem, caem e se aposentam a cada temporada. Um jovem do país ocupa a vaga.
+- Propostas por jogador à venda vêm de clubes do nível dele ou, até os 23 anos, do nível que ele deve alcançar. Antes eram sempre os mesmos 10 clubes.
+- Mercado: a lista mostra cada jogador no clube, com a idade e a força de hoje, e *Movimentações* mostra os negócios que aconteceram de verdade. Observado que muda de clube gera aviso.
+- Empréstimo de chegada e pré-contrato também tiram o jogador do outro time; o emprestado volta a ele no fim.
+- Inbox avisa só o que mexe com você: ex-jogador que troca de clube, rival que contrata um dos melhores da liga e, no relatório do adversário, quem chegou ou saiu.
+- Venda direta pela ficha: só compra clube com interesse, vaga e verba. Pode não haver comprador.
+- Clube com elenco curto contrata sem clube e no mercado antes de subir jovens da base.
+- Impressão digital 424242: idêntica com o mercado entre clubes desligado (`coachInfo.worldMarket`). Segunda impressão em `fingerprint_424242_mundo.json`, com ele ligado.
+
+### Negociações valem para os dois lados
+- Quem você vende joga pelo comprador e quem você compra sai do outro time, no Mercado, na partida e no elenco mostrado na Liga. Emprestado atua no outro clube até voltar (regras em `docs/ELENCOS_DOS_CLUBES.md`).
+- O rival repõe o titular que perdeu, e a força dele nos jogos da liga e das copas acompanha a mudança.
+- Vale na Base Padrão e na base atualizada. Save antigo: compras e empréstimos em curso são reconhecidos; vendas já feitas, não.
+- Venda direta pela ficha do jogador agora diz qual clube compra.
+- Corrigido: PSG e Bayern podiam receber proposta do próprio clube.
+
 ## 3.12.0
 
 ### Mercado novo

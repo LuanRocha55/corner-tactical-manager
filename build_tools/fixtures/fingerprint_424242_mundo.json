@@ -1,0 +1,286 @@
+{
+  "seed": 424242,
+  "career": {
+    "userMatches": [
+      {
+        "draws": 1375,
+        "score": "2x0",
+        "goals": [
+          "45+2' GOOOOOOOL! Marino Hinestroza antecipa a marcação na primeira trave e desvia o cruzamento para a rede! Assistência de Tchê Tchê! Abre o placar: Vasco da Gama 1 x 0 São Paulo.",
+          "60' GOOOOOOOL! O goleiro dá rebote e Marino Hinestroza chega antes de todo mundo! Amplia a vantagem: Vasco da Gama 2 x 0 São Paulo. Segundo gol de Marino Hinestroza na partida."
+        ],
+        "cards": [
+          "yellow Artur"
+        ],
+        "injuries": []
+      },
+      {
+        "draws": 1318,
+        "score": "0x1",
+        "goals": [],
+        "cards": [
+          "yellow Mateo Ponte"
+        ],
+        "injuries": []
+      },
+      {
+        "draws": 1232,
+        "score": "0x0",
+        "goals": [
+          "10' ❌ UFA! GOL ANULADO! O VAR salva nossa equipe e o placar segue inalterado.",
+          "36' GOOOOOOOOOOOOL! Pode emoldurar! Facundo Colidio coloca onde a coruja dorme e a torcida vem abaixo!"
+        ],
+        "cards": [],
+        "injuries": []
+      },
+      {
+        "draws": 1252,
+        "score": "2x0",
+        "goals": [
+          "8' GOOOOOOOL! O chute de Marino Hinestroza pega na zaga, engana o goleiro e entra! Vale do mesmo jeito!",
+          "8' ✅ GOL CONFIRMADO! Tudo legal na jogada (assistência de Alan Saldivia), pode comemorar! Abre o placar: Vasco da Gama 1 x 0 Atlético-MG.",
+          "18' GOOOOOOOL! Facundo Colidio corta o primeiro, corta o segundo e bate cruzado para marcar! Amplia a vantagem: Vasco da Gama 2 x 0 Atlético-MG.",
+          "69' ❌ UFA! GOL ANULADO! O VAR salva nossa equipe e o placar segue inalterado."
+        ],
+        "cards": [],
+        "injuries": []
+      },
+      {
+        "draws": 1333,
+        "score": "4x2",
+        "goals": [
+          "19' GOOOOOOOL! Faro de gol! David acredita no lance, pega o rebote e guarda! Abre o placar: Fortaleza 0 x 1 Vasco da Gama.",
+          "31' GOOOOOOOL! Marino Hinestroza corta o primeiro, corta o segundo e bate cruzado para marcar! Tudo igual: Fortaleza 2 x 2 Vasco da Gama.",
+          "45+1' GOOOOOOOL! O cruzamento vem no segundo pau e David aparece sozinho para completar de cabeça!",
+          "45+1' ✅ GOL CONFIRMADO! Tudo legal na jogada, pode comemorar! É a virada: Fortaleza 2 x 3 Vasco da Gama. Segundo gol de David na partida.",
+          "59' GOOOOOOOL! O goleiro dá rebote e Alan Lescano chega antes de todo mundo! Amplia a vantagem: Fortaleza 2 x 4 Vasco da Gama."
+        ],
+        "cards": [
+          "yellow Maurício Júnior",
+          "yellow Rodriguinho"
+        ],
+        "injuries": []
+      },
+      {
+        "draws": 1187,
+        "score": "1x1",
+        "goals": [
+          "39' ⚽ GOOOOOOOOOOOOOOOOOOOL! Na cobrança de escanteio de Alan Saldivia, Tchê Tchê sobe no terceiro andar e testa pro fundo das redes! Abre o placar: Vasco da Gama 1 x 0 Unión."
+        ],
+        "cards": [],
+        "injuries": [
+          "Tchê Tchê"
+        ]
+      },
+      {
+        "draws": 1252,
+        "score": "3x1",
+        "goals": [
+          "12' GOOOOOOOL! Cauan Barros corta o primeiro, corta o segundo e bate cruzado para marcar! Assistência de Alan Lescano! Tudo igual: Vasco da Gama 1 x 1 Sport.",
+          "43' GOOOOOOOOOOOOOOOOOOOL! É NOSSO! Uma pintura de David! Bateu com carinho e estufou a rede! Que golaço! Assistência de Alan Saldivia! É a virada: Vasco da Gama 2 x 1 Sport.",
+          "70' GOOOOOOOL! De longe! Alan Lescano arrisca de fora da área e a bola morre no canto! Amplia a vantagem: Vasco da Gama 3 x 1 Sport."
+        ],
+        "cards": [],
+        "injuries": []
+      },
+      {
+        "draws": 1320,
+        "score": "1x1",
+        "goals": [
+          "35' GOOOOOOOL! O chute de Cauan Barros pega na zaga, engana o goleiro e entra! Vale do mesmo jeito! Assistência de Jair! Tudo igual: Bahia 1 x 1 Vasco da Gama."
+        ],
+        "cards": [],
+        "injuries": [
+          "Robert"
+        ]
+      },
+      {
+        "draws": 1375,
+        "score": "1x0",
+        "goals": [
+          "12' GOOOOOOOL! Cruzamento na medida e David sobe mais que a zaga para testar pro fundo do gol!",
+          "18' GOOOOOOOOOOOOL! Que categoria de Cauan Barros! A bola sai do pé e já sai com endereço! Abre o placar: Vasco da Gama 1 x 0 Mirassol."
+        ],
+        "cards": [],
+        "injuries": [
+          "Marino Hinestroza"
+        ]
+      },
+      {
+        "draws": 1285,
+        "score": "1x0",
+        "goals": [
+          "22' GOOOOOOOL! Cara a cara, Cauan Barros espera o goleiro cair e rola para o outro lado! Assistência de Lucas Freitas! Abre o placar: Atlético-MG 0 x 1 Vasco da Gama."
+        ],
+        "cards": [],
+        "injuries": [
+          "David"
+        ]
+      }
+    ],
+    "currentRound": 8,
+    "table": [
+      "atlticomg.json 17",
+      "flamengo.json 16",
+      "vitria.json 15",
+      "vascodagama.json 14",
+      "sport.json 13",
+      "botafogo.json 12",
+      "internacional.json 12",
+      "bahia.json 11",
+      "corinthians.json 11",
+      "palmeiras.json 10",
+      "cruzeiro.json 9",
+      "fluminense.json 9",
+      "sopaulo.json 8",
+      "grmio.json 7",
+      "athleticopr.json 6",
+      "coritiba.json 6",
+      "mirassol.json 5",
+      "redbullbragantino.json 5",
+      "santos.json 3",
+      "fortaleza.json 2"
+    ],
+    "rounds": [
+      [
+        "vascodagama.json 2x0 sopaulo.json",
+        "palmeiras.json 1x0 botafogo.json",
+        "redbullbragantino.json 0x0 internacional.json",
+        "athleticopr.json 1x0 fortaleza.json",
+        "atlticomg.json 1x0 sport.json",
+        "cruzeiro.json 3x3 bahia.json",
+        "santos.json 0x0 mirassol.json",
+        "flamengo.json 1x0 vitria.json",
+        "corinthians.json 3x0 coritiba.json",
+        "grmio.json 1x1 fluminense.json"
+      ],
+      [
+        "botafogo.json 1x0 vascodagama.json",
+        "internacional.json 1x0 sopaulo.json",
+        "fortaleza.json 0x0 palmeiras.json",
+        "sport.json 3x2 redbullbragantino.json",
+        "bahia.json 2x1 athleticopr.json",
+        "mirassol.json 1x2 atlticomg.json",
+        "vitria.json 1x0 cruzeiro.json",
+        "coritiba.json 4x0 santos.json",
+        "fluminense.json 0x1 flamengo.json",
+        "grmio.json 0x1 corinthians.json"
+      ],
+      [
+        "vascodagama.json 0x0 internacional.json",
+        "botafogo.json 3x0 fortaleza.json",
+        "sopaulo.json 2x2 sport.json",
+        "palmeiras.json 1x2 bahia.json",
+        "redbullbragantino.json 0x2 mirassol.json",
+        "athleticopr.json 0x1 vitria.json",
+        "atlticomg.json 2x0 coritiba.json",
+        "cruzeiro.json 2x0 fluminense.json",
+        "santos.json 2x2 grmio.json",
+        "flamengo.json 3x1 corinthians.json"
+      ],
+      [
+        "fortaleza.json 2x4 vascodagama.json",
+        "sport.json 3x2 internacional.json",
+        "bahia.json 0x2 botafogo.json",
+        "mirassol.json 1x1 sopaulo.json",
+        "vitria.json 1x3 palmeiras.json",
+        "coritiba.json 2x0 redbullbragantino.json",
+        "fluminense.json 1x1 athleticopr.json",
+        "grmio.json 2x2 atlticomg.json",
+        "corinthians.json 0x0 cruzeiro.json",
+        "flamengo.json 2x0 santos.json"
+      ],
+      [
+        "vascodagama.json 3x1 sport.json",
+        "fortaleza.json 0x2 bahia.json",
+        "internacional.json 1x0 mirassol.json",
+        "botafogo.json 0x3 vitria.json",
+        "sopaulo.json 2x0 coritiba.json",
+        "palmeiras.json 1x2 fluminense.json",
+        "redbullbragantino.json 1x2 grmio.json",
+        "athleticopr.json 1x1 corinthians.json",
+        "atlticomg.json 2x1 flamengo.json",
+        "cruzeiro.json 4x1 santos.json"
+      ],
+      [
+        "bahia.json 1x1 vascodagama.json",
+        "mirassol.json 1x2 sport.json",
+        "vitria.json 4x0 fortaleza.json",
+        "coritiba.json 0x3 internacional.json",
+        "fluminense.json 1x0 botafogo.json",
+        "grmio.json 1x4 sopaulo.json",
+        "corinthians.json 4x1 palmeiras.json",
+        "flamengo.json 1x1 redbullbragantino.json",
+        "santos.json 2x2 athleticopr.json",
+        "cruzeiro.json 1x1 atlticomg.json"
+      ],
+      [
+        "vascodagama.json 1x0 mirassol.json",
+        "bahia.json 1x2 vitria.json",
+        "sport.json 2x1 coritiba.json",
+        "fortaleza.json 0x0 fluminense.json",
+        "internacional.json 2x2 grmio.json",
+        "botafogo.json 3x0 corinthians.json",
+        "sopaulo.json 0x2 flamengo.json",
+        "palmeiras.json 3x1 santos.json",
+        "redbullbragantino.json 1x0 cruzeiro.json",
+        "athleticopr.json 0x2 atlticomg.json"
+      ],
+      [
+        "vitria.json nullxnull vascodagama.json",
+        "coritiba.json nullxnull mirassol.json",
+        "fluminense.json nullxnull bahia.json",
+        "grmio.json nullxnull sport.json",
+        "corinthians.json nullxnull fortaleza.json",
+        "flamengo.json nullxnull internacional.json",
+        "santos.json nullxnull botafogo.json",
+        "cruzeiro.json nullxnull sopaulo.json",
+        "atlticomg.json nullxnull palmeiras.json",
+        "athleticopr.json nullxnull redbullbragantino.json"
+      ],
+      [
+        "vascodagama.json nullxnull coritiba.json",
+        "vitria.json nullxnull fluminense.json",
+        "mirassol.json nullxnull grmio.json",
+        "bahia.json nullxnull corinthians.json",
+        "sport.json nullxnull flamengo.json",
+        "fortaleza.json nullxnull santos.json",
+        "internacional.json nullxnull cruzeiro.json",
+        "botafogo.json nullxnull atlticomg.json",
+        "sopaulo.json nullxnull athleticopr.json",
+        "palmeiras.json nullxnull redbullbragantino.json"
+      ],
+      [
+        "fluminense.json nullxnull vascodagama.json",
+        "grmio.json nullxnull coritiba.json",
+        "corinthians.json nullxnull vitria.json",
+        "flamengo.json nullxnull mirassol.json",
+        "santos.json nullxnull bahia.json",
+        "cruzeiro.json nullxnull sport.json",
+        "atlticomg.json nullxnull fortaleza.json",
+        "athleticopr.json nullxnull internacional.json",
+        "redbullbragantino.json nullxnull botafogo.json",
+        "palmeiras.json nullxnull sopaulo.json"
+      ]
+    ],
+    "injuries": [
+      "Marino Hinestroza 1",
+      "David 3"
+    ],
+    "finances": {
+      "currentDate": "2026-02-22",
+      "budget": 29310161,
+      "transferBudget": 19655081,
+      "transactions": [
+        "01/01/2026 matchday revenue 1079694 Bilheteria: vs São Paulo",
+        "15/01/2026 matchday revenue 938864 Bilheteria: vs Internacional",
+        "22/01/2026 matchday revenue 1241648 Bilheteria: vs Atlético-MG",
+        "01/02/2026 sponsor revenue 3500000 Patrocínio Máster & Direitos de TV (mensal)",
+        "01/02/2026 wages expense 1077722 Folha salarial mensal (30 atletas)",
+        "29/01/2026 matchday revenue 1429420 Bilheteria: vs Unión",
+        "01/02/2026 matchday revenue 1095889 Bilheteria: vs Sport",
+        "12/02/2026 matchday revenue 1102368 Bilheteria: vs Mirassol"
+      ]
+    }
+  }
+}

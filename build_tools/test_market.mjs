@@ -1,17 +1,11 @@
 // Regras do Mercado (script/core/transferEngine.js): janela, anúncios, negociação,
-// empréstimos, pré-contrato, propostas, migração de save e índice de jogadores.
+// empréstimos, pré-contrato, propostas e migração de save.
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 globalThis.localStorage ||= { getItem: () => null, setItem() {}, removeItem() {} };
 const E = await import("../script/core/transferEngine.js");
 const { setCareerSeed } = await import("../script/core/rng.js");
-const index = JSON.parse(fs.readFileSync(path.join(root, "data/marketIndex.json"), "utf8"));
 
 setCareerSeed(424242);
 const TODAY = "2026-01-26";
@@ -174,17 +168,18 @@ test("propostas: preço baixo atrai mais, emprestado não recebe, prazo respeita
   const cheap = { ...me(3), transferStatus: "transfer", askPrice: 8e6 };
   const dear = { ...me(4), transferStatus: "transfer", askPrice: 30e6 };
   assert.ok(E.saleInterest(cheap) > E.saleInterest(dear));
-  const clubs = [{ name: "Clube A", file: "a.json", ovr: 78 }, { name: "Clube B", file: "b.json", ovr: 77 }];
+  const bid = () => ({ name: "Clube A", file: "a.json", premium: 1 });
   let got = 0;
   for (let d = 1; d <= 31; d++) {
     const coach = coachOf({ currentDate: `2026-01-${String(d).padStart(2, "0")}` });
     E.ensureMarketState(coach);
-    const list = E.rollProposals(coach, [cheap, { ...me(5), transferStatus: "transfer", loan: {} }], clubs);
+    const list = E.rollProposals(coach, [cheap, { ...me(5), transferStatus: "transfer", loan: {} }], bid);
     assert.ok(list.every((p) => p.playerId === 3 && p.deadline <= "2026-01-31"));
     got += list.length;
   }
   assert.ok(got > 4 && got < 25, `${got} propostas em 31 dias`);
-  assert.equal(E.rollProposals(coachOf({ currentDate: "2026-04-01" }), [cheap], clubs).length, 0);
+  assert.equal(E.rollProposals(coachOf({ currentDate: "2026-04-01" }), [cheap], bid).length, 0);
+  assert.equal(E.rollProposals(coachOf(), Array(60).fill(cheap), () => null).length, 0, "sem interessado, sem proposta");
 });
 
 test("contraproposta de venda: aceita até o limite, encerra quando passa muito", () => {
@@ -219,27 +214,6 @@ test("vs titular: compara com o pior titular da posição e aponta as duas mais 
   assert.equal(E.weakestPositions(lv).length, 2);
 });
 
-test("movimentações: estáveis, sem repetir jogador e só com a janela aberta", () => {
-  const clubs = index.clubs.map(([file, name, league, ovr]) => ({ file, name, league, ovr }));
-  const players = index.players.map(([c, id, name, age, ovr, , value]) => ({ key: `${clubs[c].file}#${id}`, name, age, ovr, value, club: clubs[c].file, clubName: clubs[c].name, league: clubs[c].league }));
-  const a = E.worldTransfers(players, clubs, TODAY, "eu");
-  assert.deepEqual(a, E.worldTransfers(players, clubs, TODAY, "eu"));
-  assert.equal(new Set(a.map((t) => t.key)).size, a.length);
-  assert.ok(a.every((t) => t.from !== t.to));
-  assert.deepEqual(E.worldTransfers(players, clubs, "2026-01-25", "eu"), a.filter((t) => t.date <= "2026-01-25"), "o passado não muda");
-  assert.equal(E.worldTransfers(players, clubs, "2026-04-10", "eu").length, 0);
-});
-
-test("movimentações: contratar alguém não reescreve os negócios já anunciados", () => {
-  const clubs = index.clubs.map(([file, name, league, ovr]) => ({ file, name, league, ovr }));
-  const players = index.players.map(([c, id, name, age, ovr, , value]) => ({ key: `${clubs[c].file}#${id}`, name, age, ovr, value, club: clubs[c].file, clubName: clubs[c].name, league: clubs[c].league }));
-  const before = E.worldTransfers(players, clubs, TODAY, "eu");
-  const mine = players.find((p) => p.ovr >= 70 && !before.some((t) => t.key === p.key)).key;
-  assert.deepEqual(E.worldTransfers(players, clubs, TODAY, "eu", { skipKeys: new Set([mine]) }), before);
-  const out = E.worldTransfers(players, clubs, TODAY, "eu", { skipKeys: new Set([before[3].key]) });
-  assert.deepEqual(out, before.filter((t) => t.key !== before[3].key));
-});
-
 test("janela fechou: conversa de compra cai, pré-contrato continua", () => {
   const coach = coachOf({ currentDate: "2026-08-20" });
   const m = E.ensureMarketState(coach);
@@ -262,10 +236,4 @@ test("emprestado volta com o contrato que correu", () => {
   E.processMarketTick(coach, squad);
   assert.equal(squad.find((p) => p.name === "J16").contractMonths, 8);
   assert.equal(squad.find((p) => p.name === "J17").contractMonths, 1);
-});
-
-test("índice do Mercado está em dia com data/teams", () => {
-  const { buildMarketIndex, serialize } = createRequire(import.meta.url)("./build_market_index.js");
-  const cur = fs.readFileSync(path.join(root, "data/marketIndex.json"), "utf8").replace(/\r\n/g, "\n");
-  assert.equal(cur === serialize(buildMarketIndex()), true, "rode node build_tools/build_market_index.js");
 });

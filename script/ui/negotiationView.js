@@ -14,6 +14,7 @@ import {
   isLoanForm, moneyText as money, niceStep, owedShare, pendingDeals, projectBudget, respond, roundTo, saleRestriction,
   seasonEnd, upfront, waitOneDay, windowEnd,
 } from "../core/dealDesk.js";
+import { loadClubRoster, syncClubRosters } from "../core/clubRosters.js";
 import { marketBudget } from "../core/transferEngine.js";
 import { SPECIFIC_SKILL_META, renderDetailedSkillsGrid, resolvePlayerDetailedSkills } from "./cardComponents.js";
 import { getMatchNoteColor, getRatingColor, getTeamKitColors, getTeamLogoHTML, normalizeTeamName } from "./uiGraphics.js";
@@ -53,7 +54,10 @@ async function persist(coach, out) {
   if (out.squadChanged) await saveToLocal();
   await Storage.saveCoachInfo(coach);
   for (const m of out.messages) await Storage.appendInboxMessage(m);
+  await refreshRosters();
 }
+/** A força dos outros clubes na liga acompanha o negócio; uma falha aqui não o desfaz. */
+const refreshRosters = () => syncClubRosters().catch((e) => console.error("[clubRosters]", e?.message));
 async function refreshHeader(coach) {
   const { updateDashboardCoach } = await import("./render.js");
   await updateDashboardCoach(coach);
@@ -66,6 +70,7 @@ export function syncDesk() {
     if (!coach?.currentDate) return null;
     const out = advanceDeals(coach, squad);
     if (out.changed) await persist(coach, out);
+    else await refreshRosters();
     updateBadge(coach);
     return { coach, out };
   });
@@ -133,7 +138,15 @@ export async function openNegotiation(playerId, propId = null, isBuying = false,
   const { coach } = (await syncDesk()) || {};
   if (!coach) return;
   if (isBuying) {
-    const { deal, error } = draftPurchase(coach, externalPlayer, { ...buy, squad });
+    // A lista do Mercado pode ser de antes: o jogador pode já ter ido para outro clube.
+    const roster = externalPlayer.clubFile ? await loadClubRoster(externalPlayer.clubFile).catch(() => null) : null;
+    const current = roster?.squad.find((p) => p.id === externalPlayer.id && p.name === externalPlayer.name);
+    if (roster && !current) {
+      showToast(`${externalPlayer.name} não está mais no ${externalPlayer.clubName || "clube"}. Refaça a busca.`, "error", 4500);
+      return;
+    }
+    // Idade e força de hoje, não as da lista.
+    const { deal, error } = draftPurchase(coach, { ...externalPlayer, ...current }, { ...buy, squad });
     // Uma conversa por jogador: a que já está na mesa segue na forma dela.
     if (deal && deal.state !== "draft" && buy.form && formOf(deal) !== buy.form && !(isLoanForm(buy.form) && isLoanForm(formOf(deal)))) {
       showToast(`A negociação em andamento continua como ${BUY_FORMS[formOf(deal)].toLowerCase()}.`, "info", 4500);
