@@ -83,11 +83,30 @@ test("dia a dia até o jogo e advanceToMatchDay dão o mesmo coach, elenco e Inb
   for (let guard = 0; guard < 60; guard++) {
     const r = await clock.advanceToMatchDay();
     reasons.push(r.reason);
-    if (r.reason === "matchDay" || r.days === 0) break;
+    if (r.reason === "matchDay") break;
+    // Com resposta pendente o atalho não anda: o usuário segue com Continuar.
+    if (r.pending && !(await clock.advanceOneDay()).advanced) break;
+    if (!r.pending && r.days === 0) break;
   }
   const byStops = await snapshot();
   assert.ok(reasons.some((x) => x !== "matchDay"), `parou por decisão no caminho: ${reasons.join(",")}`);
   assert.deepEqual(byStops, byDay);
+});
+
+test("Ir até o jogo não passa por cima de resposta pendente; Continuar passa o dia", async () => {
+  await setup({ currentDate: "2026-01-20", matchDate: "2026-01-25", lastClosedMonthIdx: 2026 * 12, lastProcessedDate: "2026-01-20",
+    proposals: [{ id: 77, playerId: 1, playerName: "J", from: "Clube", value: 1e6, deadline: "2026-01-24" }] });
+  const r = await clock.advanceToMatchDay();
+  assert.equal(r.days, 0);
+  assert.equal(r.pending, true);
+  assert.deepEqual(r.stops.map((x) => [x.kind, x.id]), [["proposal", 77]]);
+  assert.equal((await Storage.getCoachInfo()).currentDate, "2026-01-20", "não andou");
+  assert.equal((await clock.advanceOneDay()).advanced, true, "Continuar segue valendo");
+  // Prazo vencido não segura mais o atalho.
+  const c = await Storage.getCoachInfo();
+  c.proposals = [{ ...c.proposals[0], deadline: "2026-01-20" }];
+  await Storage.saveCoachInfo(c);
+  assert.equal((await clock.advanceToMatchDay({ stopOn: ["proposal"] })).pending, undefined);
 });
 
 test("virada do mês fecha no dia 1, uma vez, com folha e patrocínio do elenco", async () => {

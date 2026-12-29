@@ -49,7 +49,9 @@ export function stopNotice(stops) {
   if (!kinds.length) return null;
   const lines = kinds.map((k) => `${count[k]} ${count[k] === 1 ? STOP_INFO[k].one : STOP_INFO[k].many}`);
   const { view, screen } = STOP_INFO[kinds[0]];
-  return { lines, view, screen };
+  // Leva direto ao item: a negociação na mesa ou a proposta recebida.
+  const first = (stops || []).find((s) => s?.kind === kinds[0]) || null;
+  return { lines, view, screen, first };
 }
 
 const buttons = () => [document.getElementById("simulateMatchBtn"), document.getElementById("headerSkipToMatchBtn")].filter(Boolean);
@@ -72,7 +74,7 @@ async function run(step) {
     if (res?.reason === "guard") showToast("O calendário não chegou ao próximo jogo. Tente de novo.", "warning");
     await refresh();
     const notice = stopNotice(res?.stops);
-    if (notice) await showStop(notice);
+    if (notice) await showStop(notice, res?.pending);
     return res;
   } catch (err) {
     logError?.("TEMPO", "Falha ao avançar o dia", err);
@@ -100,10 +102,16 @@ async function refresh() {
   if (view === "transfer" || view === "inbox" || view === "finance") switchMainView(view);
 }
 
-async function showStop({ lines, view, screen }) {
+async function showStop({ lines, view, screen, first }, pending = false) {
   const list = lines.map((l) => `• ${l}`).join("<br>");
-  const go = await showCustomModal(`<b>Pede a sua atenção</b><br>${list}<br><br>Abrir ${screen} agora?`, "confirm", "btn-primary");
-  if (go) switchMainView(view);
+  const head = pending ? "Antes de ir até o jogo, responda" : "Pede a sua atenção";
+  const target = first?.kind === "negotiation" ? "a negociação" : first?.kind === "proposal" ? "a proposta" : screen;
+  const go = await showCustomModal(`<b>${head}</b><br>${list}<br><br>Abrir ${target} agora?`, "confirm", "btn-primary");
+  if (!go) return;
+  const desk = await import("./negotiationView.js");
+  if (first?.kind === "negotiation") return desk.openDealById(first.id);
+  if (first?.kind === "proposal" && first.playerId != null) return desk.openNegotiation(first.playerId, first.id);
+  switchMainView(view);
 }
 
 /** Botão amarelo: Jogar no dia do jogo, Continuar (um dia) nos outros. */

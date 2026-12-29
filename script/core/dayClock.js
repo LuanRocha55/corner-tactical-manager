@@ -37,7 +37,7 @@ import {
 } from "./appCore.js";
 import { settleExpiredEvents, maybeOfferMonthEvent } from "./careerEvents.js";
 import { runMarketTick, postMarketNews } from "./marketData.js";
-import { advanceDeals } from "./dealDesk.js";
+import { advanceDeals, pendingDeals } from "./dealDesk.js";
 import { escapeHtml, formatGameDateShort, formatMoney, parseGameDate, toGameDateStr } from "./appUtils.js";
 import { processMonthlyFinances, toFreeAgentEntries, pruneFreeAgents } from "./financeEngine.js";
 import { advanceContracts } from "./clubContracts.js";
@@ -344,8 +344,31 @@ export async function advanceOneDay() {
  * motivo de advanceOneDay quando nem começou ("noCareer", "noSquad").
  * Mesmo resultado que chamar advanceOneDay várias vezes.
  */
+/**
+ * O que ainda espera resposta do usuário (negociação na mesa, proposta recebida
+ * dentro do prazo): "Ir até o jogo" não passa por cima disso.
+ */
+export function pendingStops(coach) {
+  if (!coach) return [];
+  const today = coach.currentDate;
+  const deals = pendingDeals(coach).map((d) => ({ kind: "negotiation", id: d.id }));
+  // Proposta que já virou negociação na mesa conta uma vez só.
+  const onDesk = new Set((coach.dealDesk?.deals || []).map((d) => d.proposalId).filter(Boolean));
+  const props = (coach.proposals || [])
+    .filter((p) => p && !onDesk.has(p.id) && (!p.deadline || p.deadline >= today))
+    .map((p) => ({ kind: "proposal", id: p.id, playerId: p.playerId }));
+  return [...deals, ...props];
+}
+
 export async function advanceToMatchDay({ stopOn = DAY_STOPS } = {}) {
   const watch = new Set(Array.isArray(stopOn) ? stopOn : []);
+  if (watch.size) {
+    const coach = await Storage.getCoachInfo();
+    const waiting = pendingStops(coach).filter((s) => watch.has(s.kind));
+    if (waiting.length) {
+      return { reason: waiting[0].kind, days: 0, date: coach.currentDate, matchDate: coach.matchDate ?? coach.currentDate, stops: waiting, pending: true };
+    }
+  }
   let days = 0;
   let last = null;
   // Rede de segurança: uma temporada não tem mais que ~2 meses entre compromissos.
