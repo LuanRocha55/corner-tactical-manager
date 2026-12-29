@@ -162,6 +162,8 @@
 .ngx .ngx-quick button { padding: calc(var(--u) * 5) calc(var(--u) * 10); background: none; border: 1px solid var(--border-strong); border-radius: calc(var(--u) * 7); color: var(--text-muted); font-size: calc(var(--u) * 11.5); font-weight: 700; }
 .ngx .ngx-quick button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .ngx-two { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 10); }
+/* Só um campo (a Forma do empréstimo): ocupa a linha inteira e não corta o texto. */
+.ngx-two > div:only-child { grid-column: 1 / -1; }
 .ngx select { width: 100%; margin: 0; padding: calc(var(--u) * 7) calc(var(--u) * 24) calc(var(--u) * 7) calc(var(--u) * 10); appearance: none; background: var(--bg) linear-gradient(45deg, transparent 50%, var(--text-muted) 50%) calc(100% - var(--u) * 14) 50% / calc(var(--u) * 5) calc(var(--u) * 5) no-repeat; background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%); background-position: calc(100% - var(--u) * 14) 50%, calc(100% - var(--u) * 9) 50%; border: 1px solid var(--border-strong); border-radius: calc(var(--u) * 8); color: var(--text); font: 400 calc(var(--u) * 12.5) var(--font-sans); text-overflow: ellipsis; }
 .ngx select option { background: var(--bg-elevated); }
 .ngx-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); }

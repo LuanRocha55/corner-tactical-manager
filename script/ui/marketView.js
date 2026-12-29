@@ -512,7 +512,7 @@ async function openCard(row, full = false) {
   const over = row.price > ui.budget.transfer;
   const watched = ui.coach.market.watch.some((w) => w.key === p.key);
   const blocked = talkBlockedUntil(ui.coach.market.talks[p.key]);
-  const canTalk = windowOpen() || st === "pre" || st === "free";
+  const canTalk = windowOpen() || st === "free";
   const price = st === "free" ? "Só luvas" : st === "pre" ? `Grátis em ${MO[(l.endMonth + 1) % 12]}` : st === "loan" ? `${eu(l.loanFee)} de taxa` : eu(l.ask);
   const onDesk = (ui.coach.dealDesk?.deals || []).find((d) => d.kind === "buy" && d.key === p.key);
   const notes = [
@@ -522,7 +522,7 @@ async function openCard(row, full = false) {
     st === "none" ? "O clube não pôs o jogador à venda, então pede mais caro." : "",
     onDesk ? `Já há uma negociação de ${BUY_FORMS[formOf(onDesk)].toLowerCase()} na mesa: ela continua nessa forma.` : "",
     blocked ? `A conversa foi encerrada. O clube volta a ouvir em ${day(blocked)}.` : "",
-    !canTalk ? "A janela está fechada." : "",
+    !canTalk ? `A janela está fechada${st === "pre" ? ": o pré-contrato espera a próxima janela" : ""}. Fora dela, só jogador sem clube.` : "",
   ].filter(Boolean);
   const action = row.free
     ? btn("Contratar sem taxa", `data-free="${esc(row.free)}"`, "y")

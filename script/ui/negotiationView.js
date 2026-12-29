@@ -372,7 +372,7 @@ function caution() {
   const { deal, op, terms, coach } = ui;
   if (op === "reject") return {};
   const end = windowEnd(coach.currentDate, coach.calendarType || "eu");
-  if (!end && !preBuy(deal)) return { block: "A janela de transferências está fechada." };
+  if (!end) return { block: "A janela de transferências está fechada." };
   if (deal.kind === "sell") {
     const block = saleRestriction(squad, playerOf(deal));
     if (block) return { block };

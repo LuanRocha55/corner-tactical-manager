@@ -25,7 +25,7 @@ import { TRANSFER_BAN_TEXT, isTransferBanned } from "./federation.js";
 import { describeRolePromise } from "./rolePromises.js";
 import { careerRNG } from "./rng.js";
 import { groupForNewSigning } from "./squadGroups.js";
-import { TALK_COOLDOWN_DAYS, addHistory, arrivalDate, ensureMarketState, marketBudget, nextPlayerId, playerDemand } from "./transferEngine.js";
+import { addHistory, arrivalDate, ensureMarketState, marketBudget, nextPlayerId, playerDemand } from "./transferEngine.js";
 
 export const ROUNDS = 3; // rodadas = paciência do outro lado
 export const REPLY_DAYS = 1; // a resposta chega no dia seguinte
@@ -245,16 +245,8 @@ function takeFromSquad(squad, playerId) {
   return player;
 }
 
-/**
- * Até quando a conversa encerrada fica bloqueada. Pré-contrato não depende da janela:
- * fica o prazo do Mercado antigo (TALK_COOLDOWN_DAYS), ou até o fim da janela, o que for depois.
- */
-function blockUntil(coach, deal) {
-  const end = windowEnd(coach.currentDate, cal(coach));
-  if (formOf(deal) !== "pre") return end;
-  const cooldown = addDays(coach.currentDate, TALK_COOLDOWN_DAYS - 1);
-  return end && end > cooldown ? end : cooldown;
-}
+/** Até quando a conversa encerrada fica bloqueada: o fim da janela, para toda forma. */
+const blockUntil = (coach) => windowEnd(coach.currentDate, cal(coach));
 /** Encerra a conversa; devolve até quando ela ficou bloqueada (ou null). */
 function closeDeal(coach, deal, { block = true } = {}) {
   const desk = ensureDesk(coach);
@@ -266,10 +258,7 @@ function closeDeal(coach, deal, { block = true } = {}) {
   return until;
 }
 /** Quando a conversa encerrada pode recomeçar, para as mensagens. */
-const retakeText = (deal, until) =>
-  formOf(deal) === "pre" && until
-    ? `A conversa pode ser retomada a partir de ${formatGameDateShort(addDays(until, 1))}.`
-    : "A conversa só pode ser retomada na próxima janela.";
+const retakeText = () => "A conversa só pode ser retomada na próxima janela.";
 
 function completeSale(coach, squad, deal, date, out) {
   const desk = ensureDesk(coach);
@@ -375,14 +364,11 @@ export function draftPurchase(coach, player, { form = "cash", listing = null, sq
     return { error: `${player.name} já fechou com o seu clube.` };
   }
   if (isTransferBanned(coach)) return { error: TRANSFER_BAN_TEXT };
-  // Pré-contrato é com o jogador: vale com a janela fechada.
-  if (form !== "pre" && !isTransferWindowOpen(coach.currentDate, cal(coach))) return { error: "A janela de transferências está fechada." };
+  // Pré-contrato também só com a janela aberta; fora dela, só jogador sem clube (outra rota).
+  if (!isTransferWindowOpen(coach.currentDate, cal(coach))) return { error: "A janela de transferências está fechada." };
   const club = player.clubName || "Clube";
   if (isBlocked(desk, club, key, coach.currentDate)) {
-    if (form === "pre") {
-      const until = desk.blocks.filter((b) => b.key === key && normalizeStr(b.club) === normalizeStr(club)).map((b) => b.until).sort().pop();
-      return { error: `${player.name} encerrou a conversa. Dá para tentar de novo a partir de ${formatGameDateShort(addDays(until, 1))}.` };
-    }
+    if (form === "pre") return { error: `${player.name} encerrou a conversa até o fim desta janela.` };
     return { error: `O ${club} encerrou a conversa por ${player.name} até o fim desta janela.` };
   }
   const { computedOvr, computedMarketValue, ...snapshot } = player;
@@ -646,8 +632,7 @@ export function respond(coach, squad, deal, action, terms = null) {
     return out;
   }
   if (deal.kind === "buy" && isTransferBanned(coach)) return { ...out, ok: false, reason: TRANSFER_BAN_TEXT };
-  // Pré-contrato é com o jogador e segue com a janela fechada.
-  if (formOf(deal) !== "pre" && !isTransferWindowOpen(date, cal(coach))) return { ...out, ok: false, reason: "A janela de transferências está fechada." };
+  if (!isTransferWindowOpen(date, cal(coach))) return { ...out, ok: false, reason: "A janela de transferências está fechada." };
   if (action === "counter") {
     const bad = checkTerms(deal, terms);
     if (bad) return { ...out, ok: false, reason: bad };
@@ -848,7 +833,7 @@ export function advanceDeals(coach, squad) {
     if (!desk.deals.includes(deal)) continue; // saiu junto com outra venda
     if (deal.state === "waiting" && deal.replyDue <= now) receiveReply(coach, squad, deal, now, out);
     if (!desk.deals.includes(deal)) continue;
-    if (!open && formOf(deal) !== "pre") {
+    if (!open) {
       leaveTable(coach, deal, now, out, "não fechou antes do fim da janela.");
     } else if (deal.state === "yours" && deal.deadline < now) {
       const until = closeDeal(coach, deal);

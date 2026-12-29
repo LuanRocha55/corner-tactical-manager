@@ -79,15 +79,16 @@ test("empréstimo: pedido baixo gasta paciência e o clube nunca pede mais que a
   assert.equal(deal.steps.at(-1).form, "loan");
 });
 
-test("empréstimo e compra seguem fechados com a janela fechada", () => {
+test("empréstimo, compra e pré-contrato seguem fechados com a janela fechada", () => {
   const coach = makeCoach({ currentDate: "2026-04-10" });
   assert.match(D.draftPurchase(coach, target(), { form: "loan", listing: listing() }).error, /janela/);
   assert.match(D.draftPurchase(coach, target()).error, /janela/);
+  assert.match(D.draftPurchase(coach, target(), { form: "pre", listing: listing() }).error, /janela/);
   assert.match(D.draftPurchase(makeCoach(), target(), { form: "loan" }).error, /dados do Mercado/);
 });
 
-test("pré-contrato: assina com a janela fechada, paga as luvas e entra em preContracts", () => {
-  const squad = makeSquad(), coach = makeCoach({ currentDate: "2026-04-10" });
+test("pré-contrato: assina com a janela aberta, paga as luvas e entra em preContracts", () => {
+  const squad = makeSquad(), coach = makeCoach({ currentDate: "2026-02-20" });
   const { deal, error } = D.draftPurchase(coach, target({ marketStatus: "pre" }), { form: "pre", listing: listing(), squad });
   assert.ok(deal, error);
   assert.equal(deal.stage, "player", "começa com o jogador");
@@ -101,7 +102,7 @@ test("pré-contrato: assina com a janela fechada, paga as luvas e entra em preCo
   assert.equal(D.advanceDeals(coach, squad).changed, false);
   const before = coach.budget;
   const out = forward(coach, squad);
-  assert.equal(coach.dealDesk.deals.length, 0, "fechou na resposta, sem cair pela janela fechada");
+  assert.equal(coach.dealDesk.deals.length, 0, "fechou na resposta");
   assert.match(out.messages[0].title, /Pré-contrato/);
   const pre = coach.market.preContracts[0];
   assert.equal(pre.key, deal.key);
@@ -155,7 +156,7 @@ test("empréstimo: pedido do jogador vem do Mercado antigo, fecha com 97% e não
 });
 
 test("interesse zero: o jogador recusa e a conversa acaba", () => {
-  const squad = makeSquad(), coach = makeCoach({ currentDate: "2026-04-10" });
+  const squad = makeSquad(), coach = makeCoach({ currentDate: "2026-02-20" });
   const strong = listing({ ovr: 92, clubOvr: 85, avgOvr: 76 });
   const { deal } = D.draftPurchase(coach, target(), { form: "pre", listing: strong, squad });
   assert.equal(deal.interest, 0);
@@ -166,7 +167,7 @@ test("interesse zero: o jogador recusa e a conversa acaba", () => {
   assert.equal(coach.market.preContracts.length, 0);
   assert.equal(coach.dealDesk.deals.length, 0);
   // Pela resposta do dia seguinte também.
-  const other = makeCoach({ currentDate: "2026-04-10" });
+  const other = makeCoach({ currentDate: "2026-02-20" });
   const d2 = D.draftPurchase(other, target(), { form: "pre", listing: strong, squad }).deal;
   D.respond(other, squad, d2, "counter", { wage: d2.demand.wage * 2, years: d2.demand.years, role: d2.demand.role });
   const out = forward(other, squad);
@@ -174,37 +175,30 @@ test("interesse zero: o jogador recusa e a conversa acaba", () => {
   assert.equal(other.market.preContracts.length, 0);
 });
 
-test("pré-contrato encerrado com a janela fechada bloqueia por 30 dias e diz até quando", () => {
-  const squad = makeSquad(), coach = makeCoach({ currentDate: "2026-04-10" });
+test("pré-contrato encerrado bloqueia até o fim da janela", () => {
+  const squad = makeSquad(), coach = makeCoach({ currentDate: "2026-02-20" });
   const { deal } = D.draftPurchase(coach, target(), { form: "pre", listing: listing(), squad });
   D.respond(coach, squad, deal, "counter", { wage: Math.round(deal.demand.wage * 0.5), years: deal.demand.years, role: deal.demand.role });
   forward(coach, squad);
   assert.equal(deal.state, "yours");
-  const out = forward(coach, squad, 5); // passa o prazo de resposta
-  assert.equal(coach.dealDesk.deals.length, 0);
-  const msg = out.messages.find((m) => /Prazo vencido/.test(m.title));
-  assert.ok(msg);
-  assert.doesNotMatch(msg.longDesc, /próxima janela/);
-  assert.match(msg.longDesc, /a partir de/);
-  const again = D.draftPurchase(coach, target(), { form: "pre", listing: listing(), squad });
-  assert.match(again.error, /a partir de/);
-  coach.currentDate = D.addDays("2026-04-16", 29);
-  assert.ok(D.draftPurchase(coach, target(), { form: "pre", listing: listing(), squad }).error, "ainda bloqueado no 29º dia");
-  coach.currentDate = D.addDays("2026-04-16", 30);
-  assert.ok(D.draftPurchase(coach, target(), { form: "pre", listing: listing(), squad }).deal, "libera no 30º dia, como no Mercado antigo");
+  D.respond(coach, squad, deal, "reject");
+  assert.equal(coach.dealDesk.blocks[0].until, "2026-02-28");
+  assert.match(D.draftPurchase(coach, target(), { form: "pre", listing: listing(), squad }).error, /fim desta janela/);
 });
 
-test("pré-contrato recusado por você também bloqueia sem janela", () => {
-  const squad = makeSquad(), coach = makeCoach({ currentDate: "2026-04-10" });
+test("pré-contrato na mesa sai quando a janela fecha", () => {
+  const squad = makeSquad(), coach = makeCoach({ currentDate: "2026-02-26" });
   const { deal } = D.draftPurchase(coach, target(), { form: "pre", listing: listing(), squad });
   D.respond(coach, squad, deal, "counter", { wage: Math.round(deal.demand.wage * 0.5), years: deal.demand.years, role: deal.demand.role });
   forward(coach, squad);
-  D.respond(coach, squad, deal, "reject");
-  assert.equal(coach.dealDesk.blocks[0].until, D.addDays("2026-04-11", 29));
+  assert.equal(deal.state, "yours");
+  forward(coach, squad, 3); // 1º de março: janela fechada
+  assert.equal(coach.dealDesk.deals.length, 0);
+  assert.equal(coach.market.preContracts.length, 0);
 });
 
 test("pré-contrato sem caixa nem crédito não assina", () => {
-  const squad = makeSquad(), coach = makeCoach({ currentDate: "2026-04-10", budget: -1e9 });
+  const squad = makeSquad(), coach = makeCoach({ currentDate: "2026-02-20", budget: -1e9 });
   const { deal } = D.draftPurchase(coach, target(), { form: "pre", listing: listing(), squad });
   const res = D.respond(coach, squad, deal, "accept");
   assert.equal(res.ok, false);
