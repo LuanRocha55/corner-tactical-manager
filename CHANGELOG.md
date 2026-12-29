@@ -11,12 +11,15 @@
 - O "Avançar um dia" da negociação só passa o dia; não adia mais o jogo.
 - Save antigo abre no dia do jogo, como antes.
 - Impressão digital 424242: os 10 jogos, sorteios, gols, cartões, lesões e tabela iguais. Referência regravada só por causa do extrato: a oferta das mangas agora chega no dia seguinte ao 1º jogo, a marca padrão é escolhida em 24/01 e a 1ª parcela (+€185.000) já entra no fechamento de 01/02; o extrato fica em ordem cronológica (caixa de 29.310.161 para 29.495.161).
+- Segunda impressão 424242 (mercado entre clubes ligado): placares, tabela e negócios entre clubes iguais; regravada pelo mesmo motivo das mangas (caixa de 29.310.161 para 29.495.161, verba de transferências de 19.655.081 para 19.747.581).
+- Continuar e "Ir até o jogo" atualizam os elencos dos outros clubes, como a troca de aba; sem isso os rivais chegavam ao dia do jogo com a força da semana anterior.
 
 ### Data FIFA dia a dia
 
 - A Data FIFA vira uma sequência de dias: o torneio é montado e gravado no primeiro dia, cada rodada ou fase cai no seu dia (Eliminatórias nos dias 0 e 3; Copas Continentais 0, 7 e 14; Copa do Mundo 0, 5, 10 e 15), e os dias entre elas são dias normais, com Continuar, Mercado e o resto. O botão mostra "Simular · evento · etapa", ou Jogar para o técnico da seleção que joga.
 - O fechamento (histórico, campeões, propostas de seleção, retorno dos convocados e a mensagem "Retorno Data FIFA") acontece uma vez, depois da última etapa, e o próximo jogo do clube fica na mesma data de antes.
 - Sorteios presos ao dia de início da janela, como antes; os placares só mudam se o elenco do clube mudar entre uma etapa e outra. Resultados e histórico do técnico passam a levar a data de cada etapa.
+- Durante a Data FIFA, o "Depois da partida" do Painel mostra o próximo jogo do clube (antes pulava um).
 - Save fechado no meio da janela continua do mesmo ponto. Clique duplo em Concluir, falha ao gravar uma etapa e queda do app no fechamento não repetem nem pulam etapas. Na virada de temporada, uma janela ainda aberta é descartada.
 
 ### Os clubes negociam entre si

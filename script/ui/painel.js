@@ -350,7 +350,8 @@ export async function renderPainel(info) {
   const after = document.getElementById("dashAfter");
   if (after) {
     const rows = [];
-    const following = schedule.find((it) => !it.played && next && it.key !== next.key && it.dateNum > next.dateNum);
+    // Na Data FIFA a "partida" é a etapa: depois dela vem o próximo jogo do clube.
+    const following = fifaToday ? next : schedule.find((it) => !it.played && next && it.key !== next.key && it.dateNum > next.dateNum);
     rows.push(
       following
         ? item("", `Próximo: <b>${esc(normalizeTeamName(following.homeName))} × ${esc(normalizeTeamName(following.awayName))}</b>`, `${dayLabel(following.dateISO)} · ${following.isHome ? "casa" : "fora"}`)
