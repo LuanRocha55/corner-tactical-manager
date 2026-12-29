@@ -256,6 +256,12 @@ export function switchMainView(viewName, options = {}) {
     }
     renderApp();
   }
+  // Mesa de negociação: prazos, respostas e a faixa do Mercado (docs/NEGOCIACAO.md).
+  if (typeof window !== "undefined") {
+    import("./negotiationView.js")
+      .then((m) => m.onViewChange(resolvedView, options))
+      .catch((err) => console.error("[Negociação]", err));
+  }
   if (typeof window !== "undefined" && window.lucide) window.lucide.createIcons();
   return viewRenderPromise;
 }

@@ -2448,7 +2448,7 @@
 }
 .pn-gg {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: calc(8 * var(--k));
 }
 .pn-gau {
@@ -2465,11 +2465,11 @@
 }
 .pn-gau .v {
   position: absolute;
-  top: calc(30 * var(--k));
+  top: calc(17 * var(--k));
   left: 0;
   right: 0;
   text-align: center;
-  font-size: calc(26 * var(--k));
+  font-size: calc(19 * var(--k));
   font-weight: 800;
   line-height: 1;
 }

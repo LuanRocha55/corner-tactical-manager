@@ -19,6 +19,8 @@ import {
   findEvent,
   getEventSummary,
   maybeOfferMonthEvent,
+  eventDeadline,
+  settleExpiredEvents,
 } from "../script/core/careerEvents.js";
 import { Storage } from "../script/core/appStorage.js";
 
@@ -404,4 +406,59 @@ test("resultado: causa nomeia o adversário na vitória e na derrota (registerMa
   } finally {
     await Storage.clearAll();
   }
+});
+
+const offeredEvent = (extra = {}) => ({ id: "ev_patrocinio_extra", month: 0, offeredAt: "2026-01-01", expiresAt: "2026-04-01", resolved: false, choice: null, ...extra });
+
+test("prazo: vencido aplica a opcao padrao uma vez so e avisa no Inbox", async () => {
+  await Storage.clearAll();
+  const c = makeCoach({ budget: 100000, transferBudget: 30000, currentDate: "2026-01-08" });
+  c.events.seasonAgenda = [offeredEvent()];
+  await maybeOfferMonthEvent(c, {}, "2026-01-08");
+  const [event] = c.events.seasonAgenda;
+  assert.strictEqual(eventDeadline(event), "2026-03-31");
+  c.currentDate = "2026-03-31";
+  assert.deepStrictEqual(await settleExpiredEvents(c, c.currentDate), []);
+  c.currentDate = "2026-04-02";
+  assert.strictEqual((await settleExpiredEvents(c, c.currentDate)).length, 1);
+  assert.deepStrictEqual([event.resolved, event.auto, event.choice, c.budget], [true, true, 0, 140000]);
+  assert.deepStrictEqual(await settleExpiredEvents(c, c.currentDate), []);
+  assert.strictEqual(c.budget, 140000);
+  const notice = (await Storage.getInbox()).find((m) => m.id === `${event.messageId}-auto`);
+  assert.match(notice.desc, /Aceitar patrocínio/);
+  await Storage.clearAll();
+});
+
+test("prazo: save antigo recupera a data da oferta pela mensagem, e evento nunca oferecido nao vence", async () => {
+  await Storage.clearAll();
+  // Temporada europeia: o evento de marco/2027 tem expiresAt com o ano errado (2026).
+  await Storage.appendInboxMessage({ id: "evento-mes-2027-03-2", savedDate: "06/03/2027", _isEventChoice: true, _eventId: "ev_patrocinio_extra", title: "x" });
+  const c = makeCoach({ budget: 0, transferBudget: 0, currentDate: "2027-05-30" });
+  c.events.seasonAgenda = [offeredEvent({ month: 2 }), offeredEvent({ id: "ev_merchandising", month: 5 })];
+  assert.strictEqual((await settleExpiredEvents(c, "2027-05-30")).length, 0);
+  assert.strictEqual(eventDeadline(c.events.seasonAgenda[0]), "2027-05-31");
+  assert.strictEqual((await settleExpiredEvents(c, "2027-06-02")).length, 1);
+  assert.strictEqual(c.events.seasonAgenda[1].resolved, false);
+  await Storage.clearAll();
+});
+
+test("prazo: sem condicao de cumprir, a decisao se encerra sem efeito", async () => {
+  await Storage.clearAll();
+  const c = makeCoach({ budget: 5000, transferBudget: 0, currentDate: "2026-04-02" });
+  c.events.seasonAgenda = [offeredEvent({ id: "ev_reforço_emprestimo", offeredOn: "2026-01-08", messageId: "evento-mes-2026-01-0" })];
+  await settleExpiredEvents(c, "2026-04-02");
+  assert.deepStrictEqual([c.events.seasonAgenda[0].resolved, c.events.seasonAgenda[0].choice, c.budget], [true, null, 5000]);
+  await Storage.clearAll();
+});
+
+test("agenda: a temporada nova sorteia de novo e leva a decisao aberta", () => {
+  const c = makeCoach();
+  const first = rollSeasonAgenda(c, {}, 2026);
+  assert.deepStrictEqual(rollSeasonAgenda(c, {}, 2026), first);
+  Object.assign(first[0], { offeredOn: "2026-12-05", messageId: "evento-mes-2026-12-11" });
+  rollSeasonAgenda(c, {}, 2027);
+  const next = c.events.seasonAgenda;
+  assert.strictEqual(next[0], first[0]);
+  assert.ok(next.slice(1).every((e) => e.offeredAt.startsWith("2027") && !e.resolved));
+  assert.strictEqual(new Set(next.map((e) => e.id)).size, next.length);
 });

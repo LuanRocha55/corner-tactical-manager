@@ -8,10 +8,13 @@ import {
   initSeasonObjectives,
   evaluateObjectives,
   rollSeasonAgenda,
+  settleExpiredEvents,
   getEventRNG,
   initEventsState,
   maybeOfferMonthEvent,
 } from "./careerEvents.js";
+import { writeFanLetter } from "./fanLetters.js";
+import { describeInjury, drawInjury } from "./injuries.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import { runMarketTick, postMarketNews } from "./marketData.js";
 import {
@@ -28,6 +31,9 @@ import {
   getFormOvrDelta,
 } from "./appUtils.js";
 import { processMonthlyFinances, toFreeAgentEntries, pruneFreeAgents, calculateClubAverageOvr } from "./financeEngine.js";
+import { applyGroupEffects, getClubMood } from "./clubMood.js";
+import { advanceContracts, closeContractsSeason } from "./clubContracts.js";
+import { checkRolePromises } from "./rolePromises.js";
 import { getLeagueInfo } from "./leagueCatalog.js";
 import { formatNationalityPt } from "./i18nPtBr.js";
 import { advanceAfterMatch, getSeasonStartDate } from "./fifaCalendar.js";
@@ -133,6 +139,7 @@ export function healSquad() {
       p.matchStatus = "normal";
       delete p.suspensionGames;
       delete p.injuryGames;
+      delete p.injury;
       updated = true;
     }
     if (p.yellowCards) {
@@ -159,7 +166,8 @@ export function setMatchInfo(info = {}) {
 /**
  * Registra o resultado no histórico e salva no Storage.
  * `userScore`/`oppScore` são sempre do ponto de vista do usuário;
- * `isHome` define a ordem mandante x visitante exibida.
+ * `isHome` define a ordem mandante x visitante exibida; `nextGame`
+ * ({ opponent, isHome }) é o compromisso seguinte, citado na carta da torcida.
  */
 export async function registerMatchResult(
   userTeam,
@@ -175,6 +183,7 @@ export async function registerMatchResult(
     scorers = null,
     seed = null,
     userMatch = false,
+    nextGame = null,
   } = {},
 ) {
   const stored = (await Storage.getMatchHistory()) || matchHistory || [];
@@ -217,10 +226,8 @@ export async function registerMatchResult(
       const matchKey = `${gameDate ?? ""}|${oppTeam}|${userScoreNum}|${oppScoreNum}`;
       if (coachInfo.confidenceLastMatchKey !== matchKey) {
         // Painel: variação da confiança "desde o último jogo" parte deste ponto.
-        coachInfo.confidenceBeforeLastMatch = {
-          board: coachInfo.boardConfidence,
-          crowd: coachInfo.crowdConfidence,
-        };
+        coachInfo.confidenceBeforeLastMatch = getClubMood(coachInfo);
+        applyGroupEffects(coachInfo, { squad: Math.sign(margin) }, { source: "resultado-partida" });
         if (margin > 0) {
           // Vitória
           const crowdDelta = margin >= 3 ? 3 : 2;
@@ -267,7 +274,17 @@ export async function registerMatchResult(
         }
         checkUltimato(coachInfo);
         coachInfo.confidenceLastMatchKey = matchKey;
+        const letter = writeFanLetter(coachInfo, {
+          date: gameDate || coachInfo.currentDate,
+          opponent: oppTeam,
+          isHome,
+          userScore: userScoreNum,
+          oppScore: oppScoreNum,
+          change: coachInfo.crowdConfidence - coachInfo.confidenceBeforeLastMatch.crowd,
+          nextGame,
+        });
         await Storage.saveCoachInfo(coachInfo);
+        if (letter) await Storage.appendInboxMessage(letter);
       }
     }
   }
@@ -367,6 +384,7 @@ export async function applyMatchResults(
         if (left <= 0) {
           p.matchStatus = "normal";
           delete p[key];
+          if (wasInjured) delete p.injury;
           if (wasInjured) recoveredNames.push(p.name);
         } else {
           p[key] = left;
@@ -496,7 +514,8 @@ export async function applyMatchResults(
     if (p) {
       p.matchStatus = "injury";
       p.injuryGames = 1 + careerRNG("injury", injuryDateKey, inj.id).int(0, 2);
-      newlyInjured.push({ name: p.name, games: p.injuryGames });
+      p.injury = drawInjury(injuryDateKey, inj.id);
+      newlyInjured.push({ name: p.name, games: p.injuryGames, ...p.injury });
       replaceUnavailableStarter(p);
       updated = true;
     }
@@ -577,6 +596,13 @@ export async function applyMatchResults(
           : { ...fin, lastPayroll: fin.payrollExpense };
       }
 
+      const contracts = advanceContracts(coach, validSquad, monthsToClose);
+      contracts.messages.push(...checkRolePromises(coach, validSquad, advanceCareerOnly ? {} : safeRatings));
+      if (monthlyFin) {
+        monthlyFin.sponsorIncome += contracts.sleeveIncome;
+        monthlyFin.netMonthly += contracts.sleeveIncome;
+      }
+
       // Lista "Sem clube": vence quem passou 6 meses sem ser contratado e
       // entra quem acabou de sair por fim de contrato.
       if (monthsToClose > 0) {
@@ -604,12 +630,21 @@ export async function applyMatchResults(
 
       const gameDateLabel = formatGameDateShort(coach.currentDate);
       await postMarketNews(marketNews, coach);
+      for (const msg of contracts.messages) await Storage.appendInboxMessage(msg);
 
       // Oferta de evento de decisão do mês (se houver agenda da temporada).
+      // Antes dela, decisões com prazo vencido recebem a opção padrão.
+      try {
+        const settled = await settleExpiredEvents(coach, coach.currentDate);
+        if (settled.length > 0) await Storage.saveCoachInfo(coach);
+      } catch (e) {
+        console.error("[careerEvents] settleExpiredEvents:", e?.message);
+      }
       if (monthsToClose > 0) {
         try {
           const leagueData = await Storage.getLeagueData();
-          await maybeOfferMonthEvent(coach, leagueData, coach.currentDate);
+          const offered = await maybeOfferMonthEvent(coach, leagueData, coach.currentDate);
+          if (offered) await Storage.saveCoachInfo(coach);
         } catch (e) {
           console.error("[careerEvents] maybeOfferMonthEvent:", e?.message);
         }
@@ -700,10 +735,11 @@ export async function applyMatchResults(
           color: "#ff4444",
           title: `Boletim Médico: ${newlyInjured.length} Lesão(ões)`,
           desc: newlyInjured.map((x) => `${escapeHtml(x.name)} (${x.games} jogo(s))`).join(", "),
-          longDesc: `O departamento médico confirmou desfalques após a última partida:<br><br>${newlyInjured.map((x) => `• <strong>${escapeHtml(x.name)}</strong>: previsão de afastamento de <strong>${x.games}</strong> partida(s)`).join("<br>")}`,
+          longDesc: `O departamento médico confirmou desfalques após a última partida:<br><br>${newlyInjured.map((x) => `• <strong>${escapeHtml(x.name)}</strong>: ${describeInjury(x).text}, previsão de afastamento de <strong>${x.games}</strong> partida(s)`).join("<br>")}`,
           actionLabel: "AJUSTAR PRANCHETA",
           actionView: "pitch",
           savedDate: gameDateLabel,
+          injured: newlyInjured,
         });
       }
       if (newlySuspended.length > 0) {
@@ -1114,6 +1150,7 @@ function rolloverPlayer(p, nextYear, savedDate, messages) {
   p.matchStatus = "normal";
   delete p.suspensionGames;
   delete p.injuryGames;
+  delete p.injury;
   syncPlayerOvrFromForm(p);
 
   const chance = getRetirementChance(p);
@@ -1279,6 +1316,11 @@ export async function advanceSeason({ showModal = true, league } = {}) {
     for (const message of onLoan.messages) await Storage.appendInboxMessage(message);
   }
   for (const message of messages) await Storage.appendInboxMessage(message);
+  if (coach) {
+    const contractMessages = closeContractsSeason(coach, year + 1);
+    await Storage.saveCoachInfo(coach);
+    for (const message of contractMessages) await Storage.appendInboxMessage(message);
+  }
 
   // --- Determinismo de eventos: agenda da próxima temporada sorteada de uma vez na virada ---
   try {

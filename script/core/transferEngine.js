@@ -4,6 +4,7 @@
  * na mesma janela tem sempre a mesma resposta (recarregar o save não muda nada).
  */
 import { careerRNG } from "./rng.js";
+import { getTransferAllowance } from "./clubMood.js";
 import {
   calculateMarketValue,
   getPlayerMarketValue,
@@ -106,7 +107,8 @@ export function ensureMarketState(coach) {
 
 /** Próximo id livre, contando quem está emprestado (senão dois jogadores dividem o id na volta). */
 export function nextPlayerId(squad = [], coach = null) {
-  const ids = [...squad.filter(Boolean), ...(coach?.market?.loansOut || []).map((l) => l.player)].map(
+  const away = [...(coach?.market?.loansOut || []), ...(coach?.dealDesk?.loans || [])].map((l) => l.player);
+  const ids = [...squad.filter(Boolean), ...away].map(
     (p) => Number(p?.id) || 0,
   );
   return ids.length ? Math.max(...ids) + 1 : 1;
@@ -183,7 +185,8 @@ export function marketBudget(coach, squad = []) {
   const cash = Number(coach.budget) || 0;
   return {
     cash,
-    transfer: Math.min(Number(coach.transferBudget) || 0, Math.max(0, cash)),
+    // A verba já vem com o peso da Diretoria, igual à mesa de negociação.
+    transfer: getTransferAllowance(coach),
     payroll,
     payrollRoom: income - payroll,
     slots: Math.max(0, PRINCIPAL_MAX - countPrincipal(valid)),
@@ -469,7 +472,7 @@ const CLEAN = { status: "reserva", matchStatus: "normal", captain: false, form: 
 export function buildSigning(source, squad, coach, contract, loan = null) {
   const valid = squad.filter(Boolean);
   const p = { ...source };
-  for (const k of ["askPrice", "listedAt", "loan", "injuryGames", "suspensionGames", "wageMultiplier"]) delete p[k];
+  for (const k of ["askPrice", "listedAt", "loan", "injuryGames", "suspensionGames", "injury", "wageMultiplier"]) delete p[k];
   const marketValue = getPlayerMarketValue(source);
   const baseWage = getPlayerMonthlyWage({ marketValue });
   return {
@@ -537,7 +540,9 @@ export function processMarketTick(coach, squad, { dateLabel = "", canLeave = () 
   const news = [];
   const days = Math.max(0, daysBetween(m.lastTick || now, now));
 
-  coach.proposals = coach.proposals.filter((p) => p.deadline >= now);
+  // Proposta que já está na mesa de negociação vence lá (dealDesk.js), não duas vezes.
+  const onDesk = new Set((coach.dealDesk?.deals || []).map((d) => d.proposalId));
+  coach.proposals = coach.proposals.filter((p) => onDesk.has(p.id) || p.deadline >= now);
   const open = isTransferWindowOpen(now, coach.calendarType || "eu");
   for (const [k, t] of Object.entries(m.talks)) {
     const end = talkBlockedUntil(t);

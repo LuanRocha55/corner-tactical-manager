@@ -1,5 +1,6 @@
 import { getPlayerMarketValue, formatGameDateShort } from "./appUtils.js";
 import { careerRNG } from "./rng.js";
+import { getGateMultiplier } from "./clubMood.js";
 
 export const FINANCE_CATEGORIES = {
   transfers: "Transferências",
@@ -57,6 +58,9 @@ export function toFreeAgentEntries(players = [], currentDate = "", fromClub = ""
       status,
       matchStatus,
       contractRollover,
+      promisedRole,
+      roleCheck,
+      injury,
       injuryGames,
       suspensionGames,
       ...rest
@@ -80,14 +84,14 @@ export function pruneFreeAgents(list = [], currentDate = "") {
 }
 
 // Chance de o jogador recusar: maior para veterano e para craque.
-export function getRenewalRefusalChance(p) {
+export function getRenewalRefusalChance(p, moodShift = 0) {
   const ovr = parseFloat(p?.baseOvr ?? p?.ovr ?? p?.rating) || 60;
   const age = p?.age || 25;
   let chance = 0.1;
   if (ovr >= 80) chance += 0.15;
   if (ovr >= 85) chance += 0.1;
   if (age >= 31) chance += 0.15;
-  return Math.min(0.5, chance);
+  return Math.max(0, Math.min(0.5, chance) + moodShift);
 }
 
 // Contrato inicial de carreira nova: 12 a 48 meses, pela semente da carreira,
@@ -283,13 +287,15 @@ export function processMatchdayFinances(
   if (!isHome || !coachInfo) return 0;
   ensureFinanceFields(coachInfo);
   const clubOvr = calculateClubAverageOvr(squadList);
-  const amount = calculateMatchdayRevenue({
-    isHome,
-    compType,
-    clubOvr,
-    oppOvr,
-    isWin,
-  });
+  const amount = Math.round(
+    calculateMatchdayRevenue({
+      isHome,
+      compType,
+      clubOvr,
+      oppOvr,
+      isWin,
+    }) * getGateMultiplier(coachInfo),
+  );
   if (amount <= 0) return 0;
 
   const dateStr = gameDate

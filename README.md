@@ -55,7 +55,7 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
   * **Pré-jogo** (abre ao clicar em Jogar): escalações em campo, OVR médio, destaque, técnico, posição na tabela, últimos 5 jogos e desfalques; favoritismo calculado pela força dos elencos e pelo mando, sem consumir sorteio do RNG; último confronto do histórico real ou aviso de que não há confronto anterior. Botões *Ajustar time* e *Começar partida*; sair só é possível antes de começar.
   * **Jogo:** placar, relógio, velocidades 1x, 2x, 4x e 6x, Espaço pausa, árbitro no cabeçalho, linha do tempo, narração (*Todos* / *Lances chave*), estatísticas e gráfico de fluxo da partida com a sigla do time na legenda (ex.: "Pressão do VAS"). *Finalizar* só aparece no apito final.
   * **Banco:** abrir pausa a partida e *Voltar ao jogo* retoma (se já estava pausada à mão, continua pausada). Tática, mini-campo arrastável com notas, reservas com filtros e cartões SAI/ENTRA; o quadro abaixo mostra só avisos (setor ou lado trocado, improvisado, capitão). Troca ou substituição confirmada durante um lance (escanteio, VAR, cartão) fica marcada como "entra quando o lance terminar" e é aplicada quando o lance termina: já conta no limite de 5, é cancelada com aviso se quem sairia for expulso no lance e não entra se a partida acabar antes.
-  * **Pós-jogo** (tela própria, não mais modal): placar, gols com assistências, MVP unificado entre tela, Inbox e histórico, notas no estilo SofaScore dos dois times com a posição tática do pré-jogo (as do adversário incluem quem saiu, com o minuto, e contam nas notas da liga), estatísticas, fluxo e "o que mudou na tabela" com a posição antes e depois. *Confirmar* volta ao Painel.
+  * **Pós-jogo** (tela própria, não mais modal): placar, gols com assistências, MVP unificado entre tela, Inbox e histórico, notas no estilo SofaScore dos dois times com a posição tática do pré-jogo (as do adversário incluem quem saiu, com o minuto, e contam nas notas da liga), estatísticas, fluxo e "o que mudou na tabela" com a posição antes e depois. *Confirmar* volta ao Painel. O pós-jogo dos últimos 40 jogos fica guardado no save e reabre pelo botão *Ver pós-jogo* do Inbox.
 * **Simulação dinâmica:** narração e log de eventos com gols, cartões, substituições (somente antes dos 90'), pênaltis, VAR e sons de estádio sintetizados com Web Audio. A narração não repete a mesma frase em seguida (sorteio pelo RNG com semente), respeita concordância singular/plural e só alerta exaustão em jogadores realmente desgastados.
 * **Simulação unificada dos jogos da IA:** liga, copa nacional e fases continentais usam o mesmo modelo de jogos automáticos. A quantidade esperada de gols depende da diferença de OVR dos elencos e do mando de campo (fator de casa, fator visitante ou campo neutro); a distribuição de gols usa Poisson limitada a 7 gols por equipe. Em finais ou decisões empatadas, a disputa de pênaltis tem conversão baseada no OVR de cada lado. Jogos controlados pelo usuário continuam no motor interativo próprio e não são substituídos por esta simulação.
 * **Semente da carreira:** cada save guarda uma semente; com a mesma semente e a mesma sequência de ações, os resultados sorteados são reproduzíveis. Ela determina jogos simulados pela IA, copas e sorteios, lesões, propostas e convites, treinos e evolução de temporada. Cada partida simulada também registra sua própria semente no histórico.
@@ -72,7 +72,8 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 * **Confiança da diretoria e da torcida:** escala 0 a 100, inteira, começando em 50 em cada carreira nova. Exibida no Painel com medidores, a variação desde o último jogo (em saves antigos, a partir da primeira partida jogada na versão nova), a causa da última variação em uma frase e limite aplicado (clamp 0–100) depois de cada variação.
 * **Objetivos de temporada:** três objetivos por temporada (Liga, Copa — só de competição disputada — e Gestão), com avaliação no meio e no fim pela caixa de entrada.
 * **Ultimato:** dispara abaixo de 20 de confiança da diretoria, uma vez por queda, e reativa a partir de 30. Sem demissão nesta versão.
-* **Eventos com decisão:** no máximo 1 evento por mês, 4 a 6 por temporada, sem repetir. Cada evento tem escolhas com consequências exatas (caixa, orçamento de transferências e confiança) e probabilidade quando há chance, prazo com escolha padrão aplicada automaticamente se não houver decisão, cancelamento se o alvo mudou e bloqueio se quebrar caixa ou elenco. O evento pendente sobrevive a salvar e recarregar, e a escolha é idempotente.
+* **Eventos com decisão:** no máximo 1 evento por mês, 4 a 6 por temporada, sem repetir. Cada evento tem escolhas com consequências exatas (caixa, orçamento de transferências e confiança) e probabilidade quando há chance, prazo com escolha padrão aplicada automaticamente se não houver decisão, cancelamento se o alvo mudou e bloqueio se quebrar caixa ou elenco. O evento pendente sobrevive a salvar e recarregar, e a escolha é idempotente. O prazo vence no fim do 2º mês depois da oferta: no jogo seguinte vale a opção padrão, com aviso no Inbox (se o clube não pode mais cumprir a decisão, ela só se encerra). Decisão aberta atravessa a virada da temporada.
+* **Carta da torcida:** chega ao Inbox depois de um resultado que muda a confiança da torcida em 3 ou mais (na prática, goleada feita ou sofrida), no máximo uma por semana. Cita o próximo jogo e não altera a confiança.
 * **Determinismo isolado:** sub-semente própria derivada de hash(semente da carreira, temporada, "eventos"); a agenda da temporada é sorteada de uma vez na virada e o estado do gerador fica gravado no save. Nada de `Date.now` ou `Math.random` nos eventos.
 * **Migração de save antigo:** idempotente, com backup, sem consumir o gerador aleatório. Temporada em andamento recebe confiança 50/50 e nenhum evento até a próxima virada.
 
@@ -112,6 +113,10 @@ corner/
 │   ├── test_ai_match_sim.js       # Testes da simulação unificada dos jogos da IA
 │   ├── test_selecoes_convocacao.mjs # Testes de convocação das seleções
 │   ├── test_career_events.mjs     # Testes de confiança, objetivos e eventos de carreira
+│   ├── test_inbox_threads.mjs     # Testes das conversas do Inbox (agrupar, ler e arquivar)
+│   ├── test_club_contracts.mjs   # Testes de clima, patrocínio, saídas de contrato e Federação
+│   ├── test_negotiation.mjs      # Testes das regras de negociação
+│   ├── test_negotiation_contracts.mjs # Negociação com transfer ban, verba e papel prometido
 │   ├── test_squad_groups.mjs      # Testes dos grupos do elenco (principal e banco)
 │   ├── test_visual_stage.mjs, test_visual_determinism.mjs, test_prematch.mjs # Testes das telas e do determinismo visual
 │   └── test_resilience_nav.js     # Testes de storage, navegação, ligas, sync e regressões
@@ -240,16 +245,18 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 
 ```bash
 npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
-npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 89 testes
+npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 105 testes
 npm run test:rng     # determinismo do RNG de partidas e da carreira, impressão digital 424242 — 13 testes
 npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 95 testes
-npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 26 testes
+npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 30 testes
 npm run test:squad-groups   # grupos do elenco (principal e banco) — 12 testes
 npm run test:saves      # saves em arquivo — 9 testes
-npm run test:market     # regras e save do Mercado — 22 testes
+npm run test:market     # regras e save do Mercado — 26 testes
 npm run test:crests     # escudos de todos os clubes — 5 testes
 npm run test:narrator   # narração sem mudar o resultado — 6 testes
 node build_tools/playtest_mercado.mjs   # joga o fluxo do Mercado no Chrome
+npm run test:contracts      # clima, patrocínio, saídas de contrato e Federação — 27 testes
+npm run test:negotiation    # negociação, transfer ban e papel prometido — 29 testes
 ```
 O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado. O `test:app` falha se o `index.html` estiver desatualizado em relação a `APP_VERSION` (falta rodar `npm run version:sync`).
 

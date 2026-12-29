@@ -41,17 +41,15 @@ import {
   getFlag,
 } from "./uiGraphics.js";
 import { showCustomModal } from "./uiModal.js";
+import { buildConversations, countUnread } from "./inboxThreads.js";
 import { backButtonHtml } from "./backNav.js";
 import { eligibleStarters } from "../core/squadGroups.js";
-import {
-  canChooseEvent,
-  resolveEventChoice,
-} from "../core/careerEvents.js";
+import { getTrainingMultiplier, getTransferAllowance } from "../core/clubMood.js";
 
 import { getBackTarget } from "./views.js";
 import { openMenu } from "../player/playerEditor.js";
 import { isTableView, renderTable } from "./uiTableView.js";
-import { Storage, formatInboxGameDate } from "../core/appStorage.js";
+import { Storage } from "../core/appStorage.js";
 import {
   showOnlyFitPlayers,
   isSwapMode,
@@ -63,6 +61,8 @@ import {
   formatMoney,
   formatGameDate,
   isTransferWindowOpen,
+  transferWindowCloseDate,
+  parseGameDate,
   formatGameDateShort,
   getPlayerMarketValue,
   escapeHtml,
@@ -1126,8 +1126,8 @@ export async function getNewsList(info, includeArchived = false) {
         desc: `${prop.from} oferece ${formatMoney(prop.value)} pelo atleta.`,
         longDesc: `Recebemos uma proposta oficial do <strong>${prop.from}</strong> pelo jogador <strong>${prop.playerName}</strong>.<br><br>O valor oferecido é de <strong>${formatMoney(prop.value)}</strong> na modalidade de <strong>${prop.type === "Compra" ? "Transferência Definitiva" : prop.type}</strong>.<br><br>Você pode aceitar, recusar ou pedir mais na aba <strong>Minhas vendas</strong> do Mercado.`,
         actionLabel: "NEGOCIAR AGORA",
-        actionView: "transfer",
-        secondaryAction: () => import("./marketView.js").then((m) => m.openMarket({ tab: "sell", propId: prop.id })),
+        actionView: "negotiation",
+        secondaryAction: () => renderNegotiation(prop.playerId, prop.id, false),
       });
     });
   }
@@ -1308,8 +1308,24 @@ export async function getNewsList(info, includeArchived = false) {
   }
 
   // 6. Janela de TransferÃªncias
-  const isWindow = isTransferWindowOpen(info.currentDate, info.calendarType || "eu");
-  if (isWindow) {
+  const windowClose = transferWindowCloseDate(info.currentDate, info.calendarType || "eu");
+  const daysToClose = windowClose
+    ? Math.round((parseGameDate(windowClose) - parseGameDate(info.currentDate)) / 86400000)
+    : null;
+  if (daysToClose !== null && daysToClose <= 7) {
+    // Na última semana a conversa da janela ganha uma atualização, uma vez por janela.
+    news.push({
+      id: `market-window-closing-${windowClose}`,
+      type: "window",
+      icon: "lock",
+      color: "var(--warning)",
+      title: "Última Semana da Janela",
+      desc: "A janela de transferências está perto de fechar.",
+      longDesc: "Falta 1 semana ou menos para a janela de transferências fechar. Depois disso, só na próxima janela.",
+      actionLabel: "IR PARA O MERCADO",
+      actionView: "transfer",
+    });
+  } else if (windowClose) {
     news.push({
       id: "market-window-open",
       type: "window",
@@ -1338,25 +1354,6 @@ export async function getNewsList(info, includeArchived = false) {
   if (includeArchived) return news;
   const archived = info.archivedNews || [];
   return news.filter((n) => !archived.includes(n.id));
-}
-
-const CATEGORY_META = {
-  match: { label: "Jogos", sender: "Comissão Técnica" },
-  squad: { label: "Elenco / DM", sender: "Departamento Médico & Elenco" },
-  finance: { label: "Finanças", sender: "Departamento Financeiro" },
-  market: { label: "Mercado", sender: "Departamento de Mercado" },
-  default: { label: "Clube", sender: "Diretoria Executiva" },
-};
-
-function inferInboxCategory(n) {
-  if (!n) return "squad";
-  if (n.category && CATEGORY_META[n.category]) return n.category;
-  if (n.type === "match-result" || n.type === "match") return "match";
-  if (n.type === "proposal" || n.type === "window" || n.type === "transfer") {
-    return "market";
-  }
-  if (n.type === "finance") return "finance";
-  return "squad";
 }
 
 function updateInboxUnreadBadges(unreadCount) {
@@ -1404,7 +1401,8 @@ async function renderNewsFeed(info) {
     (n) => !archivedIds.has(n.id) && isUnreadItem(n),
   );
   const unreadTotal = unreadItems.length;
-  updateInboxUnreadBadges(unreadTotal);
+  // A aba conta conversas, como a tela do Inbox; o feed abaixo conta mensagens.
+  updateInboxUnreadBadges(countUnread(buildConversations(combinedForBadge, { readIds, archivedIds })));
 
   // O feed lista o MESMO conjunto que o contador conta: notícias do momento
   // + mensagens não lidas da caixa de entrada. Antes o contador somava
@@ -1477,399 +1475,14 @@ async function renderNewsFeed(info) {
   if (window.lucide) window.lucide.createIcons();
 }
 
-let _inboxRenderToken = 0;
-let _inboxLastSelectedId = null;
-export async function renderInbox(
-  selectedId = null,
-  showArchived = false,
-  categoryFilter = "all",
-  searchQuery = "",
-) {
-  const sidebar = document.getElementById("inboxSidebarList");
-  const content = document.getElementById("inboxEmailContent");
-  if (!sidebar || !content) return;
-  const inboxToken = ++_inboxRenderToken;
-  const prevInboxListScroll = sidebar.scrollTop || 0;
-  const prevInboxReaderBodyEl =
-    content.querySelector?.(".inbox-reader-body");
-  const prevInboxReaderScroll =
-    selectedId && selectedId === _inboxLastSelectedId
-      ? prevInboxReaderBodyEl?.scrollTop || 0
-      : 0;
-
-  const wasSearchFocused = document.activeElement?.id === "inboxSearchInput";
-  const prevSelectionStart = wasSearchFocused
-    ? document.activeElement.selectionStart
-    : null;
-  const prevSelectionEnd = wasSearchFocused
-    ? document.activeElement.selectionEnd
-    : null;
-
-  const coach = (await Storage.getCoachInfo()) || {};
-  const persistedInbox = await Storage.getInbox();
-  const allDynamic = await getNewsList(coach, true);
-  if (inboxToken !== _inboxRenderToken) return;
-  const dynamicItems = allDynamic.filter((n) => n.type === "proposal");
-  const dynamicActionMap = new Map(
-    allDynamic
-      .filter((n) => typeof n.secondaryAction === "function")
-      .map((n) => [n.id, n.secondaryAction]),
-  );
-
-  const persistedIds = new Set(persistedInbox.map((m) => m.id));
-  const merged = [
-    ...dynamicItems.filter((p) => !persistedIds.has(p.id)),
-    ...persistedInbox,
-  ]
-    .map((m) =>
-      dynamicActionMap.has(m.id) && !m.secondaryAction
-        ? { ...m, secondaryAction: dynamicActionMap.get(m.id) }
-        : m,
-    )
-    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-
-  const archivedIds = new Set(coach.archivedNews || []);
-  const readIds = new Set(coach.readNews || []);
-
-  let news = showArchived
-    ? merged.filter((n) => archivedIds.has(n.id))
-    : merged.filter((n) => !archivedIds.has(n.id));
-
-  if (categoryFilter !== "all") {
-    news = news.filter((n) => inferInboxCategory(n) === categoryFilter);
-  }
-
-  const normalizedSearch = normalizeStr((searchQuery || "").trim());
-  if (normalizedSearch) {
-    news = news.filter((n) => {
-      const hay = normalizeStr(
-        `${fixEncoding(n.title)} ${fixEncoding(n.desc)} ${n.longDesc || ""}`,
-      );
-      return hay.includes(normalizedSearch);
-    });
-  }
-
-  const selectedItem =
-    news.length > 0 ? news.find((n) => n.id === selectedId) || news[0] : null;
-
-  // Marca a mensagem selecionada como lida ANTES de computar unreadCount
-  if (selectedItem && !readIds.has(selectedItem.id)) {
-    readIds.add(selectedItem.id);
-    if (!coach.readNews) coach.readNews = [];
-    if (!coach.readNews.includes(selectedItem.id)) {
-      coach.readNews.push(selectedItem.id);
-      if (coach.readNews.length > 200) {
-        coach.readNews = coach.readNews.slice(-200);
-      }
-      await Storage.saveCoachInfo(coach);
-    }
-  }
-
-  const unreadCount = merged.filter(
-    (n) => !archivedIds.has(n.id) && !readIds.has(n.id) && !n.read,
-  ).length;
-  updateInboxUnreadBadges(unreadCount);
-
-  const sidebarContainer = sidebar.parentElement;
-  let toggleContainer = document.getElementById("inboxArchiveToggle");
-  if (!toggleContainer) {
-    toggleContainer = document.createElement("div");
-    toggleContainer.id = "inboxArchiveToggle";
-    toggleContainer.className = "inbox-toolbar";
-    sidebarContainer.insertBefore(toggleContainer, sidebar);
-  } else {
-    toggleContainer.className = "inbox-toolbar";
-    toggleContainer.style.cssText = "";
-  }
-
-  const catTabs = [
-    { key: "all", label: "Todas" },
-    { key: "match", label: "Jogos" },
-    { key: "squad", label: "Elenco/DM" },
-    { key: "finance", label: "Finanças" },
-    { key: "market", label: "Mercado" },
-    { key: "management", label: "Gestão" },
-  ];
-
-  toggleContainer.innerHTML = `
-    <div class="inbox-toolbar-top">
-      <span class="inbox-toolbar-label">
-        ${showArchived ? "Arquivados" : "Caixa de Entrada"} (${news.length})
-        ${unreadCount > 0 && !showArchived ? `<span class="inbox-unread-pill">${unreadCount} nova(s)</span>` : ""}
-      </span>
-      <div style="display: flex; gap: 6px;">
-        ${!showArchived && unreadCount > 0 ? `<button id="btnMarkAllRead" type="button" class="inbox-mini-btn">LIDAS</button>` : ""}
-        <button id="btnToggleArchive" type="button" class="inbox-mini-btn inbox-mini-btn--accent">
-          ${showArchived ? "VER ATIVOS" : "ARQUIVO"}
-        </button>
-      </div>
-    </div>
-    <input type="text" id="inboxSearchInput" class="inbox-search-input"
-      value="${escapeHtml(searchQuery)}" placeholder="Buscar assunto ou mensagem...">
-    <div id="inboxCategoryTabs" class="inbox-cat-tabs">
-      ${catTabs
-        .map(
-          (c) =>
-            `<button type="button" data-cat="${c.key}" class="inbox-cat-pill${categoryFilter === c.key ? " active" : ""}">${c.label}</button>`,
-        )
-        .join("")}
-    </div>
-  `;
-
-  const toggleArchiveBtn = document.getElementById("btnToggleArchive");
-  if (toggleArchiveBtn) {
-    toggleArchiveBtn.onclick = () =>
-      renderInbox(null, !showArchived, categoryFilter, searchQuery);
-  }
-  toggleContainer.querySelectorAll("#inboxCategoryTabs button").forEach((b) => {
-    b.onclick = () =>
-      renderInbox(null, showArchived, b.dataset.cat || "all", searchQuery);
+/** Inbox: a tela fica em inboxView.js; aqui só as peças que dependem do Painel. */
+export async function renderInbox(selectedId = null, showArchived = false) {
+  const { openInbox } = await import("./inboxView.js");
+  await openInbox(selectedId, showArchived, {
+    getNewsList,
+    fixEncoding,
+    updateBadge: updateInboxUnreadBadges,
   });
-
-  const searchInput = document.getElementById("inboxSearchInput");
-  if (searchInput) {
-    if (wasSearchFocused) {
-      searchInput.focus();
-      if (prevSelectionStart !== null && prevSelectionEnd !== null) {
-        try {
-          searchInput.setSelectionRange(prevSelectionStart, prevSelectionEnd);
-        } catch {}
-      }
-    }
-    searchInput.addEventListener("input", () => {
-      renderInbox(selectedItem?.id || null, showArchived, categoryFilter, searchInput.value);
-    });
-  }
-
-  const btnMarkAll = document.getElementById("btnMarkAllRead");
-  if (btnMarkAll) {
-    btnMarkAll.onclick = async () => {
-      const coachInfo = (await Storage.getCoachInfo()) || {};
-      if (!coachInfo.readNews) coachInfo.readNews = [];
-      merged
-        .filter((n) => !archivedIds.has(n.id))
-        .forEach((n) => {
-          if (!coachInfo.readNews.includes(n.id)) {
-            coachInfo.readNews.push(n.id);
-          }
-        });
-      await Storage.saveCoachInfo(coachInfo);
-      renderInbox(selectedItem?.id || selectedId, showArchived, categoryFilter, searchQuery);
-    };
-  }
-
-  sidebar.innerHTML = "";
-  if (news.length === 0 || !selectedItem) {
-    sidebar.innerHTML = `<div class="inbox-empty">${showArchived ? "Nenhum item arquivado" : "Nenhuma mensagem encontrada"}</div>`;
-    content.innerHTML = `
-      <div class="inbox-empty">
-        <i data-lucide="mail-open" style="width: 3.4rem; height: 3.4rem; opacity: 0.25;"></i>
-        <span>Selecione uma mensagem para ler os detalhes</span>
-      </div>
-    `;
-    if (prevInboxListScroll > 0) sidebar.scrollTop = prevInboxListScroll;
-    _inboxLastSelectedId = null;
-    if (window.lucide) window.lucide.createIcons();
-    return;
-  }
-
-  news.forEach((item) => {
-    const isSelected = item.id === selectedItem.id;
-    const isUnread = !readIds.has(item.id) && !item.read;
-    const title = fixEncoding(item.title);
-    const desc = fixEncoding(item.desc);
-    const catKey = inferInboxCategory(item);
-    const catMeta = CATEGORY_META[catKey] || CATEGORY_META.default;
-    const dateLabel =
-      formatInboxGameDate(item.savedDate || item.gameDate) ||
-      formatInboxGameDate(coach.currentDate);
-
-    const msg = document.createElement("div");
-    msg.className = `inbox-item${isUnread ? " unread" : ""}${isSelected ? " selected" : ""}`;
-    msg.style.setProperty("--item-accent", item.color || "var(--accent)");
-    msg.onclick = () =>
-      renderInbox(item.id, showArchived, categoryFilter, searchQuery);
-    msg.innerHTML = `
-      <div class="inbox-item-top">
-        ${isUnread ? `<span class="inbox-unread-dot" title="Não lida"></span>` : ""}
-        <div class="inbox-item-title">${title}</div>
-      </div>
-      <div class="inbox-item-desc">${desc}</div>
-      <div class="inbox-item-meta">
-        <span class="inbox-cat-tag">${escapeHtml(catMeta.label)}</span>
-        ${dateLabel ? `<span>${escapeHtml(dateLabel)}</span>` : ""}
-      </div>
-    `;
-    sidebar.appendChild(msg);
-  });
-
-  const clubNameSign = coach?.teamName || coach?.team || "Corner Tactical FC";
-  const selectedColor = selectedItem.color || "var(--accent)";
-  const selectedCat = inferInboxCategory(selectedItem);
-  const selectedCatMeta = CATEGORY_META[selectedCat] || CATEGORY_META.default;
-  // Sempre a data interna da carreira (nunca o relógio do computador)
-  const selectedDate =
-    formatInboxGameDate(selectedItem.savedDate || selectedItem.gameDate) ||
-    formatInboxGameDate(coach.currentDate);
-
-  // Renderizar Conteúdo
-  content.innerHTML = `
-    <div class="inbox-reader">
-      <div class="inbox-reader-header">
-        <div style="display: flex; gap: 15px; align-items: center; min-width: 0;">
-          <div class="inbox-reader-icon" style="background: color-mix(in srgb, ${selectedColor} 15%, transparent); border: 1px solid color-mix(in srgb, ${selectedColor} 35%, transparent);">
-            <i data-lucide="${selectedItem.icon || "mail"}" style="width: 1.7rem; height: 1.7rem; color: ${selectedColor};"></i>
-          </div>
-          <div style="min-width: 0;">
-            <h2 class="inbox-reader-title">${fixEncoding(selectedItem.title)}</h2>
-            <div class="inbox-reader-meta-row">
-              <span>${escapeHtml(selectedDate)}</span>
-              <span>·</span>
-              <span style="text-transform: uppercase; font-size: 0.7rem; font-weight: 800; color: ${selectedColor};">${escapeHtml(selectedCatMeta.label)}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="inbox-sender-bar">
-        <span><strong>De:</strong> ${escapeHtml(selectedCatMeta.sender)} · ${escapeHtml(clubNameSign)}</span>
-        <span><strong>Para:</strong> ${escapeHtml(coach?.name || "Treinador")}</span>
-      </div>
-
-      <div class="inbox-reader-body">
-        <p style="margin-top: 0;">${selectedItem.longDesc || selectedItem.desc}</p>
-        <div class="inbox-reader-signature">
-          Atenciosamente,<br>
-          <strong style="color: var(--text);">${escapeHtml(selectedCatMeta.sender)}</strong><br>
-          ${escapeHtml(clubNameSign)}
-        </div>
-      ${
-        selectedItem._isEventChoice
-          ? `<div class="inbox-event-choices" style="margin-top:18px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);padding:14px;">
-              <div style="font-size:0.78rem;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">Escolha sua decisão</div>
-              <div id="eventChoiceButtons" style="display:flex;flex-direction:column;gap:6px;">
-                ${(selectedItem._choices || [])
-                  .map(
-                    (c) =>
-                      `<button type="button" class="event-choice-btn" data-idx="${c.idx}" style="display:block;width:100%;margin:0;padding:10px 14px;background:var(--surface-2);border:1px solid ${c.default ? "var(--accent)" : "#444"};color:#fff;border-radius:8px;cursor:pointer;text-align:left;${c.default ? "border-left:4px solid var(--accent);" : ""}">${c.default ? "PADRÃO  " : ""}${escapeHtml(c.label)}</button>`,
-                  )
-                  .join("")}
-              </div>
-              <div id="eventChoiceResult" style="margin-top:10px;font-size:0.82rem;color:#aaa;min-height:1.4em;"></div>
-            </div>`
-          : ""
-      }
-      </div>
-
-      <div class="inbox-reader-footer">
-        ${
-          selectedItem.actionLabel
-            ? `<button id="inboxActionBtn" class="btn-primary" style="padding: 11px 22px; font-weight: 900; font-size: 0.78rem; letter-spacing: 0.8px; width: auto; margin: 0;">${selectedItem.actionLabel}</button>`
-            : ""
-        }
-        <button id="inboxDownloadBtn" type="button" class="inbox-action-btn inbox-action-btn--ghost">
-          <i data-lucide="download" style="width: 0.95rem; height: 0.95rem;"></i> SALVAR .TXT
-        </button>
-        <button id="inboxArchiveBtn" type="button" class="inbox-action-btn inbox-action-btn--surface">
-          ${showArchived ? "RESTAURAR" : "ARQUIVAR"}
-        </button>
-      </div>
-    </div>
-  `;
-
-  if (prevInboxListScroll > 0) sidebar.scrollTop = prevInboxListScroll;
-  if (prevInboxReaderScroll > 0) {
-    const readerBodyEl = content.querySelector?.(".inbox-reader-body");
-    if (readerBodyEl) readerBodyEl.scrollTop = prevInboxReaderScroll;
-  }
-  _inboxLastSelectedId = selectedItem.id;
-
-  const actionBtn = document.getElementById("inboxActionBtn");
-  if (actionBtn && selectedItem.actionView) {
-    actionBtn.onclick = () => {
-      if (selectedItem.actionView === "simulation" && selectedItem.secondaryAction) {
-        selectedItem.secondaryAction();
-        return;
-      }
-      window.switchMainView(selectedItem.actionView);
-      if (selectedItem.secondaryAction) selectedItem.secondaryAction();
-    };
-  }
-
-  const downloadBtn = document.getElementById("inboxDownloadBtn");
-  if (downloadBtn) {
-    downloadBtn.onclick = () => {
-      const tempDiv = document.createElement("div");
-      tempDiv.innerHTML = selectedItem.longDesc || selectedItem.desc;
-      const textContent = tempDiv.innerText || tempDiv.textContent;
-      const fileContent = `DE: ${selectedCatMeta.sender}\nDATA: ${selectedDate}\nASSUNTO: ${selectedItem.title}\n\n${textContent}\n\nAtenciosamente,\n${selectedCatMeta.sender} - ${clubNameSign}`;
-
-      const blob = new Blob([fileContent], {
-        type: "text/plain;charset=utf-8",
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Email_${selectedItem.title.replace(/[^a-z0-9]/gi, "_").toLowerCase()}.txt`;
-      a.click();
-      URL.revokeObjectURL(url);
-    };
-  }
-
-  const archiveBtn = document.getElementById("inboxArchiveBtn");
-  if (archiveBtn) {
-    archiveBtn.onclick = async () => {
-      const coach2 = (await Storage.getCoachInfo()) || {};
-      if (!coach2.archivedNews) coach2.archivedNews = [];
-      if (showArchived) {
-        coach2.archivedNews = coach2.archivedNews.filter(
-          (id) => id !== selectedItem.id,
-        );
-      } else {
-        if (!coach2.archivedNews.includes(selectedItem.id)) {
-          coach2.archivedNews.push(selectedItem.id);
-        }
-      }
-      await Storage.saveCoachInfo(coach2);
-      renderInbox(null, showArchived, categoryFilter, searchQuery);
-    };
-  }
-
-  // Escolha de evento de decisão (idempotente).
-  if (selectedItem._isEventChoice) {
-    const choiceContainer = document.getElementById("eventChoiceButtons");
-    const resultEl = document.getElementById("eventChoiceResult");
-    if (choiceContainer) {
-      choiceContainer.querySelectorAll(".event-choice-btn").forEach((btn) => {
-        btn.onclick = async () => {
-          const idx = Number(btn.dataset.idx);
-          const coach = (await Storage.getCoachInfo()) || {};
-          const can = canChooseEvent(coach, selectedItem._eventId);
-          if (!can.ok) {
-            if (resultEl) resultEl.innerText = "Este evento não pode mais ser escolhido.";
-            return;
-          }
-          const res = resolveEventChoice(coach, selectedItem._eventId, idx, coach.currentDate);
-          if (!res || res.already) {
-            if (resultEl) resultEl.innerText = "Escolha já registrada anteriormente.";
-            return;
-          }
-          await Storage.saveCoachInfo(coach);
-          await Storage.saveSquad(squad);
-          if (resultEl) {
-            resultEl.innerHTML = `<span style="color:var(--accent);font-weight:800;">Decisão aplicada:</span> ${res.choice.label}. ${res.applied.detail.join(", ")}.`;
-          }
-          btn.disabled = true;
-          choiceContainer.querySelectorAll(".event-choice-btn").forEach((b) => (b.disabled = true));
-          try {
-            await renderInbox(selectedItem.id, showArchived, categoryFilter, searchQuery);
-          } catch {}
-        };
-      });
-    }
-  }
-
-  if (window.lucide) window.lucide.createIcons();
 }
 
 let _lastPlayerDetailId = null;
@@ -2168,6 +1781,12 @@ export async function renderPlayerDetail(playerId) {
   };
 
   if (window.lucide) window.lucide.createIcons();
+}
+
+/** Negociação: tela em negotiationView.js, regras em core/dealDesk.js. */
+export async function renderNegotiation(playerId, propId = null, isBuying = false, externalPlayerData = null) {
+  const { openNegotiation } = await import("./negotiationView.js");
+  await openNegotiation(playerId, propId, isBuying, externalPlayerData);
 }
 
 let trainingSlots = [
@@ -2676,7 +2295,7 @@ export async function renderTraining() {
           dateKey: coach.currentDate,
         });
         const logs = runWeeklyTraining(squad, selectedSlots, {
-          intensityMult: teamReport.intensityMult,
+          intensityMult: teamReport.intensityMult * getTrainingMultiplier(coach),
           dateKey: coach.currentDate,
         });
 
@@ -2786,7 +2405,7 @@ export async function renderFinances(categoryFilter = "all") {
 
   ensureFinanceFields(coachInfo);
   const budget = coachInfo.budget || 0;
-  const transferBudget = coachInfo.transferBudget || 0;
+  const transferBudget = getTransferAllowance(coachInfo);
   // A verba é a parte do caixa que a diretoria libera para reforços (começa
   // em 75%; o resto fica reservado para folha e operação). Antes os dois
   // números apareciam sem relação explícita (ex.: €80M x €60M).
@@ -2799,7 +2418,7 @@ export async function renderFinances(categoryFilter = "all") {
   const transactions = coachInfo.transactions || [];
   const payrollMonthly = calculateMonthlyPayroll(squad);
   const clubOvr = calculateClubAverageOvr(squad);
-  const sponsorMonthly = calculateMonthlySponsorAndTV(clubOvr);
+  const sponsorMonthly = calculateMonthlySponsorAndTV(clubOvr) + (coachInfo.sleeve?.contract?.monthly || 0);
   const projectedMonthly = sponsorMonthly - payrollMonthly;
 
   const revenues = transactions.filter((t) => t.type === "revenue");
@@ -2896,6 +2515,9 @@ export async function renderFinances(categoryFilter = "all") {
         ${statCard("Resultado Temporada", (balance >= 0 ? "+" : "") + formatVal(balance), balanceColor, "activity", `Saldo mensal proj.: ${projectedMonthly >= 0 ? "+" : ""}${formatVal(projectedMonthly)}`)}
       </div>
 
+      <!-- Contratos, Federação e clima do clube (contractsView.js) -->
+      <div id="financeContracts"></div>
+
       <!-- Demonstrativo por Categoria -->
       <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px 22px;">
         <h3 style="margin:0 0 14px 0; font-size:0.76rem; color:#777; text-transform:uppercase; letter-spacing:1.4px; font-weight:800;">Balanço por Categoria</h3>
@@ -2929,6 +2551,8 @@ export async function renderFinances(categoryFilter = "all") {
   container.querySelectorAll(".fin-cat-btn").forEach((btn) => {
     btn.onclick = () => renderFinances(btn.dataset.cat || "all");
   });
+  const { renderContractsPanel } = await import("./contractsView.js");
+  await renderContractsPanel(document.getElementById("financeContracts"), () => renderFinances(categoryFilter));
 
   if (window.lucide) window.lucide.createIcons();
 }

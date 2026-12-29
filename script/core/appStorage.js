@@ -4,6 +4,7 @@ import { removeFromVault, syncVault, touchVault, vaultActive } from "./saveVault
 const MIRROR_PREFIX = "ctm_bk_";
 const LAST_BACKUP_KEY = "ctm_last_backup_at";
 const MAX_MIRROR_CHARS = 1_500_000;
+const MAX_POST_MATCH_REPORTS = 40;
 
 const CRITICAL_MIRROR_SUFFIXES = [
   "activeSaveSlot",
@@ -32,6 +33,7 @@ export const SLOT_DATA_KEYS = [
   "inboxMessages",
   "internationalData",
   "customSquads",
+  "postMatchReports",
 ];
 
 const _memoryStore = new Map();
@@ -564,6 +566,19 @@ export const Storage = {
     return _inboxWriteQueue;
   },
 
+  // --- PÓS-JOGO PARA REVER PELO INBOX (só os últimos, para não pesar no save) ---
+  async getPostMatchReport(messageId) {
+    const reports = (await get(await this.k("postMatchReports"))) || [];
+    return reports.find((r) => r.id === messageId)?.report || null;
+  },
+  async getPostMatchReportIds() {
+    return ((await get(await this.k("postMatchReports"))) || []).map((r) => r.id);
+  },
+  async savePostMatchReport(messageId, report) {
+    const reports = (await get(await this.k("postMatchReports"))) || [];
+    await set(await this.k("postMatchReports"), [...reports, { id: messageId, report }].slice(-MAX_POST_MATCH_REPORTS));
+  },
+
   // --- CACHE DE ESCUDOS (BADGES) ---
   async getBadgeFromCache(name) {
     const cache = (await get("fut_badge_cache")) || {};
@@ -696,6 +711,7 @@ export const Storage = {
       inboxMessages: raw.inboxMessages || [],
       internationalData: raw.internationalData,
       customSquads: raw.customSquads || {},
+      postMatchReports: raw.postMatchReports || [],
     };
   },
 
@@ -850,6 +866,7 @@ export const Storage = {
       inboxMessages: payload.inboxMessages,
       internationalData: payload.internationalData,
       customSquads: payload.customSquads,
+      postMatchReports: payload.postMatchReports,
     };
 
     for (const [key, val] of Object.entries(singleMap)) {

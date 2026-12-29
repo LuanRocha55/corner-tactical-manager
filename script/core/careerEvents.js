@@ -224,6 +224,8 @@ function isExpired(event, currentDate) {
 const EVENT_CATALOG = [
   {
     id: "ev_patrocinio_extra",
+    // Virou contrato com três marcas (clubContracts.js). Não é mais sorteado; fica para as agendas já salvas.
+    retired: true,
     title: "Patrocínio Extra",
     desc: "Uma marca local quer fechar um patrocínio de curto prazo.",
     longDesc: "Uma empresa da cidade oferece um patrocínio temporário para estampar as mangas da camisa até o fim da temporada.",
@@ -338,15 +340,18 @@ export function findEvent(id) {
 
 export function rollSeasonAgenda(coach, leagueData, season) {
   if (!coach || !leagueData) return [];
+  // Lido antes de initEventsState, que grava a temporada pedida: depois dela a
+  // comparação era sempre verdadeira e a agenda nunca se renovava.
+  const sameSeason = coach.events?.season === season;
   initEventsState(coach, season);
   const ev = coach.events;
-  if (ev.seasonAgenda.length > 0 && ev.season === season) return ev.seasonAgenda;
+  if (ev.seasonAgenda.length > 0 && sameSeason) return ev.seasonAgenda;
 
   const rng = getEventRNG(coach, season);
   if (!rng) return [];
   ev.rngSeed = rng.seed;
 
-  const catalog = EVENT_CATALOG;
+  const catalog = EVENT_CATALOG.filter((e) => !e.retired);
   const count = rng.int(EVENTS_MIN_PER_SEASON, EVENTS_MAX_PER_SEASON);
   const months = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   for (let i = months.length - 1; i > 0; i--) {
@@ -354,8 +359,10 @@ export function rollSeasonAgenda(coach, leagueData, season) {
     [months[i], months[j]] = [months[j], months[i]];
   }
 
+  // Decisão já oferecida e sem resposta atravessa a virada com o prazo dela.
+  const carried = ev.seasonAgenda.filter((e) => e.offeredOn && !e.resolved);
   const agenda = [];
-  const usedIds = new Set();
+  const usedIds = new Set(carried.map((e) => e.id));
   const monthSlot = new Map();
   let picked = 0;
   let idx = 0;
@@ -380,7 +387,7 @@ export function rollSeasonAgenda(coach, leagueData, season) {
     picked++;
   }
 
-  ev.seasonAgenda = agenda;
+  ev.seasonAgenda = [...carried, ...agenda];
   return agenda;
 }
 
@@ -438,7 +445,7 @@ export function resolveEventChoice(coach, eventId, choiceIndex, currentDate) {
   event.choice = choiceIndex;
   event.resolvedAt = currentDate || coach.currentDate || null;
   event.applied = applied;
-  coach.events.history.push({ id: eventId, choice: choiceIndex, at: event.resolvedAt, applied });
+  coach.events.history.push({ id: eventId, choice: choiceIndex, at: event.resolvedAt, applied, auto: Boolean(event.auto) });
   return { already: false, event, choice, applied };
 }
 
@@ -510,7 +517,7 @@ export async function maybeOfferMonthEvent(coach, leagueData, currentDate) {
   );
   if (existing) return null;
   const event = coach.events.seasonAgenda.find(
-    (e) => !e.resolved && !e.choice && e.month === month && !isExpired(e, currentDate),
+    (e) => !e.resolved && !e.choice && !e.offeredOn && e.month === month && !isExpired(e, currentDate),
   );
   if (!event) return null;
   const catalogEvent = findEvent(event.id);
@@ -524,9 +531,11 @@ export async function maybeOfferMonthEvent(coach, leagueData, currentDate) {
         `<button type="button" class="event-choice-btn" data-idx="${i}" style="display:block;width:100%;margin:6px 0;padding:10px 14px;background:#222;border:1px solid #444;color:#fff;border-radius:8px;cursor:pointer;text-align:left;">${i === (catalogEvent.choices.findIndex((x) => x.default) || 0) ? "PADRÃO " : ""}${escapeHtml(c.label)}</button>`,
     )
     .join("");
-  const prazo = event.expiresAt ? `Este evento expira em ${event.expiresAt}.` : "";
+  event.offeredOn = currentDate;
+  event.messageId = `evento-mes-${currentDate.slice(0, 7)}-${month}`;
+  const prazo = `Prazo para decidir: ${formatInboxGameDate(eventDeadline(event))}.`;
   const msg = {
-    id: `evento-mes-${currentDate.slice(0, 7)}-${month}`,
+    id: event.messageId,
     type: "management",
     category: "management",
     icon: catalogEvent.icon || "mail",
@@ -543,6 +552,85 @@ export async function maybeOfferMonthEvent(coach, leagueData, currentDate) {
   };
   await Storage.appendInboxMessage(msg);
   return msg;
+}
+
+/** Último dia para decidir, contado do mês em que o evento chegou ao Inbox. */
+export function eventDeadline(event) {
+  const m = String(event?.offeredOn || "").match(/^(\d{4})-(\d{2})/);
+  if (!m) return null;
+  const next = addMonths(`${m[1]}-${m[2]}-01`, EVENT_EXPIRY_MONTHS);
+  const last = new Date(Date.UTC(Number(next.slice(0, 4)), Number(next.slice(5, 7)) - 1, 0));
+  return last.toISOString().slice(0, 10);
+}
+
+export const defaultChoiceIndex = (catalogEvent) =>
+  Math.max(0, catalogEvent.choices.findIndex((c) => c.default));
+
+/** Saves antigos não guardavam o dia da oferta: sai da mensagem desta temporada. */
+export function recoverOfferDates(coach, inbox) {
+  for (const event of coach?.events?.seasonAgenda || []) {
+    if (!event.offeredOn) recoverOfferDate(event, inbox);
+  }
+}
+
+function recoverOfferDate(event, inbox) {
+  const rolled = inbox.findLastIndex((m) => String(m.id).startsWith("eventos-agenda-"));
+  const msg = inbox.slice(rolled + 1).findLast((m) => {
+    const id = String(m.id).match(/^evento-mes-\d{4}-\d{2}-(\d+)$/);
+    return id && m._eventId === event.id && Number(id[1]) === event.month;
+  });
+  const date = String(msg?.savedDate || "").match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!date) return;
+  event.offeredOn = `${date[3]}-${date[2]}-${date[1]}`;
+  event.messageId = msg.id;
+}
+
+/**
+ * Aplica a opção padrão nas decisões oferecidas cujo prazo passou e avisa no
+ * Inbox. Se o clube não pode mais cumprir a decisão, ela só se encerra.
+ * Altera `coach`; quem chama grava quando a lista devolvida não é vazia.
+ */
+export async function settleExpiredEvents(coach, currentDate) {
+  const open = (coach?.events?.seasonAgenda || []).filter((e) => !e.resolved && (e.choice ?? null) === null);
+  if (!open.length || !currentDate) return [];
+  if (open.some((e) => !e.offeredOn)) recoverOfferDates(coach, await Storage.getInbox());
+  const settled = [];
+  for (const event of open) {
+    const deadline = eventDeadline(event);
+    const catalogEvent = findEvent(event.id);
+    if (!deadline || !catalogEvent || String(currentDate) <= deadline) continue;
+    const index = defaultChoiceIndex(catalogEvent);
+    const { label } = catalogEvent.choices[index];
+    event.auto = true;
+    const applies = canChooseEvent(coach, event.id).ok;
+    if (applies) {
+      resolveEventChoice(coach, event.id, index, currentDate);
+    } else {
+      event.resolved = true;
+      event.resolvedAt = currentDate;
+      coach.events.history.push({ id: event.id, choice: null, at: currentDate, auto: true });
+    }
+    settled.push(event);
+    const outcome = applies
+      ? `Sem resposta no prazo, valeu a opção padrão: ${label}.`
+      : "Sem resposta no prazo, e o clube não tinha mais condições de seguir com a proposta.";
+    await Storage.appendInboxMessage({
+      id: `${event.messageId}-auto`,
+      type: "management",
+      category: "management",
+      icon: catalogEvent.icon || "mail",
+      color: "var(--warning)",
+      title: `Prazo encerrado: ${catalogEvent.title}`,
+      desc: outcome,
+      longDesc: outcome,
+      actionLabel: "FECHAR",
+      actionView: "inbox",
+      savedDate: formatInboxGameDate(currentDate),
+      _eventId: event.id,
+      _isEventChoice: true,
+    });
+  }
+  return settled;
 }
 
 function formatInboxGameDate(value) {

@@ -5,6 +5,7 @@
 import { squad, saveToLocal, ensureCaptain, removePlayer } from "./appCore.js";
 import { Storage } from "./appStorage.js";
 import { escapeHtml, formatGameDateShort, formatMoney, isTransferWindowOpen } from "./appUtils.js";
+import { getTransferBanNotice } from "./federation.js";
 import { recordFinanceTransaction } from "./financeEngine.js";
 import { loadFullPlayer, squadLimitReason } from "./marketData.js";
 import {
@@ -51,6 +52,8 @@ export async function completeSigning(entry, talk, listing) {
   const { form, value, installments } = talk.agreed;
   const contract = talk.contract;
   const name = escapeHtml(entry.name);
+  const ban = getTransferBanNotice(coach);
+  if (ban) return { ok: false, error: ban };
   if ((coach.signedPlayers || []).includes(entry.key) || m.preContracts.some((c) => c.key === entry.key)) {
     return { ok: false, error: "Este jogador já fechou com o seu clube." };
   }

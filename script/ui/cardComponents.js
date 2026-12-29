@@ -223,7 +223,7 @@ export function renderPlayerCard(p, { flagHtml = "", extraClass = "" } = {}) {
    100% determinístico (hash FNV-1a puro — nunca toca em matchRng/careerRNG).
    ========================================================================== */
 
-const SPECIFIC_SKILL_META = {
+export const SPECIFIC_SKILL_META = {
   acceleration: { label: "Arrancada", group: "pace" },
   sprintSpeed: { label: "Velocidade", group: "pace" },
   finishing: { label: "Finalização", group: "shoot" },

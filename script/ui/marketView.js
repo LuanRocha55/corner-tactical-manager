@@ -17,7 +17,6 @@ import {
   askPriceOf,
   buildListing,
   canLoan,
-  counterProposal,
   daysBetween,
   dealCost,
   marketBudget,
@@ -26,7 +25,6 @@ import {
   playerDemand,
   positionGroup,
   saleInterest,
-  seasonEnd,
   startTalk,
   starterLevels,
   talkBlockedUntil,
@@ -34,12 +32,9 @@ import {
   windowCloseDate,
 } from "../core/transferEngine.js";
 import {
-  acceptProposal,
   completeSigning,
   getMarketCoach,
   recallLoan,
-  rejectProposal,
-  saveProposal,
   saveTalk,
   setListing,
   toggleWatch,
@@ -295,7 +290,7 @@ function priceCell(r) {
   if (l.status === "free") return `<b>Só luvas</b>`;
   if (l.status === "pre") return `<b>Grátis</b> <span class="mu sm">em ${MO[(l.endMonth + 1) % 12]}</span>`;
   const over = r.price > ui.budget.transfer;
-  const b = `<b class="${over ? "over" : ""}" ${over ? 'title="Acima da verba: o caixa pode ficar no vermelho"' : ""}>${eu(r.price)}</b>`;
+  const b = `<b class="${over ? "over" : ""}" ${over ? 'title="Acima da verba: só fecha se o caixa cobrir"' : ""}>${eu(r.price)}</b>`;
   if (l.status === "loan") return `${b}<span class="mu sm"> taxa</span>`;
   const d = Math.round((l.ask / l.value - 1) * 100);
   return `${b}<span class="pv ${d > 0 ? "up" : "dn"}" title="Valor de mercado ${eu(l.value)}">${d > 0 ? "+" : ""}${d}%</span>`;
@@ -323,7 +318,7 @@ function drawBuy() {
   currentRows = filterRows(ui.rows, ui.filters, ui.sort, gainOf);
   drawTabs(plural(currentRows.length, "jogador", "jogadores"));
   const w = ui.weak.map((x) => `<b>${POSITION_GROUP_LABELS[x.group]}</b> (${x.ovr ? `titular com ${x.ovr}` : "ninguém no elenco"})`).join(" e ");
-  $(".mk-body").innerHTML = `<div class="hint">Posições mais fracas do seu elenco: ${w}. Preço em laranja passa da verba: dá para comprar, mas o caixa pode ficar no vermelho.</div>${
+  $(".mk-body").innerHTML = `<div class="hint">Posições mais fracas do seu elenco: ${w}. Preço em laranja passa da verba: dá para comprar se o caixa cobrir o pagamento.</div>${
     currentRows.length ? tableHtml(currentRows) : empty("Nenhum jogador com esses filtros.", "Aumente o preço máximo, diminua o OVR mínimo ou marque outra situação.")
   }`;
 }
@@ -342,7 +337,8 @@ function drawSell() {
   const { coach } = ui;
   const offers = coach.proposals;
   const listed = squad.filter((p) => p && !p.loan && p.transferStatus && p.transferStatus !== "none");
-  const away = coach.market.loansOut;
+  // As saídas novas ficam na mesa; as de saves anteriores, em coach.market.
+  const away = [...coach.market.loansOut, ...(coach.dealDesk?.loans || []).map((l) => ({ ...l, desk: true, games: 0 }))];
   const here = squad.filter((p) => p?.loan);
   const coming = coach.market.preContracts;
   const who = (p) => `<td><div class="pn">${pos(primaryPosition(p))}<b>${esc(p.name)}</b></div></td>`;
@@ -377,7 +373,7 @@ function drawSell() {
     '<th>Jogador</th><th class="c">OVR</th><th>Clube</th><th>Até</th><th class="c">Jogos</th><th class="c">Nota média</th><th></th>',
     away.map((l) => {
       const avg = l.games ? l.noteSum / l.games : 0;
-      return `<tr>${who(l.player)}${ovr(l.player)}<td><span class="cl2">${crest(l.club)}<span>${esc(l.club)}</span></span></td><td class="mu">${day(l.until)}</td><td class="c mu">${l.games}</td><td class="c">${avg ? `<span class="mk-ovr" style="background:${getMatchNoteColor(avg)};color:#05211a">${avg.toFixed(1).replace(".", ",")}</span>` : "–"}</td><td class="r">${btn("Chamar de volta", `data-recall="${l.player.id}"`, "q")}</td></tr>`;
+      return `<tr>${who(l.player)}${ovr(l.player)}<td><span class="cl2">${crest(l.club)}<span>${esc(l.club)}</span></span></td><td class="mu">${day(l.until)}</td><td class="c mu">${l.games}</td><td class="c">${avg ? `<span class="mk-ovr" style="background:${getMatchNoteColor(avg)};color:#05211a">${avg.toFixed(1).replace(".", ",")}</span>` : "–"}</td><td class="r">${l.desk ? "" : btn("Chamar de volta", `data-recall="${l.player.id}"`, "q")}</td></tr>`;
     }),
     "",
     "Nenhum jogador seu está emprestado.",
@@ -491,6 +487,17 @@ function hexSvg(axes) {
     .join("")}</svg>`;
 }
 
+/** Compra vai para a mesa; empréstimo e pré-contrato continuam na janela do Mercado. */
+function dealActions({ p, l }, canTalk, blocked) {
+  const talking = ui.coach.market.talks[p.key]?.log?.length && !blocked;
+  const onDesk = (ui.coach.dealDesk?.deals || []).some((d) => d.kind === "buy" && d.key === p.key);
+  const talk = (label, cls) => btn(talking ? "Continuar negociação" : label, `data-act="talk" ${blocked || !canTalk ? "disabled" : ""}`, cls);
+  if (l.status === "pre") return talk("Propor pré-contrato", "y");
+  const buy = (cls) => btn(onDesk ? "Continuar compra" : "Fazer proposta", `data-act="purchase" ${canTalk ? "" : "disabled"}`, cls);
+  if (!canLoan(l, p)) return buy("y");
+  return l.status === "loan" ? buy("q") + talk("Pedir empréstimo", "y") : talk("Pedir empréstimo", "q") + buy("y");
+}
+
 async function openCard(row, full = false) {
   const { p, l } = row;
   ui.dialog = { kind: "card", row };
@@ -504,7 +511,7 @@ async function openCard(row, full = false) {
   const price = st === "free" ? "Só luvas" : st === "pre" ? `Grátis em ${MO[(l.endMonth + 1) % 12]}` : st === "loan" ? `${eu(l.loanFee)} de taxa` : eu(l.ask);
   const notes = [
     lv == null ? "Você não tem ninguém nessa posição." : `Sobre o seu titular da posição (${lv}): <b>${g > 0 ? `+${g}` : g === 0 ? "igual" : g}</b>.`,
-    over ? "Custa mais que a verba: a compra pode deixar o caixa no vermelho." : "",
+    over ? "Custa mais que a verba. A diretoria avisa, mas não impede: o caixa precisa cobrir o pagamento." : "",
     st === "pre" ? `O contrato acaba em ${monYear(l.endMonth)}: dá para assinar agora e ele chega sem custo de transferência.` : "",
     st === "none" ? "O clube não pôs o jogador à venda, então pede mais caro." : "",
     blocked ? `A conversa foi encerrada. O clube volta a ouvir em ${day(blocked)}.` : "",
@@ -512,7 +519,7 @@ async function openCard(row, full = false) {
   ].filter(Boolean);
   const action = row.free
     ? btn("Contratar sem taxa", `data-free="${esc(row.free)}"`, "y")
-    : btn(ui.coach.market.talks[p.key]?.log?.length && !blocked ? "Continuar negociação" : st === "pre" ? "Propor pré-contrato" : "Fazer proposta", `data-act="talk" ${blocked || !canTalk ? "disabled" : ""}`, "y");
+    : dealActions(row, canTalk, blocked);
   const html = (body, detail) =>
     `${dialogHead(row.free ? "" : crest(p.clubName, p.league, 44), `${esc(p.name)} · ${esc(p.positions.join("/"))}`, `${p.age} anos · ${row.free ? "Sem clube" : `${esc(p.clubName)} · ${esc(getLeagueDisplayName(p.league))}`} · ${STATUS[st][1]}`, `<span class="mk-ovr big ${getOvrBand(p.ovr)}">${p.ovr}</span>`)}
  <div class="bd"><div class="hex">${body.hex}</div><div class="col"><div class="kv">${row.free ? kv("Contrato", "Livre") : kv("Contrato até", monYear(l.endMonth))}${kv("Valor de mercado", eu(l.value))}${kv("Preço pedido", price, over && st !== "pre" ? "over" : "")}${kv("Salário por mês", eu(l.wage))}</div>
@@ -551,9 +558,27 @@ const line = (me, who, text, signal) => {
 };
 const optionsHtml = (list, cur) => list.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? "selected" : ""}>${t}</option>`).join("");
 
+/** Compra definitiva: rodadas, prazo e contrato ficam na mesa de negociação (dealDesk.js). */
+async function openPurchase(row) {
+  const { p, l } = row;
+  const { openNegotiation } = await import("./negotiationView.js");
+  row.full ||= await loadFullPlayer(p);
+  await openNegotiation(null, null, true, { ...row.full, clubFile: p.club, marketAsk: l.ask, marketStatus: l.status });
+}
+async function openDeal(propId) {
+  const prop = ui.coach.proposals.find((x) => x.id === propId);
+  const { openNegotiation } = await import("./negotiationView.js");
+  if (prop) await openNegotiation(prop.playerId, prop.id);
+}
+
+/** Aqui só empréstimo de chegada e pré-contrato, que a mesa não tem. */
 function openTalk(row) {
   const { p, l } = row;
-  const talk = structuredClone(ui.coach.market.talks[p.key]) || startTalk({ key: p.key, listing: l, date: ui.coach.currentDate });
+  const saved = ui.coach.market.talks[p.key];
+  const talk =
+    saved && !(saved.form === "buy" && saved.stage === "club")
+      ? structuredClone(saved)
+      : startTalk({ key: p.key, listing: l, form: l.status === "pre" ? "pre" : "loan", date: ui.coach.currentDate });
   ui.dialog = { kind: "talk", row, talk };
   drawTalk();
 }
@@ -577,7 +602,7 @@ function drawTalk(message = "") {
   let form = "";
   let actions = "";
   if (talk.stage === "club") {
-    const forms = [["buy", "Compra"], ...(canLoan(l, p) ? [["loan", "Empréstimo"], ["loanOption", "Empréstimo com opção"]] : [])];
+    const forms = [["loan", "Empréstimo"], ["loanOption", "Empréstimo com opção"]];
     const start = talk.counter?.value || Math.round(((talk.form === "buy" ? l.ask : l.loanFee) * 0.9) / 50000) * 50000;
     form = `<div class="of"><div class="f"><label for="mkVal">Sua proposta</label><input id="mkVal" inputmode="decimal" value="${eu(start)}"></div><div class="f"><label for="mkForm">Forma</label><select id="mkForm">${optionsHtml(forms, talk.form)}</select></div><div class="f"><label for="mkInst">Pagamento</label><select id="mkInst" ${talk.form === "buy" ? "" : "disabled"}>${optionsHtml([[1, "À vista"], [2, "2 parcelas (6 meses)"]], talk.installments || 1)}</select></div></div>`;
     actions = `${talk.counter ? btn(`Aceitar ${eu(talk.counter.value)}`, 'data-act="takeclub"') : ""}${btn("Desistir", 'data-act="drop"', "q")}${btn("Enviar proposta", 'data-act="sendclub"', "y")}`;
@@ -591,7 +616,7 @@ function drawTalk(message = "") {
   }
   const sub = pre
     ? `Pré-contrato · chega em ${day(arrivalDate(l.endMonth))}, sem custo de transferência`
-    : `Proposta ao ${esc(p.clubName)} · ${l.status === "loan" ? `pedem ${eu(l.loanFee)} pelo empréstimo` : `pedem ${eu(l.ask)}`}`;
+    : `Proposta ao ${esc(p.clubName)} · pedem ${eu(l.loanFee)} pelo empréstimo`;
   const dead = talk.stage === "dead" ? `<div class="aft neg">A conversa acabou. Tente de novo a partir de ${day(talkBlockedUntil(talk))}.</div>` : "";
   openDialog(
     `${dialogHead(crest(p.clubName, p.league, 44), `${esc(p.name)} · ${esc(p.positions[0])}`, sub)}${steps(talk.stage === "club" ? 1 : 2, true)}${talk.stage === "dead" ? "" : patience(talk.stage === "club" ? "do outro clube" : "do jogador", talk.patience, talk.round)}<div class="hs">${log}</div>${dead}${form}<div class="aft" data-after hidden></div>${message ? `<div class="aft neg" role="alert">${message}</div>` : ""}<div class="ac"><span class="nt">${talk.stage === "dead" ? "" : "A resposta sai na hora"}</span>${actions}</div>`,
@@ -630,10 +655,6 @@ function paintAfter() {
     const red = b.cash - cost.now < 0;
     box.className = `aft ${left < 0 || room < 0 ? "neg" : ""}`;
     box.innerHTML = `Se fechar assim: ${left < 0 ? "passa" : "sobram"} <b>${eu(Math.abs(left))}</b> ${left < 0 ? "da verba" : "de verba"} e a folha fica com <b>${eu(room)}</b> por mês${later ? `. Mais <b>${eu(later)}</b> daqui a 6 meses` : ""}.${red ? " O caixa fica no vermelho e a diretoria perde confiança todo mês." : ""}`;
-  } else if (d.kind === "offer") {
-    const value = parseMoney($("#mkVal").value) || d.prop.value;
-    box.className = "aft";
-    box.innerHTML = `Se fechar em ${eu(value)}: o caixa vai para <b>${eu(b.cash + value)}</b> e a folha libera <b>${eu(getPlayerMonthlyWage(d.player))}</b> por mês${d.prop.type === TALK_FORMS.buy ? "" : ` até ${day(seasonEnd(ui.coach.currentDate, ui.coach.calendarType))}`}.`;
   }
   box.hidden = false;
 }
@@ -672,50 +693,6 @@ async function sendPlayer(take) {
   }
   await saveTalk(talk);
   drawTalk();
-}
-
-/* ---------- propostas por jogadores seus ---------- */
-function openOffer(propId, message = "") {
-  const prop = ui.coach.proposals.find((x) => x.id === propId);
-  const player = squad.find((p) => p && p.id === prop?.playerId);
-  if (!prop || !player) return;
-  ui.dialog = { kind: "offer", prop, player };
-  const isLoan = prop.type !== TALK_FORMS.buy;
-  const log = prop.log.length ? prop.log : [{ who: "club", value: prop.value }];
-  openDialog(
-    `${dialogHead(crest(prop.from, "", 44), `${esc(player.name)} · ${esc(primaryPosition(player))}`, `Proposta do ${esc(prop.from)} · responder até ${day(prop.deadline)}`)}${steps(1, false)}${patience("do outro clube", prop.patience, prop.round)}<div class="hs">${log
-      .map((x) => line(x.who === "me", x.who === "me" ? "Você" : "Clube", `${x.who === "me" ? "pede" : "oferece"} <b>${eu(x.value)}</b> · ${esc(prop.type.toLowerCase())}`, x.signal === "aceito" ? "aceito" : x.signal))
-      .join("")}</div>${prop.option ? `<div class="hint">Opção de compra no fim do empréstimo: <b>${eu(prop.option)}</b>.</div>` : ""}<div class="of one"><div class="f"><label for="mkVal">Quanto você pede${isLoan ? " de taxa" : ""}</label><input id="mkVal" inputmode="decimal" value="${eu(prop.value * 1.1)}"></div></div><div class="aft" data-after hidden></div>${message ? `<div class="aft neg" role="alert">${message}</div>` : ""}<div class="ac"><span class="nt">A resposta sai na hora</span>${btn(`Aceitar ${eu(prop.value)}`, 'data-act="takeoffer"')}${btn("Recusar", 'data-act="reject"', "q")}${btn("Enviar pedido", 'data-act="counter"', "y")}</div>`,
-    "",
-    `Proposta por ${player.name}`,
-  );
-  paintAfter();
-}
-
-async function counterOffer() {
-  const { prop } = ui.dialog;
-  const asked = parseMoney($("#mkVal").value);
-  if (asked <= prop.value) return openOffer(prop.id, `Peça mais que ${eu(prop.value)} ou aceite a oferta.`);
-  const res = counterProposal(prop, asked, ui.coach.currentDate);
-  await saveProposal(prop, res === "encerrada");
-  if (res === "encerrada") {
-    closeDialog();
-    await redraw();
-    return showCustomModal(`O <strong>${esc(prop.from)}</strong> desistiu do negócio.`, "alert", "btn-warning");
-  }
-  await refresh();
-  openOffer(prop.id);
-}
-
-async function takeOffer() {
-  const { prop } = ui.dialog;
-  if (!windowOpen()) return openOffer(prop.id, "A janela está fechada.");
-  const res = await acceptProposal(prop.id);
-  if (!res.ok) return openOffer(prop.id, res.error);
-  closeDialog();
-  await redraw();
-  await syncApp();
-  return showCustomModal(res.text, "alert", "btn-primary");
 }
 
 /* ---------- pôr à venda ---------- */
@@ -790,18 +767,12 @@ const ACTIONS = {
     return openCard(row);
   },
   talk: () => openTalk(ui.dialog.row),
+  purchase: () => openPurchase(ui.dialog.row),
   drop: closeDialog,
   sendclub: () => sendClub(false),
   takeclub: () => sendClub(true),
   sendplayer: () => sendPlayer(false),
   takeplayer: () => sendPlayer(true),
-  takeoffer: takeOffer,
-  counter: counterOffer,
-  reject: async () => {
-    await rejectProposal(ui.dialog.prop.id);
-    closeDialog();
-    return redraw();
-  },
   savelist: async () => {
     const id = Number($("#mkWho").value);
     const player = squad.find((p) => p && p.id === id);
@@ -876,7 +847,7 @@ function onClick(e) {
     drawFilters();
     repaint();
   } else if (d.key) guarded(() => openCard(rowByKey(d.key)));
-  else if (d.prop) guarded(async () => openOffer(Number(d.prop)));
+  else if (d.prop) guarded(() => openDeal(Number(d.prop)));
   else if (d.list) guarded(async () => openListing(Number(d.list)));
   else if (d.unlist)
     guarded(async () => {
@@ -970,7 +941,7 @@ function onKey(e) {
 }
 
 let wired = false;
-/** Abre a tela. options: { tab, propId } para chegar direto numa proposta (Inbox). */
+/** Abre a tela. options: { tab } para chegar direto numa aba. */
 export async function openMarket(options = {}) {
   const root = document.getElementById("transferView");
   if (!root?.querySelector(".mk-body")) return;
@@ -983,6 +954,8 @@ export async function openMarket(options = {}) {
   }
   if (options.tab) ui.tab = options.tab;
   try {
+    // A mesa primeiro: é ela que dá o prazo das propostas mostradas em Minhas vendas.
+    await (await import("./negotiationView.js")).syncDesk();
     await refresh();
   } catch (e) {
     console.error("[mercado]", e);
@@ -993,6 +966,5 @@ export async function openMarket(options = {}) {
   drawBudget();
   drawFilters();
   await drawTab();
-  if (options.propId) openOffer(options.propId);
 }
 
