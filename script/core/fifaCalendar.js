@@ -221,3 +221,21 @@ export function getSeasonStartDate(baseYear, calendarType = "europe") {
   const y = Number(baseYear) || 2026;
   return isSouthAmCalendar(calendarType) ? `${y}-01-01` : `${y}-07-01`;
 }
+
+/** Início da temporada seguinte à da liga, ou null se a liga não diz o ano-base. */
+export function getNextSeasonStart(league, coach) {
+  const baseYear = Number(league?.baseYear);
+  if (!baseYear) return null;
+  return getSeasonStartDate(baseYear + 1, coach?.calendarType || (Number(league.startMonth) === 0 ? "br" : "eu"));
+}
+
+/**
+ * Com a temporada do clube encerrada, o relógio para no início da próxima: a
+ * virada leva a data para esse dia, e passar dele faria o tempo voltar.
+ * Datas no formato AAAA-MM-DD; nunca devolve antes de `fromISO`.
+ */
+export function capAtNextSeason(fromISO, toISO, league, coach) {
+  const limit = getNextSeasonStart(league, coach);
+  if (!limit || toISO <= limit) return toISO;
+  return fromISO > limit ? fromISO : limit;
+}

@@ -2592,6 +2592,58 @@ test("Temporada: save legado anuncia antes, restaura backup e repõe o goleiro a
   assert.ok(updated.retiredPlayers.some((p) => p.name === "Atleta 1" && p.nationality === "Brazil"));
 });
 
+test("Temporada encerrada: Data FIFA e amistoso não passam do início da próxima temporada", async () => {
+  const Cal = await import("../script/core/fifaCalendar.js");
+  const AppCore = await import("../script/core/appCore.js");
+  const eu = { baseYear: 2025, startMonth: 7 };
+  const br = { baseYear: 2026, startMonth: 0 };
+  assert.equal(Cal.capAtNextSeason("2026-06-27", "2026-07-04", eu, { calendarType: "eu" }), "2026-07-01");
+  assert.equal(Cal.capAtNextSeason("2026-05-16", "2026-05-23", eu, { calendarType: "eu" }), "2026-05-23");
+  assert.equal(Cal.capAtNextSeason("2026-12-14", "2027-01-04", br, { calendarType: "br" }), "2027-01-01");
+  assert.equal(Cal.capAtNextSeason("2026-07-11", "2026-07-18", eu, { calendarType: "eu" }), "2026-07-11", "save já adiantado não volta");
+  assert.equal(Cal.capAtNextSeason("2026-06-27", "2026-07-04", null, {}), "2026-07-04", "sem liga, sem limite");
+
+  const play = async (compType) => {
+    await StorageMod.clearAll();
+    await StorageMod.createSlot("Fim", "eu.json", "Clube");
+    await StorageMod.saveCoachInfo({ careerSeed: 5, currentDate: "2026-06-27", calendarType: "eu", teamFile: "eu.json" });
+    await StorageMod.saveSquad(Array.from({ length: 11 }, (_, i) => ({ id: i + 1, name: "Atleta " + i, ovr: 70, age: 24, aptitude: [i ? "MC" : "GOL"], number: i + 1 })));
+    await StorageMod.saveLeagueData({ ...eu, currentRound: 39, divisions: [] });
+    assert.equal(await AppCore.initSystem(), true);
+    await AppCore.applyMatchResults({ 1: 7 }, [], [], [], [], [], {}, compType);
+    return (await StorageMod.getCoachInfo()).currentDate;
+  };
+  assert.equal(await play("friendly"), "2026-07-01");
+  assert.equal(await play("league"), "2026-07-04", "jogo oficial segue o calendário normal");
+
+  const sim = fs.readFileSync(path.resolve(__dirname, "../script/simulation/simCore.js"), "utf8");
+  assert.match(sim, /seasonOver\s*\?\s*capAtNextSeason\(/, "Data FIFA usa o limite");
+  assert.ok(sim.indexOf("coachInfo.currentDate >= nextSeasonStart") < sim.indexOf("await openFIFAMatchSimulation("), "aviso vem antes da Data FIFA");
+});
+
+test("Base: jovem não repete nome de quem está no clube, emprestado ou da mesma fornada", async () => {
+  const AppCore = await import("../script/core/appCore.js");
+  const first = ["André", "Bruno", "Daniel", "Gabriel", "Hugo", "Lucas", "Mateus", "Rafael", "Tiago", "Tomás"];
+  const last = ["Alves", "Costa", "Dias", "Lima", "Martins", "Mendes", "Rocha", "Silva", "Sousa", "Vieira"];
+  const names = first.flatMap((f) => last.map((l) => f + " " + l));
+  const free = [7, 38, 61, 99].map((i) => names[i]);
+  const taken = names.filter((n) => !free.includes(n));
+  const mk = (name, i) => ({ id: i + 1, name, ovr: 70, age: 24, aptitude: [i < 2 ? "GOL" : "MC"], number: (i % 98) + 1 });
+  for (const seed of [1, 2, 3]) {
+    await StorageMod.clearAll();
+    await StorageMod.createSlot("Nomes", "eu.json", "Clube");
+    await StorageMod.saveCoachInfo({
+      careerSeed: seed, currentDate: "2026-05-31", calendarType: "eu",
+      market: { loansOut: [{ player: { ...mk(free[0], 500) }, club: "X", since: "2026-01-01", until: "2027-06-30", option: 0, games: 0, noteSum: 0 }] },
+    });
+    await StorageMod.saveSquad(taken.map(mk));
+    assert.equal(await AppCore.initSystem(), true);
+    await AppCore.advanceSeason({ showModal: false, league: { baseYear: 2025, startMonth: 7, gender: "male" } });
+    const promoted = (await StorageMod.getSquad()).filter((p) => p.academyPotential).map((p) => p.name);
+    assert.deepEqual([...promoted].sort(), free.slice(1).sort(), "semente " + seed);
+  }
+});
+
 test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na ficha", async (t) => {
   const AppCore = await import("../script/core/appCore.js");
   const Render = await import("../script/ui/render.js");

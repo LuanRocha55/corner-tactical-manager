@@ -36,7 +36,7 @@ import { advanceContracts, closeContractsSeason } from "./clubContracts.js";
 import { checkRolePromises } from "./rolePromises.js";
 import { getLeagueInfo } from "./leagueCatalog.js";
 import { formatNationalityPt } from "./i18nPtBr.js";
-import { advanceAfterMatch, getSeasonStartDate } from "./fifaCalendar.js";
+import { advanceAfterMatch, capAtNextSeason, getSeasonStartDate } from "./fifaCalendar.js";
 import { dbgToast } from "../ui/uiUtils.js";
 import {
   migrateSquadGroups,
@@ -545,6 +545,11 @@ export async function applyMatchResults(
       // Liga = fim de semana (fecha a semana); Copa/continental = meio de semana.
       const step = advanceAfterMatch(coach, compType);
       d.setDate(d.getDate() + step.days);
+      // Amistoso só existe sem jogo oficial pela frente: não passa da próxima temporada.
+      if (compType === "friendly") {
+        const capped = capAtNextSeason(coach.currentDate, toGameDateStr(d), await Storage.getLeagueData(), coach);
+        d.setTime(parseGameDate(capped).getTime());
+      }
       coach.currentDate = toGameDateStr(d);
       const monthsToClose = Math.max(0, Math.min(12, monthIdx(d) - lastClosed));
       coach.lastClosedMonthIdx = monthIdx(d);
@@ -1010,7 +1015,18 @@ const ACADEMY_FIRST_NAMES = {
 };
 const ACADEMY_LAST_NAMES = ["Alves", "Costa", "Dias", "Lima", "Martins", "Mendes", "Rocha", "Silva", "Sousa", "Vieira"];
 
-function promoteAcademyPlayers(roster, retired, year, gender, clubCountry = "") {
+/** Nome sorteado ou, se alguém do clube já usa, a próxima combinação livre (sem gastar sorteio). */
+function freeAcademyName(first, last, firstNames, usedNames) {
+  const all = firstNames.flatMap((f) => ACADEMY_LAST_NAMES.map((l) => f + " " + l));
+  const start = all.indexOf(first + " " + last);
+  for (let i = 0; i < all.length; i++) {
+    const name = all[(start + i) % all.length];
+    if (!usedNames.has(normalizeStr(name))) return name;
+  }
+  return all[start];
+}
+
+function promoteAcademyPlayers(roster, retired, year, gender, clubCountry = "", awayPlayers = []) {
   const retiredSet = new Set(retired);
   const active = roster.filter((p) => !retiredSet.has(p));
   // Jovem da base é do país do clube, não do aposentado que repõe: usa a dica
@@ -1029,6 +1045,7 @@ function promoteAcademyPlayers(roster, retired, year, gender, clubCountry = "") 
   // não da média do elenco inteiro, que os reservas puxam para baixo.
   const averageOvr = calculateClubAverageOvr(roster);
   const usedNumbers = new Set(active.map((p) => Number(p.number)));
+  const usedNames = new Set([...roster, ...awayPlayers].map((p) => normalizeStr(p?.name || "")));
   let nextId = Math.max(0, ...roster.map((p) => Number(p.id) || 0)) + 1;
 
   const vacancies = retired.map((player) => {
@@ -1074,9 +1091,11 @@ function promoteAcademyPlayers(roster, retired, year, gender, clubCountry = "") 
     let number = 1;
     while (usedNumbers.has(number) && number < 99) number++;
     usedNumbers.add(number);
+    const name = freeAcademyName(rng.pick(firstNames), rng.pick(ACADEMY_LAST_NAMES), firstNames, usedNames);
+    usedNames.add(normalizeStr(name));
     const player = normalizePlayer({
       id: nextId++,
-      name: rng.pick(firstNames) + " " + rng.pick(ACADEMY_LAST_NAMES),
+      name,
       nationality: fromAcademy ? clubNationality : vacancy?.player?.nationality || clubNationality,
       number, age, ovr, stats,
       aptitude: expandAptitudes([position]),
@@ -1232,7 +1251,10 @@ function buildSeasonRollover(year, league, coach) {
   const catalogCountry = leagueNameForCountry ? getLeagueInfo(leagueNameForCountry).country : "";
   const clubCountry = (typeof league?.country === "string" && league.country) ||
     (catalogCountry && !["América do Sul", "Europa", "Internacional"].includes(catalogCountry) ? catalogCountry : "");
-  const { nextSquad, promoted, emergency } = promoteAcademyPlayers(roster, retired, nextYear, league?.gender, clubCountry);
+  const { nextSquad, promoted, emergency } = promoteAcademyPlayers(
+    roster, retired, nextYear, league?.gender, clubCountry,
+    [...(coach?.market?.loansOut || []), ...(coach?.dealDesk?.loans || [])].map((l) => l.player),
+  );
   for (const p of promoted) {
     evolutionLog.push(`<svg class="ui-svg-icon" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21V11M12 13c-4 0-7-2.5-7-6 3.5 0 7 2 7 6zM12 11c0-4 3-6.5 7-6.5 0 3.5-3 6.5-7 6.5z" fill="none" stroke="var(--accent, #2ee59d)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> <strong>` + escapeHtml(p.name) + "</strong> subiu da base (" + p.aptitude[0] + ").");
   }

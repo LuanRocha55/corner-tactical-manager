@@ -91,7 +91,7 @@ import {
 } from "./simTactics.js";
 import { getEfootballPosition } from "../tactics/pitchTactics.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "../ui/teams.js";
-import { getFIFAEvent, advanceAfterFIFAWindow } from "../core/fifaCalendar.js";
+import { getFIFAEvent, advanceAfterFIFAWindow, capAtNextSeason, getNextSeasonStart } from "../core/fifaCalendar.js";
 import {
   parseGameDate,
   toGameDateStr,
@@ -161,6 +161,23 @@ export async function openMatchSimulation(options = {}) {
       : {};
   try {
   const coachInfo = await Storage.getCoachInfo();
+  // Clube sem jogos pela frente e já no dia da próxima temporada: nada mais a
+  // jogar neste ano, nem Data FIFA nem amistoso.
+  const seasonLeague = await Storage.getLeagueData();
+  const nextSeasonStart = getNextSeasonStart(seasonLeague, coachInfo);
+  if (
+    nextSeasonStart &&
+    coachInfo?.teamFile &&
+    coachInfo.currentDate >= nextSeasonStart &&
+    !getNextUserFixture(seasonLeague, coachInfo.teamFile, coachInfo)
+  ) {
+    showCustomModal(
+      "A temporada do clube terminou. Para continuar, abra a aba Liga e clique em Avançar temporada.",
+      "alert",
+      "btn-primary",
+    );
+    return;
+  }
   const fifaEvent = getFIFAEvent(coachInfo?.currentDate, coachInfo?.calendarType || "europe");
   if (fifaEvent) {
     await openFIFAMatchSimulation(fifaEvent, coachInfo);
@@ -5449,7 +5466,12 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     const d = parseGameDate(coachInfo.currentDate);
     const advanceDays = advanceAfterFIFAWindow(coachInfo, isTournament);
     d.setDate(d.getDate() + advanceDays);
-    coachInfo.currentDate = toGameDateStr(d);
+    const dutyLeague = await Storage.getLeagueData();
+    const seasonOver =
+      dutyLeague && coachInfo.teamFile && !getNextUserFixture(dutyLeague, coachInfo.teamFile, coachInfo);
+    coachInfo.currentDate = seasonOver
+      ? capAtNextSeason(coachInfo.currentDate, toGameDateStr(d), dutyLeague, coachInfo)
+      : toGameDateStr(d);
     coachInfo.trainingUsed = false;
     await advanceMarketAndSave(coachInfo, saveToLocal);
 
