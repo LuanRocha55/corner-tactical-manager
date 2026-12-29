@@ -3,6 +3,7 @@
 // save em core/transferMarket.js; aqui só se desenha e se leem os campos.
 import { squad } from "../core/appCore.js";
 import { escapeHtml, getPlayerMarketValue, isTransferWindowOpen, normalizeStr, parseGameDate } from "../core/appUtils.js";
+import { BUY_FORMS, formOf } from "../core/dealDesk.js";
 import { getPlayerMonthlyWage } from "../core/financeEngine.js";
 import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 import { loadFullPlayer, loadMarketPlayers, loadWorldTransfers, squadLimitReason } from "../core/marketData.js";
@@ -19,13 +20,13 @@ import {
   canLoan,
   daysBetween,
   dealCost,
+  legacyTalk,
   marketBudget,
   offerToClub,
   offerToPlayer,
   playerDemand,
   positionGroup,
   saleInterest,
-  startTalk,
   starterLevels,
   talkBlockedUntil,
   weakestPositions,
@@ -487,13 +488,17 @@ function hexSvg(axes) {
     .join("")}</svg>`;
 }
 
-/** Compra vai para a mesa; empréstimo e pré-contrato continuam na janela do Mercado. */
+/** Compra, empréstimo e pré-contrato vão para a mesa de negociação (dealDesk.js). */
 function dealActions({ p, l }, canTalk, blocked) {
-  const talking = ui.coach.market.talks[p.key]?.log?.length && !blocked;
-  const onDesk = (ui.coach.dealDesk?.deals || []).some((d) => d.kind === "buy" && d.key === p.key);
+  const onDesk = (ui.coach.dealDesk?.deals || []).find((d) => d.kind === "buy" && d.key === p.key);
+  // Uma conversa por jogador: a que já está na mesa continua, seja qual for a forma.
+  if (onDesk) return btn("Continuar negociação", 'data-act="purchase"', "y");
+  const talking = legacyTalk(ui.coach.market, p.key) && !blocked;
   const talk = (label, cls) => btn(talking ? "Continuar negociação" : label, `data-act="talk" ${blocked || !canTalk ? "disabled" : ""}`, cls);
+  // Conversa de save antigo (inclusive compra já com o jogador) termina na janela antiga.
+  if (talking) return talk("", "y");
   if (l.status === "pre") return talk("Propor pré-contrato", "y");
-  const buy = (cls) => btn(onDesk ? "Continuar compra" : "Fazer proposta", `data-act="purchase" ${canTalk ? "" : "disabled"}`, cls);
+  const buy = (cls) => btn("Fazer proposta", `data-act="purchase" ${canTalk ? "" : "disabled"}`, cls);
   if (!canLoan(l, p)) return buy("y");
   return l.status === "loan" ? buy("q") + talk("Pedir empréstimo", "y") : talk("Pedir empréstimo", "q") + buy("y");
 }
@@ -509,11 +514,13 @@ async function openCard(row, full = false) {
   const blocked = talkBlockedUntil(ui.coach.market.talks[p.key]);
   const canTalk = windowOpen() || st === "pre" || st === "free";
   const price = st === "free" ? "Só luvas" : st === "pre" ? `Grátis em ${MO[(l.endMonth + 1) % 12]}` : st === "loan" ? `${eu(l.loanFee)} de taxa` : eu(l.ask);
+  const onDesk = (ui.coach.dealDesk?.deals || []).find((d) => d.kind === "buy" && d.key === p.key);
   const notes = [
     lv == null ? "Você não tem ninguém nessa posição." : `Sobre o seu titular da posição (${lv}): <b>${g > 0 ? `+${g}` : g === 0 ? "igual" : g}</b>.`,
     over ? "Custa mais que a verba: a compra pode deixar o caixa no vermelho." : "",
     st === "pre" ? `O contrato acaba em ${monYear(l.endMonth)}: dá para assinar agora e ele chega sem custo de transferência.` : "",
     st === "none" ? "O clube não pôs o jogador à venda, então pede mais caro." : "",
+    onDesk ? `Já há uma negociação de ${BUY_FORMS[formOf(onDesk)].toLowerCase()} na mesa: ela continua nessa forma.` : "",
     blocked ? `A conversa foi encerrada. O clube volta a ouvir em ${day(blocked)}.` : "",
     !canTalk ? "A janela está fechada." : "",
   ].filter(Boolean);
@@ -558,12 +565,23 @@ const line = (me, who, text, signal) => {
 };
 const optionsHtml = (list, cur) => list.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? "selected" : ""}>${t}</option>`).join("");
 
-/** Compra definitiva: rodadas, prazo e contrato ficam na mesa de negociação (dealDesk.js). */
-async function openPurchase(row) {
+/**
+ * Rodadas, prazo e contrato ficam na mesa de negociação (dealDesk.js), em qualquer forma:
+ * "cash" (compra definitiva), "loan"/"loanOption" (empréstimo) ou "pre" (pré-contrato).
+ */
+async function openPurchase(row, form = "cash") {
   const { p, l } = row;
   const { openNegotiation } = await import("./negotiationView.js");
-  row.full ||= await loadFullPlayer(p);
-  await openNegotiation(null, null, true, { ...row.full, clubFile: p.club, marketAsk: l.ask, marketStatus: l.status });
+  try {
+    row.full ||= await loadFullPlayer(p);
+  } catch (e) {
+    console.error("[mercado] negociação:", e?.message);
+    const box = $(".mk-ov .aft");
+    if (box) box.textContent = "Não foi possível carregar os dados do jogador. Tente de novo.";
+    return;
+  }
+  const listing = { loanFee: l.loanFee, optionValue: l.optionValue, wage: l.wage, endMonth: l.endMonth, ovr: p.ovr, clubOvr: p.clubOvr, avgOvr: ui.myAvg() };
+  await openNegotiation(null, null, true, { ...row.full, clubFile: p.club, marketAsk: l.ask, marketStatus: l.status }, { form, listing });
 }
 async function openDeal(propId) {
   const prop = ui.coach.proposals.find((x) => x.id === propId);
@@ -571,15 +589,15 @@ async function openDeal(propId) {
   if (prop) await openNegotiation(prop.playerId, prop.id);
 }
 
-/** Aqui só empréstimo de chegada e pré-contrato, que a mesa não tem. */
+/**
+ * Empréstimo de chegada e pré-contrato abrem a mesa, como a compra. A janela pequena
+ * só segue para a conversa que um save antigo deixou em andamento em market.talks.
+ */
 function openTalk(row) {
   const { p, l } = row;
-  const saved = ui.coach.market.talks[p.key];
-  const talk =
-    saved && !(saved.form === "buy" && saved.stage === "club")
-      ? structuredClone(saved)
-      : startTalk({ key: p.key, listing: l, form: l.status === "pre" ? "pre" : "loan", date: ui.coach.currentDate });
-  ui.dialog = { kind: "talk", row, talk };
+  const saved = legacyTalk(ui.coach.market, p.key);
+  if (!saved) return openPurchase(row, l.status === "pre" ? "pre" : "loan");
+  ui.dialog = { kind: "talk", row, talk: structuredClone(saved) };
   drawTalk();
 }
 

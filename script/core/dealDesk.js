@@ -25,7 +25,7 @@ import { TRANSFER_BAN_TEXT, isTransferBanned } from "./federation.js";
 import { describeRolePromise } from "./rolePromises.js";
 import { careerRNG } from "./rng.js";
 import { groupForNewSigning } from "./squadGroups.js";
-import { addHistory, marketBudget, nextPlayerId } from "./transferEngine.js";
+import { TALK_COOLDOWN_DAYS, addHistory, arrivalDate, ensureMarketState, marketBudget, nextPlayerId, playerDemand } from "./transferEngine.js";
 
 export const ROUNDS = 3; // rodadas = paciência do outro lado
 export const REPLY_DAYS = 1; // a resposta chega no dia seguinte
@@ -36,6 +36,12 @@ export const GOAL_MATCHES = 20; // meta do bônus
 export const ROLES = ["reserva", "rotacao", "titular"];
 export const FORMS = { cash: "Compra definitiva", loanOption: "Empréstimo com opção de compra", loan: "Empréstimo até o fim da temporada" };
 const HISTORY_TYPE = { cash: "Compra", loan: "Empréstimo", loanOption: "Empréstimo com opção" };
+/** Formas de chegada pela mesa: a compra de sempre, empréstimo (com ou sem opção) e pré-contrato. */
+export const BUY_FORMS = { cash: "Compra definitiva", loan: "Empréstimo até o fim da temporada", loanOption: "Empréstimo com opção de compra", pre: "Pré-contrato" };
+const PRE_WAGE = 1.1; // quem assina pré-contrato pede 10% a mais, como no Mercado antigo
+const PRE_SIGNING = 4; // luvas do pré-contrato: 4 salários da lista
+const LOAN_MONTHS = 12; // contrato de quem chega emprestado, como no Mercado antigo
+const LOAN_OPTION_ASK = 0.8; // com opção de compra, o clube pede 80% da taxa do empréstimo
 const INSTALLMENT_MONTHS = 6;
 const WAGE_RATE = 0.0045; // mesma proporção de getPlayerMonthlyWage
 const MIN_WAGE = 15000;
@@ -239,15 +245,31 @@ function takeFromSquad(squad, playerId) {
   return player;
 }
 
+/**
+ * Até quando a conversa encerrada fica bloqueada. Pré-contrato não depende da janela:
+ * fica o prazo do Mercado antigo (TALK_COOLDOWN_DAYS), ou até o fim da janela, o que for depois.
+ */
+function blockUntil(coach, deal) {
+  const end = windowEnd(coach.currentDate, cal(coach));
+  if (formOf(deal) !== "pre") return end;
+  const cooldown = addDays(coach.currentDate, TALK_COOLDOWN_DAYS - 1);
+  return end && end > cooldown ? end : cooldown;
+}
+/** Encerra a conversa; devolve até quando ela ficou bloqueada (ou null). */
 function closeDeal(coach, deal, { block = true } = {}) {
   const desk = ensureDesk(coach);
   desk.deals = desk.deals.filter((d) => d.id !== deal.id);
   if (deal.proposalId) coach.proposals = (coach.proposals || []).filter((p) => p.id !== deal.proposalId);
-  if (block) {
-    const until = windowEnd(coach.currentDate, cal(coach));
-    if (until) desk.blocks.push({ club: deal.club, key: deal.kind === "sell" ? ownKey(deal.playerId) : deal.key, until });
-  }
+  if (!block) return null;
+  const until = blockUntil(coach, deal);
+  if (until) desk.blocks.push({ club: deal.club, key: deal.kind === "sell" ? ownKey(deal.playerId) : deal.key, until });
+  return until;
 }
+/** Quando a conversa encerrada pode recomeçar, para as mensagens. */
+const retakeText = (deal, until) =>
+  formOf(deal) === "pre" && until
+    ? `A conversa pode ser retomada a partir de ${formatGameDateShort(addDays(until, 1))}.`
+    : "A conversa só pode ser retomada na próxima janela.";
 
 function completeSale(coach, squad, deal, date, out) {
   const desk = ensureDesk(coach);
@@ -331,43 +353,101 @@ function registerExtras(coach, deal, player, extra, date) {
 
 // ------------------------------------------------------------ Comprar
 
-/** Rascunho de compra; só entra no save quando a primeira oferta é enviada. */
-export function draftPurchase(coach, player) {
+/** Forma de uma compra; negociações de saves antigos são todas compra definitiva. */
+export const formOf = (deal) => deal?.form || "cash";
+export const isLoanForm = (form) => form === "loan" || form === "loanOption";
+const preFee = () => ({ value: 0, form: "pre", payment: "one", extra: { id: "none" } });
+
+/**
+ * Rascunho de compra; só entra no save quando a primeira oferta é enviada.
+ * form: "cash" (padrão), "loan", "loanOption" ou "pre". Empréstimo e pré-contrato
+ * precisam da linha do Mercado: listing { loanFee, optionValue, wage, endMonth }.
+ * O pré-contrato já começa com o jogador, e o papel pedido sai do seu elenco (squad).
+ */
+export function draftPurchase(coach, player, { form = "cash", listing = null, squad = [] } = {}) {
   const desk = ensureDesk(coach);
   const key = marketKey(player);
   const current = desk.deals.find((d) => d.kind === "buy" && d.key === key);
   if (current) return { deal: current };
-  if ((coach.signedPlayers || []).includes(key)) return { error: `${player.name} já foi contratado pelo seu clube.` };
+  if (!BUY_FORMS[form]) return { error: "Forma de negociação desconhecida." };
+  if (form !== "cash" && !listing) return { error: "Faltam os dados do Mercado para esta negociação." };
+  if ((coach.signedPlayers || []).includes(key) || (coach.market?.preContracts || []).some((c) => c.key === key)) {
+    return { error: `${player.name} já fechou com o seu clube.` };
+  }
   if (isTransferBanned(coach)) return { error: TRANSFER_BAN_TEXT };
-  if (!isTransferWindowOpen(coach.currentDate, cal(coach))) return { error: "A janela de transferências está fechada." };
+  // Pré-contrato é com o jogador: vale com a janela fechada.
+  if (form !== "pre" && !isTransferWindowOpen(coach.currentDate, cal(coach))) return { error: "A janela de transferências está fechada." };
   const club = player.clubName || "Clube";
   if (isBlocked(desk, club, key, coach.currentDate)) {
+    if (form === "pre") {
+      const until = desk.blocks.filter((b) => b.key === key && normalizeStr(b.club) === normalizeStr(club)).map((b) => b.until).sort().pop();
+      return { error: `${player.name} encerrou a conversa. Dá para tentar de novo a partir de ${formatGameDateShort(addDays(until, 1))}.` };
+    }
     return { error: `O ${club} encerrou a conversa por ${player.name} até o fim desta janela.` };
   }
   const { computedOvr, computedMarketValue, ...snapshot } = player;
   if (!snapshot.ovr && computedOvr) snapshot.ovr = computedOvr;
   snapshot.marketValue = getPlayerMarketValue(player) || computedMarketValue;
-  return {
-    deal: {
-      id: `c${key}-${coach.currentDate}`,
-      kind: "buy",
-      stage: "club",
-      state: "draft",
-      key,
-      player: snapshot,
-      name: player.name,
-      club,
-      patience: ROUNDS,
-      offer: null, // o que o clube pede, quando já pediu
-      steps: [],
-      openedAt: coach.currentDate,
-    },
+  const deal = {
+    id: `c${key}-${coach.currentDate}`,
+    kind: "buy",
+    stage: "club",
+    state: "draft",
+    key,
+    player: snapshot,
+    name: player.name,
+    club,
+    patience: ROUNDS,
+    offer: null, // o que o clube pede, quando já pediu
+    steps: [],
+    openedAt: coach.currentDate,
   };
+  if (form === "cash") return { deal };
+  deal.form = form;
+  // Pedido e interesse do jogador seguem o Mercado antigo (transferEngine.playerDemand).
+  const valid = squad.filter(Boolean);
+  const avgOvr = valid.length ? valid.reduce((sum, p) => sum + ovrOf(p), 0) / valid.length : ovrOf(snapshot);
+  deal.market = {
+    wage: Number(listing.wage) || getPlayerMonthlyWage(snapshot),
+    ovr: Number(listing.ovr) || ovrOf(snapshot),
+    clubOvr: Number(listing.clubOvr) || Number(listing.ovr) || ovrOf(snapshot),
+    avgOvr: Number(listing.avgOvr) || avgOvr,
+  };
+  if (isLoanForm(form)) {
+    const fee = Number(listing.loanFee);
+    if (!(fee > 0)) return { error: "O clube não informou a taxa do empréstimo." };
+    deal.loanFee = fee;
+    deal.option = Math.max(0, Math.round(Number(listing.optionValue) || 0)); // fixa, não se negocia
+    return { deal };
+  }
+  // Pré-contrato: sem taxa entre clubes, a conversa começa com o jogador.
+  const endMonth = Number(listing.endMonth);
+  if (!Number.isFinite(endMonth)) return { error: "Falta a data de fim do contrato do jogador." };
+  deal.arrives = arrivalDate(endMonth);
+  deal.signing = Math.round(deal.market.wage * PRE_SIGNING);
+  deal.agreed = preFee();
+  openPlayerStage(coach, squad, deal, coach.currentDate);
+  deal.state = "draft";
+  return { deal };
+}
+
+/** Preço público do clube na forma negociada: o da lista ou a taxa do empréstimo. */
+export function clubAsk(deal) {
+  const form = formOf(deal);
+  if (form === "loan") return deal.loanFee;
+  if (form === "loanOption") return Math.round(deal.loanFee * LOAN_OPTION_ASK);
+  return Number(deal.player.marketAsk) || 0;
+}
+/** O que sai do caixa entre clubes no acerto (compra) ou entra (venda). Pré-contrato: nada. */
+export function dealCash(deal, terms) {
+  const form = formOf(deal);
+  if (deal.kind !== "buy" || form === "cash") return upfront(terms);
+  return form === "pre" ? 0 : Math.round(Number(terms.value) || 0);
 }
 
 /** Piso secreto do clube vendedor, fixo para a negociação. Vindo do Mercado, parte do preço pedido na lista. */
 function sellerFloor(deal) {
-  const ask = Number(deal.player.marketAsk) || 0;
+  const ask = clubAsk(deal);
   if (ask > 0) {
     const slack = careerRNG("deal-floor", deal.id).float(0.87, 0.97);
     return ask * (deal.player.marketStatus === "none" ? Math.max(slack, 0.94) : slack);
@@ -389,34 +469,79 @@ function openPlayerStage(coach, squad, deal, date) {
   const rng = careerRNG("deal-agent", deal.id);
   const wage = getPlayerMonthlyWage(p);
   const age = Number(p.age) || 25;
+  const form = formOf(deal);
   deal.fee = deal.agreed;
   deal.stage = "player";
   deal.state = "yours";
   deal.patience = ROUNDS;
   deal.deadline = addDays(date, AGREEMENT_DAYS);
   deal.wageNow = wage;
+  // Empréstimo e pré-contrato: o mesmo pedido e o mesmo interesse do Mercado antigo.
+  const old = deal.market ? marketDemand(deal) : null;
+  if (old) deal.interest = old.interest;
   deal.demand = {
-    wage: nice(Math.max(MIN_WAGE, wage * rng.float(1.2, 1.55))),
-    years: age <= 22 ? 5 : age <= 28 ? 4 : age <= 31 ? 3 : 2,
+    wage: old ? old.wage : nice(Math.max(MIN_WAGE, wage * rng.float(1.2, 1.55) * (form === "pre" ? PRE_WAGE : 1))),
+    // Empréstimo vai até o fim da temporada: não tem anos de contrato.
+    years: isLoanForm(form) ? 0 : age <= 22 ? 5 : age <= 28 ? 4 : age <= 31 ? 3 : 2,
     role: expectedRole(squad, p),
   };
   deal.firstWage = deal.demand.wage;
   step(deal, date, "agent", deal.demand.wage, { years: deal.demand.years, role: deal.demand.role });
 }
+/** Pedido do Mercado antigo; a chave é a do jogador e a meia-temporada da abertura, como lá. */
+function marketDemand(deal) {
+  const m = deal.market;
+  return playerDemand({ key: deal.key, date: deal.openedAt, form: formOf(deal) }, { wage: m.wage }, { ovr: m.ovr, clubOvr: m.clubOvr }, { avgOvr: m.avgOvr });
+}
+export const REFUSAL_TEXT = "Não quero jogar nesse nível agora.";
 function agentScore(deal, terms) {
   const { years, role } = deal.demand;
+  if (deal.market) {
+    // Regra do Mercado antigo: fecha com 97% do pedido; veterano vale mais o contrato longo.
+    const age = Number(deal.player.age) || 25;
+    const term = isLoanForm(formOf(deal)) ? 1 : age >= 30 && terms.years >= 3 ? 1.05 : 1;
+    const gap = ROLES.indexOf(terms.role) - ROLES.indexOf(role);
+    return (terms.wage * term) / (deal.firstWage * 0.97) + (gap < 0 ? gap * 0.14 : 0);
+  }
   // O piso vem do primeiro pedido: baixar o pedido não baixa o piso.
   const floor = Math.max(MIN_WAGE, deal.firstWage * careerRNG("deal-agent-floor", deal.id).float(0.8, 0.92));
   const roleGap = ROLES.indexOf(terms.role) - ROLES.indexOf(role);
   return terms.wage / floor + (roleGap < 0 ? roleGap * 0.14 : Math.min(1, roleGap) * 0.03) - Math.abs(terms.years - years) * 0.04;
 }
 
+/** Pré-contrato assinado: as luvas saem hoje e o jogador chega quando o contrato dele acabar. */
+function completePreContract(coach, deal, terms, date, out) {
+  const cost = deal.signing || 0;
+  const m = ensureMarketState(coach);
+  // Já assinado numa gravação anterior: não paga de novo.
+  if (!m.preContracts.some((c) => c.key === deal.key)) {
+    const { clubFile, clubName, computedOvr, computedMarketValue, marketAsk, marketStatus, ...source } = deal.player;
+    m.preContracts.push({ key: deal.key, player: source, from: deal.club, arrives: deal.arrives, contract: { wage: terms.wage, months: terms.years * 12, signing: cost }, role: terms.role });
+    if (cost > 0) pay(coach, date, `Luvas do pré-contrato: ${deal.name}`, -cost);
+  }
+  delete m.talks[deal.key];
+  m.watch = m.watch.filter((w) => w.key !== deal.key);
+  closeDeal(coach, deal, { block: false });
+  out.messages.push(message(deal, date, "assinou", {
+    icon: "file-signature",
+    title: `Pré-contrato: ${escapeHtml(deal.name)}`,
+    desc: `Chega do ${escapeHtml(deal.club)} em ${formatGameDateShort(deal.arrives)}.`,
+    longDesc: `<strong>${escapeHtml(deal.name)}</strong> assinou pré-contrato por ${terms.years} anos, com salário de <strong>${moneyText(terms.wage)}</strong> por mês, e chega do <strong>${escapeHtml(deal.club)}</strong> em ${formatGameDateShort(deal.arrives)}, sem taxa de transferência. Saíram <strong>${moneyText(cost)}</strong> de luvas do caixa.`,
+    actionLabel: "VER FINANÇAS",
+    actionView: "finance",
+  }));
+  return { ok: true };
+}
+
 function completeSigning(coach, squad, deal, terms, date, out) {
   const desk = ensureDesk(coach);
   const fee = deal.fee;
-  const cost = upfront(fee);
+  const form = formOf(deal);
+  const loan = isLoanForm(form);
+  const cost = dealCash(deal, fee) + (deal.signing || 0);
   // O caixa pode ficar no vermelho até o limite de crédito, como no resto do Mercado.
   if (cost > marketBudget(coach, squad).spendable) return { ok: false, reason: `O caixa e o crédito não cobrem ${moneyText(cost)}.` };
+  if (form === "pre") return completePreContract(coach, deal, terms, date, out);
   // Já entrou no elenco numa gravação anterior: não paga nem inscreve de novo.
   if (!squad.some((p) => p?.dealId === deal.id)) {
     const { clubFile, clubName, computedOvr, computedMarketValue, marketAsk, marketStatus, ...clean } = deal.player;
@@ -435,16 +560,18 @@ function completeSigning(coach, squad, deal, terms, date, out) {
       fitness: 100,
       form: 0,
       transferStatus: "none",
-      contractMonths: terms.years * 12,
+      contractMonths: loan ? LOAN_MONTHS : terms.years * 12,
       promisedRole: terms.role,
       wageMultiplier: terms.wage / Math.max(1, getPlayerMarketValue(clean) * WAGE_RATE),
       number,
       matchesPlayed: 0,
       ratingHistory: clean.ratingHistory || [],
+      // Mesmo formato do Mercado antigo: o fim do empréstimo é tratado em processMarketTick.
+      ...(loan ? { loan: { key: deal.key, from: deal.club, fromFile: deal.player.clubFile || null, since: date, until: seasonEnd(date, cal(coach)), option: form === "loanOption" ? deal.option || 0 : 0 } } : {}),
     });
     out.squadChanged = true;
   }
-  pay(coach, date, `Contratação de ${deal.name} (${deal.club})${fee.payment === "two" ? ", 1ª parcela" : ""}`, -cost);
+  pay(coach, date, `${loan ? "Empréstimo" : "Contratação"} de ${deal.name} (${deal.club})${fee.payment === "two" ? ", 1ª parcela" : ""}`, -cost);
   if (fee.payment === "two") {
     desk.payables.push({ id: deal.id, name: deal.name, club: deal.club, amount: fee.value - cost, due: addMonths(date, INSTALLMENT_MONTHS) });
   }
@@ -454,12 +581,24 @@ function completeSigning(coach, squad, deal, terms, date, out) {
   // Porcentagem devida ao clube antigo quando você vender o jogador.
   if (fee.extra?.id === "sellOn") desk.owed.push({ id: deal.id, name: deal.name, club: deal.club, pct: fee.extra.pct, sales: salesOf(coach, deal.name).length });
   if (coach.market) {
-    addHistory(coach, { name: deal.name, from: deal.club, to: coach.teamName, value: fee.value, type: HISTORY_TYPE.cash });
+    addHistory(coach, { name: deal.name, from: deal.club, to: coach.teamName, value: fee.value, type: HISTORY_TYPE[form] });
     coach.market.watch = coach.market.watch.filter((w) => w.key !== deal.key);
     delete coach.market.talks[deal.key];
   }
   if (deal.player.clubFile) coach.signedPlayers = [...new Set([...(coach.signedPlayers || []), deal.key])];
   closeDeal(coach, deal, { block: false });
+  const until = seasonEnd(date, cal(coach));
+  if (loan) {
+    out.messages.push(message(deal, date, "assinou", {
+      icon: "user-plus",
+      title: `Reforço anunciado: ${escapeHtml(deal.name)}`,
+      desc: `Emprestado até ${formatGameDateShort(until)}, ${moneyText(terms.wage)} por mês.`,
+      longDesc: `<strong>${escapeHtml(deal.name)}</strong> chegou emprestado do <strong>${escapeHtml(deal.club)}</strong> até ${formatGameDateShort(until)}, com salário de <strong>${moneyText(terms.wage)}</strong> por mês. Saíram <strong>${moneyText(cost)}</strong> de taxa do caixa.${form === "loanOption" && deal.option ? ` A opção de compra é de ${moneyText(deal.option)}.` : ""}${describeRolePromise(terms.role) ? `<br><br>${describeRolePromise(terms.role)}` : ""}`,
+      actionLabel: "VER ELENCO",
+      actionView: "table",
+    }));
+    return { ok: true };
+  }
   out.messages.push(message(deal, date, "assinou", {
     icon: "user-plus",
     title: `Reforço anunciado: ${escapeHtml(deal.name)}`,
@@ -472,6 +611,21 @@ function completeSigning(coach, squad, deal, terms, date, out) {
 }
 
 // ------------------------------------------------------------ Responder
+
+/** Confere a contraproposta antes de gravar; devolve o motivo do erro ou null. */
+function checkTerms(deal, terms) {
+  if (!terms || typeof terms !== "object") return "Proposta sem valores.";
+  if (deal.stage === "player") {
+    if (!(Number(terms.wage) > 0)) return "Informe o salário.";
+    if (!ROLES.includes(terms.role)) return "Escolha o papel no elenco.";
+    const years = Number(terms.years);
+    if (!isLoanForm(formOf(deal)) && !(Number.isInteger(years) && years >= 1 && years <= 5)) return "Escolha os anos de contrato.";
+    return null;
+  }
+  if (!(Number(terms.value) > 0)) return "Informe o valor da proposta.";
+  if (deal.kind === "buy" && isLoanForm(formOf(deal)) && !isLoanForm(terms.form)) return "Escolha a forma do empréstimo.";
+  return null;
+}
 
 export const findDeal = (coach, id) => ensureDesk(coach).deals.find((d) => d.id === id) || null;
 
@@ -492,9 +646,18 @@ export function respond(coach, squad, deal, action, terms = null) {
     return out;
   }
   if (deal.kind === "buy" && isTransferBanned(coach)) return { ...out, ok: false, reason: TRANSFER_BAN_TEXT };
-  if (!isTransferWindowOpen(date, cal(coach))) return { ...out, ok: false, reason: "A janela de transferências está fechada." };
+  // Pré-contrato é com o jogador e segue com a janela fechada.
+  if (formOf(deal) !== "pre" && !isTransferWindowOpen(date, cal(coach))) return { ...out, ok: false, reason: "A janela de transferências está fechada." };
   if (action === "counter") {
+    const bad = checkTerms(deal, terms);
+    if (bad) return { ...out, ok: false, reason: bad };
     if (deal.kind === "sell") rememberRefusal(coach, deal, date);
+    // Empréstimo: com ou sem opção se escolhe antes da primeira oferta.
+    if (deal.kind === "buy" && deal.stage === "club" && isLoanForm(formOf(deal))) {
+      if (deal.state === "draft") deal.form = terms.form;
+      terms = { value: terms.value, form: deal.form, payment: "one", extra: { id: "none" } };
+    }
+    if (deal.stage === "player" && isLoanForm(formOf(deal))) terms = { ...terms, years: 0 };
     if (deal.state === "draft") desk.deals.push(deal);
     step(deal, date, "you", deal.stage === "player" ? terms.wage : terms.value, { ...terms, act: "offer" });
     deal.pending = { ...terms, sentAt: date };
@@ -513,6 +676,12 @@ export function respond(coach, squad, deal, action, terms = null) {
     return out;
   }
   step(deal, date, "you", deal.demand.wage, { act: "accept" });
+  if (deal.interest === 0) {
+    // Recusa do Mercado antigo: o jogador não quer vir, e a conversa acaba.
+    if (deal.state === "draft") desk.deals.push(deal);
+    leaveTable(coach, deal, date, out, `respondeu: "${REFUSAL_TEXT}"`);
+    return { ...out, ok: false, ended: true, reason: `${deal.name}: "${REFUSAL_TEXT}"` };
+  }
   const res = completeSigning(coach, squad, deal, deal.demand, date, out);
   if (!res.ok) deal.steps.pop();
   return { ...out, ...res, messages: out.messages, squadChanged: out.squadChanged };
@@ -521,14 +690,14 @@ export function respond(coach, squad, deal, action, terms = null) {
 // ------------------------------------------------------------ Resposta deles
 
 function leaveTable(coach, deal, date, out, why) {
-  closeDeal(coach, deal);
+  const until = closeDeal(coach, deal);
   const who = deal.stage === "player" ? `O empresário de ${deal.name}` : `O ${deal.club}`;
   out.messages.push(message(deal, date, "fim", {
     icon: "x-circle",
     color: "var(--danger)",
     title: `Negociação encerrada: ${escapeHtml(deal.name)}`,
     desc: `${escapeHtml(who)} ${why}`,
-    longDesc: `${escapeHtml(who)} ${why}<br><br>A conversa só pode ser retomada na próxima janela.`,
+    longDesc: `${escapeHtml(who)} ${why}<br><br>${retakeText(deal, until)}`,
     actionLabel: "IR PARA O MERCADO",
     actionView: "transfer",
   }));
@@ -544,6 +713,7 @@ function receiveReply(coach, squad, deal, now, out) {
   deal.deadline = addDays(now, ANSWER_DAYS);
 
   if (deal.stage === "player") {
+    if (deal.interest === 0) return leaveTable(coach, deal, now, out, `respondeu: "${REFUSAL_TEXT}"`);
     const score = agentScore(deal, terms);
     if (score >= 1) {
       step(deal, date, "agent", terms.wage, { act: "accept" });
@@ -555,7 +725,8 @@ function receiveReply(coach, squad, deal, now, out) {
     const lower = ROLES.indexOf(terms.role) < ROLES.indexOf(deal.demand.role);
     deal.patience -= lower && score < 0.93 ? 2 : 1;
     if (deal.patience <= 0) return leaveTable(coach, deal, now, out, "encerrou a conversa.");
-    if (mine.signal !== "lg") deal.demand.wage = Math.max(terms.wage, nice(deal.demand.wage - (deal.demand.wage - terms.wage) * 0.25));
+    // No Mercado antigo o pedido do jogador não baixa.
+    if (mine.signal !== "lg" && !deal.market) deal.demand.wage = Math.max(terms.wage, nice(deal.demand.wage - (deal.demand.wage - terms.wage) * 0.25));
     step(deal, date, "agent", deal.demand.wage, { years: deal.demand.years, role: deal.demand.role });
     out.messages.push(message(deal, now, `r${deal.patience}`, {
       title: `Resposta do empresário: ${escapeHtml(deal.name)}`,
@@ -571,10 +742,11 @@ function receiveReply(coach, squad, deal, now, out) {
       deal.agreed = terms;
       step(deal, date, "club", terms.value, { act: "accept" });
       openPlayerStage(coach, squad, deal, now);
+      const loan = isLoanForm(formOf(deal));
       out.messages.push(message(deal, now, "aceite", {
         title: `${escapeHtml(deal.club)} aceitou: ${escapeHtml(deal.name)}`,
-        desc: `${moneyText(terms.value)} entre clubes. Falta acertar com o jogador.`,
-        longDesc: `O <strong>${escapeHtml(deal.club)}</strong> aceitou <strong>${moneyText(terms.value)}</strong> por <strong>${escapeHtml(deal.name)}</strong>. Agora falta acertar salário, anos e papel no elenco com o jogador.`,
+        desc: `${moneyText(terms.value)} ${loan ? "de taxa do empréstimo" : "entre clubes"}. Falta acertar com o jogador.`,
+        longDesc: `O <strong>${escapeHtml(deal.club)}</strong> aceitou <strong>${moneyText(terms.value)}</strong>${loan ? " de taxa pelo empréstimo de" : " por"} <strong>${escapeHtml(deal.name)}</strong>. Agora falta acertar ${loan ? "salário e papel no elenco" : "salário, anos e papel no elenco"} com o jogador.`,
       }));
       return;
     }
@@ -583,10 +755,11 @@ function receiveReply(coach, squad, deal, now, out) {
     if (deal.patience <= 0) return leaveTable(coach, deal, now, out, "encerrou a conversa.");
     const margin = deal.patience === 2 ? 1.12 : 1.05;
     // Quem está no Mercado tem preço público: o clube nunca pede mais que ele.
-    const cap = Number(deal.player.marketAsk) || Infinity;
+    const cap = clubAsk(deal) || Infinity;
     const ask = nice(Math.max(terms.value, Math.min(cap, sellerFloor(deal) * margin)));
     deal.offer = { value: deal.offer ? Math.min(deal.offer.value, ask) : ask, payment: "one", extra: { id: "none" } };
-    step(deal, date, "club", deal.offer.value);
+    if (isLoanForm(formOf(deal))) deal.offer.form = deal.form;
+    step(deal, date, "club", deal.offer.value, deal.offer.form ? { form: deal.offer.form } : {});
   } else {
     const player = squad.find((p) => p && p.id === deal.playerId);
     const ceiling = buyerCeiling(deal, player);
@@ -675,16 +848,16 @@ export function advanceDeals(coach, squad) {
     if (!desk.deals.includes(deal)) continue; // saiu junto com outra venda
     if (deal.state === "waiting" && deal.replyDue <= now) receiveReply(coach, squad, deal, now, out);
     if (!desk.deals.includes(deal)) continue;
-    if (!open) {
+    if (!open && formOf(deal) !== "pre") {
       leaveTable(coach, deal, now, out, "não fechou antes do fim da janela.");
     } else if (deal.state === "yours" && deal.deadline < now) {
-      closeDeal(coach, deal);
+      const until = closeDeal(coach, deal);
       out.messages.push(message(deal, now, "prazo", {
         icon: "clock",
         color: "var(--warning)",
         title: `Prazo vencido: ${escapeHtml(deal.name)}`,
         desc: `Sem a sua resposta, a conversa com ${deal.stage === "player" ? "o jogador" : `o ${escapeHtml(deal.club)}`} terminou.`,
-        longDesc: `O prazo venceu em ${formatGameDateShort(deal.deadline)} sem a sua resposta. A conversa por <strong>${escapeHtml(deal.name)}</strong> só pode ser retomada na próxima janela.`,
+        longDesc: `O prazo venceu em ${formatGameDateShort(deal.deadline)} sem a sua resposta. ${formOf(deal) === "pre" ? retakeText(deal, until) : `A conversa por <strong>${escapeHtml(deal.name)}</strong> só pode ser retomada na próxima janela.`}`,
         actionLabel: "IR PARA O MERCADO",
         actionView: "transfer",
       }));
