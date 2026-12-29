@@ -203,6 +203,9 @@
 .ngx-strip em { margin-left: auto; color: var(--text-muted); font-style: normal; }
 .ngx-strip em.wa { color: var(--action); font-weight: 700; }
 .ngx-strip p { padding: calc(var(--u) * 7) calc(var(--u) * 6); border-top: 1px solid var(--border); color: var(--text-muted); font-size: calc(var(--u) * 12); }
+/* No Mercado a faixa ganha linha própria na grade; muitas conversas rolam dentro dela. */
+.mx-screen.mk:has(> .ngx-strip) { grid-template-rows: auto auto minmax(0, 1fr); }
+.mx-screen.mk > .ngx-strip { max-width: none; width: 100%; max-height: calc(var(--u) * 112); margin: 0; overflow-y: auto; }
 .global-nav-btn .ngx-badge { background: var(--action); color: var(--on-action); box-shadow: none; }
 
 @media (max-width: 900px) {

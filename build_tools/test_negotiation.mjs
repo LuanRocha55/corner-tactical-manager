@@ -4,6 +4,7 @@ import {
   advanceDeals, addDays, canWaitDay, draftPurchase, findDeal, moneyText, niceStep, pendingDeals, projectBudget,
   refusedOffers, respond, upfront, waitOneDay, windowEnd, ANSWER_DAYS, GOAL_MATCHES, ROUNDS,
 } from "../script/core/dealDesk.js";
+import { marketBudget } from "../script/core/transferEngine.js";
 import { advanceAfterMatch } from "../script/core/fifaCalendar.js";
 import { getPlayerMonthlyWage } from "../script/core/financeEngine.js";
 import { setCareerSeed } from "../script/core/rng.js";
@@ -176,12 +177,19 @@ test("baixar o pedido do empresário não baixa o piso dele", () => {
   assert.equal(squad.some((p) => p.name === "Alvo"), false);
 });
 
-test("acima da verba pode, acima do caixa não", () => {
+test("acima da verba e do caixa pode, acima do crédito não", () => {
   const over = signedPurchase();
   over.coach.transferBudget = 1_000_000;
   assert.ok(respond(over.coach, over.squad, over.deal, "accept").ok);
+  const red = signedPurchase();
+  red.coach.budget = 1_000_000;
+  assert.ok(respond(red.coach, red.squad, red.deal, "accept").ok);
+  assert.equal(red.coach.budget, 1_000_000 - upfront(red.deal.fee), "o caixa fica no vermelho");
+  assert.ok(red.coach.budget < 0);
   const broke = signedPurchase();
-  broke.coach.budget = 1_000_000;
+  broke.coach.budget = 0;
+  const { credit } = marketBudget(broke.coach, broke.squad);
+  broke.coach.budget = upfront(broke.deal.fee) - credit - 1; // falta 1 para o crédito cobrir
   assert.equal(respond(broke.coach, broke.squad, broke.deal, "accept").ok, false);
   assert.equal(broke.squad.some((p) => p.name === "Alvo"), false);
   assert.ok(findDeal(broke.coach, broke.deal.id));

@@ -24,6 +24,7 @@ const {
   mergeBrasileiraoIntoRows,
 } = require("./organize_south_america.js");
 
+
 function readCsvMetrics(csvPath) {
   if (!csvPath || !fs.existsSync(csvPath)) {
     return { playerCount: 0, topPlayers: [] };

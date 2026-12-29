@@ -25,7 +25,7 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 ### Gerenciamento de Elenco
 * **Editor de atletas:** edição de atributos, posições, pé preferido, idade, nacionalidade e estilo de jogo.
 * **Análise visual:** gráficos de radar em Canvas API para comparação de atributos entre atletas.
-* **Mercado de transferências:** busca, negociação, compra e venda de atletas, com controle de orçamento: a oferta é limitada pelo saldo em caixa e a tela mostra a verba recomendada pela diretoria.
+* **Mercado de transferências:** busca e filtros sobre todos os clubes, comparação com o titular da posição, negociação em duas etapas (clube e jogador) com paciência e rodadas, empréstimo com opção de compra, pré-contrato, propostas recebidas, observados e movimentações dos outros clubes, dentro da verba da diretoria.
 * **Contratos:** em uma carreira nova, os vínculos iniciais variam de 12 a 48 meses pela semente da carreira. A renovação só pode ser proposta quando faltam 12 meses ou menos; se aceita, acrescenta 24 meses, aumenta o salário em 10% e cobra luvas de três salários mensais. A recusa não cobra luvas e fica registrada naquele mês: uma nova tentativa no mesmo mês não faz outro sorteio.
 * **Agentes livres:** ao vencer, o contrato libera o jogador para a lista *Sem clube (agentes livres)* do Mercado por seis meses, sem taxa de transferência. Ele pode ser recontratado sem taxa, preservando o salário anterior; a assinatura cobra luvas de três salários mensais e estabelece um novo contrato de 24 meses. Para manter ao menos 11 atletas e um goleiro, a saída é adiada em um mês quando necessário.
 * **Treinamento 2.0:** foco por setor (ataque, meio, defesa, goleiro, físico) ou por posição (`pos:XX`) para ensinar posições vizinhas, potencial de evolução por idade, plano semanal do time e sugestão automática dos melhores slots.
@@ -152,12 +152,14 @@ Como o projeto usa **ES6 Modules**, não abra o `index.html` diretamente via `fi
 2. Instale a extensão **Live Server**.
 3. Clique em **Go Live** no canto inferior direito para abrir em `http://127.0.0.1:5500`.
 
+**Recomendado para jogar:** `npm run jogar` (ou `node desktop/serve.js`) e abra `http://localhost:8010`. Além do navegador, as carreiras ficam em `Documentos/Corner Tactical Manager/saves` (mude com a variável `CORNER_SAVES`), então sobrevivem a troca de porta, navegador ou versão. O Electron usa a mesma pasta.
+
 Ou, com Python instalado: `python3 -m http.server` na pasta do projeto e abra `http://localhost:8000`.
 
 O jogo também roda no **GitHub Pages**, publicado a partir da branch `main`.
 
 ### Publicar uma nova versão
-A versão de cache do jogo fica só em `script/core/appVersion.js` (`APP_VERSION`, hoje `3.11.0`). A cada deploy:
+A versão de cache do jogo fica só em `script/core/appVersion.js` (`APP_VERSION`, hoje `3.12.0`). A cada deploy:
 
 1. Mude `APP_VERSION`.
 2. Rode `npm run version:sync`. Ele atualiza o `?v=` dos CSS e scripts e o rótulo de versão do rodapé no `index.html`, e regenera o import map que versiona cada módulo de `script/`.
@@ -243,14 +245,19 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 
 ```bash
 npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
-npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 81 testes
+npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 108 testes
 npm run test:rng     # determinismo do RNG de partidas e da carreira, impressão digital 424242 — 14 testes
-npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 85 testes
+npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 95 testes
 npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 30 testes
 npm run test:squad-groups   # grupos do elenco (principal e banco) — 12 testes
+npm run test:saves      # saves em arquivo — 9 testes
+npm run test:market     # regras e save do Mercado — 23 testes
+npm run test:crests     # escudos de todos os clubes — 5 testes
+npm run test:narrator   # narração sem mudar o resultado — 6 testes
+node build_tools/playtest_mercado.mjs   # joga o fluxo do Mercado no Chrome
 npm run test:contracts      # clima, patrocínio, saídas de contrato e Federação — 27 testes
 npm run test:negotiation    # negociação, transfer ban e papel prometido — 29 testes
-npm run test:rosters        # elencos dos outros clubes e mercado entre eles — 36 testes
+npm run test:rosters        # elencos dos outros clubes e mercado entre eles — 43 testes
 ```
 O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado. O `test:app` falha se o `index.html` estiver desatualizado em relação a `APP_VERSION` (falta rodar `npm run version:sync`).
 
@@ -267,11 +274,21 @@ O `index.html` inclui um monitor de inicialização que detecta abertura incorre
 
 ## Changelog
 
-### 3.11.0 (atual)
+### 3.12.0 (atual)
+* **Mercado e Negociação:** lista com filtros, tela de negociação com prazos e rodadas, empréstimo com opção de compra, pré-contrato e compra no crédito.
+* **Inbox por assunto:** conversas com um papel para cada remetente, decisões respondidas ali mesmo e carta da torcida.
+* **Contratos:** patrocínio das mangas, dispensas, Federação e clima de quatro grupos.
+* **Saves em arquivo**, 739 clubes com fonte de escudo conferida, narração variada e telas em escala única.
+
+### 3.11.1
 * **Telas dedicadas da partida:** Pré-jogo → Jogo → Banco → Pós-jogo (no lugar do modal), com tema da competição, fluxo da partida, linha do tempo, notas SofaScore dos dois times e impacto na tabela/agregado.
 * **Painel e navegação:** Painel reorganizado e botão *Jogar* único no canto direito do cabeçalho.
+* **Partida:** acréscimos reais nos dois tempos, adversário com substituições táticas e por desgaste, e descanso mínimo de 3 dias entre jogos. A referência da semente `424242` mudou de 2x1 para 3x0.
+* **Elenco e scouting:** habilidades específicas e perfil técnico na ficha, no Mercado, nas Ligas e nas Seleções, e coluna de jogos ordenável.
+* **Correções de playtest:** calibração de OVR da API nativa (sem travar em 84), XI balanceado, técnico do adversário preenchido, bloqueio de substituições da IA aos 90+, MVP unificado entre pós-jogo/Inbox/histórico, posições táticas preservadas do pré-jogo ao pós-jogo, perfil do treinador sem rolagem e com contraste corrigido, concordância singular/plural na narração, alerta de exaustão restrito a desgaste real, volume realista de faltas e escanteios sem gastar sorteio da partida e vírgula decimal padronizada.
+
+### 3.11.0
 * **Camada visual da partida:** palco determinístico com semente visual isolada, especiais de gol/expulsão e relógio minuto a minuto.
-* **Correções de playtest (locais):** calibração de OVR da API nativa (sem travar em 84), XI balanceado, técnico do adversário preenchido, bloqueio de substituições da IA aos 90+, MVP unificado entre pós-jogo/Inbox/histórico, posições táticas preservadas do pré-jogo ao pós-jogo, perfil do treinador sem rolagem e com contraste corrigido, concordância singular/plural na narração, alerta de exaustão restrito a desgaste real, volume realista de faltas e escanteios preservando `424242` e vírgula decimal padronizada.
 
 ### 3.10.0
 * Elenco principal de 23 relacionados + Time B (`squadGroups.js`) e estabilidade de alturas/scrollbars nas telas.

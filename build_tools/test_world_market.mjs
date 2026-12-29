@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import { applyMoves, findByIdentity, movePlayer, resetMoves } from "../script/core/clubMoves.js";
 import { ageSquad } from "../script/core/clubAging.js";
-import { expandIndexRow, findBidders, loadClubRoster, resetWorld, syncClubRosters } from "../script/core/clubRosters.js";
+import { expandIndexRow, openBidding, loadClubRoster, resetWorld, syncClubRosters } from "../script/core/clubRosters.js";
 import { dueWeeks, strengthOf, weekOf, windowStart } from "../script/core/worldMarket.js";
 import { Storage } from "../script/core/appStorage.js";
 import { setCareerSeed } from "../script/core/rng.js";
@@ -184,7 +184,7 @@ test("propostas vêm de clubes do nível do jogador, ou do nível que um jovem d
   const ask = async (player, value) => {
     const names = [];
     for (let i = 0; i < 12; i++) {
-      const [club] = await findBidders({ ...coach, currentDate: `2026-01-${String(i + 5).padStart(2, "0")}` }, [{ player: { id: 50, aptitude: ["MC"], ...player }, value }]);
+      const club = (await openBidding({ ...coach, currentDate: `2026-01-${String(i + 5).padStart(2, "0")}` }))({ id: 50, aptitude: ["MC"], ...player }, value);
       if (club) names.push(club);
     }
     return names;

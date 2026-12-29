@@ -26,6 +26,7 @@ import { describeRolePromise } from "./rolePromises.js";
 import { careerRNG } from "./rng.js";
 import { adoptLoans, bookFee, endLoan, ensureMoves, movePlayer } from "./clubMoves.js";
 import { groupForNewSigning } from "./squadGroups.js";
+import { addHistory, marketBudget, nextPlayerId } from "./transferEngine.js";
 
 export const ROUNDS = 3; // rodadas = paciência do outro lado
 export const REPLY_DAYS = 1; // a resposta chega no dia seguinte
@@ -35,6 +36,7 @@ export const LOAN_FEE = 0.1; // taxa do empréstimo com opção, sobre o preço 
 export const GOAL_MATCHES = 20; // meta do bônus
 export const ROLES = ["reserva", "rotacao", "titular"];
 export const FORMS = { cash: "Compra definitiva", loanOption: "Empréstimo com opção de compra", loan: "Empréstimo até o fim da temporada" };
+const HISTORY_TYPE = { cash: "Compra", loan: "Empréstimo", loanOption: "Empréstimo com opção" };
 const INSTALLMENT_MONTHS = 6;
 const WAGE_RATE = 0.0045; // mesma proporção de getPlayerMonthlyWage
 const MIN_WAGE = 15000;
@@ -146,7 +148,8 @@ export function extraOptions(baseValue) {
 }
 /** O que entra (venda) ou sai (compra) no dia do acerto. */
 export function upfront(terms) {
-  if (terms.form === "loanOption") return Math.round(terms.value * LOAN_FEE);
+  // A proposta que chega pelo Mercado já traz a taxa combinada.
+  if (terms.form === "loanOption") return terms.fee ?? Math.round(terms.value * LOAN_FEE);
   if (terms.payment === "two") return Math.round(terms.value / 2);
   return terms.value;
 }
@@ -169,6 +172,10 @@ export function adoptProposals(coach, squad) {
     // Um clube com conversa aberta por este jogador não abre outra.
     if (desk.deals.some((d) => d.kind === "sell" && d.playerId === prop.playerId && d.club === prop.from)) return false;
     const loan = prop.type !== "Compra";
+    // Com opção, a mesa negocia o preço da opção; o valor da proposta é a taxa.
+    const offer = loan && prop.option > 0
+      ? { value: prop.option, fee: prop.value, form: "loanOption", extra: { id: "none" } }
+      : { value: prop.value, form: loan ? "loan" : "cash", extra: { id: "none" } };
     const deal = {
       id: `v${prop.id}`,
       kind: "sell",
@@ -179,13 +186,13 @@ export function adoptProposals(coach, squad) {
       name: prop.playerName,
       club: prop.from,
       patience: ROUNDS,
-      offer: { value: prop.value, form: loan ? "loan" : "cash", extra: { id: "none" } },
+      offer,
       steps: [],
       openedAt: prop.date || now,
       // Propostas de saves antigos contam o prazo a partir de agora.
       deadline: addDays(prop.date && daysBetween(prop.date, now) <= ANSWER_DAYS ? prop.date : now, ANSWER_DAYS),
     };
-    step(deal, deal.openedAt, "club", prop.value, { form: deal.offer.form });
+    step(deal, deal.openedAt, "club", offer.value, { form: deal.offer.form });
     desk.deals.push(deal);
     prop.deadline = deal.deadline; // lido pelo Inbox
     return true;
@@ -278,6 +285,7 @@ function completeSale(coach, squad, deal, date, out) {
   } else {
     registerExtras(coach, deal, player, extra, date);
   }
+  if (coach.market) addHistory(coach, { name: player.name, from: coach.teamName, to: deal.club, value: cash, type: HISTORY_TYPE[form] });
   // Os outros interessados no mesmo jogador saem junto.
   for (const other of [...desk.deals]) {
     if (other.kind === "sell" && other.playerId === player.id) closeDeal(coach, other, { block: false });
@@ -359,8 +367,13 @@ export function draftPurchase(coach, player) {
   };
 }
 
-/** Piso secreto do clube vendedor, fixo para a negociação. */
+/** Piso secreto do clube vendedor, fixo para a negociação. Vindo do Mercado, parte do preço pedido na lista. */
 function sellerFloor(deal) {
+  const ask = Number(deal.player.marketAsk) || 0;
+  if (ask > 0) {
+    const slack = careerRNG("deal-floor", deal.id).float(0.87, 0.97);
+    return ask * (deal.player.marketStatus === "none" ? Math.max(slack, 0.94) : slack);
+  }
   return getPlayerMarketValue(deal.player) * careerRNG("deal-floor", deal.id).float(0.9, 1.12);
 }
 const sellerGain = (terms) => terms.value * (terms.payment === "two" ? 0.97 : 1) + extraWorth(terms.extra, terms.value);
@@ -404,17 +417,18 @@ function completeSigning(coach, squad, deal, terms, date, out) {
   const desk = ensureDesk(coach);
   const fee = deal.fee;
   const cost = upfront(fee);
-  if (cost > (coach.budget || 0)) return { ok: false, reason: `O caixa não cobre ${moneyText(cost)}.` };
+  // O caixa pode ficar no vermelho até o limite de crédito, como no resto do Mercado.
+  if (cost > marketBudget(coach, squad).spendable) return { ok: false, reason: `O caixa e o crédito não cobrem ${moneyText(cost)}.` };
   // Já entrou no elenco numa gravação anterior: não paga nem inscreve de novo.
   if (!squad.some((p) => p?.dealId === deal.id)) {
-    const { clubFile, clubName, computedOvr, computedMarketValue, leaving, ...clean } = deal.player;
+    const { clubFile, clubName, computedOvr, computedMarketValue, marketAsk, marketStatus, leaving, ...clean } = deal.player;
     const valid = squad.filter(Boolean);
     const used = new Set(valid.map((p) => p.number));
     let number = clean.number;
     if (!number || used.has(number)) for (number = 2; number < 99 && used.has(number); number++);
     squad.push({
       ...clean,
-      id: valid.length ? Math.max(...valid.map((p) => Number(p.id) || 0)) + 1 : 1,
+      id: nextPlayerId(valid, coach),
       dealId: deal.id,
       group: groupForNewSigning(valid),
       status: "reserva",
@@ -441,6 +455,11 @@ function completeSigning(coach, squad, deal, terms, date, out) {
   }
   // Porcentagem devida ao clube antigo quando você vender o jogador.
   if (fee.extra?.id === "sellOn") desk.owed.push({ id: deal.id, name: deal.name, club: deal.club, pct: fee.extra.pct, sales: salesOf(coach, deal.name).length });
+  if (coach.market) {
+    addHistory(coach, { name: deal.name, from: deal.club, to: coach.teamName, value: fee.value, type: HISTORY_TYPE.cash });
+    coach.market.watch = coach.market.watch.filter((w) => w.key !== deal.key);
+    delete coach.market.talks[deal.key];
+  }
   if (deal.player.clubFile) coach.signedPlayers = [...new Set([...(coach.signedPlayers || []), deal.key])];
   movePlayer(coach, { player: deal.player, from: { file: deal.player.clubFile, name: deal.club }, fee: cost, date });
   closeDeal(coach, deal, { block: false });
@@ -566,7 +585,9 @@ function receiveReply(coach, squad, deal, now, out) {
     deal.patience -= 1;
     if (deal.patience <= 0) return leaveTable(coach, deal, now, out, "encerrou a conversa.");
     const margin = deal.patience === 2 ? 1.12 : 1.05;
-    const ask = nice(Math.max(terms.value, sellerFloor(deal) * margin));
+    // Quem está no Mercado tem preço público: o clube nunca pede mais que ele.
+    const cap = Number(deal.player.marketAsk) || Infinity;
+    const ask = nice(Math.max(terms.value, Math.min(cap, sellerFloor(deal) * margin)));
     deal.offer = { value: deal.offer ? Math.min(deal.offer.value, ask) : ask, payment: "one", extra: { id: "none" } };
     step(deal, date, "club", deal.offer.value);
   } else {
@@ -593,8 +614,9 @@ function receiveReply(coach, squad, deal, now, out) {
       playerId: deal.playerId,
       playerName: deal.name,
       from: deal.club,
-      value: deal.offer.value,
-      type: deal.offer.form === "cash" ? "Compra" : "Empréstimo",
+      value: deal.offer.form === "loanOption" ? upfront(deal.offer) : deal.offer.value,
+      option: deal.offer.form === "loanOption" ? deal.offer.value : 0,
+      type: HISTORY_TYPE[deal.offer.form],
       date: now,
       deadline: deal.deadline,
     }];

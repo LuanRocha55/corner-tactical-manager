@@ -28,7 +28,7 @@ import {
 } from "../tactics/pitchTactics.js";
 import { openPreMatch } from "../match/preMatch.js";
 import { showCustomModal } from "./uiModal.js";
-import { backButtonInner, setBackButton } from "./backNav.js";
+import { backButtonInner } from "./backNav.js";
 
 // OVR do time com 1 casa decimal (data-ovr), como era lido antes do OVR
 // passar a ser exibido como inteiro. Cai no texto se o atributo faltar.
@@ -53,7 +53,7 @@ import {
   resetFitFilter,
   resetSwapState,
 } from "./state.js";
-import { initTransferMarket } from "../core/transferMarket.js";
+import { resetMarketView } from "./marketView.js";
 import { loadTeams, renderVisualTeams } from "./teams.js";
 import {
   syncSquadWithAPI,
@@ -198,7 +198,9 @@ async function openSettingsModal() {
   const errCount = AppLogger.getErrorCount();
   const activeTeamFile = await Storage.getCurrentTeamFile();
   const health = await Storage.getPersistenceStatus();
-  const backendLabel = health.idbHealthy
+  const backendLabel = health.vault
+    ? "Arquivo no PC + Navegador"
+    : health.idbHealthy
     ? health.mirrorAvailable
       ? "IndexedDB + Espelho Local"
       : "IndexedDB"
@@ -425,14 +427,13 @@ async function syncSaveUIState() {
     }
   }
 
-  ["tableSearchInput", "tablePosFilter", "benchSearchInput", "transferSearchInput", "transferMinOvr"].forEach(
+  ["tableSearchInput", "tablePosFilter", "benchSearchInput"].forEach(
     (id) => {
       const el = document.getElementById(id);
       if (el) el.value = "";
     },
   );
-  const transferResults = document.getElementById("transferResultsList");
-  if (transferResults) transferResults.innerHTML = "";
+  resetMarketView();
 
   resetTrainingSlots();
   resetFitFilter();
@@ -459,7 +460,6 @@ export async function setupEventListeners() {
 
   if (isAppInitialized) {
     initTableEvents();
-    initTransferMarket();
     return;
   }
   isAppInitialized = true;
@@ -469,7 +469,6 @@ export async function setupEventListeners() {
     isEditorInitialized = true;
   }
   initTableEvents();
-  initTransferMarket();
 
   window.addEventListener("viewChanged", (e) => {
     switchMainView(e.detail);
@@ -493,14 +492,6 @@ export async function setupEventListeners() {
     navLeagueDashboardBtn: "dashboard",
   };
 
-  // Mercado: em "Minhas Vendas" o Voltar retorna à busca; na busca, ao Painel.
-  document.getElementById("navTransferDashboardBtn")?.addEventListener("click", (e) => {
-    if (e.currentTarget.dataset.backTo === "marketSearch") {
-      document.getElementById("transferTabBuyBtn")?.click();
-    } else {
-      switchMainView("dashboard");
-    }
-  });
 
   Object.entries(navLinks).forEach(([id, view]) => {
     const el = document.getElementById(id);
@@ -589,27 +580,6 @@ export async function setupEventListeners() {
       );
       if (leave) showScreen("mainMenuScreen");
     });
-
-  // Eventos das Abas do Mercado
-  document.getElementById("transferTabBuyBtn")?.addEventListener("click", () => {
-    document.getElementById("marketBuySection").style.display = "grid";
-    document.getElementById("marketSellSection").style.display = "none";
-    document.getElementById("transferTabBuyBtn").className = "btn-primary";
-    document.getElementById("transferTabSellBtn").className = "btn-secondary";
-    setBackButton(document.getElementById("navTransferDashboardBtn"), "dashboard");
-  });
-
-  document.getElementById("transferTabSellBtn")?.addEventListener("click", async () => {
-    document.getElementById("marketBuySection").style.display = "none";
-    document.getElementById("marketSellSection").style.display = "grid";
-    document.getElementById("transferTabBuyBtn").className = "btn-secondary";
-    document.getElementById("transferTabSellBtn").className = "btn-primary";
-    setBackButton(document.getElementById("navTransferDashboardBtn"), "marketSearch");
-
-    // Atualizar lista de vendas e propostas
-    const { renderMyTransferMarketHub } = await import("../core/transferMarket.js");
-    await renderMyTransferMarketHub();
-  });
 
   document
     .getElementById("healSquadBtn")
@@ -881,6 +851,7 @@ export function initCareerEvents(teams) {
   if (loadGameBtn)
     loadGameBtn.onclick = async () => {
       dbgToast("Abrindo gerenciador de saves...", "#333");
+      await Storage.syncSaves();
       const slots = await Storage.getSlots();
       dbgToast(`Encontrados ${slots.length} slots`, "#333");
       let slotsHtml = `

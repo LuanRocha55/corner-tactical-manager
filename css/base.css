@@ -107,7 +107,6 @@ html {
   padding: 0;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  image-rendering: -webkit-optimize-contrast;
 }
 
 input,

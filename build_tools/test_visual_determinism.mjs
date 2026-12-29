@@ -1270,7 +1270,7 @@ test("A2: Auto-escalar só reorganiza os 11 sem gastar troca; arrastar reserva s
   tap(elements.subOutList, 6);
   assert.match(elements.simSwapOut.innerHTML, /Sai[\s\S]*VOL Titular/, "quem foi tocado aparece no cartão SAI");
   assert.doesNotMatch(elements.simSubPreview.innerHTML, /Titular escolhido/);
-  assert.match(elements.simSubPreview.innerHTML, /Fortes: [A-ZÁ-Ú][a-zô]{2} \d+ · [A-ZÁ-Ú][a-zô]{2} \d+/);
+  assert.match(elements.simSubPreview.innerHTML, /Fortes: [A-ZÁ-Ú][\p{L} ]{3,} \d+ · [A-ZÁ-Ú][\p{L} ]{3,} \d+/u);
   assert.match(elements.simSubPreview.innerHTML, /Ocupa MC, natural VOL: fora de posição/);
   elements.cancelSubSelBtn.onclick();
 

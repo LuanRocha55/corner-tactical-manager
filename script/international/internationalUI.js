@@ -102,7 +102,7 @@ export async function renderInternationalHub(
 
     bodyHtml = `
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:16px;">
-        <div style="background:#121212; border:1px solid #2b2b2b; border-radius:12px; padding:18px;">
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px;">
           <h3 style="margin:0 0 12px 0; font-size:0.95rem; color:var(--accent); text-transform:uppercase;">
             Convocados do Clube (${callUps.length})
           </h3>
@@ -115,7 +115,7 @@ export async function renderInternationalHub(
                 ? sortByDisplayPosition(callUps, (c) => c.slotPos)
                     .map(
                       (c) => `
-                  <div style="display:flex; justify-content:space-between; align-items:center; background:#181818; border:1px solid #262626; border-radius:8px; padding:9px 12px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:9px 12px;">
                     <div style="display:flex; align-items:center; gap:10px; min-width:0;">
                       ${flagImg(c.nation.iso, 22)}
                       <div style="min-width:0;">
@@ -136,14 +136,14 @@ export async function renderInternationalHub(
           </div>
         </div>
 
-        <div style="background:#121212; border:1px solid #2b2b2b; border-radius:12px; padding:18px;">
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
             <h3 style="margin:0; font-size:0.95rem; color:#38bdf8; text-transform:uppercase;">Ranking Mundial FIFA</h3>
             <div style="display:flex; gap:4px; flex-wrap:wrap;">
               ${confedPills
                 .map(
                   (cp) =>
-                    `<button type="button" class="intl-confed-btn" data-confed="${cp.key}" style="padding:3px 8px; font-size:0.65rem; font-weight:800; border-radius:4px; cursor:pointer; border:1px solid ${selectedConfed === cp.key ? cp.color : "#2d2d2d"}; background:${selectedConfed === cp.key ? "rgba(56,189,248,0.14)" : "#181818"}; color:${selectedConfed === cp.key ? cp.color : "#777"};">${cp.label}</button>`,
+                    `<button type="button" class="intl-confed-btn" data-confed="${cp.key}" style="padding:3px 8px; font-size:0.7rem; font-weight:800; border-radius:4px; cursor:pointer; border:1px solid ${selectedConfed === cp.key ? cp.color : "var(--border-strong)"}; background:${selectedConfed === cp.key ? "rgba(56,189,248,0.14)" : "var(--surface-2)"}; color:${selectedConfed === cp.key ? cp.color : "#777"};">${cp.label}</button>`,
                 )
                 .join("")}
             </div>
@@ -188,7 +188,7 @@ export async function renderInternationalHub(
 
     bodyHtml = `
       <div style="display:flex; flex-direction:column; gap:16px;">
-        <div style="background:#121212; border:1px solid #2b2b2b; border-radius:12px; padding:16px 20px;">
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 20px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
               <div style="font-size:0.7rem; color:#888; font-weight:800; text-transform:uppercase;">Ciclo de 4 Anos • Temporada ${year}</div>
@@ -199,7 +199,7 @@ export async function renderInternationalHub(
               ${confedPills
                 .map(
                   (cp) =>
-                    `<button type="button" class="intl-confed-btn" data-confed="${cp.key}" style="padding:5px 10px; font-size:0.7rem; font-weight:800; border-radius:999px; cursor:pointer; border:1px solid ${selectedConfed === cp.key ? cp.color : "#333"}; background:${selectedConfed === cp.key ? "rgba(56,189,248,0.14)" : "#181818"}; color:${selectedConfed === cp.key ? cp.color : "#888"};">${cp.label}</button>`,
+                    `<button type="button" class="intl-confed-btn" data-confed="${cp.key}" style="padding:5px 10px; font-size:0.7rem; font-weight:800; border-radius:999px; cursor:pointer; border:1px solid ${selectedConfed === cp.key ? cp.color : "var(--border-strong)"}; background:${selectedConfed === cp.key ? "rgba(56,189,248,0.14)" : "var(--surface-2)"}; color:${selectedConfed === cp.key ? cp.color : "#888"};">${cp.label}</button>`,
                 )
                 .join("")}
             </div>
@@ -207,7 +207,7 @@ export async function renderInternationalHub(
         </div>
 
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:16px;">
-          <div style="background:#121212; border:1px solid #2b2b2b; border-radius:12px; padding:16px;">
+          <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px;">
             <h3 style="margin:0 0 12px 0; font-size:0.9rem; color:var(--warning); text-transform:uppercase;">Campeões Internacionais</h3>
             <div style="display:flex; flex-direction:column; gap:8px; max-height:320px; overflow-y:auto;">
               ${
@@ -215,7 +215,7 @@ export async function renderInternationalHub(
                   ? history
                       .map((h) => {
                         const nat = getNationByCode(h.championCode);
-                        return `<div style="background:#181818; border:1px solid #282828; border-radius:8px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center;">
+                        return `<div style="background:var(--surface); border:1px solid #282828; border-radius:8px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center;">
                           <div>
                             <div style="font-size:0.72rem; color:${CONFEDERATIONS[h.confed]?.color || "var(--warning)"}; font-weight:800;">${escapeHtml(h.title || h.confed)} • ${h.year}</div>
                             <div style="font-weight:900; color:#fff; margin-top:3px; display:flex; align-items:center; gap:6px;">${nat ? flagImg(nat.iso, 18) : ""} <svg class="ui-svg-icon" viewBox="0 0 24 24" width="15" height="15" style="color:var(--warning);" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M9 20h6M10 17h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg> ${escapeHtml(h.championName)}</div>
@@ -229,7 +229,7 @@ export async function renderInternationalHub(
             </div>
           </div>
 
-          <div style="background:#121212; border:1px solid #2b2b2b; border-radius:12px; padding:16px;">
+          <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px;">
             <h3 style="margin:0 0 12px 0; font-size:0.9rem; color:var(--accent); text-transform:uppercase;">Últimos Resultados Oficiais</h3>
             <div style="display:flex; flex-direction:column; gap:7px; max-height:320px; overflow-y:auto;">
               ${
@@ -238,9 +238,9 @@ export async function renderInternationalHub(
                       .map((m) => {
                         const hn = getNationByCode(m.homeCode);
                         const an = getNationByCode(m.awayCode);
-                        return `<div style="background:#181818; border:1px solid #262626; border-radius:8px; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                        return `<div style="background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
                           <span style="flex:1; text-align:right; color:#fff; font-weight:700; font-size:0.82rem;">${escapeHtml(m.homeName)} ${hn ? flagImg(hn.iso, 16) : ""}</span>
-                          <span style="background:#101010; border:1px solid #333; color:var(--accent); padding:2px 10px; border-radius:6px; font-weight:900; font-size:0.85rem;">${m.homeScore} x ${m.awayScore}</span>
+                          <span style="background:var(--surface-2); border:1px solid var(--border); color:var(--accent); padding:2px 10px; border-radius:6px; font-weight:900; font-size:0.85rem;">${m.homeScore} x ${m.awayScore}</span>
                           <span style="flex:1; text-align:left; color:#fff; font-weight:700; font-size:0.82rem;">${an ? flagImg(an.iso, 16) : ""} ${escapeHtml(m.awayName)}</span>
                         </div>`;
                       })
@@ -282,7 +282,7 @@ export async function renderInternationalHub(
               ${renderPosPill(slot.pos)}
               ${renderOvrBadge(p.ovr ?? p.rating ?? 75, 0)}
             </div>
-            <div style="color:#fff; font-size:0.68rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">${escapeHtml(shortName)}</div>
+            <div style="color:#fff; font-size:0.7rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">${escapeHtml(shortName)}</div>
           </div>
         `;
       })
@@ -293,18 +293,18 @@ export async function renderInternationalHub(
 
     bodyHtml = `
       <div style="display:flex; flex-direction:column; gap:14px;">
-        <div style="background:#121212; border:1px solid #2b2b2b; border-radius:12px; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
             <span style="font-size:0.75rem; color:#888; font-weight:800; text-transform:uppercase;">Confederação:</span>
             ${confedPills
               .map(
                 (cp) =>
-                  `<button type="button" class="intl-confed-btn" data-confed="${cp.key}" style="padding:4px 9px; font-size:0.68rem; font-weight:800; border-radius:4px; cursor:pointer; border:1px solid ${selectedConfed === cp.key ? cp.color : "#333"}; background:${selectedConfed === cp.key ? "rgba(56,189,248,0.14)" : "#181818"}; color:${selectedConfed === cp.key ? cp.color : "#888"};">${cp.label}</button>`,
+                  `<button type="button" class="intl-confed-btn" data-confed="${cp.key}" style="padding:4px 9px; font-size:0.7rem; font-weight:800; border-radius:4px; cursor:pointer; border:1px solid ${selectedConfed === cp.key ? cp.color : "var(--border-strong)"}; background:${selectedConfed === cp.key ? "rgba(56,189,248,0.14)" : "var(--surface-2)"}; color:${selectedConfed === cp.key ? cp.color : "#888"};">${cp.label}</button>`,
               )
               .join("")}
           </div>
           <div style="display:flex; align-items:center; gap:10px;">
-            <select id="intlNationSelect" style="padding:8px 12px; background:#1c1c1c; border:1px solid #3a3a3a; color:#fff; border-radius:6px; font-weight:bold; margin:0; width:auto;">
+            <select id="intlNationSelect" style="padding:8px 12px; background:var(--surface-2); border:1px solid var(--border); color:#fff; border-radius:6px; font-weight:bold; margin:0; width:auto;">
               ${confedNations
                 .map(
                   (n) =>
@@ -317,7 +317,7 @@ export async function renderInternationalHub(
         </div>
 
         <div style="display:grid; grid-template-columns: minmax(300px, 420px) 1fr; gap:16px;">
-          <div style="background:#121212; border:1px solid #2b2b2b; border-radius:12px; padding:14px;">
+          <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
               <strong style="color:#fff; display:flex; align-items:center; gap:8px;">${flagImg(natSquad.nation.iso, 22)} ${escapeHtml(natSquad.nation.name)} — 11 Titulares</strong>
               <span style="font-size:0.72rem; color:#888; font-weight:800;">${viewFormation}</span>
@@ -329,7 +329,7 @@ export async function renderInternationalHub(
             </div>
           </div>
 
-          <div style="background:#121212; border:1px solid #2b2b2b; border-radius:12px; padding:16px; display:flex; flex-direction:column;">
+          <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; display:flex; flex-direction:column;">
             <h3 style="margin:0 0 10px 0; font-size:0.9rem; color:#fff; text-transform:uppercase;">Convocados (${natSquad.squad23.length}) • Reservas e Clube Real</h3>
             <div style="flex:1; max-height:430px; overflow-y:auto;">
               <table class="roster-table" style="width:100%; font-size:0.8rem;">
@@ -348,8 +348,8 @@ export async function renderInternationalHub(
                     .map((p) => {
                       const isStarter = starterKeys.has(p.poolKey || p.id || p.name);
                       const starterBadge = isStarter
-                        ? '<span style="color:var(--accent);font-size:0.65rem;font-weight:900;">TIT</span>'
-                        : '<span style="color:#666;font-size:0.65rem;">RES</span>';
+                        ? '<span style="color:var(--accent);font-size:0.7rem;font-weight:900;">TIT</span>'
+                        : '<span style="color:#666;font-size:0.7rem;">RES</span>';
                       return `<tr>
                         <td>${renderPosPill(p.aptitude?.[0] || "?")}</td>
                         <td style="text-align:left; font-weight:700; color:${p.isClubPlayer ? "#38bdf8" : "#fff"};">${escapeHtml(p.name)} ${starterBadge}</td>
@@ -374,7 +374,7 @@ export async function renderInternationalHub(
         await Storage.saveInternationalData(intlData);
       }
       bodyHtml = `
-        <div style="background:#121212; border:1px solid #2b2b2b; border-radius:12px; padding:22px;">
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:22px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
             <div>
               <h3 style="margin:0; font-size:1.15rem; color:#fff;">Propostas de Federações Nacionais</h3>
@@ -387,7 +387,7 @@ export async function renderInternationalHub(
               .map((o) => {
                 const conf = CONFEDERATIONS[o.confed];
                 return `
-                  <div style="background:#181818; border:1px solid #2e2e2e; border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px;">
+                  <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px;">
                     <div style="display:flex; align-items:center; gap:10px;">
                       ${flagImg(o.iso, 28)}
                       <div>
@@ -420,7 +420,7 @@ export async function renderInternationalHub(
       callUpPool = natSquad.pool;
       bodyHtml = `
         <div style="display:flex; flex-direction:column; gap:14px;">
-          <div style="background:#121212; border:1px solid rgba(56,189,248,0.3); border-radius:12px; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div style="background:var(--surface); border:1px solid rgba(56,189,248,0.3); border-radius:12px; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
             <div style="display:flex; align-items:center; gap:12px;">
               ${flagImg(userNat.iso, 32)}
               <div>
@@ -429,14 +429,14 @@ export async function renderInternationalHub(
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:10px;">
-              <select id="intlFormationSelect" style="padding:8px 12px; background:#1c1c1c; border:1px solid #3a3a3a; color:#fff; border-radius:6px; margin:0; width:auto;">
+              <select id="intlFormationSelect" style="padding:8px 12px; background:var(--surface-2); border:1px solid var(--border); color:#fff; border-radius:6px; margin:0; width:auto;">
                 ${formOpts.map((f) => `<option value="${f}" ${f === form ? "selected" : ""}>${f}</option>`).join("")}
               </select>
               <button id="intlResignBtn" class="btn-danger" style="width:auto; margin:0; padding:8px 14px;">Deixar Seleção</button>
             </div>
           </div>
 
-          <div style="background:#121212; border:1px solid #2b2b2b; border-radius:12px; padding:16px;">
+          <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
               <div>
                 <strong id="intlCallUpTitle" style="color:var(--text);">Convocação Oficial (${selectedKeys.size}/23 selecionados)</strong>
@@ -463,7 +463,7 @@ export async function renderInternationalHub(
 
   container.innerHTML = `
     <div style="max-width:1160px; margin:0 auto; padding:20px; display:flex; flex-direction:column; gap:16px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; background:#111; padding:16px 24px; border-radius:14px; border:1px solid var(--border); flex-wrap:wrap; gap:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; background:var(--surface); padding:16px 24px; border-radius:14px; border:1px solid var(--border); flex-wrap:wrap; gap:12px;">
         <div>
           <h1 style="margin:0; font-size:1.75rem; font-weight:900; color:#fff;">Central Internacional &amp; Seleções</h1>
           <p style="margin:4px 0 0 0; font-size:0.82rem; color:#888;">Confederações, ciclo da Copa do Mundo, titulares reais e convocações do clube</p>
@@ -475,7 +475,7 @@ export async function renderInternationalHub(
         ${tabs
           .map(
             (t) =>
-              `<button type="button" class="intl-tab-btn" data-tab="${t.key}" style="padding:9px 16px; border-radius:8px; font-weight:800; font-size:0.8rem; cursor:pointer; border:1px solid ${activeTab === t.key ? "var(--accent)" : "#2f2f2f"}; background:${activeTab === t.key ? "rgba(0,255,136,0.14)" : "#151515"}; color:${activeTab === t.key ? "var(--accent)" : "#aaa"};">${t.label}</button>`,
+              `<button type="button" class="intl-tab-btn" data-tab="${t.key}" style="padding:9px 16px; border-radius:8px; font-weight:800; font-size:0.8rem; cursor:pointer; border:1px solid ${activeTab === t.key ? "var(--accent)" : "var(--border-strong)"}; background:${activeTab === t.key ? "rgba(0,255,136,0.14)" : "var(--surface-2)"}; color:${activeTab === t.key ? "var(--accent)" : "#aaa"};">${t.label}</button>`,
           )
           .join("")}
       </div>
@@ -553,7 +553,7 @@ export async function renderInternationalHub(
         <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:8px;">
           <div style="min-width:0;">
             <div style="font-weight:800; font-size:0.8rem; color:${p.isClubPlayer ? "var(--perf-blue)" : "var(--text)"}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${picked ? '<i data-lucide="check" class="btn-inline-icon" aria-hidden="true"></i>' : ""}${escapeHtml(p.name)}</div>
-            <div style="font-size:0.68rem; color:var(--text-muted);">${escapeHtml(p.clubName || "Clube")} • ${p.age || 25}A</div>
+            <div style="font-size:0.7rem; color:var(--text-muted);">${escapeHtml(p.clubName || "Clube")} • ${p.age || 25}A</div>
           </div>
           <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
             ${renderPosPill(p.aptitude?.[0] || "?")}

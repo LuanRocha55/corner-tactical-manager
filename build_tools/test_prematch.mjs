@@ -234,3 +234,9 @@ test("Adversário: OVR variado na API nativa, XI balanceado, técnico preenchido
   assert.notEqual(inferred, "", "deve retornar formação válida");
   assert.equal(inferred, "3-4-3");
 });
+
+test("nome curto do clube: sem sigla solta e sem nome cortado no meio", async () => {
+  const { shortClubName } = await import("../script/ui/painel.js");
+  const cases = { "FC Bayern München": "Bayern München", "São Paulo": "São Paulo", "1. FC Köln": "Köln", "Vasco da Gama": "Vasco da Gama", "Borussia Dortmund": "Borussia Dortmund", "FC": "FC" };
+  for (const [full, short] of Object.entries(cases)) assert.equal(shortClubName(full), short);
+});

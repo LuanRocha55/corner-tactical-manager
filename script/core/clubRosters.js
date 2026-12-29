@@ -166,8 +166,9 @@ function assemble(ctx, base, date) {
   const recent = (iso) => iso && (today - parseGameDate(iso)) / 86400000 < RECENT_DAYS;
   const owing = new Set((ctx.coach.dealDesk?.sellOns || []).map((s) => s.id));
   const sold = new Map((ctx.coach.clubMoves?.in || []).map((e) => [e.player.id, e]));
-  // Jogador numa negociação sua fica à sua espera.
+  // Jogador numa negociação sua, ou com pré-contrato assinado, fica à sua espera.
   const reserved = new Set((ctx.coach.dealDesk?.deals || []).filter((d) => d.kind === "buy").map((d) => d.key));
+  for (const c of ctx.coach.market?.preContracts || []) reserved.add(c.key);
   const start = windowStart(date, ctx.coach.calendarType || "eu");
   const clubs = [];
   for (const t of ctx.teams) {
@@ -200,20 +201,45 @@ export async function pickBuyerClub(player, price, seed) {
 }
 
 /**
- * Um clube para cada oferta por jogador seu: [{ player, value }] -> [{ name, premium } ou null].
+ * Prepara os clubes uma vez e devolve (jogador seu, valor) -> { name, file, premium } ou null.
  * Quem aposta no potencial paga um pouco acima do valor de hoje.
  */
-export async function findBidders(coach, offers) {
+export async function openBidding(coach) {
   const ctx = { ...(await context()), coach };
   const { world } = assemble(ctx, await lightBase(ctx), coach.currentDate);
   const mine = ctx.teams.find((t) => t.file === ctx.myFile);
   const home = mine ? { league: mine.league, country: countryOf(mine.league) } : null;
-  return offers.map(({ player, value }) => {
+  return (player, value) => {
     const seen = (coach.proposals || []).filter((x) => x.playerId === player.id).map((x) => x.from);
     const offered = asOffered(player);
     const club = findInterested(world, offered, value, `${coach.currentDate}-${player.id}`, { home, exclude: seen });
-    return club && { name: club.name, premium: club.prospect ? Math.min(1 + Math.min(0.3, (club.potential - offered.ovr) * 0.02), club.funds / value) : 1 };
-  });
+    return club && { name: club.name, file: club.file, premium: club.prospect ? Math.min(1 + Math.min(0.3, (club.potential - offered.ovr) * 0.02), club.funds / value) : 1 };
+  };
+}
+
+/** Elenco resumido de cada clube hoje, para a lista do Mercado: Map arquivo -> jogadores à venda ou não. */
+export async function loadMarketSquads(coach) {
+  const ctx = { ...(await context()), coach };
+  const present = lightPresent(ctx, await lightBase(ctx));
+  present.delete(ctx.myFile);
+  for (const [file, squad] of present) present.set(file, squad.filter((p) => !p.onLoan));
+  return present;
+}
+
+/** Negócios dos outros clubes na janela aberta em `coach.currentDate`, do mais novo ao mais antigo. */
+export async function loadWindowDeals(coach) {
+  const start = windowStart(coach.currentDate, coach.calendarType || "eu");
+  if (!start) return [];
+  const world = await Storage.getWorldMoves();
+  return (world?.log || []).filter((d) => d.date >= start && d.date <= coach.currentDate).reverse();
+}
+
+/** Para onde o mundo levou quem estava em "arquivo#id": { name, file }, ou null se não mudou de clube. */
+export async function whereabouts(key) {
+  const moves = (await Storage.getWorldMoves())?.moves || {};
+  const [file, id] = key.split("#");
+  const hit = moves[key] || Object.values(moves).find((m) => m[2] === Number(id));
+  return hit && hit[0] !== file ? { name: hit[1], file: hit[0] } : null;
 }
 
 /** O que mudou há pouco em um clube, para o relatório do adversário no Inbox. */

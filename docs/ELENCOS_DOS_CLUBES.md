@@ -2,7 +2,7 @@
 
 As negociações do usuário valem para os dois lados: quem ele vende joga pelo comprador, quem ele compra sai do outro time e o emprestado atua no outro clube até voltar. A cada janela, os outros clubes também compram e vendem entre si.
 
-Feito em `feat/elencos-rivais`, a partir de `feat/integracao-telas` (f360586).
+Feito em `feat/elencos-rivais`, a partir de `feat/integracao-telas` (f360586), e junto com a `develop` (2a9e608).
 
 ## Como funciona
 
@@ -54,7 +54,7 @@ Quando `leagueData.baseYear` avança, `seasons` sobe. Os elencos são recalculad
 
 ## Propostas por jogador à venda
 
-`findBidders` escolhe entre os clubes do nível do jogador, onde ele jogaria. Até os 23 anos, também entram clubes do nível que ele deve alcançar, que pagam até 30% acima do valor, no limite da verba. Clubes da mesma liga e do mesmo país têm leve preferência. Pode não haver interessado.
+`openBidding` escolhe entre os clubes do nível do jogador, onde ele jogaria. Até os 23 anos, também entram clubes do nível que ele deve alcançar, que pagam até 30% acima do valor, no limite da verba. Clubes da mesma liga e do mesmo país têm leve preferência. Pode não haver interessado.
 
 ## Medições
 
@@ -69,7 +69,7 @@ Simulação de 20 a 32 temporadas com Vasco (duas sementes), Liverpool e Chelsea
 - Venda direta pela ficha (80% do valor) não tinha comprador: agora é um clube com interesse, vaga e verba. Se nenhum quiser, a tela avisa e a venda não acontece.
 - Revenda com porcentagem: o jogador passa a outro clube, escolhido do mesmo jeito ou, sem interessado, o de força mais próxima.
 - Recomprar um jogador cancela a porcentagem de revenda e o bônus combinados naquela venda.
-- "Atualizar elencos de todos os clubes" devolve todos aos elencos reais, inclusive o do usuário, e por isso zera `clubMoves`, `signedPlayers` os empréstimos em curso, as compras em andamento e `worldMoves`.
+- "Atualizar elencos de todos os clubes" devolve todos aos elencos reais, inclusive o do usuário, e por isso zera `clubMoves`, `signedPlayers`, os empréstimos em curso, as compras em andamento e `worldMoves`.
 
 ## Saves antigos
 
@@ -77,31 +77,20 @@ Simulação de 20 a 32 temporadas com Vasco (duas sementes), Liverpool e Chelsea
 - Empréstimos em curso: entram no outro clube na primeira tela aberta.
 - Vendas antigas: não dá para recuperar, porque o save não guardou o jogador vendido.
 
-## Merge com `claude/project-thread-42joj6`
+## Ligação com o Mercado
 
-Escrito sem ver o código daquele branch. Toda mudança de elenco do Mercado novo deve passar por `movePlayer`, na mesma gravação do `coach`:
+O Mercado da 3.12.0 (`marketView.js`, `marketData.js`, `transferEngine.js`) já usa estes elencos.
 
-```js
-movePlayer(coach, { player, from: { file, name } });                    // compra ou pré-contrato
-movePlayer(coach, { player, to: { file, name } });                      // venda
-movePlayer(coach, { player, to: { name }, loan: true, dealId });        // empréstimo de saída
-endLoan(coach, dealId, { stays });                                      // volta, ou opção exercida
-movePlayer(coach, { player, from: { file, name } });                    // empréstimo de entrada
-movePlayer(coach, { player, to: { file, name } });                      // devolução do empréstimo de entrada
-await syncClubRosters();                                                // depois de gravar o coach
-```
+| Assunto | Como funciona |
+| --- | --- |
+| Lista de jogadores | `loadMarketSquads`: o clube, a idade e a força de hoje, sem emprestados. O `marketIndex.json` saiu: tinha os mesmos dados do `worldIndex.json`, congelados no início da carreira |
+| Movimentações | `loadWindowDeals`: os negócios reais da janela. O sorteio informativo (`worldTransfers`) saiu |
+| Quem faz proposta | `rollProposals` sorteia quando e quanto; `openBidding` diz qual clube tem interesse, vaga e verba |
+| Observados | Avisa quando o jogador muda de clube (`whereabouts`) e tira da lista quem parou de jogar |
+| Compra, venda e empréstimo de saída | `movePlayer` e `endLoan`, na mesma gravação do `coach` |
+| Empréstimo de chegada | `borrowPlayer` tira do clube; `endBorrow` devolve ou, com a opção exercida, mantém com você |
+| Pré-contrato | O jogador segue no clube antigo, fora do mercado entre clubes, e sai no dia em que chega ao seu |
 
 - Em `from`, `player.id` é o id naquele elenco, não o id no elenco do usuário.
 - Negócio fechado por `dealDesk.js` já registra sozinho: não chamar duas vezes.
-- A lista do Mercado novo vem de `data/marketIndex.json`, que não conhece estas mudanças. Com o mundo se mexendo, quase todo clube muda: ao abrir um clube, trocar as linhas pelo resultado de `loadClubRoster(file)`, sem `onLoan` nem `isYouth`.
-- `loadOpponentData` lê de `loadClubRoster`. Se aquele branch mudou a leitura do elenco, manter esta.
-- As movimentações informativas daquele Mercado devem ler `(await Storage.getWorldMoves())?.log` (`{ date, from, to, name, pos, ovr, fee }`), que é o que aconteceu de verdade. `from` e `to` são arquivos de clube. Para a aba de Movimentações:
-
-  ```js
-  const log = (await Storage.getWorldMoves())?.log || [];
-  const latest = [...log].reverse(); // da mais nova para a mais antiga
-  const league = latest.filter((d) => rivals.has(d.from) || rivals.has(d.to)); // rivals: Set com os arquivos da sua liga
-  ```
-- A idade e a força no `marketIndex.json` são as do início da carreira. Depois da primeira virada, só `loadClubRoster(file)` traz as atuais e os jovens.
-- Se aquele branch mudou a lista fixa de clubes que fazem propostas em `appCore.js`, manter `findBidders`.
-- Depois do merge: `npm run version:sync`.
+- Em `clubMoves.out`, `borrowed` guarda a chave do empréstimo de chegada, e `entry`, o registro de quem você tinha vendido e pegou emprestado de volta.

@@ -26,8 +26,6 @@ import {
   displayPositionIndex,
   renderStaminaBar,
   renderStatusBadges,
-  renderSpecificSkillPills,
-  getPlayerArchetype,
 } from "./cardComponents.js";
 import { openMenu } from "../player/playerEditor.js";
 import {
@@ -40,7 +38,6 @@ import {
 } from "../core/appUtils.js";
 import {
   formatNationalityPt,
-  formatPlayerPlaystylesPt,
 } from "../core/i18nPtBr.js";
 
 export let isTableView = false;
@@ -185,8 +182,6 @@ export function renderTable() {
     return matchName && matchPos && matchGroup;
   });
 
-  const getStyleText = (p) => `${getPlayerArchetype(p)} ${formatPlayerPlaystylesPt(p, "")}`.trim();
-
   filteredPlayers.sort((a, b) => {
     let valA, valB;
     switch (tableSortCol) {
@@ -230,10 +225,6 @@ export function renderTable() {
         valA = formatNationalityPt(a.nationality || "");
         valB = formatNationalityPt(b.nationality || "");
         break;
-      case "playstyle":
-        valA = getStyleText(a);
-        valB = getStyleText(b);
-        break;
       case "form":
         valA = a.form || 0;
         valB = b.form || 0;
@@ -265,7 +256,7 @@ export function renderTable() {
   });
 
   if (filteredPlayers.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="16" style="text-align: center; padding: 36px 15px; color: #888; font-size: 0.9rem;">Nenhum jogador encontrado com esses filtros.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="15" style="text-align: center; padding: 36px 15px; color: #888; font-size: 0.9rem;">Nenhum jogador encontrado com esses filtros.</td></tr>`;
     return;
   }
 
@@ -291,7 +282,6 @@ export function renderTable() {
           ? "var(--warning)"
           : "var(--danger)";
     const fitColumnHtml = `<div style="display: flex; align-items: center; gap: 6px;" title="Energia: ${Math.floor(fitLevel)}%"><div style="flex: 1; height: 8px; background: rgba(0,0,0,0.8); border: 1px solid #000; border-radius: 4px; box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);"><div style="height: 100%; width: ${fitLevel}%; background: ${fitColor}; border-radius: 3px; transition: width 0.3s ease;"></div></div><span style="font-size: 0.7rem; color: ${fitColor}; font-weight: bold; width: 30px;">${Math.floor(fitLevel)}%</span></div>`;
-    const styleText = getStyleText(p);
     const statusText = (p.status || "reserva").toUpperCase();
     const isB = p.group === "B";
 
@@ -307,21 +297,17 @@ export function renderTable() {
       <td style="text-align: center; font-weight: bold; color: ${p.avgRating ? getMatchNoteColor(p.avgRating) : "#666"};">${p.avgRating ? p.avgRating.toFixed(1).replace(".", ",") : "--"}</td>
       <td>${p.age || "--"}</td>
       <td style="white-space: nowrap;">${escapeHtml(p.foot || "--")}</td>
-      <td><span class="roster-nat-chip" title="${escapeHtml(natDisplay)}" style="font-size: 0.68rem; border: 1px solid #444; padding: 2px 4px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px;">${flagHtml}${escapeHtml(natDisplay)}</span></td>
-      <td class="roster-skills-cell">${renderSpecificSkillPills(p, { limit: 3, showArchetype: true, showWeakFoot: true, compact: true })}${formatPlayerPlaystylesPt(p, "") ? `<div class="spec-style-sub">${escapeHtml(formatPlayerPlaystylesPt(p, ""))}</div>` : ""}</td>
+      <td><span class="roster-nat-chip" title="${escapeHtml(natDisplay)}" style="font-size: 0.7rem; border: 1px solid #444; padding: 2px 4px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px;">${flagHtml}${escapeHtml(natDisplay)}</span></td>
       <td style="white-space: nowrap;">
-        <span style="font-size: 0.62rem; padding: 2px 5px; border-radius: 4px; font-weight: 800; border: 1px solid ${p.status === "titular" ? "var(--accent)" : "#555"}; color: ${p.status === "titular" ? "var(--accent)" : "#888"};">
+        <span style="font-size: 0.7rem; padding: 2px 5px; border-radius: 4px; font-weight: 800; border: 1px solid ${p.status === "titular" ? "var(--accent)" : "#555"}; color: ${p.status === "titular" ? "var(--accent)" : "#888"};">
           ${escapeHtml(statusText)}
         </span>
       </td>
       <td class="roster-value-cell" style="text-align: center; color: var(--accent); font-weight: 800; font-size: 0.78rem;">
         ${formatMoney(getPlayerMarketValue(p))}
       </td>
-      <td class="roster-group-cell" style="text-align: center; white-space: nowrap;">
-        <span style="font-size: 0.62rem; padding: 2px 5px; border-radius: 4px; font-weight: 800; border: 1px solid ${isB ? "#555" : "var(--accent)"}; color: ${isB ? "#888" : "var(--accent)"};">
-          ${isB ? "TIME B" : "PRINCIPAL"}
-        </span>
-        <button type="button" class="group-toggle-btn btn-secondary" data-player-id="${p.id}" title="${isB ? "Subir para o Principal" : "Descer para o Time B"}" style="margin-left: 4px; padding: 2px 6px; font-size: 0.64rem;">${isB ? "Subir" : "Descer"}</button>
+      <td class="roster-group-cell">
+        <button type="button" class="group-toggle-btn btn-secondary" data-player-id="${p.id}" title="${isB ? "Subir para o Principal" : "Descer para o Time B"}"><span aria-hidden="true">${isB ? "▲" : "▼"}</span> ${isB ? "Subir" : "Descer"}</button>
       </td>
     `;
     tr.onclick = () => openMenu(p.id);
@@ -339,6 +325,8 @@ export function renderTable() {
       };
       if (typeof groupBtn.addEventListener === "function") {
         groupBtn.addEventListener("click", onGroupToggle);
+        // A célula inteira vale como botão: errar o alvo não abre a ficha.
+        groupBtn.parentElement?.addEventListener?.("click", onGroupToggle);
       } else {
         groupBtn.onclick = onGroupToggle;
       }

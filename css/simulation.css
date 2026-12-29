@@ -242,7 +242,7 @@
   display: flex;
   gap: 6px;
   flex-shrink: 0;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -260,14 +260,14 @@
 }
 
 .sim-sub-ovr-label {
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   color: var(--text-muted);
   font-weight: 800;
   letter-spacing: 0.3px;
 }
 
 .sim-sub-tag {
-  font-size: 0.66rem;
+  font-size: 0.7rem;
   font-weight: 700;
   color: var(--text-dim);
 }
@@ -495,7 +495,7 @@
 
 .sim-flow-tick {
   fill: var(--text-dim);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 

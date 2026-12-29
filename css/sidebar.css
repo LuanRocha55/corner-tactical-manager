@@ -17,7 +17,7 @@
 }
 
 .sidebar label {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   color: var(--text-muted);
   display: block;
   margin-top: 12px;
@@ -70,7 +70,7 @@
 .info-item label {
   margin-top: 0;
   margin-bottom: 6px;
-  font-size: 0.6rem;
+  font-size: 0.7rem;
   color: var(--text-dim);
   text-transform: uppercase;
   font-weight: 800;
@@ -151,7 +151,7 @@
 }
 
 .stat-vs {
-  font-size: 0.6rem;
+  font-size: 0.7rem;
   color: var(--text-dim);
   font-weight: 800;
 }
@@ -232,7 +232,7 @@ input[type="range"]::-webkit-slider-runnable-track {
   gap: 10px;
   overflow-x: auto;
   overflow-y: hidden;
-  min-height: 178px;
+  min-height: 150px;
   /* Folga para o hover (translateY -3px) e a sombra não serem cortados */
   padding-top: 4px;
   padding-bottom: 8px;
@@ -252,8 +252,6 @@ input[type="range"]::-webkit-slider-runnable-track {
   align-items: center;
   justify-content: center;
   text-align: center;
-  min-width: 130px;
-  max-width: 150px;
   flex-shrink: 0;
   user-select: none;
 }
@@ -277,10 +275,6 @@ input[type="range"]::-webkit-slider-runnable-track {
   }
   .bottom-bench {
     padding: 10px 16px;
-  }
-  .reserve-item {
-    min-width: 112px;
-    padding: 10px;
   }
 }
 

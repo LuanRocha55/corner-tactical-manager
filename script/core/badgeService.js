@@ -26,6 +26,9 @@ export {
   getLeagueBadgeFallbackUrls,
 };
 
+// A chave pública antiga ("3") foi desativada pelo TheSportsDB (HTTP 403).
+const THESPORTSDB_BASE = "https://www.thesportsdb.com/api/v1/json/123";
+
 function getApiFootballKey() {
   try {
     return (
@@ -95,7 +98,7 @@ async function ensureLeagueTeamsCached(leagueName) {
   const promise = (async () => {
     try {
       const r = await fetch(
-        `https://www.thesportsdb.com/api/v1/json/3/search_all_teams.php?l=${encodeURIComponent(sportsDbName)}`,
+        `${THESPORTSDB_BASE}/search_all_teams.php?l=${encodeURIComponent(sportsDbName)}`,
       );
       if (!r.ok) return;
       const data = await r.json();
@@ -283,7 +286,7 @@ async function fetchFromTheSportsDB(teamName) {
 
     for (const q of queries) {
       const r = await fetch(
-        `https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t=${encodeURIComponent(q)}`,
+        `${THESPORTSDB_BASE}/searchteams.php?t=${encodeURIComponent(q)}`,
       );
       if (!r.ok) continue;
       const data = await r.json();
@@ -300,7 +303,7 @@ async function fetchFromTheSportsDB(teamName) {
 async function fetchLeagueByIdFromTheSportsDB(sportsDbId) {
   try {
     const r = await fetch(
-      `https://www.thesportsdb.com/api/v1/json/3/lookupleague.php?id=${encodeURIComponent(sportsDbId)}`,
+      `${THESPORTSDB_BASE}/lookupleague.php?id=${encodeURIComponent(sportsDbId)}`,
     );
     if (!r.ok) return null;
     const data = await r.json();
@@ -314,7 +317,7 @@ async function fetchLeagueByIdFromTheSportsDB(sportsDbId) {
 async function getAllTheSportsDBLeagues() {
   if (_allLeaguesPromise) return _allLeaguesPromise;
   _allLeaguesPromise = fetch(
-    "https://www.thesportsdb.com/api/v1/json/3/all_leagues.php",
+    `${THESPORTSDB_BASE}/all_leagues.php`,
   )
     .then((r) => (r.ok ? r.json() : null))
     .then((data) => (data?.leagues || []).filter((l) => l.strSport === "Soccer"))

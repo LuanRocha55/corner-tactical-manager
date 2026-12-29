@@ -5,6 +5,10 @@ import { advanceDeals, addDays, draftPurchase, respond } from "../script/core/de
 import { applyMoves, clubNameKey, endLoan, findClubFile, movePlayer, resetMoves } from "../script/core/clubMoves.js";
 import { loadClubRoster, pickBuyerClub, syncClubRosters } from "../script/core/clubRosters.js";
 import { loadOpponentData } from "../script/match/matchEngine.js";
+import { loadFullPlayer, loadMarketPlayers, loadWorldTransfers, runMarketTick } from "../script/core/marketData.js";
+import { squad as appSquad } from "../script/core/appCore.js";
+import { acceptProposal, completeSigning, toggleWatch, useBuyOption } from "../script/core/transferMarket.js";
+import { ensureMarketState, processMarketTick } from "../script/core/transferEngine.js";
 import { Storage } from "../script/core/appStorage.js";
 import { setCareerSeed } from "../script/core/rng.js";
 
@@ -212,4 +216,122 @@ test("venda direta: compra quem tem interesse, vaga e verba, sempre o mesmo", as
   assert.equal(await pickBuyerClub({ ...squad[0], ovr: 45, baseOvr: 45, age: 38 }, 5_000_000, "x"), null, "ninguém quer");
   assert.equal(await pickBuyerClub(squad[0], 900_000_000, "x"), null, "ninguém pode pagar");
   assert.ok(!/fem/i.test(a.name) && a.file !== "vascodagama.json");
+});
+
+// ------------------------------------------------------------ Tela de Mercado
+
+const inClub = async (f, name) => names((await loadClubRoster(f)).squad).includes(name);
+async function market(form, option = 0) {
+  const { coach, squad } = await career();
+  appSquad.splice(0, appSquad.length, ...squad);
+  ensureMarketState(coach);
+  await Storage.saveCoachInfo(coach);
+  const entry = (await loadMarketPlayers(coach)).find((p) => p.club === "bahia.json" && p.positions[0] === "MC");
+  const talk = { key: entry.key, agreed: { form, value: 1e6, installments: 1 }, contract: { wage: 50000, months: 24, signing: 0 } };
+  const res = await completeSigning(entry, talk, { endMonth: 2026 * 12 + 11, optionValue: option });
+  assert.ok(res.ok, res.error);
+  return { entry, coach: await Storage.getCoachInfo() };
+}
+
+test("Mercado: a lista mostra cada jogador uma vez, no clube em que ele está", async () => {
+  const { coach, squad } = await career();
+  const sold = squad[4], lent = squad[6];
+  sell(coach, squad, sold, "Flamengo");
+  sell(coach, squad, lent, "Palmeiras", "Empréstimo");
+  const bought = file("bahia.json")[2];
+  buy(coach, squad, bought, "bahia.json", "Bahia");
+  await Storage.saveCoachInfo(coach);
+  const list = await loadMarketPlayers(coach);
+  assert.equal(new Set(list.map((p) => p.key)).size, list.length);
+  const at = (name, club) => list.filter((p) => p.name === name && p.club === club).length;
+  assert.equal(at(sold.name, "flamengo.json"), 1);
+  assert.equal(at(lent.name, "palmeiras.json"), 0, "emprestado não está à venda");
+  assert.equal(at(bought.name, "bahia.json"), 0);
+  assert.ok(!list.some((p) => p.club === "vascodagama.json"));
+  const full = await loadFullPlayer(list.find((p) => p.name === sold.name && p.club === "flamengo.json"));
+  assert.ok(full.stats);
+});
+
+test("Mercado: empréstimo de chegada tira do clube e devolve no fim", async () => {
+  const { entry, coach } = await market("loan");
+  assert.equal(await inClub("bahia.json", entry.name), false);
+  coach.currentDate = "2027-01-02";
+  assert.ok(processMarketTick(coach, appSquad).some((n) => n.kind === "loanEnd"));
+  await Storage.saveCoachInfo(coach);
+  assert.equal(await inClub("bahia.json", entry.name), true);
+  assert.equal(coach.clubMoves.out.length, 0);
+});
+
+test("Mercado: opção de compra exercida deixa o jogador com você", async () => {
+  const { entry } = await market("loanOption", 2e6);
+  assert.ok((await useBuyOption(appSquad.at(-1).id)).ok);
+  const coach = await Storage.getCoachInfo();
+  assert.equal(await inClub("bahia.json", entry.name), false);
+  assert.equal(coach.clubMoves.out[0].borrowed, undefined);
+  assert.equal(coach.clubMoves.fees.reduce((n, f) => n + f.amount, 0), 3e6);
+});
+
+test("Mercado: pré-contrato joga pelo clube antigo até chegar", async () => {
+  const { entry, coach } = await market("pre");
+  assert.equal(await inClub("bahia.json", entry.name), true);
+  coach.currentDate = "2027-01-02";
+  assert.ok(processMarketTick(coach, appSquad).some((n) => n.kind === "arrival"));
+  await Storage.saveCoachInfo(coach);
+  assert.equal(await inClub("bahia.json", entry.name), false);
+});
+
+test("Mercado: pegar emprestado quem você vendeu, e ele volta ao comprador", async () => {
+  const { coach, squad } = await career();
+  const p = squad[4];
+  sell(coach, squad, p, "Flamengo");
+  appSquad.splice(0, appSquad.length, ...squad);
+  ensureMarketState(coach);
+  await Storage.saveCoachInfo(coach);
+  const entry = (await loadMarketPlayers(coach)).find((x) => x.name === p.name && x.club === "flamengo.json");
+  const talk = { key: entry.key, agreed: { form: "loan", value: 1e6, installments: 1 }, contract: { wage: 1, months: 12, signing: 0 } };
+  assert.ok((await completeSigning(entry, talk, {})).ok);
+  assert.equal(await inClub("flamengo.json", p.name), false);
+  const now = await Storage.getCoachInfo();
+  now.currentDate = "2027-01-02";
+  processMarketTick(now, appSquad);
+  await Storage.saveCoachInfo(now);
+  assert.equal(await inClub("flamengo.json", p.name), true);
+});
+
+test("Mercado: proposta de empréstimo aceita, e a volta, valem no outro clube", async () => {
+  const { coach, squad } = await career();
+  appSquad.splice(0, appSquad.length, ...squad);
+  const p = appSquad.find((x) => x.aptitude[0] !== "GOL");
+  coach.proposals = [{ id: 5, playerId: p.id, playerName: p.name, from: "Flamengo", fromFile: "flamengo.json", value: 1e6, type: "Empréstimo", date: coach.currentDate }];
+  await Storage.saveCoachInfo(coach);
+  assert.ok((await acceptProposal(5)).ok);
+  assert.equal(await inClub("flamengo.json", p.name), true);
+  const now = await Storage.getCoachInfo();
+  now.currentDate = "2027-01-02";
+  processMarketTick(now, appSquad);
+  await Storage.saveCoachInfo(now);
+  assert.equal(await inClub("flamengo.json", p.name), false);
+});
+
+test("Mercado: Movimentações mostra os negócios reais, e observado que sai avisa", async () => {
+  const { coach, squad } = await career();
+  appSquad.splice(0, appSquad.length, ...squad);
+  ensureMarketState(coach);
+  coach.currentDate = "2026-01-28";
+  await Storage.saveCoachInfo(coach);
+  const before = await loadMarketPlayers(coach);
+  await syncClubRosters();
+  const deals = await loadWorldTransfers(coach);
+  assert.ok(deals.length > 20);
+  const after = await loadMarketPlayers(coach);
+  for (const d of deals.slice(0, 20)) assert.ok(after.some((p) => p.name === d.name && p.club === d.toFile), d.name);
+  const d = deals[0];
+  const old = before.find((p) => p.name === d.name && p.clubName === d.from);
+  await toggleWatch(old, { status: "sale", ask: 1 });
+  const now = await Storage.getCoachInfo();
+  const news = await runMarketTick(now);
+  assert.deepEqual(news.filter((n) => n.kind === "watchSold").map((n) => [n.name, n.club]), [[d.name, d.to]]);
+  assert.equal(now.market.watch.length, 0);
+  now.currentDate = "2026-04-10";
+  assert.deepEqual(await loadWorldTransfers(now), []);
 });

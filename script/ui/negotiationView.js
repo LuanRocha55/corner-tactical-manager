@@ -15,6 +15,7 @@ import {
   upfront, waitOneDay, windowEnd,
 } from "../core/dealDesk.js";
 import { loadClubRoster, syncClubRosters } from "../core/clubRosters.js";
+import { marketBudget } from "../core/transferEngine.js";
 import { SPECIFIC_SKILL_META, renderDetailedSkillsGrid, resolvePlayerDetailedSkills } from "./cardComponents.js";
 import { getMatchNoteColor, getRatingColor, getTeamKitColors, getTeamLogoHTML, normalizeTeamName } from "./uiGraphics.js";
 import { showToast } from "./uiUtils.js";
@@ -110,8 +111,7 @@ export async function onViewChange(view, options = {}) {
 // ------------------------------------------------------------ Abrir
 
 const goMarket = (sell) => {
-  window.switchMainView("transfer");
-  if (sell) document.getElementById("transferTabSellBtn")?.click();
+  window.switchMainView("transfer", sell ? { tab: "sell" } : {});
 };
 function show(coach, deal) {
   opening++;
@@ -170,7 +170,7 @@ function defaultTerms(coach, deal) {
   }
   const mv = getPlayerMarketValue(player);
   const last = [...deal.steps].reverse().find((s) => s.who === "you" && s.act === "offer");
-  const base = deal.offer && last ? (deal.offer.value + last.value) / 2 : mv * 0.95;
+  const base = deal.offer && last ? (deal.offer.value + last.value) / 2 : player.marketAsk ? player.marketAsk * 0.9 : mv * 0.95;
   return { value: roundTo(base, niceStep(mv)), payment: "one", extra: { id: "none" } };
 }
 
@@ -192,7 +192,7 @@ function control(deal) {
     const offer = deal.offer.value;
     const s = niceStep(offer);
     return {
-      label: deal.offer.form === "loan" ? "Taxa que você pede" : "Quanto você pede", key: "value", step: s,
+      label: deal.offer.form === "loan" ? "Taxa que você pede" : deal.offer.form === "loanOption" ? "Preço da opção de compra" : "Quanto você pede", key: "value", step: s,
       min: roundTo(offer * 0.75, s), max: roundTo(offer * 1.5, s),
       marks: deal.offer.form === "loan" ? [[offer, "oferta", "y"]] : [[mv, "mercado", ""], [offer, "oferta", "y"]],
       quick: [10, 15, 20].map((p) => [`+${p}%`, roundTo(offer * (1 + p / 100), s)]),
@@ -200,7 +200,7 @@ function control(deal) {
     };
   }
   const s = niceStep(mv);
-  const ask = deal.offer?.value;
+  const ask = deal.offer?.value ?? deal.player.marketAsk;
   return {
     label: "Quanto você oferece", key: "value", step: s,
     min: roundTo(mv * 0.5, s), max: roundTo(Math.max(mv * 1.5, (ask || 0) * 1.1), s),
@@ -222,7 +222,7 @@ function selects(deal) {
   const base = deal.kind === "sell" ? deal.steps[0].value : getPlayerMarketValue(deal.player);
   const extras = extraOptions(base).map((x) => [JSON.stringify(x), extraText(x)]);
   return deal.kind === "sell"
-    ? [["Forma", "form", ["cash", "loanOption"].map((k) => [k, FORMS[k]])], ["Extras", "extra", extras]]
+    ? [["Forma", "form", (deal.steps[0].form === "loanOption" ? ["loanOption"] : ["cash", "loanOption"]).map((k) => [k, FORMS[k]])], ["Extras", "extra", extras]]
     : [["Pagamento", "payment", [["one", "À vista"], ["two", "2 parcelas, a 2ª em 6 meses"]]], ["Extras para o clube", "extra", extras]];
 }
 const formText = (t) => (t.form === "loan" ? "empréstimo" : t.form === "loanOption" ? "empréstimo com opção" : t.payment === "two" ? "2 parcelas" : "à vista");
@@ -352,7 +352,7 @@ function caution() {
     if (block) return { block };
     const t = op === "accept" ? deal.offer : terms;
     const pct = t.form === "cash" ? owedShare(coach, playerOf(deal)) : 0;
-    if (t.form === "loanOption") return { warn: `Entra agora a taxa de ${money(upfront(t))} (${LOAN_FEE * 100}%). ${money(t.value)} é o preço da opção no fim da temporada.` };
+    if (t.form === "loanOption") return { warn: `Entra agora a taxa de ${money(upfront(t))}${t.fee == null ? ` (${LOAN_FEE * 100}%)` : ""}. ${money(t.value)} é o preço da opção no fim da temporada.` };
     if (pct) return { warn: `${pct}% da venda vão para o clube de onde ele veio, como combinado na compra.` };
     if (t.extra?.id === "bonus") return { warn: `O bônus entra se ele fizer ${GOAL_MATCHES} jogos até o fim da temporada.` };
     return {};
@@ -360,7 +360,9 @@ function caution() {
   if (isTransferBanned(coach)) return { block: TRANSFER_BAN_TEXT };
   const t = isContract(deal) ? deal.fee : op === "accept" ? deal.offer : terms;
   const cost = upfront(t);
-  if (cost > (coach.budget || 0)) return { block: `O caixa tem ${money(coach.budget)} e não cobre ${money(cost)}.` };
+  const { cash, spendable } = marketBudget(coach, squad);
+  if (cost > spendable) return { block: `O caixa e o crédito somam ${money(spendable)} e não cobrem ${money(cost)}.` };
+  if (cost > cash) return { warn: `O caixa fica em ${money(cash - cost)}. Enquanto estiver no vermelho, a diretoria perde confiança todo mês.` };
   const verba = projectBudget(coach, 0).verba;
   if (cost > verba) return { warn: `Passa ${money(cost - verba)} da verba. A diretoria avisa, mas não impede.` };
   if (!isContract(deal) && t.extra?.id === "bonus") return { warn: `Você paga o bônus quando ele fizer ${GOAL_MATCHES} jogos pelo clube nesta temporada.` };
@@ -465,7 +467,7 @@ function options() {
   const { deal } = ui;
   const club = esc(team(deal.club));
   if (isContract(deal)) return { accept: ["Aceitar pedido", money(deal.demand.wage), "fecha hoje"], counter: ["Oferecer", "Contrato", "resposta amanhã"], reject: ["Desistir", "Nada é pago", `acerto com o ${club} cai`] };
-  if (deal.kind === "sell") return { accept: ["Aceitar", money(deal.offer.value), "fecha hoje"], counter: ["Pedir mais", "Novo valor", "resposta amanhã"], reject: ["Recusar", `${esc(deal.name)} fica`, `${club} sai da mesa`] };
+  if (deal.kind === "sell") return { accept: ["Aceitar", money(deal.offer.value), deal.offer.form === "loanOption" ? `opção; taxa de ${money(upfront(deal.offer))} hoje` : "fecha hoje"], counter: ["Pedir mais", "Novo valor", "resposta amanhã"], reject: ["Recusar", `${esc(deal.name)} fica`, `${club} sai da mesa`] };
   return { ...(deal.offer ? { accept: ["Aceitar pedido", money(deal.offer.value), "vai ao jogador hoje"] } : {}), counter: ["Oferecer", deal.offer ? "Novo valor" : "Sua proposta", "resposta amanhã"], reject: ["Desistir", "Nada é pago", deal.state === "draft" ? "sem compromisso" : `${club} sai da mesa`] };
 }
 function confirmText() {
@@ -479,6 +481,7 @@ function confirmText() {
   const extra = (t) => (t.extra?.id && t.extra.id !== "none" ? ` com ${extraText(t.extra).toLowerCase()}` : "");
   if (deal.kind === "sell") {
     const loan = deal.offer.form === "loan";
+    if (op === "accept" && deal.offer.form === "loanOption") return `Emprestar ${n} ao ${c} por ${money(upfront(deal.offer))} de taxa, com opção de compra de ${money(deal.offer.value)}?`;
     if (op === "accept") return `${loan ? "Emprestar" : "Vender"} ${n} ao ${c} por ${money(deal.offer.value)}, à vista?`;
     if (op === "reject") return `Recusar ${money(deal.offer.value)} e encerrar com o ${c}?`;
     return `Pedir ${money(terms.value)}${terms.form === "loanOption" ? " na opção de compra" : ""}${extra(terms)} ao ${c} por ${n}?`;
@@ -664,9 +667,6 @@ function submit() {
     if (deal.kind === "buy" && ui.op === "accept" && !wasContract) return show(coach, deal);
     ui.done = ui.op;
     if (ui.done === "counter") ui.next = await loadNext(coach);
-    if (ui.done === "accept" && deal.kind === "buy" && deal.player.clubFile) {
-      import("../core/transferMarket.js").then((m) => m.removeSignedPlayerFromResults?.(deal.player.clubFile, deal.player.id)).catch(() => {});
-    }
     updateBadge(coach);
     await refreshHeader(coach);
     render();
@@ -701,13 +701,14 @@ function renderStrip(coach) {
   const host = document.getElementById("transferView");
   if (!host) return;
   host.querySelector(".ngx-strip")?.remove();
-  const { deals = [], loans = [] } = coach.dealDesk || {};
-  if (!deals.length && !loans.length) return;
+  // Emprestados ficam na aba Minhas vendas.
+  const { deals = [] } = coach.dealDesk || {};
+  if (!deals.length) return;
   const el = document.createElement("section");
   el.className = "ngx-strip";
   el.setAttribute("aria-label", "Em negociação");
   const rows = [...deals].sort((a, b) => (a.state === "yours" ? 0 : 1) - (b.state === "yours" ? 0 : 1) || ((a.deadline || a.replyDue) < (b.deadline || b.replyDue) ? -1 : 1));
-  el.innerHTML = `<h3>EM NEGOCIAÇÃO</h3>${rows.map((d) => `<button type="button" data-deal="${esc(d.id)}"><span class="ngx-crest">${getTeamLogoHTML(d.club, "", 26)}</span>${esc(d.name)} <span>${d.kind === "sell" ? "venda ao" : d.stage === "player" ? "contrato, vindo do" : "compra do"} ${esc(team(d.club))}</span><em class="${d.state === "yours" ? "wa" : ""}">${d.state === "yours" ? `Responder até ${short(d.deadline)}` : `Resposta em ${short(d.replyDue)}`}</em></button>`).join("")}${loans.map((l) => `<p>${esc(l.player.name)} está emprestado ao ${esc(team(l.club))} até ${short(l.until)}${l.option ? `, com opção de compra de ${money(l.option)}` : ""}.</p>`).join("")}`;
+  el.innerHTML = `<h3>EM NEGOCIAÇÃO</h3>${rows.map((d) => `<button type="button" data-deal="${esc(d.id)}"><span class="ngx-crest">${getTeamLogoHTML(d.club, "", 26)}</span>${esc(d.name)} <span>${d.kind === "sell" ? "venda ao" : d.stage === "player" ? "contrato, vindo do" : "compra do"} ${esc(team(d.club))}</span><em class="${d.state === "yours" ? "wa" : ""}">${d.state === "yours" ? `Responder até ${short(d.deadline)}` : `Resposta em ${short(d.replyDue)}`}</em></button>`).join("")}`;
   el.addEventListener("click", (e) => {
     const b = e.target.closest("[data-deal]");
     if (b) openDealById(b.dataset.deal);

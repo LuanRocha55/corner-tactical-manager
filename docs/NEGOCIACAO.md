@@ -17,7 +17,7 @@ Tela cheia no lugar da lista do Mercado, com regras próprias. Feita em `feat/ne
 - Toda resposta sua a outro lado volta no dia seguinte. São 3 rodadas; cada recusa gasta 1 de paciência, e papel abaixo do pedido pelo jogador gasta 2.
 - Proposta recebida: 3 dias. Acerto com o jogador, depois do sim do clube: 4 dias.
 - Recusar tira aquele clube da disputa por aquele jogador até o fim da janela.
-- Acima da verba avisa. Só bloqueia quando o caixa não cobre o pagamento do dia.
+- Acima da verba avisa. O caixa pode ficar no vermelho até o limite de crédito (3 meses de patrocínio e TV); só bloqueia acima dele.
 - "Avançar um dia" adia o próximo jogo dentro da mesma semana (até 4 dias na liga, 1 em copa ou continental). A temporada não cresce.
 - Formas: compra definitiva, empréstimo com opção (taxa de 10%), 2 parcelas com a segunda em 6 meses.
 - Bônus por metas: 20 jogos na temporada. Porcentagem de venda futura também vale nos dois sentidos.
@@ -49,24 +49,22 @@ Para abrir uma negociação de qualquer tela: `switchMainView("negotiation", { d
 
 Dois conflitos: em `index.html` ficam os dois lados; em `script/ui/render.js` fica o `renderInbox` do Inbox. Depois, `npm run version:sync`. Com isso passaram `test:app`, `test:visual`, `test:career-events`, `test:negotiation` e uma negociação completa no navegador. O Inbox já passa o `dealId` e lê validade e recusas direto do save.
 
-## Merge com `claude/project-thread-42joj6`
+## Ligação com o Mercado (`marketView.js`, `transferEngine.js`)
 
-Escrito sem ver o código daquele branch, só pelo relatório da rodada. Confira os nomes antes de aplicar.
+| Assunto | Onde fica |
+| --- | --- |
+| Lista, filtros, abas, preço pedido, observados e movimentações | Mercado |
+| Compra definitiva e resposta a toda proposta recebida | mesa (`dealDesk.js`) |
+| Empréstimo de chegada, opção de compra e pré-contrato | Mercado |
+| Quem recebe proposta e de quem | Mercado (`rollProposals`), que grava em `coach.proposals` |
+| Prazo da proposta | mesa: 3 dias. O Mercado só vence o que ainda não chegou à mesa |
+| Empréstimo de saída | mesa (`dealDesk.loans`). `coach.market.loansOut` guarda só os de saves anteriores; cada empréstimo está em uma lista só |
 
-| Assunto | Fica | Sai |
-| --- | --- | --- |
-| Rodadas, paciência, contraproposta, etapa do jogador | `dealDesk.js` | equivalente em `transferEngine.js` |
-| Tela de negociação | `negotiationView.js` | a de `marketView.js` |
-| Lista, filtros e abas do Mercado | `marketView.js` | nada; ligar os botões de comprar e responder a `openNegotiation` ou `switchMainView("negotiation", { dealId })` |
-| Quem recebe proposta e de quem | o gerador do 42joj6 | nada; precisa gravar em `coach.proposals` com `id, playerId, playerName, from, value, type ("Compra" ou empréstimo), date` |
-| Prazo e validade de proposta | `dealDesk.js` | qualquer outro vencimento, para não vencer duas vezes |
-| Empréstimo | uma das duas voltas, nunca ambas | conferir quem devolve o jogador no fim da temporada |
-
-Conferir também:
-
-- Proposta já em andamento no save do 42joj6, com rodada e paciência próprias, entra na mesa como nova.
-- A faixa "Em negociação" é inserida no topo de `#transferView`. Se `marketView.js` redesenhar esse elemento, chame-a depois.
-- Se a ficha do jogador ainda vender na hora por 80% do valor, decidir se esse atalho continua. Aqui ele não foi mexido.
+- Compra vinda do Mercado leva `marketAsk` e `marketStatus`: o piso do clube sai do preço pedido na lista, e a contraproposta nunca passa dele.
+- Proposta de empréstimo com opção mantém a taxa (`offer.fee`) e a opção sorteadas pelo Mercado.
+- Caixa: compra, empréstimo de chegada, pré-contrato e opção de compra usam o mesmo limite, `marketBudget().spendable` (caixa mais crédito). No vermelho, a diretoria perde 4 de confiança por mês.
+- Transfer ban também bloqueia empréstimo de chegada e pré-contrato.
+- Teste: `build_tools/test_market_desk.mjs` (em `npm run test:market`) e `build_tools/playtest_mercado.mjs`.
 
 ## Ligação com contratos e clima do clube
 
@@ -77,5 +75,5 @@ Conferir também:
 
 ## Pendências conhecidas
 
-- A devolução de jogador emprestado ao clube não existe: hoje só há empréstimo de saída.
-- Ficaram sem uso, de propósito, para o merge ter menos conflito: imports em `render.js` (`careerRNG`, `groupForNewSigning`, `recordFinanceTransaction`, `getTransferWindowMonthsLabel`, `renderSpecificSkillPills`) e `.negotiation-grid` em `css/views.css`. Limpar depois.
+- Emprestado pela mesa ainda não pode ser chamado de volta antes do prazo; os de saves anteriores podem.
+- Sem uso depois da ligação com o Mercado: `acceptProposal`, `rejectProposal` e `saveProposal` (`transferMarket.js`) e `counterProposal` (`transferEngine.js`).

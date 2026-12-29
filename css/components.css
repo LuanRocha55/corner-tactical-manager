@@ -11,7 +11,7 @@
 .pos-chip {
   padding: 4px 8px;
   border-radius: 6px;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 700;
   cursor: pointer;
   background: var(--surface-2);
@@ -75,7 +75,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.6rem;
+  font-size: 0.7rem;
   z-index: 10;
 }
 
@@ -247,7 +247,7 @@
 }
 
 .spec-archetype {
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   font-weight: 800;
   color: #f8fafc;
   background: rgba(56, 189, 248, 0.14);
@@ -258,7 +258,7 @@
 }
 
 .spec-pill {
-  font-size: 0.63rem;
+  font-size: 0.7rem;
   font-weight: 600;
   color: #cbd5e1;
   background: rgba(255, 255, 255, 0.05);
@@ -304,7 +304,7 @@
 }
 
 .spec-style-sub {
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   color: #94a3b8;
   margin-top: 2px;
   white-space: nowrap;
@@ -377,7 +377,7 @@
 }
 
 .spec-cat-title {
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -417,13 +417,6 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-}
-
-.pc-market-card-expanded {
-  width: 100%;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .playstyle-option {
@@ -502,7 +495,7 @@
 .sync-mode-badge {
   background: linear-gradient(135deg, var(--accent), var(--accent-strong));
   color: var(--on-accent);
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 800;
   padding: 3px 8px;
   border-radius: 999px;
@@ -591,7 +584,7 @@ option {
 
 .badge-btn {
   cursor: pointer;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 700;
   padding: 5px 9px;
   border-radius: 6px;
@@ -618,15 +611,6 @@ option {
   color: var(--text);
 }
 
-.player-silhouette {
-  width: 45px;
-  height: 45px;
-  margin: 10px 0;
-  fill: var(--text-dim);
-  background: var(--surface-2);
-  border-radius: 50%;
-  border: 1px solid var(--border);
-}
 
 /* Simulation View Specifics */
 .stat-mini-box {
@@ -647,7 +631,7 @@ option {
 }
 
 .stat-mini-box label {
-  font-size: 0.56rem;
+  font-size: 0.7rem;
   color: var(--text-dim);
   font-weight: 800;
   margin-bottom: 2px;
@@ -691,7 +675,7 @@ option {
   color: var(--text);
   padding: 1px 5px;
   border-radius: 4px;
-  font-size: 0.52rem;
+  font-size: 0.7rem;
   font-weight: 700;
   white-space: nowrap;
   margin-top: 2px;
@@ -706,9 +690,8 @@ option {
   border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
   border-radius: 12px;
   padding: 6px 10px;
-  min-width: 88px;
-  width: auto;
-  max-width: 132px;
+  /* Card padrão: todos do mesmo tamanho, na Prancheta e no banco. */
+  width: 116px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -720,26 +703,7 @@ option {
   user-select: none;
 }
 
-.player-card-photo {
-  width: 38px;
-  height: 38px;
-  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--text-muted) 14%, transparent), color-mix(in srgb, var(--bg-elevated) 60%, transparent));
-  border-radius: 50%;
-  margin: 2px auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid color-mix(in srgb, var(--text-muted) 22%, transparent);
-  overflow: hidden;
-}
-
-.player-card-photo svg {
-  width: 26px;
-  height: 26px;
-  fill: color-mix(in srgb, var(--text) 34%, transparent);
-}
-
-.player-card:hover {
+.player.player-card:hover {
   transform: translate(-50%, -55%) scale(1.09) !important;
   border-color: var(--accent);
   box-shadow:
@@ -781,7 +745,7 @@ option {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   font-weight: 800;
   color: var(--text);
   background: var(--surface-3);
@@ -879,7 +843,7 @@ option {
 .pc-captain {
   background: var(--warning);
   color: var(--on-action);
-  font-size: 0.55rem;
+  font-size: 0.7rem;
   font-weight: 900;
   width: 15px;
   height: 15px;
@@ -913,7 +877,7 @@ option {
   transform: translateX(-50%);
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   font-weight: 900;
   padding: 2px 8px;
   border-radius: 999px;
@@ -922,54 +886,22 @@ option {
   display: none;
 }
 
-.reserve-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  gap: 4px;
+/* Linha final do card no banco: número, idade e valor. */
+.reserve-item.player-card {
+  width: 150px;
+  padding: 9px 12px;
+  gap: 5px;
 }
-
-.reserve-card-name {
-  margin-top: 2px;
-  /* Até 2 linhas antes de cortar: nomes compostos sumiam com reticências */
-  white-space: normal;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-height: 1.15;
-  word-break: break-word;
-  width: 100%;
+.reserve-item .player-card-name {
   font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--text);
 }
-
-.reserve-card-meta {
-  font-size: 0.64rem;
+.player-card-meta {
+  font-size: 0.7rem;
   color: var(--text-muted);
-  margin-top: 4px;
+  white-space: nowrap;
 }
-
-.pc-market-card {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px 16px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 6px;
-  box-shadow: var(--specular);
-  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
-}
-
-.pc-market-card:hover {
-  border-color: var(--accent);
-  background: var(--surface-3);
+.player-card-meta b {
+  color: var(--accent);
 }
 
 .player-card-header {
@@ -980,7 +912,7 @@ option {
 }
 
 .player-card-pos {
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   font-weight: 800;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -1014,19 +946,46 @@ option {
   flex: 1;
   min-width: 0;
   max-width: 100%;
-  min-height: 27px;
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--text);
-  /* Até 2 linhas antes de cortar (antes 1 linha com reticências) */
-  white-space: normal;
+  /* Sempre a altura de 2 linhas: nome comprido não corta nem estica o card. */
+  display: grid;
+  align-content: center;
+  height: 2.2em;
   overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  text-align: center;
   line-height: 1.1;
   word-break: break-word;
   text-shadow: 0 1px 3px color-mix(in srgb, var(--shadow-color) 90%, transparent);
+}
+
+/* Duas melhores habilidades: nome à esquerda, número à direita. */
+.top-skills {
+  width: 100%;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+.top-skills > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.top-skills span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.top-skills b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.reserve-item .top-skills {
+  margin: 2px 0;
+  font-size: 0.76rem;
+  line-height: 1.35;
 }
 
 .player-card-status-icons {
@@ -1084,7 +1043,7 @@ option {
 .player-card .captain-armband-mini {
   background: var(--warning);
   color: var(--on-action);
-  font-size: 0.55rem;
+  font-size: 0.7rem;
   font-weight: 900;
   width: 14px;
   height: 14px;
@@ -1100,7 +1059,7 @@ option {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   background: transparent;
   border: none;
   margin: 0 4px;
@@ -1109,22 +1068,12 @@ option {
 @media (max-width: 1440px), (max-height: 840px) {
   .player-card {
     padding: 4px 7px;
-    min-width: 74px;
-    max-width: 108px;
+    width: 104px;
     gap: 2px;
     border-radius: 10px;
   }
-  .player-card-photo {
-    width: 28px;
-    height: 28px;
-    margin: 1px auto;
-  }
-  .player-card-photo svg {
-    width: 18px;
-    height: 18px;
-  }
   .player-card-pos {
-    font-size: 0.58rem;
+    font-size: 0.7rem;
   }
   .player-card-ovr {
     font-size: 0.74rem;
@@ -1132,18 +1081,14 @@ option {
     min-width: 24px;
   }
   .player-card-name {
-    font-size: 0.68rem;
+    font-size: 0.7rem;
   }
 }
 
 @media (max-width: 1180px), (max-height: 700px) {
   .player-card {
     padding: 3px 6px;
-    min-width: 68px;
-    max-width: 96px;
-  }
-  .player-card-photo {
-    display: none;
+    width: 96px;
   }
 }
 
@@ -1189,22 +1134,21 @@ option {
    jogadores da mesma linha não se sobreponham em formações com 5 na linha. */
 @container pitch (max-height: 620px) {
   .player-card {
-    max-width: min(108px, 12cqw);
-    min-width: 64px;
-    padding: 3px 6px;
-    gap: 2px;
+    width: min(104px, 12cqw);
+    padding: 2px 6px 3px;
+    gap: 0;
   }
-  .player-card-photo {
-    display: none;
+  .player-card-name-row {
+    margin: 1px 0 0;
   }
 }
-@container pitch (max-width: 900px) {
+/* Notebook: linha de cinco defensores, 94px entre um e outro. */
+@container pitch (max-width: 1100px) {
   .player-card {
-    max-width: min(96px, 11.5cqw);
-    min-width: 60px;
+    width: min(92px, 11.5cqw);
   }
   .player-card-name {
-    font-size: 0.64rem;
+    font-size: 0.7rem;
   }
 }
 
@@ -1381,7 +1325,7 @@ svg.empty-state-icon {
   border-radius: 4px;
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
 }
 

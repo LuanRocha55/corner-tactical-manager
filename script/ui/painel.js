@@ -17,6 +17,17 @@ import { getTeamLogoHTML, normalizeTeamName } from "./uiGraphics.js";
 import { getCompetitionTheme } from "./competitionTheme.js";
 import { escapeHtml, formatMoney, parseGameDate, toGameDateStr, isTransferWindowOpen } from "../core/appUtils.js";
 
+// "FC Bayern München" vira "Bayern München", nunca "FC"; "São Paulo" fica inteiro.
+const CLUB_TOKENS = /^(?:\d+\.|a?fc|cf|ac|as|sc|sv|ss|ssc|us|ud|cd|ca|cr|ec|se|rc|rcd|tsg|tsv|vfb|vfl|bsc|bk|if|fk|nk|sk|kv|krc|club|clube)$/i;
+export function shortClubName(name) {
+  const all = String(name || "").trim().split(/\s+/);
+  const words = [...all];
+  while (words.length > 1 && CLUB_TOKENS.test(words[0])) words.shift();
+  while (words.length > 1 && CLUB_TOKENS.test(words.at(-1))) words.pop();
+  while (words.length > 1 && (words.join(" ").length > 18 || /^(?:da|de|do|dos|das|di|&|e)$/i.test(words.at(-1)))) words.pop();
+  return words.join(" ");
+}
+
 const WD = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const MO = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const MONTHS = ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
@@ -120,7 +131,7 @@ export function calendarHtml({ currentDate, calendarType, schedule, nextKey }) {
       const an = normalizeTeamName(it.awayName);
       tip = `${played ? `${hn} ${it.match.homeScore} × ${it.match.awayScore} ${an}` : `${hn} × ${an}`} · ${compName}, ${it.title} · ${it.isHome ? "casa" : "fora"}${isToday ? " · hoje" : it.key === nextKey ? " · próximo jogo" : ""}`;
       const venueBadge = `<span class="vn ${it.isHome ? "hm" : "aw"}" aria-label="${it.isHome ? "Em casa" : "Fora de casa"}">${it.isHome ? "C" : "F"}</span>`;
-      inner = `<span class="cr">${getTeamLogoHTML(it.opponentName, "", 20)}</span>${score ? `<span class="sc">${score}</span>` : ""}${venueBadge}`;
+      inner = `<span class="cr">${getTeamLogoHTML(it.opponentName, "", 28)}</span>${score ? `<span class="sc">${score}</span>` : ""}${venueBadge}`;
     } else if (fifa) {
       comp = "fifa";
       tip = `${shortEvent(fifa.name)} · seleções`;
@@ -159,7 +170,7 @@ const formHtml = (results) =>
     .join("")}</div>`;
 
 const teamHtml = (t, right) =>
-  `<div class="pn-tm${right ? " r" : ""}"><span class="mx-crest">${getTeamLogoHTML(t.name, "", 50)}</span><div><h2 title="${esc(t.name)}">${esc(t.name)}</h2><small>${t.pos ? `${t.pos}º · ` : ""}OVR médio ${Math.round(t.avg)}</small>${formHtml(t.results)}</div></div>`;
+  `<div class="pn-tm${right ? " r" : ""}"><span class="mx-crest">${getTeamLogoHTML(t.name, "", 60)}</span><div><h2 title="${esc(t.name)}">${esc(t.name)}</h2><small>${t.pos ? `${t.pos}º · ` : ""}OVR médio ${Math.round(t.avg)}</small>${formHtml(t.results)}</div></div>`;
 
 const item = (lead, text, note) => `<div class="pn-it">${lead}<span>${text}</span>${note ? `<em>${note}</em>` : ""}</div>`;
 
@@ -220,7 +231,7 @@ function nextMatchHtml({ fixture, next, info, userT, oppT, fifaToday, myTeam }) 
     band.innerHTML = `<b>${esc(comp)}</b>${parts.filter(Boolean).map((t) => `<i>·</i><span>${esc(t)}</span>`).join("")}${tag ? `<span class="hj">${esc(tag)}</span>` : ""}`;
   }
   if (!fixture || fifaToday) {
-    if (home) home.innerHTML = `<div class="pn-tm"><span class="mx-crest">${getTeamLogoHTML(myTeam, "", 50)}</span><div><h2>${esc(myTeam)}</h2><small>${fifaToday ? "Elenco liberado para as seleções" : "Aguardando a próxima partida"}</small></div></div>`;
+    if (home) home.innerHTML = `<div class="pn-tm"><span class="mx-crest">${getTeamLogoHTML(myTeam, "", 60)}</span><div><h2>${esc(myTeam)}</h2><small>${fifaToday ? "Elenco liberado para as seleções" : "Aguardando a próxima partida"}</small></div></div>`;
     if (away) away.innerHTML = "";
     if (venue) venue.innerHTML = fifaToday ? "×<small>Data FIFA</small>" : "";
     if (fav) fav.innerHTML = "";
@@ -234,7 +245,7 @@ function nextMatchHtml({ fixture, next, info, userT, oppT, fifaToday, myTeam }) 
   if (fav) {
     const [ph, pa] = favoritism(h.avg, a.avg);
     const seg = (t, p) => `<${t.side === "user" ? "u" : "i"} style="width:${p}%"></${t.side === "user" ? "u" : "i"}>`;
-    const short = (t) => esc(t.name.split(/\s+/)[0]);
+    const short = (t) => esc(shortClubName(t.name));
     fav.innerHTML = `<span class="fl">Favoritismo <em>· pela força do elenco e o mando de campo</em></span><span title="${esc(h.name)}">${short(h)} <small>${ph}%</small></span><div class="tr" role="img" aria-label="${esc(`${h.name} ${ph}%, ${a.name} ${pa}%`)}">${seg(h, ph)}${seg(a, pa)}</div><span title="${esc(a.name)}"><small>${pa}%</small> ${short(a)}</span>`;
   }
 }
@@ -271,7 +282,7 @@ export async function renderPainel(info) {
   // Jogar do cabeçalho: "· Vitória × Vasco · fora", como na maquete.
   const playMatch = document.getElementById("headerPlayMatch");
   if (playMatch) {
-    const short = (n) => esc(String(n || "").split(/\s+/)[0]);
+    const short = (n) => esc(shortClubName(n));
     playMatch.innerHTML = fifaToday
       ? ` · ${esc(shortEvent(fifaToday.name))}`
       : fixture

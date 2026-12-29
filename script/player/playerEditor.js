@@ -28,6 +28,7 @@ import {
   FREE_AGENT_CONTRACT_MONTHS,
 } from "../core/financeEngine.js";
 import { careerRNG } from "../core/rng.js";
+import { nextPlayerId } from "../core/transferEngine.js";
 import { getRefusalShift } from "../core/clubMood.js";
 import { getTransferBanNotice } from "../core/federation.js";
 import { groupForNewSigning } from "../core/squadGroups.js";
@@ -57,6 +58,13 @@ function checkMinimumSquadRestriction(player) {
   return null;
 }
 
+/** Quem está emprestado ao clube não pode ser vendido, dispensado nem renovado. */
+export function loanRestriction(p) {
+  return p?.loan
+    ? `<strong>${escapeHtml(p.name)}</strong> está emprestado pelo ${escapeHtml(p.loan.from)} e volta em ${formatGameDateShort(p.loan.until)}.`
+    : null;
+}
+
 export async function sellPlayer(id) {
   const coach = await Storage.getCoachInfo();
   const calType = coach?.calendarType || "eu";
@@ -75,7 +83,7 @@ export async function sellPlayer(id) {
     return;
   }
 
-  const restriction = checkMinimumSquadRestriction(p);
+  const restriction = loanRestriction(p) || checkMinimumSquadRestriction(p);
   if (restriction) {
     showCustomModal(restriction, "alert", "btn-warning");
     return;
@@ -161,6 +169,10 @@ export async function renewPlayerContract(id) {
   const coach = await Storage.getCoachInfo();
   const cost = getContractRenewalCost(p);
   const safeName = escapeHtml(p.name);
+  if (p.loan) {
+    showCustomModal(loanRestriction(p), "alert", "btn-warning");
+    return;
+  }
   if (!canRenewContract(p)) {
     showCustomModal(
       `A renovação só abre quando faltam ${CONTRACT_RENEWAL_WINDOW_MONTHS} meses ou menos de contrato.`,
@@ -308,7 +320,7 @@ export async function signFreeAgent(faId) {
       : [...Array(98).keys()].map((n) => n + 2).find((n) => !used.has(n)) ?? 99;
   squad.push({
     ...p,
-    id: valid.length > 0 ? Math.max(...valid.map((x) => x.id)) + 1 : 1,
+    id: nextPlayerId(valid, latest),
     group: groupForNewSigning(valid),
     status: "reserva",
     matchStatus: "normal",
@@ -360,7 +372,7 @@ export async function releasePlayer(id) {
     return;
   }
 
-  const restriction = checkMinimumSquadRestriction(p);
+  const restriction = loanRestriction(p) || checkMinimumSquadRestriction(p);
   if (restriction) {
     showCustomModal(restriction, "alert", "btn-warning");
     return;

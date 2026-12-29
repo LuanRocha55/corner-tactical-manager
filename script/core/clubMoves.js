@@ -59,6 +59,13 @@ export function asClubPlayer(player, id) {
   };
 }
 
+/** Voltou para você: o antigo comprador não revende mais nem paga meta por ele. */
+function forgetSale(coach, dealId) {
+  if (!dealId || !coach.dealDesk) return;
+  const gone = (x) => x.id !== dealId || x.side === "out";
+  for (const key of ["sellOns", "goals"]) coach.dealDesk[key] = (coach.dealDesk[key] || []).filter(gone);
+}
+
 /**
  * Tira o jogador de um clube e coloca em outro. `from` e `to` são { file, name } (um dos
  * dois basta) ou null para o seu clube, cujo elenco quem chama já cuida.
@@ -77,11 +84,7 @@ export function movePlayer(coach, { player, from = null, to = null, loan = false
     else m.out.push({ file: from.file || null, club: from.name || "", id: player.id, name: player.name, ...(player.movedFrom && { movedFrom: player.movedFrom }) });
     bookFee(coach, { file: from.file, club: from.name, amount: fee, date });
   }
-  // Voltou para você: o antigo comprador não revende mais nem paga meta por ele.
-  if (left?.dealId && !to && coach.dealDesk) {
-    const gone = (x) => x.id !== left.dealId || x.side === "out";
-    for (const key of ["sellOns", "goals"]) coach.dealDesk[key] = (coach.dealDesk[key] || []).filter(gone);
-  }
+  if (!to) forgetSale(coach, left?.dealId);
   if (!to) return null;
   bookFee(coach, { file: to.file, club: to.name, amount: -fee, date });
   const entry = {
@@ -102,9 +105,41 @@ export function endLoan(coach, dealId, { stays = false } = {}) {
   else m.in = m.in.filter((e) => e !== entry);
 }
 
+/**
+ * Empréstimo de chegada: ele sai do outro clube só até o fim do prazo. `key` é a chave do
+ * Mercado ("arquivo#id"). O registro guarda de onde veio quem você mesmo tinha vendido.
+ */
+export function borrowPlayer(coach, { key, player, from, fee = 0, date = coach.currentDate }) {
+  const m = ensureMoves(coach);
+  const entry = m.in.find((e) => e.player.id === player.id && normalizeStr(e.player.name) === normalizeStr(player.name));
+  if (entry) m.in = m.in.filter((e) => e !== entry);
+  m.out.push({ file: from.file || null, club: from.name || "", id: player.id, name: player.name, ...(player.movedFrom && { movedFrom: player.movedFrom }), borrowed: key, ...(entry && { entry }) });
+  bookFee(coach, { file: from.file, club: from.name, amount: fee, date });
+  m.rev++;
+}
+
+/** Fim do empréstimo de chegada: volta ao clube dele ou, com a opção exercida, fica com você. */
+export function endBorrow(coach, key, { stays = false, fee = 0, from = null } = {}) {
+  const m = ensureMoves(coach);
+  const record = m.out.find((o) => o.borrowed === key);
+  if (stays) bookFee(coach, { file: record?.file || from?.file, club: record?.club || from?.name, amount: fee });
+  if (!record) return;
+  m.rev++;
+  if (stays && !record.entry) { delete record.borrowed; return; }
+  m.out = m.out.filter((o) => o !== record);
+  if (!record.entry) return;
+  if (stays) forgetSale(coach, record.entry.dealId);
+  else m.in.push(record.entry);
+}
+
 /** Save anterior a este registro: quem está emprestado passa a constar no outro clube. */
 export function adoptLoans(coach) {
   const m = ensureMoves(coach);
+  for (const l of coach.market?.loansOut || []) {
+    if (l.dealId) continue;
+    l.dealId = `mk${l.player.id}-${l.since}`;
+    movePlayer(coach, { player: l.player, to: { file: l.clubFile, name: l.club }, loan: true, dealId: l.dealId, date: l.since });
+  }
   for (const l of coach.dealDesk?.loans || []) {
     if (m.in.some((e) => e.dealId === l.id)) continue;
     movePlayer(coach, { player: l.player, to: { name: l.club }, loan: true, dealId: l.id, date: l.since });
@@ -119,6 +154,10 @@ export function resetMoves(coach) {
   m.fees = [];
   m.rev++;
   coach.signedPlayers = [];
+  if (coach.market) {
+    coach.market.loansOut = [];
+    coach.market.talks = {};
+  }
   if (coach.dealDesk) {
     coach.dealDesk.loans = [];
     // Compra em andamento aponta para um elenco que não existe mais.
@@ -144,6 +183,8 @@ export function locateMoves(coach, { teams = [], female = false, world = null } 
   const moved = world?.moves || {};
   const fileOf = (e) => e.file || findClubFile(e.club, teams, female);
   for (const o of m.out || []) {
+    // Vendido por você e emprestado de volta: nunca esteve no elenco original.
+    if (o.entry) continue;
     const file = fileOf(o);
     if (file) at(file).outs.push(o);
     // Comprado depois de o mundo o mover: também não está mais no clube de origem.

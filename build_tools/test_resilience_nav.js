@@ -548,8 +548,8 @@ test("Navigation: switchMainView alterna corretamente todas as 13 telas, header/
     assert.equal(mockDom.mainContent.scrollTop, 0);
 
     for (const [otherView, otherElId] of Object.entries(viewToElementId)) {
-      // O Painel de 16/12 é uma grade sem rolagem, como as telas da partida.
-      const expectedDisplay = otherView === view ? (view === "dashboard" ? "grid" : "block") : "none";
+      // Painel (16/12) e Mercado (17/12) são grades sem rolagem, como as telas da partida.
+      const expectedDisplay = otherView === view ? (["dashboard", "transfer"].includes(view) ? "grid" : "block") : "none";
       assert.equal(
         mockDom.byId.get(otherElId).style.display,
         expectedDisplay,
@@ -2158,7 +2158,7 @@ test("Graves: Voltar com regra única (ícone, rótulo com destino e destino pre
   }
   // Os Voltar estáticos do index.html usam a mesma seta e dizem o destino.
   const staticBacks = [...sources["index.html"].matchAll(/<button[^>]*\bbtn-back\b[^>]*>([\s\S]*?)<\/button>/g)];
-  assert.ok(staticBacks.length >= 6, `poucos botões Voltar padronizados: ${staticBacks.length}`);
+  assert.ok(staticBacks.length >= 5, `poucos botões Voltar padronizados: ${staticBacks.length}`);
   for (const [, inner] of staticBacks) {
     assert.match(inner, /data-lucide="arrow-left"/);
     assert.match(inner, /Voltar (?:ao|à|aos|às) /);
@@ -2168,7 +2168,6 @@ test("Graves: Voltar com regra única (ícone, rótulo com destino e destino pre
 
   assert.equal(BackNav.backLabel("dashboard"), "Voltar ao Painel");
   assert.equal(BackNav.backLabel("table"), "Voltar ao Elenco");
-  assert.equal(BackNav.backLabel("marketSearch"), "Voltar à Busca");
 
   // Perfil do jogador: o rótulo mostra a tela de origem, a mesma que goBackView usa.
   ViewsMod.resetViewState();
@@ -2178,15 +2177,8 @@ test("Graves: Voltar com regra única (ícone, rótulo com destino e destino pre
   ViewsMod.goBackView("dashboard");
   assert.equal(ViewsMod.getCurrentView(), "table");
 
-  // Mercado: em Minhas Vendas o Voltar vai para a busca; ao reabrir o Mercado, volta ao Painel.
-  const marketBack = mockDom.byId.get("navTransferDashboardBtn");
-  BackNav.setBackButton(marketBack, "marketSearch");
-  assert.equal(marketBack.dataset.backTo, "marketSearch");
-  assert.match(marketBack.innerHTML, /Voltar à Busca/);
-  ViewsMod.switchMainView("transfer");
-  assert.equal(marketBack.dataset.backTo, "dashboard");
-  assert.match(marketBack.innerHTML, /Voltar ao Painel/);
-  assert.match(sources["script/ui/uiEvents.js"], /backTo === "marketSearch"[\s\S]{0,120}transferTabBuyBtn/);
+  // Mercado (17/12): sem Voltar próprio, sai pelas abas do cabeçalho como o Painel.
+  assert.doesNotMatch(sources["index.html"], /navTransferDashboardBtn/);
 });
 
 test("Graves: Painel abre sem piscar o menu e o cabeçalho não muda de lugar", () => {
@@ -2311,11 +2303,11 @@ test("Baixos: xG, dinheiro, OVR inteiro, pós-jogo na ordem do placar, saída ú
   assert.match(html, /<span class="nowrap">Corner Tactical Manager<\/span> &bull; <span class="nowrap">Simulador Tático de Futebol<\/span>/);
   assert.match(css, /\.subtitle-main {\s*text-wrap: balance;/);
 
-  // Mercado: estado vazio padrão (busca inicial, filtros sem resultado, sem vendas, sem propostas).
+  // Mercado: toda lista vazia diz o que aconteceu e o que fazer.
   assert.match(Cards.renderEmptyState("search", "Nada"), /class="empty-state"[\s\S]*Nada/);
   assert.match(html, /id="transferResultsList"[\s\S]{0,400}class="empty-state"/);
-  const market = read("script/core/transferMarket.js");
-  assert.ok((market.match(/renderEmptyState\(/g) || []).length >= 4);
+  const market = read("script/ui/marketView.js");
+  assert.ok((market.match(/\bempty\("/g) || []).length >= 4);
 });
 
 test("Contratos: zerado sai de graça respeitando 11 atletas e goleiro; renovação custa 3 salários", async () => {
@@ -2473,9 +2465,9 @@ test("Sem clube: liberado vai para a lista do Mercado por 6 meses", async () => 
   const core = fs.readFileSync(path.resolve(__dirname, "../script/core/appCore.js"), "utf8");
   assert.match(core, /toFreeAgentEntries\(departedByContract, coach\.currentDate/);
   assert.match(core, /if \(monthsToClose > 0\) \{\s*coach\.freeAgents = pruneFreeAgents/);
-  const market = fs.readFileSync(path.resolve(__dirname, "../script/core/transferMarket.js"), "utf8");
-  assert.match(market, /Sem clube \(agentes livres\)/);
-  assert.match(market, /signFreeAgent\(p\.faId\)/);
+  const market = fs.readFileSync(path.resolve(__dirname, "../script/ui/marketView.js"), "utf8");
+  assert.match(market, /free: \["sf", "Sem clube"\]/);
+  assert.match(market, /signFreeAgent\(d\.free\)/);
   const editor = fs.readFileSync(path.resolve(__dirname, "../script/player/playerEditor.js"), "utf8");
   assert.match(editor, /contractMonths: FREE_AGENT_CONTRACT_MONTHS/);
 });
@@ -2579,8 +2571,13 @@ test("Temporada: save legado anuncia antes, restaura backup e repõe o goleiro a
   const coach = await StorageMod.getCoachInfo();
   coach.freeAgents = [{ player: { retiresAfterSeason: 2027 } }, { player: { name: "Disponível" } }];
   coach.proposals = [{ playerId: 1 }, { playerId: 2 }];
+  const away = (id, extra) => ({ player: { id, name: "Emprestado " + id, nationality: "Brazil", ovr: 70, age: 20, goals: 9, aptitude: ["MC"], ...extra }, club: "X", since: "2027-02-01", until: "2027-12-31", option: 0, games: 0, noteSum: 0 });
+  coach.market = { loansOut: [away(901), away(902, { age: 38, retiresAfterSeason: 2027 })] };
   await StorageMod.saveCoachInfo(coach);
   const report = await AppCore.advanceSeason({ showModal: false, league: second });
+  await AppCore.advanceSeason({ showModal: false, league: second });
+  const loans = (await StorageMod.getCoachInfo()).market.loansOut;
+  assert.deepEqual(loans.map((l) => [l.player.id, l.player.age, l.player.goals]), [[901, 21, 0]], "emprestado vira o ano uma vez só, e quem ia parar para");
   const roster = await StorageMod.getSquad();
   assert.match(report.join(" "), /Atleta 1<\/strong> se aposentou/);
   assert.equal(roster.some((p) => p.id === 1), false);
@@ -2593,6 +2590,73 @@ test("Temporada: save legado anuncia antes, restaura backup e repõe o goleiro a
   assert.deepEqual(updated.proposals, [{ playerId: 2 }]);
   assert.deepEqual(updated.freeAgents, [{ player: { name: "Disponível" } }]);
   assert.ok(updated.retiredPlayers.some((p) => p.name === "Atleta 1" && p.nationality === "Brazil"));
+});
+
+test("Temporada encerrada: Data FIFA e amistoso não passam do início da próxima temporada", async () => {
+  const Cal = await import("../script/core/fifaCalendar.js");
+  const AppCore = await import("../script/core/appCore.js");
+  const eu = { baseYear: 2025, startMonth: 7 };
+  const br = { baseYear: 2026, startMonth: 0 };
+  assert.equal(Cal.capAtNextSeason("2026-06-27", "2026-07-04", eu, { calendarType: "eu" }), "2026-07-01");
+  assert.equal(Cal.capAtNextSeason("2026-05-16", "2026-05-23", eu, { calendarType: "eu" }), "2026-05-23");
+  assert.equal(Cal.capAtNextSeason("2026-12-14", "2027-01-04", br, { calendarType: "br" }), "2027-01-01");
+  assert.equal(Cal.capAtNextSeason("2026-07-11", "2026-07-18", eu, { calendarType: "eu" }), "2026-07-11", "save já adiantado não volta");
+  assert.equal(Cal.capAtNextSeason("2026-06-27", "2026-07-04", null, {}), "2026-07-04", "sem liga, sem limite");
+
+  const play = async (compType) => {
+    await StorageMod.clearAll();
+    await StorageMod.createSlot("Fim", "eu.json", "Clube");
+    await StorageMod.saveCoachInfo({ careerSeed: 5, currentDate: "2026-06-27", calendarType: "eu", teamFile: "eu.json" });
+    await StorageMod.saveSquad(Array.from({ length: 11 }, (_, i) => ({ id: i + 1, name: "Atleta " + i, ovr: 70, age: 24, aptitude: [i ? "MC" : "GOL"], number: i + 1 })));
+    await StorageMod.saveLeagueData({ ...eu, currentRound: 39, divisions: [] });
+    assert.equal(await AppCore.initSystem(), true);
+    await AppCore.applyMatchResults({ 1: 7 }, [], [], [], [], [], {}, compType);
+    return (await StorageMod.getCoachInfo()).currentDate;
+  };
+  assert.equal(await play("friendly"), "2026-07-01");
+  assert.equal(await play("league"), "2026-07-04", "jogo oficial segue o calendário normal");
+
+  const sim = fs.readFileSync(path.resolve(__dirname, "../script/simulation/simCore.js"), "utf8");
+  assert.match(sim, /seasonOver\s*\?\s*capAtNextSeason\(/, "Data FIFA usa o limite");
+  assert.ok(sim.indexOf("coachInfo.currentDate >= nextSeasonStart") < sim.indexOf("await openFIFAMatchSimulation("), "aviso vem antes da Data FIFA");
+});
+
+test("Base: jovem não repete nome de quem está no clube, emprestado ou da mesma fornada", async () => {
+  const AppCore = await import("../script/core/appCore.js");
+  const first = ["André", "Bruno", "Daniel", "Gabriel", "Hugo", "Lucas", "Mateus", "Rafael", "Tiago", "Tomás"];
+  const last = ["Alves", "Costa", "Dias", "Lima", "Martins", "Mendes", "Rocha", "Silva", "Sousa", "Vieira"];
+  const names = first.flatMap((f) => last.map((l) => f + " " + l));
+  const free = [7, 38, 61, 99].map((i) => names[i]);
+  const taken = names.filter((n) => !free.includes(n));
+  const mk = (name, i) => ({ id: i + 1, name, ovr: 70, age: 24, aptitude: [i < 2 ? "GOL" : "MC"], number: (i % 98) + 1 });
+  for (const seed of [1, 2, 3]) {
+    await StorageMod.clearAll();
+    await StorageMod.createSlot("Nomes", "eu.json", "Clube");
+    await StorageMod.saveCoachInfo({
+      careerSeed: seed, currentDate: "2026-05-31", calendarType: "eu",
+      market: { loansOut: [{ player: { ...mk(free[0], 500) }, club: "X", since: "2026-01-01", until: "2027-06-30", option: 0, games: 0, noteSum: 0 }] },
+    });
+    await StorageMod.saveSquad(taken.map(mk));
+    assert.equal(await AppCore.initSystem(), true);
+    await AppCore.advanceSeason({ showModal: false, league: { baseYear: 2025, startMonth: 7, gender: "male" } });
+    const promoted = (await StorageMod.getSquad()).filter((p) => p.academyPotential).map((p) => p.name);
+    assert.deepEqual([...promoted].sort(), free.slice(1).sort(), "semente " + seed);
+  }
+});
+
+test("Carta da torcida: abre com o papel e a coluna de confiança, inclusive em save sem o dado do jogo", async () => {
+  const { buildConversations, parseBody } = await import("../script/ui/inboxThreads.js");
+  const { paperHtml, sideHtml } = await import("../script/ui/inboxPapers.js");
+  for (const fans of [{ name: "Torcida Unida", crowd: 64, change: 4 }, { name: "Torcida Unida", crowd: 41, change: -3 }, undefined]) {
+    const [conv] = buildConversations([{ id: "fan-letter-2026-02-02", savedDate: "02/02/2026", timestamp: 1, title: "Carta", desc: "", longDesc: "Vamos juntos.", fans }]);
+    assert.equal(conv.style, "fans");
+    const ctx = { coach: { currentDate: "2026-02-02", crowdConfidence: 60, teamName: "Clube" }, schedule: [], update: 0, choice: 0 };
+    assert.ok(paperHtml(conv, conv.updates[0].msg, parseBody("Vamos juntos."), ctx).length > 0);
+    const side = sideHtml(conv, ctx);
+    assert.match(side, /Confiança hoje/);
+    assert.match(side, /60 · /);
+    assert.equal(side.includes("Depois do jogo"), Boolean(fans));
+  }
 });
 
 test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na ficha", async (t) => {
@@ -3322,7 +3386,13 @@ test("Elenco: coluna Jogos aparece e ordena corretamente, com habilidades espec�
     const rowsHtml = tbody.children.map((r) => r.innerHTML).join("\n");
     assert.match(rowsHtml, />3<\/td>/);
     assert.match(rowsHtml, />9<\/td>/);
-    assert.match(rowsHtml, /spec-archetype/);
+    // Habilidades ficam só no perfil; Grupo tem só o botão, sem etiqueta repetindo a aba.
+    assert.doesNotMatch(rowsHtml, /spec-archetype|spec-pill|TIME B</);
+    assert.doesNotMatch(indexHtml, /data-sort="playstyle"/);
+    const cells = tbody.children[0].innerHTML.match(/<td/g).length;
+    const thead = indexHtml.slice(0, indexHtml.indexOf('id="rosterTableBody"'));
+    assert.equal(cells, thead.slice(thead.lastIndexOf("<thead")).match(/<th[ >]/g).length, "uma célula por coluna");
+    assert.match(rowsHtml, /group-toggle-btn[^>]*title="Descer para o Time B"/);
     assert.doesNotMatch(rowsHtml, emojiRe, "linhas do elenco sem emojis");
   } finally {
     tbody.appendChild = origAppend;

@@ -15,6 +15,7 @@ import { showCustomModal } from "../ui/uiModal.js";
 import { switchMainView } from "../ui/uiMain.js";
 import { setTableView } from "../ui/uiTableView.js";
 import { Storage } from "../core/appStorage.js";
+import { advanceMarketAndSave } from "../core/marketData.js";
 import { getNextUserFixture, getNationalCupName } from "../league/leagueMain.js";
 import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 import {
@@ -24,6 +25,11 @@ import {
   getMissPhrase,
   getSavePhrase,
   getOppSavePhrase,
+  getRandomPhrase,
+  goalContext,
+  homeCornerOutcomes,
+  awayCornerOutcomes,
+  say,
 } from "../match/narrator.js";
 import { handleMatchPostGame, computeFinalPlayerRating } from "../match/matchPostGame.js";
 import { startPenaltyShootout } from "../match/penalties.js";
@@ -72,7 +78,7 @@ import {
   sortByDisplayPosition,
   renderMatchNoteBadge,
   renderStaminaBar,
-  topAttributes,
+  bestSpecificSkills,
   getStaminaColor,
 } from "../ui/cardComponents.js";
 import { playSound as playSoundRaw, soundGoal, soundMiss, soundWhistle } from "./audio.js";
@@ -85,7 +91,7 @@ import {
 } from "./simTactics.js";
 import { getEfootballPosition } from "../tactics/pitchTactics.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "../ui/teams.js";
-import { getFIFAEvent, advanceAfterFIFAWindow } from "../core/fifaCalendar.js";
+import { getFIFAEvent, advanceAfterFIFAWindow, capAtNextSeason, getNextSeasonStart } from "../core/fifaCalendar.js";
 import {
   parseGameDate,
   toGameDateStr,
@@ -155,6 +161,23 @@ export async function openMatchSimulation(options = {}) {
       : {};
   try {
   const coachInfo = await Storage.getCoachInfo();
+  // Clube sem jogos pela frente e já no dia da próxima temporada: nada mais a
+  // jogar neste ano, nem Data FIFA nem amistoso.
+  const seasonLeague = await Storage.getLeagueData();
+  const nextSeasonStart = getNextSeasonStart(seasonLeague, coachInfo);
+  if (
+    nextSeasonStart &&
+    coachInfo?.teamFile &&
+    coachInfo.currentDate >= nextSeasonStart &&
+    !getNextUserFixture(seasonLeague, coachInfo.teamFile, coachInfo)
+  ) {
+    showCustomModal(
+      "A temporada do clube terminou. Para continuar, abra a aba Liga e clique em Avançar temporada.",
+      "alert",
+      "btn-primary",
+    );
+    return;
+  }
   const fifaEvent = getFIFAEvent(coachInfo?.currentDate, coachInfo?.calendarType || "europe");
   if (fifaEvent) {
     await openFIFAMatchSimulation(fifaEvent, coachInfo);
@@ -1259,7 +1282,7 @@ export async function openMatchSimulation(options = {}) {
     }
     const other = swapP || inP;
     const inMeta = other
-      ? [fitHtml(other), ...topAttributes(other, 2).map((a) => `${escapeHtml(a.label)} <b>${a.val}</b>`)].join(" ")
+      ? [fitHtml(other), ...bestSpecificSkills(other).map((a) => `${escapeHtml(a.label)} <b>${a.val}</b>`)].join(" ")
       : "";
     const inPos = swapP ? slots[selectedOutIdx]?.pos : inP?.aptitude?.[0];
     if (swapOutEl) swapOutEl.innerHTML = swapCardHtml("Sai", outP, slots[selectedOutIdx]?.pos, outMeta, "Toque num titular no campo");
@@ -1319,7 +1342,7 @@ export async function openMatchSimulation(options = {}) {
       const slotPos = slots[selectedOutIdx]?.pos || "?";
       const natural = outP.aptitude?.[0] || "?";
       const move = describePositionMove(outP, slotPos);
-      const fortes = topAttributes(outP, 2).map((a) => `${a.label} ${a.val}`).join(" · ");
+      const fortes = bestSpecificSkills(outP).map((a) => `${a.label} ${a.val}`).join(" · ");
       // Nome, posição e energia já estão no cartão SAI: aqui só o que ele não mostra.
       const lines = [
         fortes ? `Fortes: ${escapeHtml(fortes)}` : "",
@@ -1662,13 +1685,13 @@ export async function openMatchSimulation(options = {}) {
     if (selectedInIdx !== -1 && homeBench[selectedInIdx]?.substitutedOut) selectedInIdx = -1;
 
     // Mesmo cartão compacto (uma linha) para titular e reserva: posição, nome
-    // inteiro (quebra linha, marcadores fora do nome), 2 melhores atributos, OVR e energia.
+    // inteiro (quebra linha, marcadores fora do nome), 2 melhores habilidades, OVR e energia.
     const playerRowHtml = ({ idx, p, pos, selected, classes = "", style = "", tag = "", markers = "", title = "", energyLabel = "ENERGIA" }) => {
       const fit = Math.floor(p.currentStamina ?? 100);
       const realOvr = Number(p.ovr ?? p.rating) || 75;
       const safeName = escapeHtml(p.name);
-      const attrs = topAttributes(p)
-        .map((a) => `<span class="sim-sub-attr" title="${escapeHtml(a.label)} ${a.val}">${escapeHtml(a.label)} <b>${a.val}</b></span>`)
+      const attrs = bestSpecificSkills(p)
+        .map((a) => `<span class="sim-sub-attr" title="${escapeHtml(a.label)} ${a.val}"><span>${escapeHtml(a.label)}</span> <b>${a.val}</b></span>`)
         .join("");
       return `<div class="sub-list-item ${selected ? "selected" : ""} ${classes}" data-idx="${idx}" tabindex="0" role="button" aria-pressed="${selected ? "true" : "false"}"${style ? ` style="${style}"` : ""} title="${title || safeName}">
           <div class="sim-sub-row">
@@ -2118,7 +2141,7 @@ export async function openMatchSimulation(options = {}) {
       lastAwaySubMinute = minute;
       recordSubstitution("away", outPlayer, inPlayer);
       addLog(
-        `🔄 SUBSTITUIÇÃO NO ADVERSÁRIO: Sai ${escapeHtml(outPlayer.name)} para a entrada de ${escapeHtml(inPlayer.name)}.`,
+        `🔄 ${say("oppSub", { out: escapeHtml(outPlayer.name), in: escapeHtml(inPlayer.name) }, matchRng)}`,
         "log-neutral",
       );
     }
@@ -2571,7 +2594,7 @@ export async function openMatchSimulation(options = {}) {
     const lower = plain.toLowerCase();
     const found = findPlayerInText(plain);
     let kind = "narrador";
-    if (/var/.test(lower) && /anul/.test(lower)) kind = "var";
+    if (/\bvar\b/.test(lower) && /anul/.test(lower)) kind = "var";
     else if (type === "log-card-red") kind = "vermelho";
     else if (type === "log-card-yellow") kind = "amarelo";
     else if (type === "log-injury") kind = "lesao";
@@ -2583,8 +2606,8 @@ export async function openMatchSimulation(options = {}) {
         /gooo|marca um belo gol|bota pra dentro|tomamos gol|para balançar a nossa rede|chuta cruzado pra marcar/.test(lower))
     )
       kind = "gol";
-    else if (/var/.test(lower)) kind = "var";
-    else if (/trave|traaaaave/.test(lower)) kind = "trave";
+    else if (/\bvar\b/.test(lower)) kind = "var";
+    else if (/\btrave|traaaaave/.test(lower)) kind = "trave";
     else if (
       /espalm|milagre|gigante|defesaça|defendeu|grande defesa|bloqueou|defesa que vale|se estica/.test(lower)
     )
@@ -2886,6 +2909,44 @@ export async function openMatchSimulation(options = {}) {
   const phraseAllowsAssist = (phrase) =>
     !/cobrança de falta|rebote/i.test(String(phrase || ""));
 
+  const boardText = () => {
+    const [leftName, rightName] = byVenue(userTeamName, currentOpponent.name);
+    return `${escapeHtml(leftName)} ${scoreText()} ${escapeHtml(rightName)}`;
+  };
+  const endKind = () => {
+    const diff = homeScore - awayScore;
+    return diff >= 3 ? "endBigWin" : diff > 0 ? "endWin" : diff === 0 ? "endDraw" : diff > -3 ? "endLoss" : "endBigLoss";
+  };
+  // Quem já esteve atrás no placar: distingue virada de "de novo na frente".
+  const trailed = { user: false, opp: false };
+  const goalNote = (side, scorer) => {
+    const mine = side === "user";
+    const [us, them] = mine ? [homeScore, awayScore] : [awayScore, homeScore];
+    const note = goalContext({
+      us,
+      them,
+      scorer: escapeHtml(scorer),
+      scorerGoals: (mine ? homeScorers : awayScorers).filter((n) => n === scorer).length,
+      wasBehind: trailed[side],
+      minute,
+      board: boardText(),
+    });
+    // Quem passa à frente zera a conta: 3x2 depois de 2x2 não é outra virada.
+    if (homeScore !== awayScore) {
+      trailed.user = homeScore < awayScore;
+      trailed.opp = !trailed.user;
+    }
+    return note;
+  };
+  // A causa tática entra na primeira vez; repetida a cada gol vira ruído.
+  const causesSaid = new Set();
+  const causeOnce = (side) => {
+    const cause = causalSuffix({ side, tactics: userTactics });
+    if (causesSaid.has(cause)) return "";
+    causesSaid.add(cause);
+    return cause;
+  };
+
   const registerHomeGoal = (jogador, { allowAssist = true, assistChance = 0.65 } = {}) => {
     homeScore++;
     homeScorers.push(jogador.name);
@@ -3029,11 +3090,11 @@ export async function openMatchSimulation(options = {}) {
 
     if (matchRng.next() < 0.3 && matchRng.int(0, 1)) {
       homeOffsides++;
-      addLog(`🚩 Impedimento: bandeira levantada no ataque do ${escapeHtml(userTeamName)}.`, "log-neutral");
+      addLog(`🚩 Impedimento: bandeira levantada no ataque do ${escapeHtml(userTeamName)}. ${say("offside", {}, matchRng)}`, "log-neutral");
     }
     if (matchRng.next() < 0.3 && matchRng.int(0, 1)) {
       awayOffsides++;
-      addLog(`🚩 Impedimento: bandeira levantada no ataque do ${escapeHtml(currentOpponent.name)}.`, "log-neutral");
+      addLog(`🚩 Impedimento: bandeira levantada no ataque do ${escapeHtml(currentOpponent.name)}. ${say("offside", {}, matchRng)}`, "log-neutral");
     }
 
     if (matchRng.next() < 0.6) {
@@ -3121,7 +3182,7 @@ export async function openMatchSimulation(options = {}) {
       clearInterval(simInterval);
       playSound(soundWhistle);
       addLog(
-        "Apita o árbitro! Fim do primeiro tempo. Os técnicos preparam suas broncas no vestiário!",
+        `Apita o árbitro! Fim do primeiro tempo: ${boardText()}. ${say(homeScore > awayScore ? "halfWin" : homeScore < awayScore ? "halfLoss" : "halfDraw", {}, matchRng)}`,
         "log-neutral",
         { label: htLabel },
       );
@@ -3156,7 +3217,7 @@ export async function openMatchSimulation(options = {}) {
         if (isSimulationActive) playSound(soundWhistle);
       }, 600);
       addLog(
-        "Fim de Papo! Aponta para o centro do gramado o juizão, termina o espetáculo! O placar reflete a emoção do jogo.",
+        `Fim de Papo! ${boardText()}. ${say(endKind(), {}, matchRng)}`,
         "log-neutral",
         { label: ftLabel },
       );
@@ -3471,7 +3532,7 @@ export async function openMatchSimulation(options = {}) {
         updateStatsUI();
         const goalPhrase =
           getHomeGoalPhrase(jogador.name, homeRedCards, awayRedCards, matchRng) +
-          causalSuffix({ side: "for", tactics: userTactics });
+          causeOnce("for");
         const goalEvt = {
           kind: EVENT_KINDS.GOL,
           level: LEVEL_SPECIAL,
@@ -3514,8 +3575,8 @@ export async function openMatchSimulation(options = {}) {
                   });
                   addLog(
                     assisterName
-                      ? `✅ GOL CONFIRMADO! Tudo legal na jogada (assistência de ${escapeHtml(assisterName)}), pode comemorar!`
-                      : "✅ GOL CONFIRMADO! Tudo legal na jogada, pode comemorar!",
+                      ? `✅ GOL CONFIRMADO! Tudo legal na jogada (assistência de ${escapeHtml(assisterName)}), pode comemorar!${goalNote("user", jogador.name)}`
+                      : `✅ GOL CONFIRMADO! Tudo legal na jogada, pode comemorar!${goalNote("user", jogador.name)}`,
                     "log-goal",
                   );
                 },
@@ -3538,8 +3599,8 @@ export async function openMatchSimulation(options = {}) {
             });
             addLog(
               assisterName
-                ? `${goalPhrase} Assistência de ${escapeHtml(assisterName)}!`
-                : goalPhrase,
+                ? `${goalPhrase} Assistência de ${escapeHtml(assisterName)}!${goalNote("user", jogador.name)}`
+                : goalPhrase + goalNote("user", jogador.name),
               "log-goal",
             );
           });
@@ -3561,7 +3622,7 @@ export async function openMatchSimulation(options = {}) {
           if (cornerRoll) {
             homeCorners++;
             updateStatsUI();
-            addLog("Escanteio para o nosso time!", "log-neutral");
+            addLog(say("cornerWon", {}, matchRng), "log-neutral");
 
             clearInterval(simInterval);
             setSimControlsDisabled(true);
@@ -3596,20 +3657,14 @@ export async function openMatchSimulation(options = {}) {
                       assistChance: 0.9,
                     });
                     addLog(
-                      `⚽ GOOOOOOOOOOOOOOOOOOOL! Na cobrança de escanteio${assisterName ? ` de ${escapeHtml(assisterName)}` : ""}, ${headerPlayer.name} sobe no terceiro andar e testa pro fundo das redes!`,
+                      `⚽ GOOOOOOOOOOOOOOOOOOOL! Na cobrança de escanteio${assisterName ? ` de ${escapeHtml(assisterName)}` : ""}, ${headerPlayer.name} sobe no terceiro andar e testa pro fundo das redes!${goalNote("user", headerPlayer.name)}`,
                       "log-goal",
                     );
                   },
                   { alreadyPaused: true },
                 );
               } else {
-                const cornerOutcomes = [
-                  "Cobrança na área... A zaga adversária sobe mais alto e afasta o perigo!",
-                  "Cruzamento fechado, mas o goleiro sai de soco e resolve a situação.",
-                  "A bola viaja na área, passa por todo mundo e sai em tiro de meta.",
-                  "Desvio de cabeça na primeira trave, mas a bola vai por cima do gol! Tiro de meta.",
-                ];
-                const cornerOutcome = pickNoRepeat(matchRng, cornerOutcomes, "corner");
+                const cornerOutcome = getRandomPhrase(homeCornerOutcomes, {}, matchRng, "corner");
                 addLog(cornerOutcome, "log-neutral");
                 if (cornerOutcome.includes("trave")) flashStageHighlight("trave", null);
               }
@@ -3693,7 +3748,7 @@ export async function openMatchSimulation(options = {}) {
             awayRedCards,
             homeRedCards,
             matchRng,
-          ) + causalSuffix({ side: "against", tactics: userTactics });
+          ) + causeOnce("against");
         if (/no escanteio/i.test(goalPhrase)) awayCorners++;
         const goalEvt = {
           kind: EVENT_KINDS.GOL,
@@ -3736,7 +3791,7 @@ export async function openMatchSimulation(options = {}) {
                     allowAssist: phraseAllowsAssist(goalPhrase),
                   });
                   addLog(
-                    `✅ GOL CONFIRMADO PELO VAR para o ${currentOpponent.name}${assisterName ? ` (assistência de ${escapeHtml(assisterName)})` : ""}. Que banho de água fria.`,
+                    `✅ GOL CONFIRMADO PELO VAR para o ${currentOpponent.name}${assisterName ? ` (assistência de ${escapeHtml(assisterName)})` : ""}. Que banho de água fria.${goalNote("opp", oppAttackerName)}`,
                     "log-foul",
                   );
                 },
@@ -3759,8 +3814,8 @@ export async function openMatchSimulation(options = {}) {
             });
             addLog(
               assisterName
-                ? `${goalPhrase} Assistência de ${escapeHtml(assisterName)}.`
-                : goalPhrase,
+                ? `${goalPhrase} Assistência de ${escapeHtml(assisterName)}.${goalNote("opp", oppAttackerName)}`
+                : goalPhrase + goalNote("opp", oppAttackerName),
               "log-foul",
             );
           });
@@ -3768,7 +3823,7 @@ export async function openMatchSimulation(options = {}) {
       } else if (matchRng.next() < 0.5) {
         updateStatsUI();
         addLog(
-          `${oppAttackerName} arrisca pelo ${currentOpponent.name}, mas a bola sai pela linha de fundo.`,
+          say("oppMiss", { player: oppAttackerName, away: currentOpponent.name }, matchRng),
           "log-neutral",
         );
       } else {
@@ -3782,7 +3837,7 @@ export async function openMatchSimulation(options = {}) {
           awayCorners++;
           updateStatsUI();
           addLog(
-            `O goleiro ${goleiro.name} espalma pela linha de fundo! Escanteio para o ${currentOpponent.name}.`,
+            say("oppCornerSaved", { away: currentOpponent.name }, matchRng),
             "log-neutral",
           );
 
@@ -3819,20 +3874,14 @@ export async function openMatchSimulation(options = {}) {
                     assistChance: 0.9,
                   });
                   addLog(
-                    `⚽ GOOOOOOOL! ${assisterName ? `${escapeHtml(assisterName)} cobra o escanteio na medida pelo ${currentOpponent.name}` : `O ${currentOpponent.name} cobra o escanteio na medida`} e ${headerPlayer.name} sobe livre para marcar!`,
+                    `⚽ GOOOOOOOL! ${assisterName ? `${escapeHtml(assisterName)} cobra o escanteio na medida pelo ${currentOpponent.name}` : `O ${currentOpponent.name} cobra o escanteio na medida`} e ${headerPlayer.name} sobe livre para marcar!${goalNote("opp", headerPlayer.name)}`,
                     "log-foul",
                   );
                 },
                 { alreadyPaused: true },
               );
             } else {
-              const cornerOutcomes = [
-                "Cobrança perigosa... Nossa zaga afasta de cabeça!",
-                "Cruzamento na área, mas o goleiro sobe firme e segura a bola.",
-                "A bola cruza toda a extensão da grande área e se perde pela linha de fundo.",
-                "Cabeçada do ataque adversário, mas a bola vai sem perigo por cima da meta.",
-              ];
-              addLog(pickNoRepeat(matchRng, cornerOutcomes, "corner"), "log-neutral");
+              addLog(getRandomPhrase(awayCornerOutcomes, {}, matchRng, "corner"), "log-neutral");
             }
           } finally {
             if (isSimulationActive) {
@@ -4051,13 +4100,13 @@ export async function openMatchSimulation(options = {}) {
             p.matchRating = Math.max(3.0, (p.matchRating || 6.0) - 0.5);
             homeCards.push(stampMinute({ id: p.id, name: p.name, type: "yellow" }));
             addLog(
-              `🟨 CARTÃO AMARELO! ${p.name} chega atrasado na marcação e é advertido pelo juiz.`,
+              `🟨 ${say("yellow", { player: p.name }, matchRng)}`,
               "log-card-yellow",
             );
             flashStageHighlight("amarelo", p.name);
           } else if (cardRand < 1) {
             addLog(
-              `Apita o árbitro! Falta de ${p.name}. Infração parando o jogo, mas sem necessidade de cartão.`,
+              say("foul", { player: p.name }, matchRng),
               "log-foul",
             );
           }
@@ -4191,13 +4240,13 @@ export async function openMatchSimulation(options = {}) {
           } else if (cardRand < 0.30) {
             awayCards.push(stampMinute({ id: p.id, name: p.name, type: "yellow" }));
             addLog(
-              `🟨 Falta tática de ${p.name} do ${currentOpponent.name}, que recebe o cartão amarelo.`,
+              `🟨 ${say("oppYellow", { player: p.name, away: currentOpponent.name }, matchRng)}`,
               "log-card-yellow",
             );
             flashStageHighlight("amarelo", p.name);
           } else if (cardRand < 1) {
             addLog(
-              `Falta marcada para o nosso time! ${p.name} do ${currentOpponent.name} comete a infração, apenas advertência verbal.`,
+              say("oppFoul", { player: p.name, away: currentOpponent.name }, matchRng),
               "log-foul",
             );
           }
@@ -4257,7 +4306,7 @@ export async function openMatchSimulation(options = {}) {
             if (isHome) homeFitnessTracker[p.id] = p.currentStamina;
             if ((minute >= 35 && p.currentStamina <= 75) || p.currentStamina <= 65) {
               addLog(
-                `😰 ${p.name} parece exausto em campo, respirando ofegante após uma sequência intensa.`,
+                `😰 ${say("tired", { player: p.name }, matchRng)}`,
                 "log-chance",
               );
               flashStageHighlight("exaustao", p.name);
@@ -4272,27 +4321,35 @@ export async function openMatchSimulation(options = {}) {
         const totalFouls = homeFouls + awayFouls;
         const totalCrosses = homeCrosses + awayCrosses;
         const totalOffsides = homeOffsides + awayOffsides;
+        const leader = homeScore > awayScore ? userTeamName : currentOpponent.name;
+        const late = minute >= 70;
+        const talk =
+          homeScore === awayScore
+            ? late
+              ? "O empate vai ficando no placar e quem errar agora paga caro."
+              : "Jogo muito estudado: ninguém quer dar o primeiro espaço."
+            : late
+              ? `O relógio joga a favor do ${leader}, que administra a vantagem.`
+              : `O ${leader} controla o jogo com o placar na mão.`;
+        // Mesmos oito assuntos e mesmo sorteio de sempre; "ok" cala o que desmentiria o jogo.
+        const recentAction = homeShots + awayShots !== shotsAtLanceStart || minute - lastShotMinute < 10;
         const statComments = [
-          `O jogo está muito disputado no meio-campo. A posse de bola no momento é de ${homePossession}% para nós e ${100 - homePossession}% para o adversário.`,
-          `As defesas estão levando a melhor até aqui. Já temos um total de ${pl(totalTackles, "desarme", "desarmes")} na partida.`,
-          `O toque de bola dita o ritmo! Nosso time já trocou ${pl(homePasses, "passe", "passes")}, enquanto o adversário acertou ${awayPasses}.`,
-          `Partida muito pegada! Já tivemos ${pl(totalFouls, "falta assinalada", "faltas assinaladas")} pelo árbitro ${currentReferee.name}.`,
-          `Pouca emoção nas áreas nestes últimos minutos... Vale lembrar que temos ${pl(homeShots, "finalização", "finalizações")} do nosso lado contra ${awayShots} deles.`,
-          `Muitas bolas alçadas na área! Já tivemos ${pl(totalCrosses, "cruzamento", "cruzamentos")} na partida.`,
-          `As linhas defensivas estão altas, com ${pl(totalOffsides, "impedimento assinalado", "impedimentos assinalados")} até agora.`,
-          `Nenhum dos times consegue criar grandes chances no momento. Jogo muito estudado taticamente pelas duas equipes.`,
+          { ok: true, say: homePossession >= 55
+            ? [`O jogo passa pelos nossos pés: ${homePossession}% de posse de bola.`, `Quem dita o jogo somos nós, com ${homePossession}% de posse.`]
+            : homePossession <= 45
+              ? [`O adversário tem mais a bola: ${100 - homePossession}% de posse para eles.`, `Corremos atrás da bola neste momento: só ${homePossession}% de posse.`]
+              : [`Meio-campo muito disputado: ${homePossession}% de posse para nós, ${100 - homePossession}% para eles.`, `Ninguém é dono da bola: posse de ${homePossession}% a ${100 - homePossession}%.`] },
+          { ok: totalTackles >= 3, say: [`As defesas estão levando a melhor até aqui: já são ${totalTackles} desarmes na partida.`, `Muita disputa no chão: ${homeTackles} desarmes nossos e ${awayTackles} deles.`] },
+          { ok: homePasses > 0 && awayPasses > 0, say: [`O toque de bola dita o ritmo: ${pl(homePasses, "passe nosso", "passes nossos")} contra ${awayPasses} do adversário.`, `Já trocamos ${pl(homePasses, "passe", "passes")} na partida; eles, ${awayPasses}.`] },
+          { ok: totalFouls >= 6, say: [`Partida muito pegada! Já são ${totalFouls} faltas marcadas por ${currentReferee.name}.`, `O apito não para: ${totalFouls} faltas até agora.`] },
+          { ok: !recentAction && homeShots > 0, say: [`Pouca emoção nas áreas nestes minutos. São ${pl(homeShots, "finalização nossa", "finalizações nossas")} contra ${awayShots} deles.`, `O jogo esfriou um pouco. Em finalizações, ${homeShots} nossas e ${awayShots} deles.`] },
+          { ok: totalCrosses >= 6, say: [`Muitas bolas alçadas na área: já são ${totalCrosses} cruzamentos.`, `O caminho tem sido pelos lados: ${totalCrosses} cruzamentos na partida.`] },
+          { ok: totalOffsides >= 3, say: [`As linhas defensivas estão altas: ${totalOffsides} impedimentos até agora.`, `O assistente trabalha bastante: ${totalOffsides} impedimentos marcados.`] },
+          { ok: !recentAction, say: [talk] },
         ];
         const comment = pickNoRepeat(matchRng, statComments, "statComments");
-        // Mesmo sorteio de sempre; só cala o comentário que desmentiria o jogo.
-        const recentAction = homeShots + awayShots !== shotsAtLanceStart || minute - lastShotMinute < 10;
-        const contradicts =
-          /(^|\D)0 (falta|faltas|desarme|desarmes|cruzamento|cruzamentos|impedimento|impedimentos|finalização|finalizações|passe|passes)\b|acertou 0\b/.test(comment) ||
-          (/^As defesas estão levando a melhor/.test(comment) && totalTackles < 3) ||
-          (/^Muitas bolas alçadas/.test(comment) && totalCrosses < 6) ||
-          (/^Partida muito pegada/.test(comment) && totalFouls < 6) ||
-          (/^As linhas defensivas estão altas/.test(comment) && totalOffsides < 3) ||
-          (/^(Pouca emoção|Nenhum dos times)/.test(comment) && recentAction);
-        if (!contradicts) addLog(`🎙️ Narrador: "${comment}"`, "log-neutral");
+        const spoken = comment.say[statTurn++ % comment.say.length];
+        if (comment.ok && !/(^|\D)0 (desarmes|passes)/.test(spoken)) addLog(`🎙️ Narrador: "${spoken}"`, "log-neutral");
       }
     }
     if (!whistleAtEnd && stoppageMinute === 0 && minute !== 45 && minute !== 90) {
@@ -4314,7 +4371,7 @@ export async function openMatchSimulation(options = {}) {
           if (homeCorners === homeCornersAtLanceStart) {
             homeCorners++;
             addLog(
-              "A defesa adversária corta pela linha de fundo — bola vai pra escanteio!",
+              say("cornerDeflected", {}, matchRng),
               "log-neutral",
             );
             auxStatsChanged = true;
@@ -4322,7 +4379,7 @@ export async function openMatchSimulation(options = {}) {
         } else if (awayCorners === awayCornersAtLanceStart) {
           awayCorners++;
           addLog(
-            `Nossa zaga desvia pela linha de fundo! Escanteio para o ${currentOpponent.name}.`,
+            say("oppCornerDeflected", { away: currentOpponent.name }, matchRng),
             "log-neutral",
           );
           auxStatsChanged = true;
@@ -4333,6 +4390,7 @@ export async function openMatchSimulation(options = {}) {
     renderSubLists();
   };
 
+  let statTurn = 0;
   let shotsAtLanceStart = 0;
   let homeCornersAtLanceStart = 0;
   let awayCornersAtLanceStart = 0;
@@ -4428,10 +4486,10 @@ export async function openMatchSimulation(options = {}) {
     renderClock();
     addLog(
       {
-        kickoff: "Autoriza o árbitro! Rola a pelota, começa a emoção de mais um grande jogo!",
-        "second-half": "Rola de novo a bola! Começa a etapa complementar e os 45 minutos finais!",
-        resume: "Bola rolando de novo! O jogo recomeça.",
-      }[restartKind],
+        kickoff: () => { const [home, away] = byVenue(userTeamName, currentOpponent.name); return say("kickoff", { home, away }, matchRng); },
+        "second-half": () => say("secondHalf", {}, matchRng),
+        resume: () => "Bola rolando de novo! O jogo recomeça.",
+      }[restartKind](),
       "log-neutral",
       // Retomada é ação do usuário: aparece na hora, fora do buffer do lance.
       { immediate: restartKind === "resume" },
@@ -4654,11 +4712,11 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
           ? "rgba(245,158,11,0.22);color:#fbbf24"
           : "rgba(148,163,184,0.18);color:#cbd5e1";
         return `
-          <span style="display:inline-flex;align-items:center;gap:6px;background:#161616;border:1px solid #2b2b2b;border-radius:999px;padding:4px 10px;font-size:0.75rem;">
+          <span style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:999px;padding:4px 10px;font-size:0.75rem;">
             ${nationFlagHtml(c.nation.code, 16)}
             <strong>${escapeHtml(c.player.name)}</strong>
             <span style="color:#888;">(${escapeHtml(c.nation.code)})</span>
-            <span style="padding:1px 6px;border-radius:999px;font-size:0.65rem;font-weight:700;background:${tagBg};">${roleTag}</span>
+            <span style="padding:1px 6px;border-radius:999px;font-size:0.7rem;font-weight:700;background:${tagBg};">${roleTag}</span>
           </span>
         `;
       })
@@ -4831,7 +4889,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
         const btn = document.createElement("button");
         btn.type = "button";
         const isActive = activeConfedFilter === key;
-        btn.style.cssText = `padding:6px 12px;border-radius:999px;border:1px solid ${isActive ? "var(--accent)" : "#2a2a2a"};background:${isActive ? "rgba(245,158,11,0.18)" : "#151515"};color:${isActive ? "var(--accent)" : "#bbb"};font-size:0.74rem;font-weight:700;cursor:pointer;`;
+        btn.style.cssText = `padding:6px 12px;border-radius:999px;border:1px solid ${isActive ? "var(--accent)" : "#2a2a2a"};background:${isActive ? "rgba(245,158,11,0.18)" : "var(--surface-2)"};color:${isActive ? "var(--accent)" : "#bbb"};font-size:0.74rem;font-weight:700;cursor:pointer;`;
         btn.textContent =
           key === "ALL" ? "Todas Confederações" : CONFEDERATIONS[key].shortName;
         btn.onclick = () => {
@@ -4848,7 +4906,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
         const btn = document.createElement("button");
         btn.type = "button";
         const isActive = activeConfedFilter === key;
-        btn.style.cssText = `padding:6px 12px;border-radius:999px;border:1px solid ${isActive ? "var(--accent)" : "#2a2a2a"};background:${isActive ? "rgba(245,158,11,0.18)" : "#151515"};color:${isActive ? "var(--accent)" : "#bbb"};font-size:0.74rem;font-weight:700;cursor:pointer;`;
+        btn.style.cssText = `padding:6px 12px;border-radius:999px;border:1px solid ${isActive ? "var(--accent)" : "#2a2a2a"};background:${isActive ? "rgba(245,158,11,0.18)" : "var(--surface-2)"};color:${isActive ? "var(--accent)" : "#bbb"};font-size:0.74rem;font-weight:700;cursor:pointer;`;
         btn.textContent = CONFEDERATIONS[key].shortName;
         btn.onclick = () => {
           activeConfedFilter = key;
@@ -4892,7 +4950,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
         const matchEl = document.createElement("div");
         matchEl.id = `spectator-match-${idx}`;
         matchEl.style.cssText = `
-          background: #151515;
+          background: var(--surface-2);
           border: 1px solid ${m.played ? "rgba(245, 158, 11, 0.35)" : "rgba(255,255,255,0.06)"};
           border-radius: 8px;
           padding: 10px 16px;
@@ -4903,7 +4961,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
         `;
         const confTag =
           m.confed && CONFEDERATIONS[m.confed]
-            ? `<span style="font-size:0.65rem;color:#888;border:1px solid #2b2b2b;border-radius:4px;padding:1px 5px;margin-right:6px;">${escapeHtml(CONFEDERATIONS[m.confed].shortName)}</span>`
+            ? `<span style="font-size:0.7rem;color:#888;border:1px solid var(--border-strong);border-radius:4px;padding:1px 5px;margin-right:6px;">${escapeHtml(CONFEDERATIONS[m.confed].shortName)}</span>`
             : "";
         const scoreContent = m.played ? formatMatchScoreStr(m.score) : "VS";
         const rowHtml = `
@@ -5073,7 +5131,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
       .slice(0, 11)
       .map(
         (p) =>
-          `<span style="background:#181818;border:1px solid #292929;border-radius:6px;padding:2px 7px;font-size:0.7rem;"><strong style="color:var(--accent);">${escapeHtml(p.assignedPos || p.aptitude?.[0] || "MC")}</strong> ${escapeHtml(p.name)}</span>`,
+          `<span style="background:var(--surface-2);border:1px solid #292929;border-radius:6px;padding:2px 7px;font-size:0.7rem;"><strong style="color:var(--accent);">${escapeHtml(p.assignedPos || p.aptitude?.[0] || "MC")}</strong> ${escapeHtml(p.name)}</span>`,
       )
       .join("");
 
@@ -5084,11 +5142,11 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
 
     const leftPanel = document.createElement("div");
     leftPanel.style.cssText =
-      "background: #111; border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px;";
+      "background: var(--surface-2); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px;";
     panelGrid.appendChild(leftPanel);
 
     leftPanel.innerHTML = `
-      <h3 style="color: var(--accent); margin: 0; font-size: 1rem; text-transform: uppercase; font-weight: 800; text-align: center; border-bottom: 1px solid #222; padding-bottom: 8px;">
+      <h3 style="color: var(--accent); margin: 0; font-size: 1rem; text-transform: uppercase; font-weight: 800; text-align: center; border-bottom: 1px solid var(--border-strong); padding-bottom: 8px;">
         SEU CONFRONTO &bull; ${escapeHtml(ctx.title)}
       </h3>
       <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0;">
@@ -5102,20 +5160,20 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
           <div style="font-weight: bold; font-size: 1.05rem; color: ${userMatch.awayCode === userNatCode ? "var(--accent)" : "#fff"};">${nationLabel(userMatch.awayCode)}</div>
         </div>
       </div>
-      <div style="background:#0b0b0b;border:1px solid #1f1f1f;border-radius:8px;padding:8px;">
-        <div style="font-size:0.68rem;color:#888;text-transform:uppercase;font-weight:700;margin-bottom:5px;">Escalação Titular (${escapeHtml(intlData.userFormation || "4-3-3")} &bull; OVR ${userPack.avgOvr})</div>
+      <div style="background:#0b0b0b;border:1px solid var(--surface-2);border-radius:8px;padding:8px;">
+        <div style="font-size:0.7rem;color:#888;text-transform:uppercase;font-weight:700;margin-bottom:5px;">Escalação Titular (${escapeHtml(intlData.userFormation || "4-3-3")} &bull; OVR ${userPack.avgOvr})</div>
         <div style="display:flex;flex-wrap:wrap;gap:4px;">${startersStrip}</div>
       </div>
-      <div id="coachLogEl" style="background:#090909; border:1px solid #222; border-radius:8px; height:120px; overflow-y:auto; padding:10px; font-size:0.82rem; color:#ccc; display:flex; flex-direction:column; gap:4px; line-height:1.4;">
+      <div id="coachLogEl" style="background:#090909; border:1px solid var(--border-strong); border-radius:8px; height:120px; overflow-y:auto; padding:10px; font-size:0.82rem; color:#ccc; display:flex; flex-direction:column; gap:4px; line-height:1.4;">
         <div style="color: #666; text-align: center; margin-top: 34px;">Aguardando apito inicial...</div>
       </div>
     `;
 
     const rightPanel = document.createElement("div");
     rightPanel.style.cssText =
-      "background: #0d0d0d; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px;";
+      "background: var(--surface-2); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px;";
     panelGrid.appendChild(rightPanel);
-    rightPanel.innerHTML = `<h4 style="margin:0 0 4px 0; color:#888; font-size:0.78rem; text-transform:uppercase; font-weight:bold; border-bottom: 1px solid #222; padding-bottom: 5px;">OUTROS CONFRONTOS DA RODADA</h4>`;
+    rightPanel.innerHTML = `<h4 style="margin:0 0 4px 0; color:#888; font-size:0.78rem; text-transform:uppercase; font-weight:bold; border-bottom: 1px solid var(--border-strong); padding-bottom: 5px;">OUTROS CONFRONTOS DA RODADA</h4>`;
 
     const rightMatchesList = document.createElement("div");
     rightMatchesList.style.cssText =
@@ -5126,7 +5184,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     otherMatches.forEach((m, idx) => {
       const matchEl = document.createElement("div");
       matchEl.style.cssText =
-        "background: #151515; border-radius: 6px; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 700;";
+        "background: var(--surface-2); border-radius: 6px; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 700;";
       matchEl.innerHTML = `
         <span style="flex:1;text-align:right;padding-right:5px;">${nationLabel(m.homeCode)}</span>
         <span id="aside-score-${idx}" style="color:var(--accent);min-width:48px;text-align:center;">VS</span>
@@ -5408,9 +5466,14 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     const d = parseGameDate(coachInfo.currentDate);
     const advanceDays = advanceAfterFIFAWindow(coachInfo, isTournament);
     d.setDate(d.getDate() + advanceDays);
-    coachInfo.currentDate = toGameDateStr(d);
+    const dutyLeague = await Storage.getLeagueData();
+    const seasonOver =
+      dutyLeague && coachInfo.teamFile && !getNextUserFixture(dutyLeague, coachInfo.teamFile, coachInfo);
+    coachInfo.currentDate = seasonOver
+      ? capAtNextSeason(coachInfo.currentDate, toGameDateStr(d), dutyLeague, coachInfo)
+      : toGameDateStr(d);
     coachInfo.trainingUsed = false;
-    await Storage.saveCoachInfo(coachInfo);
+    await advanceMarketAndSave(coachInfo, saveToLocal);
 
     if (userNatCode && coachRoundResults.length > 0) {
       const history = (await Storage.getMatchHistory()) || [];

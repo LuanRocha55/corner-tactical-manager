@@ -747,13 +747,13 @@ export function renderVisualTeams(teams) {
               data-league="${escapeHtml(leagueName)}"
               ${srcAttr}
               referrerpolicy="no-referrer"
-              style="width:52px;height:52px;object-fit:contain;display:none;"
+              style="width:72px;height:72px;object-fit:contain;display:none;"
               onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';if(this.dataset.instant==='1'){this.dataset.instantFailed='1';delete this.dataset.loaded;}"
               onload="if(this.naturalWidth>1){this.style.display='block';if(this.nextElementSibling)this.nextElementSibling.style.display='none';}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';}">
-            <div class="team-badge-fallback" style="width:52px;height:52px;background:${tc}22;border:2px solid ${tc}55;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.9rem;font-weight:900;color:${tc};">${escapeHtml(initials)}</div>
+            <div class="team-badge-fallback" style="width:64px;height:64px;background:${tc}22;border:2px solid ${tc}55;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.9rem;font-weight:900;color:${tc};">${escapeHtml(initials)}</div>
           </div>
           <div class="ts-team-name">${escapeHtml(team.name)}</div>
-          <div class="ts-ovr-badge" style="background:${badgeColor}1a;border:1px solid ${badgeColor}4d;color:${badgeColor};">OVR ${ovr}</div>
+          <div class="ts-ovr-badge" style="color:${badgeColor};">OVR ${ovr}</div>
         `;
         card.onclick = () => finalizeCareerSetup(team);
         grid.appendChild(card);
