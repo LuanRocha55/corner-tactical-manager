@@ -3,9 +3,9 @@ import {
   formations,
   ensureCaptain,
   saveToLocal,
-  saveTacticsToLocal,
 } from "../core/appCore.js";
 import { isGoalkeeper, getEffectiveOvr } from "../core/appUtils.js";
+import { slotEfficiency } from "../match/matchTactics.js";
 
 export function toVisualPitchCoords(t, l) {
   const safeTop = Math.max(0, Math.min(100, Number(t) ?? 50));
@@ -54,13 +54,6 @@ export function getEfootballPosition(top, left) {
   if (left >= 84) return "CA";
   if (slice === 5) return "SA";
   return "CA";
-}
-
-export function checkPositionFit(player, currentZone) {
-  if (!player || !currentZone || !player.aptitude) return "fit-perfect";
-  const zone = currentZone === "GL" ? "GOL" : currentZone;
-  const isApt = player.aptitude.some((pos) => (pos === "GL" ? "GOL" : pos) === zone);
-  return isApt ? "fit-perfect" : "fit-warning";
 }
 
 export function autoFillTeam() {
@@ -171,21 +164,22 @@ export function autoFillTeam() {
     }
   }
 
-  // Passo 4: Vagas restantes com os melhores que sobraram (evitando colocar goleiro na linha se houver jogador de linha)
+  // Passo 4: vagas que ninguém joga ficam com quem mais rende nelas (OVR × rendimento na
+  // vaga, a conta da partida); goleiro só vai para a linha se não sobrar mais ninguém.
   newTitulares.forEach((p, i) => {
-    if (!p) {
-      const zone = requiredPositions[i]?.zone;
-      const needGK = zone === "GOL";
-      let next = availablePlayers.find(
-        (pl) => !assignedIds.has(pl.id) && (needGK ? isGoalkeeper(pl) : !isGoalkeeper(pl)),
-      );
-      if (!next) {
-        next = availablePlayers.find((pl) => !assignedIds.has(pl.id));
-      }
-      if (next) {
-        newTitulares[i] = next;
-        assignedIds.add(next.id);
-      }
+    if (p) return;
+    const zone = requiredPositions[i]?.zone;
+    const needGK = zone === "GOL";
+    const free = availablePlayers.filter((pl) => !assignedIds.has(pl.id));
+    const sameKind = free.filter((pl) => isGoalkeeper(pl) === needGK);
+    const yieldAt = (pl) => getOvr(pl) * slotEfficiency(pl, zone).efficiency;
+    const next = (sameKind.length ? sameKind : free).reduce(
+      (best, pl) => (!best || yieldAt(pl) > yieldAt(best) ? pl : best),
+      null,
+    );
+    if (next) {
+      newTitulares[i] = next;
+      assignedIds.add(next.id);
     }
   });
 
@@ -223,32 +217,3 @@ export function swapTitulares(id1, id2) {
   saveToLocal();
 }
 
-export function handlePlayerMove(playerId, dropX, dropY, offsetX = 0, offsetY = 0) {
-  const pitchEl = document.getElementById("pitch");
-  const formationSelect = document.getElementById("formationSelect");
-  if (!pitchEl || !formationSelect) return;
-
-  const rect = pitchEl.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return;
-
-  const targetX = dropX - (Number(offsetX) || 0);
-  const targetY = dropY - (Number(offsetY) || 0);
-  let left = ((targetX - rect.left) / rect.width) * 100;
-  let top = ((targetY - rect.top) / rect.height) * 100;
-
-  // Converte posição visual no campo (margens internas seguras) para coordenadas lógicas
-  const logical = fromVisualPitchCoords(top, left);
-  left = logical.l;
-  top = logical.t;
-
-  const pIndex = squad.slice(0, 11).findIndex((p) => p && p.id === playerId);
-
-  if (pIndex !== -1) {
-    const currentFormat = formationSelect.value;
-    if (formations[currentFormat] && formations[currentFormat][pIndex]) {
-      formations[currentFormat][pIndex].l = left;
-      formations[currentFormat][pIndex].t = top;
-      saveTacticsToLocal();
-    }
-  }
-}

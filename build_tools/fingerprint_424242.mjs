@@ -1,6 +1,6 @@
 // Impressão digital da semente 424242 (fatia 0 da rodada 2).
 // Vasco x Botafogo (partida isolada) e 10 rodadas de carreira do Vasco no Brasileirão.
-// Uso: node build_tools/fingerprint_424242.mjs [--mundo] [--write]  (sem --write, imprime o JSON)
+// Uso: node build_tools/fingerprint_424242.mjs [--mundo | --rival] [--write]  (sem --write, imprime o JSON)
 import fs from "node:fs";
 import path from "node:path";
 import { elements, fullRun, countingRng } from "./playtest_partida.mjs";
@@ -9,6 +9,8 @@ const rootDir = process.cwd();
 export const FINGERPRINT_FILE = path.join(rootDir, "build_tools", "fixtures", "fingerprint_424242.json");
 // Segunda impressão: a mesma carreira com os clubes negociando entre si.
 export const WORLD_FINGERPRINT_FILE = path.join(rootDir, "build_tools", "fixtures", "fingerprint_424242_mundo.json");
+// Terceira impressão: rival com formação e estilo próprios (coachInfo.rivalTactics).
+export const RIVAL_FINGERPRINT_FILE = path.join(rootDir, "build_tools", "fixtures", "fingerprint_424242_rival.json");
 
 // A carreira lê clubes e listas do disco, como o app faz pelo fetch.
 const realFetch = globalThis.fetch;
@@ -37,8 +39,8 @@ function events(snap) {
   return { goals, cards, injuries: snap.homeInjuries.map((i) => i.name || i.id) };
 }
 
-async function matchPart() {
-  const { snap, draws } = await fullRun(SEED);
+async function matchPart({ rivalTactics = false } = {}) {
+  const { snap, draws } = await fullRun(SEED, { rivalTactics });
   return {
     draws,
     score: `${snap.homeScore}x${snap.awayScore}`,
@@ -51,7 +53,7 @@ async function matchPart() {
   };
 }
 
-async function careerPart({ rounds = 10, worldMarket = false } = {}) {
+async function careerPart({ rounds = 10, worldMarket = false, rivalTactics = false } = {}) {
   await Storage.clearAll();
   const vasco = JSON.parse(fs.readFileSync(path.join(rootDir, "data/teams/vascodagama.json"), "utf8"));
   appCore.squad.length = 0;
@@ -61,7 +63,7 @@ async function careerPart({ rounds = 10, worldMarket = false } = {}) {
     specialty: "4-3-3", playstyle: "possession", startDate: "1/1/2026", currentDate: "2026-01-01",
     budget: 20000000, calendarType: "br", careerSeed: SEED, archivedNews: [], proposals: [],
     boardConfidence: 50, crowdConfidence: 50, seasonObjectives: [],
-    events: { pending: null, history: [], seasonAgenda: [], rngSeed: 0, season: null }, careerSchema: 2, worldMarket,
+    events: { pending: null, history: [], seasonAgenda: [], rngSeed: 0, season: null }, careerSchema: 2, worldMarket, rivalTactics,
   });
   setCareerSeed(SEED);
   await Storage.setCurrentTeamFile("vascodagama.json");
@@ -112,10 +114,15 @@ export async function worldFingerprint() {
   return { seed: SEED, career: await careerPart({ worldMarket: true }) };
 }
 
+export async function rivalFingerprint() {
+  return { seed: SEED, match: await matchPart({ rivalTactics: true }), career: await careerPart({ rivalTactics: true }) };
+}
+
 if (process.argv[1] && process.argv[1].endsWith("fingerprint_424242.mjs")) {
   const world = process.argv.includes("--mundo");
-  const file = world ? WORLD_FINGERPRINT_FILE : FINGERPRINT_FILE;
-  const fp = await (world ? worldFingerprint() : fingerprint());
+  const rival = process.argv.includes("--rival");
+  const file = rival ? RIVAL_FINGERPRINT_FILE : world ? WORLD_FINGERPRINT_FILE : FINGERPRINT_FILE;
+  const fp = await (rival ? rivalFingerprint() : world ? worldFingerprint() : fingerprint());
   if (process.argv.includes("--write")) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify(fp, null, 2) + "\n");

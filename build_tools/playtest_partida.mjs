@@ -290,12 +290,12 @@ function countingRng(seed) {
   return { rng, counter };
 }
 
-async function openVasco(seed = 424242, opts = {}) {
+async function openVasco(seed = 424242, { rivalTactics, ...opts } = {}) {
   elements.simOpponentSelect.value = "botafogo.json";
   resetTestState("Vasco da Gama");
   await Storage.saveCoachInfo({
     name: "Playtest", teamName: "Vasco da Gama", playstyle: "possession", specialty: "4-3-3",
-    currentDate: "2024-09-10", calendarType: "eu",
+    currentDate: "2024-09-10", calendarType: "eu", ...(rivalTactics === undefined ? {} : { rivalTactics }),
   });
   await Storage.setCurrentFormation("4-3-3");
   await Storage.setCurrentTeamFile("vasco.json");
@@ -319,9 +319,9 @@ function coreOf(snap, draws) {
   };
 }
 
-async function fullRun(seed = 424242) {
+async function fullRun(seed = 424242, { rivalTactics } = {}) {
   const c = countingRng(seed);
-  const sim = await openVasco(seed, { rng: c.rng });
+  const sim = await openVasco(seed, { rng: c.rng, rivalTactics });
   let guard = 0;
   while (!sim.getSnapshot().isMatchEnded && guard++ < 120) await sim.stepMinute();
   const snap = sim.getSnapshot();

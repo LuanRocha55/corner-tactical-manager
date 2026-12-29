@@ -61,7 +61,7 @@ function createMockElement(tag = "div", id = "") {
 
 function createMockDom() {
   const viewIds = [
-    "pitch",
+    "boardView",
     "tableView",
     "simulationView",
     "dashboardView",
@@ -82,7 +82,6 @@ function createMockDom() {
     "mainApp",
   ];
   const extraIds = [
-    "sidebar",
     "navPitchBtn",
     "navTableBtn",
     "navTrainingBtn",
@@ -92,7 +91,6 @@ function createMockDom() {
     "calendarMonthTitle",
     "dashTeamName",
     "dashCoachName",
-    "dashCoachStyle",
     "dashGameDate",
     "dashBudget",
     "dashTeamLogo",
@@ -109,7 +107,6 @@ function createMockDom() {
     byId.set(id, createMockElement("div", id));
   });
 
-  const bench = createMockElement("section", "");
   const globalHeader = createMockElement("header", "");
   const mainContent = createMockElement("main", "");
   const navViews = [
@@ -167,7 +164,6 @@ function createMockDom() {
       eventListeners.get(event.type)?.forEach((listener) => listener(event));
     },
     querySelector: (selector) => {
-      if (selector === ".bottom-bench") return bench;
       if (selector === "#mainApp .app-header") return globalHeader;
       if (selector === ".main-content") return mainContent;
       if (selector === '#globalNavBar .global-nav-btn[data-nav="inbox"]') {
@@ -183,7 +179,6 @@ function createMockDom() {
 
   return {
     byId,
-    bench,
     globalHeader,
     mainContent,
     navButtons,
@@ -521,12 +516,12 @@ test("Storage: appendInboxMessage deduplica por id+data e respeita limite de 120
   assert.equal(inbox[inbox.length - 1].id, "m-129");
 });
 
-test("Navigation: switchMainView alterna corretamente todas as 13 telas, header/sidebar/bench e fallback desconhecido", () => {
+test("Navigation: switchMainView alterna corretamente todas as 13 telas, cabeçalho e fallback desconhecido", () => {
   ViewsMod.resetViewState();
 
   const viewToElementId = {
     dashboard: "dashboardView",
-    pitch: "pitch",
+    pitch: "boardView",
     table: "tableView",
     training: "trainingView",
     league: "leagueView",
@@ -557,10 +552,6 @@ test("Navigation: switchMainView alterna corretamente todas as 13 telas, header/
       );
     }
 
-    // Sidebar / Bench / Header contracts
-    const expectsSidebar = view === "pitch"; // C6: formação e PNG/JSON só na Prancheta
-    assert.equal(mockDom.byId.get("sidebar").style.display, expectsSidebar ? "flex" : "none");
-    assert.equal(mockDom.bench.style.display, view === "pitch" ? "flex" : "none");
     const expectsHiddenHeader = view === "simulation" || view === "playerDetail";
     assert.equal(mockDom.globalHeader.style.display, expectsHiddenHeader ? "none" : "flex");
 
@@ -2193,19 +2184,19 @@ test("Graves: Painel abre sem piscar o menu e o cabeçalho não muda de lugar", 
   assert.match(css, /\.boot-jump #mainMenuScreen/);
   assert.ok((initJs.match(/endBootJump\(\)/g) || []).length >= 2, "init.js precisa liberar a tela no fim e em erro");
 
-  // Cabeçalho acima da barra lateral (Prancheta), fora do main-wrapper.
+  // Cabeçalho acima do conteúdo, fora do main-wrapper; a barra lateral saiu com a Prancheta nova.
   const iHeader = html.indexOf('<header class="app-header">');
   const iBody = html.indexOf('<div class="app-body">');
-  const iAside = html.indexOf('<aside class="sidebar"');
   const iWrapper = html.indexOf('<div class="main-wrapper"');
-  assert.ok(iHeader > 0 && iHeader < iBody && iBody < iAside && iAside < iWrapper);
+  assert.ok(iHeader > 0 && iHeader < iBody && iBody < iWrapper);
+  assert.doesNotMatch(html, /class="sidebar"|class="bottom-bench"/);
 });
 
 test("Médios: Carregar Jogo com rodapé fixo, fontes, setas, capitão, emojis e linhas clicáveis", () => {
   const read = (rel) => fs.readFileSync(path.resolve(__dirname, "..", rel), "utf8");
   const html = read("index.html");
   const uiEvents = read("script/ui/uiEvents.js");
-  const css = ["base", "components", "ui", "views", "league", "simulation", "pitch", "sidebar"]
+  const css = ["base", "components", "ui", "views", "league", "simulation", "board"]
     .map((n) => read(`css/${n}.css`)).join("\n");
   const scripts = [];
   const walk = (dir) => {
@@ -2225,17 +2216,15 @@ test("Médios: Carregar Jogo com rodapé fixo, fontes, setas, capitão, emojis e
   assert.ok(uiEvents.slice(footer, footer + 600).includes("importSaveBackupBtn"));
   assert.match(css, /\.load-game-list\s*{[^}]*max-height[^}]*overflow-y: auto/);
 
-  // 5. Bancos com rolagem visível e cartas do campo que encolhem com o campo.
-  assert.match(css, /#benchList,\s*#subInList\s*{[^}]*scrollbar-color/);
-  assert.match(css, /container-name: pitch/);
-  assert.match(css, /@container pitch/);
+  // 5. Bancos com rolagem visível e Prancheta que escala pela janela.
+  assert.match(css, /#subInList\s*{[^}]*scrollbar-color/);
+  assert.match(css, /#boardView {[^}]*container-type: size/);
 
-  // 6. Duas famílias (título e corpo), radar sem fonte inexistente, uma só seta e sem ©️.
+  // 6. Duas famílias (título e corpo), uma só seta e sem ©️.
   assert.doesNotMatch(css, /--font-mono|JetBrains/);
   assert.doesNotMatch(html, /JetBrains/);
   const families = new Set([...html.matchAll(/family=([A-Za-z+]+)/g)].map((m) => m[1]));
   assert.deepEqual([...families].sort(), ["Barlow+Condensed", "Outfit"]);
-  assert.match(read("script/ui/uiGraphics.js"), /ctx\.font = "bold 10px Outfit, sans-serif"/);
   const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{23E9}-\u{23FA}]/u;
   for (const [file, src] of allSources) {
     assert.doesNotMatch(src, /[➔›]|©️/, `${file}: glifo de seta/capitão fora do padrão`);
@@ -2257,7 +2246,7 @@ test("Baixos: xG, dinheiro, OVR inteiro, pós-jogo na ordem do placar, saída ú
   const html = read("index.html");
   const render = read("script/ui/render.js");
   const simCore = read("script/simulation/simCore.js");
-  const css = ["components", "ui", "pitch"].map((n) => read(`css/${n}.css`)).join("\n");
+  const css = ["components", "ui"].map((n) => read(`css/${n}.css`)).join("\n");
 
   // xG nunca vira "XG" em rótulo uppercase. Rodada 2, C3: a barra rápida (posse,
   // chutes, xG) sob a narração saiu; os números vivem só no painel Estatísticas.
@@ -2270,11 +2259,9 @@ test("Baixos: xG, dinheiro, OVR inteiro, pós-jogo na ordem do placar, saída ú
   assert.doesNotMatch(render, /toFixed\(2\)\.replace\("\.", ","\)\}M/);
   assert.match(render, /const formatVal = \(v\) => formatMoney\(v\);/);
 
-  // OVR inteiro em todo lugar; o OVR do time guarda 1 casa em data-ovr para a lógica.
+  // OVR inteiro em todo lugar.
   assert.equal(Cards.formatOvr(78.6), "79");
   assert.match(Cards.renderOvrBadge(78.6, 1), />79<\/span>$/);
-  assert.match(render, /ovrEl\.dataset\.ovr = avgRating\.toFixed\(1\);/);
-  assert.match(read("script/ui/uiEvents.js"), /el\.dataset\?\.ovr \?\? el\.innerText/);
 
   // Pós-jogo: estatísticas na ordem mandante x visitante, como o placar.
   assert.equal(
@@ -2292,9 +2279,8 @@ test("Baixos: xG, dinheiro, OVR inteiro, pós-jogo na ordem do placar, saída ú
   assert.match(simCore, /penaltiesBtn\.style\.display = "block";[\s\S]{0,250}closeSimDuringPens\.style\.display = "none"/);
   assert.match(simCore, /catch \(err\)[\s\S]{0,900}closeSimAfterError\.style\.display = ""/);
 
-  // Contraste: rodapé e rótulos sobre o gramado.
+  // Contraste do rodapé.
   assert.match(css, /\.footer-version {[^}]*color: var\(--text-muted\)/);
-  assert.match(css, /\.pitch\.active-selection \.grid-cell {[^}]*rgba\(241, 245, 249, 0\.72\)/);
 
   // Selo de não lidas da inbox numa linha só.
   assert.match(read("css/views.css"), /\.inbox-unread-pill {[^}]*white-space: nowrap;[^}]*flex-shrink: 0;/);
@@ -2400,7 +2386,7 @@ test("Jogar único no cabeçalho e caixa em Finanças", () => {
   assert.doesNotMatch(header, /id="dashBudget"/);
   assert.doesNotMatch(header, /id="dashCoachStyle"/);
   assert.match(header, /id="headerMenu"[^>]*>[\s\S]*id="dashCoachName"/);
-  assert.ok(html.indexOf('id="dashCoachStyle"') > html.indexOf('id="sidebar"'), "DNA vai para a Prancheta");
+  assert.match(html, /id="boardStyle"/, "o estilo de jogo fica na Prancheta");
   // Pedido de 16/12 (maquete do Painel): o único Jogar, amarelo, fica no canto direito do cabeçalho.
   assert.match(header, /<div class="app-header-actions">\s*<!--[^>]*-->\s*<button id="simulateMatchBtn" type="button" class="app-play-btn">[\s\S]*Jogar[\s\S]*id="headerPlayMatch"/);
   const card = html.slice(html.indexOf('class="pn-nx"'), html.indexOf('class="pn-row2"'));
@@ -2408,7 +2394,7 @@ test("Jogar único no cabeçalho e caixa em Finanças", () => {
   assert.match(card, /id="dashNextBand" class="mx-theme pn-th"/, "faixa do próximo jogo com o tema da competição");
   assert.equal((html.match(/id="simulateMatchBtn"/g) || []).length, 1, "um Jogar só, no cabeçalho");
   assert.doesNotMatch(html, /sidebarSimulateMatchBtn/, "Ir para o jogo da barra lateral continua fora");
-  const step = render.slice(render.indexOf("// 8. Atualiza o cabeçalho fixo"), render.indexOf("function handleClickSwap"));
+  const step = render.slice(render.indexOf("// Atualiza o cabeçalho fixo"), render.indexOf("export function renderMatchHistory"));
   assert.match(step, /getElementById\("dashGameDate"\)/);
   assert.doesNotMatch(step, /dashboardView/, "refresh do cabeçalho não pode depender do Painel visível");
 });

@@ -4,8 +4,8 @@ O **Corner — Tactical Manager** é uma plataforma de gestão técnica e simula
 
 ## Visão Geral
 
-### Prancheta Tática e Entrosamento
-Arraste e posicione os jogadores em campo, visualize conexões de entrosamento, ative a auto-escalação pelo melhor XI e alterne estilos de jogo em tempo real.
+### Prancheta Tática
+Arraste os jogadores em campo e veja quanto cada um rende na vaga, compare titular e reserva antes de trocar, use a auto-escalação e escolha o estilo de jogo que vale desde o apito.
 
 ### Motor de Simulação em Tempo Real
 Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e estatísticas detalhadas de posse de bola, finalizações, passes e desarmes.
@@ -45,9 +45,11 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 
 ### Prancheta Tática
 * **19 formações:** de 4-2-3-1 e 4-3-3 a 5-2-1-2 e 4-1-2-1-2 (`data/tactics.json`).
-* **Cards e posicionamento interativo:** arrastar e soltar jogadores no campo com atualização imediata de posição e nota; o modo de troca fica separado do drag-and-drop.
+* **Posicionamento interativo:** arrastar jogadores no campo mostra onde cada um rende 100%, 85% ou 65%, e a nota na vaga usa a mesma conta da partida. Cada formação guarda o seu desenho, com *Arrumar* e *Salvar como tática*.
+* **Força em campo:** ataque, defesa e controle do time com os bônus de estilo e formação, e os avisos de quem está fora de posição ou cansado.
+* **Comparação:** titular e reserva lado a lado antes da troca, com o efeito na força do time.
+* **Estilo do rival:** o adversário também entra com Posse, Contra-ataque, Ataque total ou Retranca, conforme o confronto (`rivalPlan` em `simTactics.js`).
 * **Auto-escalação:** algoritmo que monta o melhor time titular conforme aptidão tática e avaliação.
-* **Entrosamento:** visualização das conexões entre atletas em campo.
 * **Exportação:** salvamento da prancheta em imagem PNG (`html2canvas`) ou configuração JSON.
 
 ### Motor de Simulação e Temporada
@@ -120,7 +122,7 @@ corner/
 │   ├── test_squad_groups.mjs      # Testes dos grupos do elenco (principal e banco)
 │   ├── test_visual_stage.mjs, test_visual_determinism.mjs, test_prematch.mjs # Testes das telas e do determinismo visual
 │   └── test_resilience_nav.js     # Testes de storage, navegação, ligas, sync e regressões
-├── css/                    # Folhas de estilo modularizadas (base, pitch, sidebar, simulation, views)
+├── css/                    # Folhas de estilo modularizadas (base, board, simulation, views)
 ├── data/
 │   ├── teams/              # Arquivos JSON individuais de elencos e clubes
 │   ├── tactics.json        # Configurações de formações táticas
@@ -246,9 +248,10 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 ```bash
 npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
 npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 108 testes
-npm run test:rng     # determinismo do RNG de partidas e da carreira, impressão digital 424242 — 14 testes
-npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 95 testes
+npm run test:rng     # determinismo do RNG de partidas e da carreira, impressão digital 424242 — 15 testes
+npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 94 testes
 npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 30 testes
+npm run test:board          # Prancheta: rendimento na vaga, força do time e estilo do rival — 9 testes
 npm run test:squad-groups   # grupos do elenco (principal e banco) — 12 testes
 npm run test:saves      # saves em arquivo — 9 testes
 npm run test:market     # regras e save do Mercado — 23 testes

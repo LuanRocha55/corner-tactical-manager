@@ -611,35 +611,6 @@ export function bestSpecificSkills(player, n = 2) {
     .slice(0, n);
 }
 
-/** As duas melhores habilidades específicas, uma por linha: cartas da Prancheta e do banco. */
-export function renderTopSkills(player) {
-  return `<div class="top-skills">${bestSpecificSkills(player)
-    .map((sk) => `<div title="${escapeHtml(sk.label)} ${sk.val}"><span>${escapeHtml(sk.label)}</span><b>${sk.val}</b></div>`)
-    .join("")}</div>`;
-}
-
-/**
- * Card padrão do jogador (Prancheta e banco de reservas). Titular mostra o básico:
- * posição, forma, OVR, nome e energia. O reserva acrescenta as duas melhores
- * habilidades, que ajudam a escolher quem entra, e a linha de número, idade e valor.
- */
-export function renderLineupCard(player, { pos, rating, bench = false, meta = "" }) {
-  const name = escapeHtml(player.name);
-  return `
-      <div class="player-card-header">
-        ${renderPosPill(pos)}
-        ${renderStatusBadges(player, { showForm: true, showCaptain: false, showMatchStatus: false })}
-        ${renderOvrBadge(rating, 1)}
-      </div>
-      <div class="player-card-name-row">
-        <div class="player-card-name" title="${name}">${name}</div>
-        ${renderStatusBadges(player, { showForm: false, showCaptain: true, showMatchStatus: true })}
-      </div>
-      ${bench ? renderTopSkills(player) : ""}
-      ${renderStaminaBar(player.fitness !== undefined ? player.fitness : 100)}
-      ${meta ? `<div class="player-card-meta">${meta}</div>` : ""}`;
-}
-
 /** Pílulas compactas com perfil técnico + habilidades específicas (zero emojis). */
 export function renderSpecificSkillPills(
   player,

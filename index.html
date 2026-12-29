@@ -14,8 +14,6 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Outfit:wght@300;400;500;600;700;800;900&display=swap">
     <!-- CSS do Sistema -->
     <link rel="stylesheet" href="css/base.css?v=3.12.0">
-    <link rel="stylesheet" href="css/sidebar.css?v=3.12.0">
-    <link rel="stylesheet" href="css/pitch.css?v=3.12.0">
     <link rel="stylesheet" href="css/views.css?v=3.12.0">
     <link rel="stylesheet" href="css/components.css?v=3.12.0">
     <link rel="stylesheet" href="css/competitionThemes.css?v=3.12.0">
@@ -28,6 +26,7 @@
     <link rel="stylesheet" href="css/inbox.css?v=3.12.0">
     <link rel="stylesheet" href="css/contracts.css?v=3.12.0">
     <link rel="stylesheet" href="css/negotiation.css?v=3.12.0">
+    <link rel="stylesheet" href="css/board.css?v=3.12.0">
 
     <!-- IMPORTMAP:INICIO (gerado por build_tools/sync_version.js; não edite à mão) -->
     <script type="importmap">
@@ -97,13 +96,14 @@
             "./script/simulation/simCore.js": "./script/simulation/simCore.js?v=3.12.0",
             "./script/simulation/simMain.js": "./script/simulation/simMain.js?v=3.12.0",
             "./script/simulation/simTactics.js": "./script/simulation/simTactics.js?v=3.12.0",
+            "./script/tactics/boardModel.js": "./script/tactics/boardModel.js?v=3.12.0",
             "./script/tactics/pitchTactics.js": "./script/tactics/pitchTactics.js?v=3.12.0",
             "./script/ui/backNav.js": "./script/ui/backNav.js?v=3.12.0",
+            "./script/ui/boardView.js": "./script/ui/boardView.js?v=3.12.0",
             "./script/ui/cardComponents.js": "./script/ui/cardComponents.js?v=3.12.0",
             "./script/ui/competitionTheme.js": "./script/ui/competitionTheme.js?v=3.12.0",
             "./script/ui/competitionThemeMap.js": "./script/ui/competitionThemeMap.js?v=3.12.0",
             "./script/ui/contractsView.js": "./script/ui/contractsView.js?v=3.12.0",
-            "./script/ui/dragDrop.js": "./script/ui/dragDrop.js?v=3.12.0",
             "./script/ui/inboxPapers.js": "./script/ui/inboxPapers.js?v=3.12.0",
             "./script/ui/inboxThreads.js": "./script/ui/inboxThreads.js?v=3.12.0",
             "./script/ui/inboxView.js": "./script/ui/inboxView.js?v=3.12.0",
@@ -113,7 +113,7 @@
             "./script/ui/painel.js": "./script/ui/painel.js?v=3.12.0",
             "./script/ui/pngExport.js": "./script/ui/pngExport.js?v=3.12.0",
             "./script/ui/render.js": "./script/ui/render.js?v=3.12.0",
-            "./script/ui/state.js": "./script/ui/state.js?v=3.12.0",
+            "./script/ui/tacticOptions.js": "./script/ui/tacticOptions.js?v=3.12.0",
             "./script/ui/teams.js": "./script/ui/teams.js?v=3.12.0",
             "./script/ui/uiEvents.js": "./script/ui/uiEvents.js?v=3.12.0",
             "./script/ui/uiGraphics.js": "./script/ui/uiGraphics.js?v=3.12.0",
@@ -122,8 +122,7 @@
             "./script/ui/uiScale.js": "./script/ui/uiScale.js?v=3.12.0",
             "./script/ui/uiTableView.js": "./script/ui/uiTableView.js?v=3.12.0",
             "./script/ui/uiUtils.js": "./script/ui/uiUtils.js?v=3.12.0",
-            "./script/ui/views.js": "./script/ui/views.js?v=3.12.0",
-            "./script/ui/zones.js": "./script/ui/zones.js?v=3.12.0"
+            "./script/ui/views.js": "./script/ui/views.js?v=3.12.0"
         }
     }
     </script>
@@ -405,79 +404,8 @@
             </nav>
         </header>
 
-        <!-- Corpo do app: a barra lateral (só na Prancheta) fica abaixo do
-             cabeçalho, então a navegação não muda de lugar entre as telas. -->
+        <!-- Corpo do app, abaixo do cabeçalho: a navegação não muda de lugar entre as telas. -->
         <div class="app-body">
-
-        <aside class="sidebar" id="sidebar" style="display: none;">
-            <!-- Conteúdo da Sidebar (Tática, Elenco, etc) -->
-            <div id="teamView" class="flex-column" style="height: 100%;">
-                <section class="control-group">
-                    <div id="dashCoachStyle" class="tactic-dna">--</div>
-                    <h4 class="tactic-title" style="margin-top: 0;">Formação Tática</h4>
-                    <div class="custom-select-wrapper tactic-select-wrap">
-                        <select id="formationSelect">
-                            <option value="3-1-4-2">3-1-4-2 Flexível</option>
-                            <option value="3-4-1-2">3-4-1-2 Ofensivo</option>
-                            <option value="3-4-2-1">3-4-2-1 Moderno</option>
-                            <option value="3-4-3">3-4-3 Equilibrado</option>
-                            <option value="3-5-2">3-5-2 Ofensivo</option>
-                            <option value="4-1-2-1-2">4-1-2-1-2 Losango</option>
-                            <option value="4-1-4-1">4-1-4-1 Equilibrado</option>
-                            <option value="4-2-2-2">4-2-2-2 Quadrado Mágico</option>
-                            <option value="4-2-3-1">4-2-3-1 Clássico</option>
-                            <option value="4-2-4">4-2-4 Ultra Ofensivo</option>
-                            <option value="4-3-1-2">4-3-1-2 Fechado</option>
-                            <option value="4-3-2-1">4-3-2-1 Árvore de Natal</option>
-                            <option value="4-3-3">4-3-3 Ofensivo</option>
-                            <option value="4-4-1-1">4-4-1-1 Apoio</option>
-                            <option value="4-4-2">4-4-2 Clássico</option>
-                            <option value="4-5-1">4-5-1 Povoado</option>
-                            <option value="5-2-1-2">5-2-1-2 Contra-ataque</option>
-                            <option value="5-3-2">5-3-2 Defensivo</option>
-                            <option value="5-4-1">5-4-1 Retranca</option>
-                        </select>
-                    </div>
-                    <div class="button-grid tactic-btn-grid">
-                        <button id="autoFillBtn" class="btn-primary">Auto-Escalar</button>
-                        <button id="saveTacticBtn" class="btn-secondary">Salvar Tática</button>
-                        <button id="exportImageBtn" class="btn-secondary">PNG</button>
-                        <button id="exportJsonBtn" class="btn-secondary">JSON</button>
-                    </div>
-                    <button id="importSquadBtn" class="btn-secondary" style="width: 100%; margin-top: 8px;">Importar Elenco (JSON/CSV)</button>
-                    <input type="file" id="importSquadInput" accept=".json,.csv" style="display: none;">
-                </section>
-
-                <section class="control-group"
-                    style="margin-top: 10px; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">
-                    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
-                        <canvas id="teamRadarChart" width="180" height="180"></canvas>
-                        <div style="text-align: center;">
-                            <div id="teamStars" style="color: var(--warning); font-size: 1.5rem; letter-spacing: 2px;">
-                                ☆☆☆☆☆</div>
-                            <div style="font-size: 0.9rem; font-weight: 900; margin-top: 2px; color: #fff;">OVERALL:
-                                <span id="teamOverall" style="color: var(--accent);">0.0</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div
-                        style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px;">
-                        <div style="text-align: center;"><span
-                                style="font-size: 0.7rem; color: #666; display: block; text-transform: uppercase;">Ataque</span><span
-                                id="teamAtk" style="font-size: 0.9rem; font-weight: 800;">0</span></div>
-                        <div style="text-align: center;"><span
-                                style="font-size: 0.7rem; color: #666; display: block; text-transform: uppercase;">Defesa</span><span
-                                id="teamDef" style="font-size: 0.9rem; font-weight: 800;">0</span></div>
-                        <div style="text-align: center;"><span
-                                style="font-size: 0.7rem; color: #666; display: block; text-transform: uppercase;">Idade</span><span
-                                id="teamAge" style="font-size: 0.9rem; font-weight: 800;">0</span></div>
-                        <div style="text-align: center;"><span
-                                style="font-size: 0.7rem; color: #666; display: block; text-transform: uppercase;">Sintonia</span><span
-                                id="teamFitness" style="font-size: 0.9rem; font-weight: 800;">0/11</span></div>
-                    </div>
-                </section>
-            </div>
-        </aside>
 
         <div class="main-wrapper"
             style="flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; position: relative;">
@@ -636,56 +564,65 @@
                     </div>
                 </div>
 
-                <div class="pitch" id="pitch" style="display: none;">
-                    <!-- Sistema de Entrosamento (Linhas SVG) -->
-                    <svg id="chemistryLines"
-                        style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;"></svg>
-
-                    <!-- Linhas do Campo Desenhadas em CSS -->
-                    <div class="pitch-lines">
-                        <div class="half-way-line"></div>
-                        <div class="center-circle"></div>
-                        <div class="center-spot"></div>
-                        <div class="penalty-box left">
-                            <div class="penalty-arc"></div>
-                            <div class="goal-box"></div>
+                <!-- Prancheta: Time | campo e reservas | Jogador (script/ui/boardView.js) -->
+                <div id="boardView" style="display: none;">
+                    <div class="bd">
+                        <section class="bd-col" aria-label="Time">
+                            <div>
+                                <label class="bd-h" for="formationSelect">FORMAÇÃO</label>
+                                <select id="formationSelect" class="bd-select">
+                                    <optgroup label="Formações">
+                                    <option value="3-1-4-2">3-1-4-2 Flexível</option>
+                                    <option value="3-4-1-2">3-4-1-2 Ofensivo</option>
+                                    <option value="3-4-2-1">3-4-2-1 Moderno</option>
+                                    <option value="3-4-3">3-4-3 Equilibrado</option>
+                                    <option value="3-5-2">3-5-2 Ofensivo</option>
+                                    <option value="4-1-2-1-2">4-1-2-1-2 Losango</option>
+                                    <option value="4-1-4-1">4-1-4-1 Equilibrado</option>
+                                    <option value="4-2-2-2">4-2-2-2 Quadrado Mágico</option>
+                                    <option value="4-2-3-1">4-2-3-1 Clássico</option>
+                                    <option value="4-2-4">4-2-4 Ultra Ofensivo</option>
+                                    <option value="4-3-1-2">4-3-1-2 Fechado</option>
+                                    <option value="4-3-2-1">4-3-2-1 Árvore de Natal</option>
+                                    <option value="4-3-3">4-3-3 Ofensivo</option>
+                                    <option value="4-4-1-1">4-4-1-1 Apoio</option>
+                                    <option value="4-4-2">4-4-2 Clássico</option>
+                                    <option value="4-5-1">4-5-1 Povoado</option>
+                                    <option value="5-2-1-2">5-2-1-2 Contra-ataque</option>
+                                    <option value="5-3-2">5-3-2 Defensivo</option>
+                                    <option value="5-4-1">5-4-1 Retranca</option>
+                                    </optgroup>
+                                </select>
+                                <div class="bd-b2">
+                                    <button id="arrangeBtn" type="button" class="bd-b" title="Volta cada vaga para o lugar padrão desta formação" disabled>Arrumar</button>
+                                    <button id="autoFillBtn" type="button" class="bd-b gr">Auto-escalar</button>
+                                </div>
+                                <div id="boardDrawing" class="bd-sub"></div>
+                            </div>
+                            <div>
+                                <div class="bd-h">ESTILO DE JOGO<span class="x" title="Vale do apito inicial; no Banco dá para mudar durante o jogo">desde o apito</span></div>
+                                <div id="boardStyle" class="bd-seg" role="group" aria-label="Estilo de jogo"></div>
+                            </div>
+                            <div id="boardPower"></div>
+                            <div id="boardAlerts"></div>
+                            <div class="bd-foot">
+                                <button id="saveTacticBtn" type="button" class="bd-b" title="Mudanças no campo já salvam sozinhas; aqui você guarda uma cópia com nome">Salvar como tática</button>
+                                <button id="boardMoreBtn" type="button" class="bd-b bd-kb" aria-label="Mais ações" aria-haspopup="true" aria-expanded="false" aria-controls="boardMenu">⋯</button>
+                                <div id="boardMenu" class="bd-menu" hidden>
+                                    <button id="exportImageBtn" type="button"><b>Exportar imagem (PNG)</b><small>O campo com os 11 titulares</small></button>
+                                    <button id="exportJsonBtn" type="button"><b>Exportar elenco (JSON)</b><small>Elenco e formações num arquivo</small></button>
+                                    <button id="importSquadBtn" type="button"><b>Importar elenco</b><small>Arquivo JSON ou CSV</small></button>
+                                </div>
+                                <input type="file" id="importSquadInput" accept=".json,.csv" hidden>
+                            </div>
+                        </section>
+                        <div class="bd-mid">
+                            <div class="pitch" id="pitch"></div>
+                            <section id="boardReserves" class="bd-res" aria-label="Reservas"></section>
                         </div>
-                        <div class="penalty-box right">
-                            <div class="penalty-arc"></div>
-                            <div class="goal-box"></div>
-                        </div>
+                        <section id="boardPlayer" class="bd-col" aria-label="Jogador"></section>
+                        <div id="boardToast" class="bd-toast" role="status" aria-live="polite"></div>
                     </div>
-
-                    <!-- Grid de Zonas Táticas (Mapeamento Horizontal) -->
-                    <div class="pitch-grid" id="pitchGrid">
-                        <!-- Coluna 1: GL -->
-                        <div class="grid-cell" data-pos="GL" style="grid-column: 1; grid-row: 2;">GL</div>
-
-                        <!-- Coluna 2: Linha de Defesa Central (ZE/ZD) -->
-                        <div style="grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 2px;">
-                            <div class="grid-cell" data-pos="ZE" style="flex: 1;">ZE</div>
-                            <div class="grid-cell" data-pos="ZD" style="flex: 1;">ZD</div>
-                        </div>
-
-                        <!-- Colunas 2 a 7: Flancos e Meio/Ataque Enfileirados -->
-                        <!-- Lado Esquerdo -->
-                        <div class="grid-cell" data-pos="LE" style="grid-column: 2 / span 2; grid-row: 1;">LE</div>
-                        <div class="grid-cell" data-pos="ME" style="grid-column: 4 / span 2; grid-row: 1;">ME</div>
-                        <div class="grid-cell" data-pos="PE" style="grid-column: 6 / span 2; grid-row: 1;">PE</div>
-
-                        <!-- Corredor Central (Enfileirados em Profundidade) -->
-                        <div class="grid-cell" data-pos="VOL" style="grid-column: 3; grid-row: 2;">VOL</div>
-                        <div class="grid-cell" data-pos="MC" style="grid-column: 4; grid-row: 2;">MC</div>
-                        <div class="grid-cell" data-pos="MEI" style="grid-column: 5; grid-row: 2;">MEI</div>
-                        <div class="grid-cell" data-pos="SA" style="grid-column: 6; grid-row: 2;">SA</div>
-                        <div class="grid-cell" data-pos="CA" style="grid-column: 7; grid-row: 2;">CA</div>
-
-                        <!-- Lado Direito -->
-                        <div class="grid-cell" data-pos="LD" style="grid-column: 2 / span 2; grid-row: 3;">LD</div>
-                        <div class="grid-cell" data-pos="MD" style="grid-column: 4 / span 2; grid-row: 3;">MD</div>
-                        <div class="grid-cell" data-pos="PD" style="grid-column: 6 / span 2; grid-row: 3;">PD</div>
-                    </div>
-                    <!-- Jogadores injetados via script.js -->
                 </div>
 
                 <!-- Pré-jogo (rodada 2, A5): abre no JOGAR, antes da partida existir -->
@@ -1472,34 +1409,6 @@
                     <!-- Renderizado dinamicamente via renderNegotiation -->
                 </div>
             </main>
-
-            <section class="bottom-bench">
-                <div class="bench-header">
-                    <h4 style="margin: 0; color: var(--text);">Banco de Reservas</h4>
-                    <div style="display: flex; gap: 10px; align-items: center;">
-                        <button id="toggleFitFilterBtn" type="button" class="badge-btn badge-btn-dark" aria-pressed="false"
-                            style="width: auto; margin-top: 0; border: 1px solid #555; padding: 6px 10px; font-size: 0.7rem; cursor: pointer; background: transparent; color: var(--text);"
-                            title="Ocultar jogadores lesionados ou suspensos"><svg viewBox="0 0 24 24" width="1.2em"
-                                height="1.2em" fill="var(--accent)" style="vertical-align: sub; margin-right: 4px;">
-                                <path
-                                    d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" />
-                            </svg> SÓ APTOS</button>
-                        <button id="toggleSwapModeBtn" type="button" class="badge-btn badge-btn-dark" aria-pressed="false"
-                            style="width: auto; margin-top: 0; border: 1px solid #555; padding: 6px 10px; font-size: 0.7rem; cursor: pointer; background: transparent; color: var(--text);"
-                            title="Clique em dois jogadores para trocar sem arrastar">⇄ MODO TROCA</button>
-
-                        <input type="text" id="benchSearchInput" placeholder=" Buscar jogador ou posição..."
-                            style="width: 250px; padding: 6px 10px; background: var(--surface-2); border: 1px solid var(--border); color: white; border-radius: 4px; font-size: 0.8rem; outline: none;">
-                        <select id="benchSortSelect"
-                            style="width: auto; padding: 6px; background: var(--surface-2); border: 1px solid var(--border); color: white; border-radius: 4px; font-size: 0.8rem; outline: none;">
-                            <option value="position">Ordenar por: Posição</option>
-                            <option value="rating">Ordenar por: Maior Nota</option>
-                            <option value="aptos">Ordenar por: Aptos para Jogo</option>
-                        </select>
-                    </div>
-                </div>
-                <div id="benchList"></div>
-            </section>
         </div>
         </div><!-- Fim do app-body -->
 

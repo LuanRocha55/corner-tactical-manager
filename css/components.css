@@ -214,18 +214,6 @@
   color: var(--on-accent);
 }
 
-.toggle-pill-active {
-  background: var(--accent) !important;
-  color: var(--on-accent) !important;
-  border-color: var(--accent) !important;
-}
-
-.toggle-pill-swap-active {
-  background: var(--info) !important;
-  color: var(--on-accent) !important;
-  border-color: var(--info) !important;
-}
-
 .ui-svg-icon {
   display: inline-block;
   vertical-align: -0.15em;
@@ -582,35 +570,6 @@ option {
   height: 1.2rem;
 }
 
-.badge-btn {
-  cursor: pointer;
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 5px 9px;
-  border-radius: 6px;
-  transition: var(--transition);
-  text-transform: uppercase;
-}
-
-.badge-btn-dark {
-  background: var(--surface-3);
-  color: var(--text);
-  border: 1px solid var(--border);
-}
-.badge-btn-dark:hover {
-  background: var(--surface-3);
-  border-color: var(--border-strong);
-}
-.badge-btn-danger {
-  background: color-mix(in srgb, var(--danger) 8%, transparent);
-  color: var(--danger);
-  border: 1px solid color-mix(in srgb, var(--danger) 32%, transparent);
-}
-.badge-btn-danger:hover {
-  background: var(--danger);
-  color: var(--text);
-}
-
 
 /* Simulation View Specifics */
 .stat-mini-box {
@@ -683,60 +642,6 @@ option {
 
 /* ========================================================= */
 /* Card de Jogador na Prancheta (Broadcast Slate Glass)       */
-/* ========================================================= */
-.player-card {
-  background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
-  backdrop-filter: blur(12px);
-  border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
-  border-radius: 12px;
-  padding: 6px 10px;
-  /* Card padrão: todos do mesmo tamanho, na Prancheta e no banco. */
-  width: 116px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent),
-    0 12px 26px color-mix(in srgb, var(--shadow-color) 65%, transparent);
-  transition: transform 0.25s var(--ease), border-color 0.25s ease,
-    box-shadow 0.25s ease, background-color 0.25s ease;
-  user-select: none;
-}
-
-.player.player-card:hover {
-  transform: translate(-50%, -55%) scale(1.09) !important;
-  border-color: var(--accent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--text) 15%, transparent),
-    0 18px 38px color-mix(in srgb, var(--shadow-color) 80%, transparent),
-    0 0 18px color-mix(in srgb, var(--accent) 25%, transparent);
-  z-index: 100 !important;
-}
-
-.drag-over-player,
-.player-card.swap-selected {
-  border-color: var(--info) !important;
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--text-muted) 55%, transparent),
-    0 0 22px color-mix(in srgb, var(--text-muted) 35%, transparent) !important;
-  transform: translate(-50%, -54%) scale(1.07);
-  z-index: 110 !important;
-}
-
-.drag-over-reserve,
-.reserve-item.swap-selected {
-  border-color: var(--info) !important;
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--text-muted) 55%, transparent),
-    0 0 18px color-mix(in srgb, var(--text-muted) 25%, transparent) !important;
-  background: color-mix(in srgb, var(--text-muted) 12%, transparent) !important;
-}
-
-.swap-mode-active .player-card,
-.swap-mode-active .reserve-item {
-  cursor: pointer;
-  user-select: none;
-}
 
 /* ========================================================= */
 /* Design System Unificado de Player Cards (.pc-*)           */
@@ -859,239 +764,6 @@ option {
   align-items: center;
 }
 
-.pc-drag-ghost {
-  position: fixed !important;
-  z-index: 9999 !important;
-  pointer-events: none !important;
-  opacity: 0.94 !important;
-  box-shadow: 0 20px 44px color-mix(in srgb, var(--shadow-color) 85%, transparent), 0 0 20px color-mix(in srgb, var(--accent) 38%, transparent) !important;
-  transform: translate(-50%, -50%) scale(1.04) !important;
-  transition: none !important;
-  margin: 0 !important;
-}
-
-.pc-drag-zone-tag {
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 0.7rem;
-  font-weight: 900;
-  padding: 2px 8px;
-  border-radius: 999px;
-  letter-spacing: 0.5px;
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--shadow-color) 65%, transparent);
-  display: none;
-}
-
-/* Linha final do card no banco: número, idade e valor. */
-.reserve-item.player-card {
-  width: 150px;
-  padding: 9px 12px;
-  gap: 5px;
-}
-.reserve-item .player-card-name {
-  font-size: 0.82rem;
-}
-.player-card-meta {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-.player-card-meta b {
-  color: var(--accent);
-}
-
-.player-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-}
-
-.player-card-pos {
-  font-size: 0.7rem;
-  font-weight: 800;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.player-card-ovr {
-  font-family: var(--font-display);
-  font-size: 0.84rem;
-  font-weight: 900;
-  color: var(--on-accent);
-  padding: 2px 6px;
-  border-radius: 5px;
-  min-width: 28px;
-  text-align: center;
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--shadow-color) 45%, transparent);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.05;
-}
-
-.player-card-name-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 100%;
-  margin: 2px 0;
-}
-
-.player-card-name {
-  flex: 1;
-  min-width: 0;
-  max-width: 100%;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--text);
-  /* Sempre a altura de 2 linhas: nome comprido não corta nem estica o card. */
-  display: grid;
-  align-content: center;
-  height: 2.2em;
-  overflow: hidden;
-  text-align: center;
-  line-height: 1.1;
-  word-break: break-word;
-  text-shadow: 0 1px 3px color-mix(in srgb, var(--shadow-color) 90%, transparent);
-}
-
-/* Duas melhores habilidades: nome à esquerda, número à direita. */
-.top-skills {
-  width: 100%;
-  font-size: 0.7rem;
-  line-height: 1.2;
-  color: var(--text-muted);
-}
-.top-skills > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-}
-.top-skills span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.top-skills b {
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-.reserve-item .top-skills {
-  margin: 2px 0;
-  font-size: 0.76rem;
-  line-height: 1.35;
-}
-
-.player-card-status-icons {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  flex-shrink: 0;
-}
-
-.player-card-stamina {
-  width: 100%;
-  height: 4px;
-  background: color-mix(in srgb, var(--text-muted) 16%, transparent);
-  border-radius: 999px;
-  overflow: hidden;
-  margin-top: 2px;
-}
-
-.player-card-stamina-fill {
-  height: 100%;
-  border-radius: 999px;
-  transition: width 0.4s ease;
-}
-
-/* Modificadores de Estado para o Card na Prancheta */
-.player.player-card.fit-adapted {
-  border-color: var(--warning);
-  border-style: dashed;
-  background: color-mix(in srgb, var(--action) 18%, transparent);
-}
-.player.player-card.fit-warning {
-  border-color: var(--danger);
-  border-style: dotted;
-  filter: grayscale(35%);
-}
-.player.player-card.is-suspended {
-  border-color: var(--danger);
-  opacity: 0.85;
-  background: color-mix(in srgb, var(--action) 18%, transparent);
-}
-.player.player-card.is-injured {
-  border-color: var(--text-dim);
-  opacity: 0.75;
-  background: color-mix(in srgb, var(--surface-3) 90%, transparent);
-}
-
-/* Ajustes de Elementos Internos */
-.player-card .match-status-icon {
-  position: static;
-  transform: none;
-  width: 10px;
-  height: 14px;
-}
-
-.player-card .captain-armband-mini {
-  background: var(--warning);
-  color: var(--on-action);
-  font-size: 0.7rem;
-  font-weight: 900;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid color-mix(in srgb, var(--shadow-color) 80%, transparent);
-}
-
-.player-card .p-form {
-  position: static;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.7rem;
-  background: transparent;
-  border: none;
-  margin: 0 4px;
-}
-
-@media (max-width: 1440px), (max-height: 840px) {
-  .player-card {
-    padding: 4px 7px;
-    width: 104px;
-    gap: 2px;
-    border-radius: 10px;
-  }
-  .player-card-pos {
-    font-size: 0.7rem;
-  }
-  .player-card-ovr {
-    font-size: 0.74rem;
-    padding: 1px 5px;
-    min-width: 24px;
-  }
-  .player-card-name {
-    font-size: 0.7rem;
-  }
-}
-
-@media (max-width: 1180px), (max-height: 700px) {
-  .player-card {
-    padding: 3px 6px;
-    width: 96px;
-  }
-}
-
 /* Botão Voltar: padrão único (script/ui/backNav.js) */
 .btn-back {
   display: inline-flex;
@@ -1130,46 +802,20 @@ option {
   border-top: 1px solid var(--border);
 }
 
-/* Cartas do campo: largura e foto acompanham o tamanho do campo, para que
-   jogadores da mesma linha não se sobreponham em formações com 5 na linha. */
-@container pitch (max-height: 620px) {
-  .player-card {
-    width: min(104px, 12cqw);
-    padding: 2px 6px 3px;
-    gap: 0;
-  }
-  .player-card-name-row {
-    margin: 1px 0 0;
-  }
-}
-/* Notebook: linha de cinco defensores, 94px entre um e outro. */
-@container pitch (max-width: 1100px) {
-  .player-card {
-    width: min(92px, 11.5cqw);
-  }
-  .player-card-name {
-    font-size: 0.7rem;
-  }
-}
-
 /* Bancos (Prancheta e partida): barra de rolagem sempre visível e destacada. */
-#benchList,
 #subInList {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--accent) 55%, transparent) color-mix(in srgb, var(--text-muted) 12%, transparent);
   scrollbar-gutter: stable;
 }
-#benchList::-webkit-scrollbar,
 #subInList::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
-#benchList::-webkit-scrollbar-track,
 #subInList::-webkit-scrollbar-track {
   background: color-mix(in srgb, var(--text-muted) 12%, transparent);
   border-radius: 999px;
 }
-#benchList::-webkit-scrollbar-thumb,
 #subInList::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--accent) 55%, transparent);
   border-radius: 999px;

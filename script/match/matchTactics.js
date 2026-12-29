@@ -106,8 +106,10 @@ export function chanceProbabilities(homePowers, awayPowers, venueFactor = 1, raw
     1.35,
   );
   const venue = venueFactor ?? 1;
-  const homeChanceMod = (homePowers?.chanceMod ?? 1.0) * venue;
-  const awayChanceMod = (homePowers?.awayChanceMod ?? 1.0) / venue;
+  // Cada time cria conforme o próprio estilo e o do rival: awayChanceMod é quanto o
+  // desenho de um deixa o outro criar. Rival neutro vale 1 nos dois.
+  const homeChanceMod = (homePowers?.chanceMod ?? 1.0) * venue * (awayPowers?.awayChanceMod ?? 1.0);
+  const awayChanceMod = ((homePowers?.awayChanceMod ?? 1.0) / venue) * (awayPowers?.chanceMod ?? 1.0);
   return {
     home: (homeRatio / (homeRatio + 1)) * chanceBase * (homeChanceMod * mods.ownChance),
     away: (awayRatio / (awayRatio + 1)) * chanceBase * (awayChanceMod * mods.oppChance),
@@ -159,11 +161,11 @@ export function halftimeDecisionPrompt(homeScore, awayScore) {
 
 // Mesma tabela de papéis de simTactics.getRole (mantida local para este
 // módulo não puxar o grafo do app).
-function normalizePos(pos) {
+export function normalizePos(pos) {
   return pos === "GL" ? "GOL" : pos;
 }
 
-function getRole(pos) {
+export function getRole(pos) {
   const n = normalizePos(pos);
   if (n === "GOL") return "gk";
   if (["ZE", "ZD", "LE", "LD"].includes(n)) return "def";
@@ -172,7 +174,12 @@ function getRole(pos) {
   return "mid";
 }
 
-function slotEfficiency(player, slotPos) {
+/**
+ * Rendimento do jogador na vaga: 100% numa posição dele, 85% na mesma linha, 65% em
+ * outra linha e 35% com goleiro fora do gol (ou jogador de linha no gol).
+ * Regra única: o motor, a Prancheta e o Auto-escalar leem daqui.
+ */
+export function slotEfficiency(player, slotPos) {
   const slot = normalizePos(slotPos || player?.aptitude?.[0] || "MC");
   const aptitudes = (player?.aptitude || ["MC"]).map(normalizePos);
   if (aptitudes.includes(slot)) return { slot, efficiency: 1.0 };

@@ -1,6 +1,7 @@
 import { dbgToast, showToast } from "./uiUtils.js";
 import { exportPitchPng } from "./pngExport.js";
-import { clearZones } from "./zones.js";
+import { resetBoard } from "./boardView.js";
+import { addTacticOption } from "./tacticOptions.js";
 import {
   switchMainView,
   showScreen,
@@ -18,9 +19,7 @@ import {
   formations,
   initSystem,
   downloadJSON,
-  resetFormationAlignment,
   saveToLocal,
-  saveTacticsToLocal,
   healSquad,
 } from "../core/appCore.js";
 import {
@@ -30,29 +29,22 @@ import { openPreMatch } from "../match/preMatch.js";
 import { showCustomModal } from "./uiModal.js";
 import { backButtonInner } from "./backNav.js";
 
-// OVR do time com 1 casa decimal (data-ovr), como era lido antes do OVR
-// passar a ser exibido como inteiro. Cai no texto se o atributo faltar.
+/** OVR médio dos titulares com 1 casa; NaN sem titulares. */
 function readTeamOverall() {
-  const el = document.getElementById("teamOverall");
-  if (!el) return NaN;
-  return parseFloat(String(el.dataset?.ovr ?? el.innerText ?? "").replace(",", "."));
+  const xi = eligibleStarters(squad);
+  if (!xi.length) return NaN;
+  return Math.round((xi.reduce((sum, p) => sum + getEffectiveOvr(p), 0) / xi.length) * 10) / 10;
 }
-import { normalizeStr, escapeHtml } from "../core/appUtils.js";
+import { escapeHtml, getEffectiveOvr } from "../core/appUtils.js";
+import { eligibleStarters } from "../core/squadGroups.js";
 import { initEditorEvents } from "../player/playerEditor.js";
 import {
   initTableEvents,
 } from "./uiTableView.js";
 import { initLeagueEvents } from "../league/leagueMain.js";
-import { renderLeagueData } from "../league/leagueRenderer.js";
 import { Storage } from "../core/appStorage.js";
 import { resetMoves } from "../core/clubMoves.js";
 import { resetWorld } from "../core/clubRosters.js";
-import {
-  toggleFitFilter,
-  toggleSwapMode,
-  resetFitFilter,
-  resetSwapState,
-} from "./state.js";
 import { resetMarketView } from "./marketView.js";
 import { loadTeams, renderVisualTeams } from "./teams.js";
 import {
@@ -410,13 +402,7 @@ async function syncSaveUIState() {
       formationSelect.innerHTML = _builtInFormationOptionsHtml;
     }
 
-    Object.keys(formations || {}).forEach((fmtName) => {
-      if (![...formationSelect.options].some((o) => o.value === fmtName)) {
-        const opt = document.createElement("option");
-        opt.value = opt.innerText = fmtName;
-        formationSelect.appendChild(opt);
-      }
-    });
+    Object.keys(formations || {}).forEach((name) => addTacticOption(formationSelect, name));
 
     const savedFormation = await Storage.getCurrentFormation();
     if (savedFormation && [...formationSelect.options].some((o) => o.value === savedFormation)) {
@@ -427,7 +413,7 @@ async function syncSaveUIState() {
     }
   }
 
-  ["tableSearchInput", "tablePosFilter", "benchSearchInput"].forEach(
+  ["tableSearchInput", "tablePosFilter"].forEach(
     (id) => {
       const el = document.getElementById(id);
       if (el) el.value = "";
@@ -436,23 +422,7 @@ async function syncSaveUIState() {
   resetMarketView();
 
   resetTrainingSlots();
-  resetFitFilter();
-  resetSwapState();
-
-  const fitFilterBtn = document.getElementById("toggleFitFilterBtn");
-  if (fitFilterBtn) {
-    fitFilterBtn.setAttribute("aria-pressed", "false");
-    fitFilterBtn.classList.remove("toggle-pill-active");
-    fitFilterBtn.style.background = "";
-    fitFilterBtn.style.color = "";
-  }
-  const swapModeBtn = document.getElementById("toggleSwapModeBtn");
-  if (swapModeBtn) {
-    swapModeBtn.setAttribute("aria-pressed", "false");
-    swapModeBtn.classList.remove("toggle-pill-swap-active");
-    swapModeBtn.style.background = "";
-    swapModeBtn.style.color = "";
-  }
+  resetBoard();
 }
 
 export async function setupEventListeners() {
@@ -722,84 +692,7 @@ export async function setupEventListeners() {
     });
   }
 
-  document
-    .getElementById("saveTacticBtn")
-    ?.addEventListener("click", async () => {
-      const select = document.getElementById("formationSelect");
-      if (!select) return;
-      const currentFormat = select.value;
-      const newName = await showCustomModal(
-        "Digite um nome para sua nova Formação (ex: 4-1-3-2 Atacante):",
-        "prompt",
-        "btn-primary",
-      );
-
-      if (newName && newName.trim() !== "") {
-        const name = newName.trim();
-        if (formations[name]) {
-          await showCustomModal(
-            "Já existe uma formação com esse nome! Escolha um nome diferente.",
-            "alert",
-            "btn-danger",
-          );
-          return;
-        }
-        formations[name] = JSON.parse(
-          JSON.stringify(formations[currentFormat]),
-        );
-        await saveTacticsToLocal();
-
-        const opt = document.createElement("option");
-        opt.value = opt.innerText = name;
-        select.appendChild(opt);
-        select.value = name;
-        await Storage.setCurrentFormation(name);
-      }
-    });
-
-  const formationSelect = document.getElementById("formationSelect");
-  if (formationSelect) {
-    formationSelect.addEventListener("change", async (e) => {
-      await Storage.setCurrentFormation(e.target.value);
-      resetFormationAlignment(e.target.value);
-      render();
-    });
-  }
-
   initLeagueEvents();
-
-  const fitFilterBtn = document.getElementById("toggleFitFilterBtn");
-  if (fitFilterBtn) {
-    fitFilterBtn.addEventListener("click", () => {
-      const isFitOnly = toggleFitFilter();
-      fitFilterBtn.setAttribute("aria-pressed", String(Boolean(isFitOnly)));
-      fitFilterBtn.classList.toggle("toggle-pill-active", Boolean(isFitOnly));
-      render();
-    });
-  }
-  const swapModeBtn = document.getElementById("toggleSwapModeBtn");
-  if (swapModeBtn) {
-    swapModeBtn.addEventListener("click", () => {
-      const active = toggleSwapMode();
-      clearZones();
-      swapModeBtn.setAttribute("aria-pressed", String(Boolean(active)));
-      swapModeBtn.classList.toggle("toggle-pill-swap-active", Boolean(active));
-      if (active) {
-        showToast("Modo troca ativo: clique em dois jogadores para trocar.", "info", 3000);
-      }
-      render();
-    });
-  }
-  const benchSortSelect = document.getElementById("benchSortSelect");
-  if (benchSortSelect) benchSortSelect.onchange = render;
-
-  const autoFillBtn = document.getElementById("autoFillBtn");
-  if (autoFillBtn) {
-    autoFillBtn.onclick = () => {
-      autoFillTeam();
-      render();
-    };
-  }
 
   const exportJsonBtn = document.getElementById("exportJsonBtn");
   if (exportJsonBtn) exportJsonBtn.onclick = downloadJSON;
@@ -821,21 +714,6 @@ export async function setupEventListeners() {
       showCustomModal("Não foi possível gerar o PNG da Prancheta.", "alert", "btn-warning");
     });
   });
-
-  document
-    .getElementById("benchSearchInput")
-    ?.addEventListener("input", () => {
-      render();
-    });
-
-  document
-    .getElementById("benchList")
-    ?.addEventListener("wheel", function (e) {
-      if (e.deltaY !== 0) {
-        e.preventDefault();
-        this.scrollLeft += e.deltaY;
-      }
-    });
 }
 
 export function initCareerEvents(teams) {
