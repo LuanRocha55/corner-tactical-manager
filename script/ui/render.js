@@ -73,6 +73,7 @@ import {
 import { getSeasonWeek } from "../core/fifaCalendar.js";
 import { fifaEventOf } from "../international/fifaWindow.js";
 import { matchDayOf } from "../core/dayClock.js";
+import { matchDayEnergy } from "../core/energy.js";
 import { getNextUserFixture } from "../league/leagueCore.js";
 import {
   formatTacticalStylePt,
@@ -1267,7 +1268,7 @@ export async function getNewsList(info, includeArchived = false) {
 
   // 4. Alerta de Desgaste
   const lowFitness = validSquad.filter(
-    (p) => p.fitness < 60 && p.matchStatus === "normal",
+    (p) => matchDayEnergy(p) < 60 && p.matchStatus === "normal",
   );
   if (lowFitness.length > 0) {
     news.push({
@@ -1280,7 +1281,7 @@ export async function getNewsList(info, includeArchived = false) {
       color: "#ff4444",
       title: "Alerta de Desgaste Físico",
       desc: `${escapeHtml(lowFitness[0].name)}${lowFitness.length > 1 ? ` e mais ${lowFitness.length - 1}` : ""} com energia crítica.`,
-      longDesc: `O departamento médico emitiu um alerta sobre a condição física dos seguintes atletas:<br><br><strong>${lowFitness.map((p) => `${escapeHtml(p.name)} (${Math.floor(p.fitness)}%)`).join("<br>")}</strong><br><br>Esses jogadores apresentam níveis críticos de fadiga e correm risco de lesão caso sejam escalados sem o devido descanso. Sugerimos um rodízio no elenco ou carga reduzida nos treinos.`,
+      longDesc: `O departamento médico emitiu um alerta sobre a condição física dos seguintes atletas:<br><br><strong>${lowFitness.map((p) => `${escapeHtml(p.name)} (${matchDayEnergy(p)}%)`).join("<br>")}</strong><br><br>Esses jogadores apresentam níveis críticos de fadiga e correm risco de lesão caso sejam escalados sem o devido descanso. Sugerimos um rodízio no elenco ou carga reduzida nos treinos.`,
       actionLabel: "GERENCIAR ELENCO",
       actionView: "table",
     });

@@ -22,7 +22,8 @@
 //  4. Mercado (runMarketTick: prazos, empréstimos, pré-contratos, propostas,
 //     observados, caixa no vermelho).
 //  5. Mesa de negociação (advanceDeals: respostas, prazos, propostas novas).
-//  6. Grava elenco e depois coach.
+//  6. Energia: um dia da recuperação do último jogo (energy.js). Grava elenco
+//     e depois coach.
 //  7. Inbox: notícias do Mercado, contratos/Federação, mesa.
 //  8. Eventos da Presidência: vence decisões com prazo; na virada, oferta do mês.
 //  9. Inbox: fechamento mensal, caixa crítico, contratos no fim, saídas, prorrogações.
@@ -41,6 +42,7 @@ import { advanceDeals, pendingDeals } from "./dealDesk.js";
 import { escapeHtml, formatGameDateShort, formatMoney, parseGameDate, toGameDateStr } from "./appUtils.js";
 import { processMonthlyFinances, toFreeAgentEntries, pruneFreeAgents } from "./financeEngine.js";
 import { advanceContracts } from "./clubContracts.js";
+import { recoverOneDay } from "./energy.js";
 
 /** Motivos de parada de advanceToMatchDay (algo pede decisão do usuário). */
 export const DAY_STOPS = Object.freeze(["proposal", "negotiation", "event", "federation", "sponsor"]);
@@ -88,6 +90,8 @@ export function landOnMatchDay(coach) {
   if (!coach?.currentDate) return;
   coach.matchDate = coach.currentDate;
   coach.lastProcessedDate = coach.currentDate;
+  // O pulo cobre os dias de descanso que faltavam.
+  recoverOneDay(squad.filter(Boolean), 1);
 }
 
 /**
@@ -200,7 +204,11 @@ export async function processDay(coach) {
     if (deal.state === "yours" && !yoursBefore.has(deal.id)) out.stops.push({ kind: "negotiation", id: deal.id });
   }
 
-  // 6. Elenco antes do coach: quem saiu para "Sem clube" não pode ficar
+  // 6. Descanso do dia; no dia do compromisso entra tudo o que falta.
+  const restDays = Math.round((parseGameDate(matchDayOf(coach)) - d) / (24 * 60 * 60 * 1000)) + 1;
+  recoverOneDay(squad.filter(Boolean), restDays);
+
+  // Elenco antes do coach: quem saiu para "Sem clube" não pode ficar
   // gravado nos dois lugares se o app fechar entre as gravações.
   await saveToLocal();
   await Storage.saveCoachInfo(coach);

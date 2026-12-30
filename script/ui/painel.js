@@ -11,6 +11,7 @@ import { startingElevenFor, smartAssignToSlots } from "../simulation/simTactics.
 import { getFIFAEvent } from "../core/fifaCalendar.js";
 import { fifaEventOf, fifaPlayLabel } from "../international/fifaWindow.js";
 import { matchDayOf, isMatchDay } from "../core/dayClock.js";
+import { matchDayEnergy } from "../core/energy.js";
 import { daysUntilMatch, daysLeftText } from "./dayControls.js";
 import { getConfidence, isUltimatoActive } from "../core/careerEvents.js";
 import { MOOD_GROUPS, getClubMood } from "../core/clubMood.js";
@@ -195,7 +196,7 @@ export function beforeItems(squadList, xi) {
   main.filter((p) => Number(p.yellowCards) === 2 && p.matchStatus !== "red").forEach((p) => {
     rows.push(item('<span class="mx-ycd"></span>', `${esc(p.name)} pendurado`, "2 amarelos"));
   });
-  const low = (xi || []).filter((p) => p && Number(p.fitness ?? 100) < 70).length;
+  const low = (xi || []).filter((p) => p && matchDayEnergy(p) < 70).length;
   if (low) rows.push(item('<span class="pn-dt"></span>', `${plural(low, "titular abaixo", "titulares abaixo")} de 70%`, "energia"));
   if (rows.length > 3) return [...rows.slice(0, 2), item('<span class="pn-dt m"></span>', `mais ${rows.length - 2} avisos no elenco`, "")];
   return rows.length ? rows : [item('<span class="pn-dt g"></span>', "Elenco sem desfalques nem pendurados", "")];

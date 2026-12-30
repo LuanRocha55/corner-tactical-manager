@@ -217,3 +217,59 @@ test("cabeçalho: dias até o jogo, aviso das paradas e o dia do jogo no calend�
   const same = calendarHtml({ currentDate: "2026-01-17", calendarType: "eu", schedule: [], matchDate: "2026-01-17" });
   assert.doesNotMatch(same.html, /\bnx\b/, "no dia do jogo só o anel de hoje");
 });
+
+test("energia: o total do jogo entra dia a dia e no dia do próximo jogo é o de antes", async () => {
+  const { scheduleRecovery, recoverOneDay, matchDayEnergy } = await import("../script/core/energy.js");
+  for (const gain of [25, 35]) for (let end = 0; end <= 100; end += 1) for (const days of [1, 3, 4, 7]) {
+    const p = {};
+    scheduleRecovery(p, end, gain);
+    const before = Math.min(100, end + gain);
+    assert.equal(p.fitness, end);
+    assert.equal(matchDayEnergy(p), before);
+    let last = p.fitness;
+    for (let d = days; d >= 1; d--) {
+      recoverOneDay([p], d);
+      assert.ok(p.fitness >= last, "nunca desce");
+      last = p.fitness;
+    }
+    assert.equal(p.fitness, before, `${end}+${gain} em ${days} dias`);
+    assert.equal("energyPending" in p, false);
+  }
+
+  // Treino no meio da semana pesa igual ao fluxo antigo.
+  const p = {};
+  scheduleRecovery(p, 80, 35);
+  recoverOneDay([p], 4);
+  p.fitness -= 7;
+  for (const d of [3, 2, 1]) recoverOneDay([p], d);
+  assert.equal(p.fitness, 93);
+
+  // No relógio do jogo: sobe um pouco por dia e completa no dia do jogo.
+  await setup({ currentDate: "2026-03-02", matchDate: "2026-03-05", lastClosedMonthIdx: 2026 * 12 + 2, lastProcessedDate: "2026-03-02" });
+  const mine = appCore.squad.find(Boolean);
+  mine.fitness = 60;
+  mine.energyPending = 30;
+  const seen = [];
+  for (let i = 0; i < 3; i++) {
+    await clock.advanceOneDay();
+    seen.push(mine.fitness);
+  }
+  assert.deepEqual(seen, [70, 80, 90]);
+  assert.equal((await Storage.getSquad()).find((x) => x.id === mine.id).fitness, 90, "gravado no save");
+});
+
+test("energia: treino coletivo dá no dia do jogo o mesmo total de antes, até para quem saiu exausto", async () => {
+  const { scheduleRecovery, recoverOneDay } = await import("../script/core/energy.js");
+  const { applyTeamTrainingPlan, TEAM_TRAINING_PLANS } = await import("../script/core/training.js");
+  for (const [key, plan] of Object.entries(TEAM_TRAINING_PLANS)) for (const end of [5, 20, 30, 40, 70, 90, 100]) for (const trainDay of [7, 4, 1]) {
+    const p = { id: 1, name: "X", form: 0 };
+    scheduleRecovery(p, end, 25);
+    for (let d = 7; d >= 1; d--) {
+      recoverOneDay([p], d);
+      if (d === trainDay) applyTeamTrainingPlan([p], key);
+    }
+    const old = Math.max(35, Math.min(100, Math.min(100, end + 25) + plan.staminaDelta));
+    assert.equal(p.fitness, old, `${key}, saiu com ${end}, treino a ${trainDay} dias`);
+    assert.equal("energyPending" in p, false);
+  }
+});

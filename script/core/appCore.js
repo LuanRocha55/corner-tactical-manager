@@ -15,6 +15,7 @@ import { writeFanLetter } from "./fanLetters.js";
 import { describeInjury, drawInjury } from "./injuries.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import { catchUpToMatchDay, processDay, normalizeCoachClock } from "./dayClock.js";
+import { recoverOneDay, scheduleRecovery } from "./energy.js";
 import {
   calculateMarketValue,
   parseGameDate,
@@ -426,7 +427,8 @@ export async function applyMatchResults(
       const played =
         Number.isFinite(Number(safeFitness[p.id])) &&
         safeRatings[p.id] !== undefined;
-      p.fitness = Math.min(100, Math.max(0, Math.round(currentFit + (played ? 25 : 35))));
+      // O total é o de sempre, mas entra um pouco por dia até o próximo jogo (energy.js).
+      scheduleRecovery(p, currentFit, played ? 25 : 35);
       updated = true;
     }
 
@@ -615,6 +617,9 @@ export async function applyMatchResults(
 
       // O dia seguinte ao jogo começa agora (grava coach e elenco).
       if (coach.currentDate > matchDay) await processDay(coach);
+      else recoverOneDay(validSquad, 1);
+    } else {
+      recoverOneDay(validSquad, 1);
     }
     await saveToLocal();
   }

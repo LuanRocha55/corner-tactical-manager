@@ -22,6 +22,11 @@
 - Durante a Data FIFA, o "Depois da partida" do Painel mostra o próximo jogo do clube (antes pulava um).
 - Save fechado no meio da janela continua do mesmo ponto. Clique duplo em Concluir, falha ao gravar uma etapa e queda do app no fechamento não repetem nem pulam etapas. Na virada de temporada, uma janela ainda aberta é descartada.
 
+### Energia dia a dia
+
+- A energia volta um pouco por dia até o próximo jogo, em vez de voltar toda logo após a partida. O total é o mesmo de antes: +25 para quem jogou e +35 para quem não jogou, até 100.
+- Os avisos de energia do Painel, do cabeçalho e do Inbox usam a energia prevista para o dia do jogo.
+
 ### Os clubes negociam entre si
 - A cada janela, os outros clubes compram e vendem conforme a verba e o setor mais fraco. Elenco, Mercado, partida e força na liga acompanham (regras e medições em `docs/ELENCOS_DOS_CLUBES.md`).
 - Os jogadores dos outros clubes envelhecem, evoluem, caem e se aposentam a cada temporada. Um jovem do país ocupa a vaga.
