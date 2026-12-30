@@ -2728,6 +2728,13 @@ test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na fic
   assert.match(txt, /Pé Canhoto/);
   assert.match(txt, /Lesionado · fora por 2 jogo\(s\)/);
   assert.match(txt, /Energia \(64%\)/);
+  // A etiqueta de forma mostra o que entra no OVR (FORM_OVR_DELTAS), não forma × 1,5.
+  for (const [form, shown] of [[-2, "-5,0"], [-1, "-2,5"], [1, "+1,0"], [2, "+2,0"]]) {
+    youth.form = form;
+    await Render.renderPlayerDetail(youth.id);
+    assert.ok(mockDom.byId.get("playerDetailView").innerHTML.includes(`(${shown})</span>`), `forma ${form}`);
+  }
+  youth.form = 0;
   assert.match(txt, /2\/3 · pendurado/);
   assert.equal((rich.match(/id="detailRecentForm"[\s\S]*?pc-note/g) || []).length, 1);
   assert.deepEqual([...rich.matchAll(/title="Nota na Partida: ([\d,]+)"/g)].map((m) => m[1]), ["6,5", "7,2", "8,1"]);

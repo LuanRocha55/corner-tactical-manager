@@ -42,6 +42,7 @@ import {
   escapeHtml,
   isGoalkeeper,
   getEffectiveOvr,
+  getFormOvrDelta,
 } from "../core/appUtils.js";
 import { fifaEventOf } from "../international/fifaWindow.js";
 import { matchDayOf } from "../core/dayClock.js";
@@ -884,7 +885,8 @@ export async function renderPlayerDetail(playerId) {
   const pRating = getEffectiveOvr(p);
   const rColor = getRatingColor(pRating);
   const formNum = Number(p.form) || 0;
-  const formDeltaStr = formNum !== 0 ? `${formNum > 0 ? "+" : ""}${(formNum * 1.5).toFixed(1).replace(".", ",")}` : "";
+  const formDelta = getFormOvrDelta(formNum);
+  const formDeltaStr = formDelta !== 0 ? `${formDelta > 0 ? "+" : ""}${formDelta.toFixed(1).replace(".", ",")}` : "";
   const formBadgeHtml =
     formNum !== 0
       ? `<span class="pd-form">${getFormHTML(p.form)} Base ${Math.round(p.baseOvr ?? pRating)} (${formDeltaStr})</span>`
