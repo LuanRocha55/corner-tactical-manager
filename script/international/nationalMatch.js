@@ -6,12 +6,12 @@
 // (fifaWindow.js). Nada aqui toca o elenco, o caixa ou o calendário do clube.
 import { Storage } from "../core/appStorage.js";
 import { careerRNG } from "../core/rng.js";
-import { isGoalkeeper } from "../core/appUtils.js";
 import { dutyEnergy } from "../core/energy.js";
 import { squad as clubSquad } from "../core/appCore.js";
-import { smartAssignToSlots } from "../simulation/simTactics.js";
+import { getTacticalPositions } from "../simulation/simTactics.js";
 import { getOrInitInternationalData } from "./internationalEngine.js";
 import { buildNationalSquad23 } from "./nationalSquads.js";
+import { matchId, nationalLineup } from "./nationalBoard.js";
 import { getNationByCode } from "./nationsData.js";
 import { activeFifaWindow, playFifaStep, stepIndices, stepMatches, stepShortName, syncCoachToWindow } from "./fifaWindow.js";
 
@@ -31,9 +31,6 @@ export function nationKit(code) {
   return k ? { primary: k[0], reserve: k[1] } : null;
 }
 
-/** Id do convocado na partida: o do clube, ou a chave do país. */
-const matchId = (p) => (p.isClubPlayer ? p.id : p.poolKey || p.id);
-
 /** Convocado no formato do motor. Suspensão, lesão e amarelos do clube não valem aqui. */
 function toMatchPlayer(p, status, duty, step) {
   const own = Boolean(p.isClubPlayer);
@@ -46,56 +43,15 @@ function toMatchPlayer(p, status, duty, step) {
   return out;
 }
 
-const splitSquad = (starters, all, duty = null, step = 0) => {
+const splitSquad = (starters, all, duty = null, step = 0, captain = null) => {
   const xi = new Set(starters.map((p) => p.poolKey || p.id));
   return [
-    ...starters.map((p) => toMatchPlayer(p, "titular", duty, step)),
+    ...starters.map((p) => ({ ...toMatchPlayer(p, "titular", duty, step), captain: captain != null && (p.poolKey || p.id) === captain })),
     ...all.filter((p) => !xi.has(p.poolKey || p.id)).map((p) => toMatchPlayer(p, "reserva", duty, step)),
   ];
 };
 
-/** Reserva para a vaga de quem saiu dos 11 salvos: mesma posição, depois mesma função, depois o melhor. */
-function replacementFor(gone, bench) {
-  const pos = gone?.aptitude?.[0];
-  const keeper = gone ? isGoalkeeper(gone) : false;
-  const pool = bench.filter((p) => isGoalkeeper(p) === keeper).sort((a, b) => (Number(b.ovr) || 0) - (Number(a.ovr) || 0));
-  return pool.find((p) => p.aptitude?.[0] === pos) || pool.find((p) => p.aptitude?.includes(pos)) || pool[0] || null;
-}
-
-/**
- * Os 23 disponíveis e os 11 da seleção do usuário, como a partida e a aba
- * Seleções mostram: os salvos no Banco, trocando só quem saiu da convocação ou
- * se machucou nesta janela; sem nada salvo, a escalação automática.
- * formations: posições arrastadas salvas, no formato da Prancheta.
- */
-export function nationalLineup(pack, intlData, code, formation) {
-  const duty = activeFifaWindow(intlData)?.duty;
-  const hurt = duty?.code === code ? (p) => Boolean(duty.players[matchId(p)]?.injuredOn) : () => false;
-  const squad23 = pack.squad23.filter((p) => !hurt(p));
-  const board = intlData?.userSlots?.[code];
-  const formations = board?.formation === formation && board.slots?.length === 11 ? { [formation]: board.slots } : {};
-  const keys = intlData?.userLineups?.[code];
-  let starters = null;
-  if (Array.isArray(keys) && keys.length === 11) {
-    const everyone = new Map([...(pack.pool || []), ...pack.squad23].map((p) => [p.poolKey, p]));
-    const bench = squad23.filter((p) => !keys.includes(p.poolKey));
-    // Lesionado no clube nem entra no pool: a posição dele vem do que foi salvo.
-    const savedPos = intlData.userLineupPos?.[code] || [];
-    const xi = keys.map((k, i) => {
-      const mine = squad23.find((p) => p.poolKey === k);
-      if (mine) return mine;
-      const sub = replacementFor(everyone.get(k) || (savedPos[i] && { aptitude: [savedPos[i]] }), bench);
-      if (sub) bench.splice(bench.indexOf(sub), 1);
-      return sub;
-    });
-    const complete = xi.every(Boolean) && xi.filter((p) => isGoalkeeper(p)).length === 1;
-    // Com posições salvas, a ordem dos 11 já é a das vagas.
-    if (complete) starters = formations[formation] ? xi : smartAssignToSlots(xi, formation);
-  }
-  if (!starters) starters = squad23.length === pack.squad23.length && !formations[formation] ? pack.starters : smartAssignToSlots(squad23, formation, formations);
-  const avgOvr = Math.round(starters.reduce((s, p) => s + (Number(p.ovr ?? p.rating) || 75), 0) / starters.length);
-  return { squad23, starters, formations, avgOvr };
-}
+export { nationalLineup };
 
 const rankOf = (intlData, code) => {
   const i = (intlData?.rankings || []).findIndex((r) => r.code === code);
@@ -130,7 +86,7 @@ export async function buildNationalMatch(win, intlData, userSquad = clubSquad) {
   const formation = intlData?.userFormation || "4-3-3";
   const [mine, theirs] = await Promise.all([
     buildNationalSquad23(code, userSquad, intlData?.userCallUps?.[code] || null, win.isFemale, formation),
-    buildNationalSquad23(oppCode, userSquad, null, win.isFemale, "4-3-3"),
+    buildNationalSquad23(oppCode, userSquad, null, win.isFemale),
   ]);
   const lineup = nationalLineup(mine, intlData, code, formation);
   const duty = win.duty?.code === code ? win.duty.players : null;
@@ -146,8 +102,14 @@ export async function buildNationalMatch(win, intlData, userSquad = clubSquad) {
     userName: mine.nation.name,
     formation,
     formations: lineup.formations,
-    squad: splitSquad(lineup.starters, lineup.squad23, duty, win.step),
+    style: lineup.style,
+    // Torneio de seleções é em campo neutro.
+    neutral: Boolean(win.isTournament),
+    meetings: (intlData?.coachHistory || []).filter((g) => g.code === code).map((g) => ({ ...g, date: String(g.date).split("-").reverse().join("/") })),
+    squad: splitSquad(lineup.starters, lineup.squad23, duty, win.step, lineup.captain),
+    oppFormation: theirs.formation,
     opponent: {
+      formation: theirs.formation,
       name: theirs.nation.name,
       coach: "",
       ovr: theirs.avgOvr,
@@ -201,9 +163,10 @@ export async function saveNationalResult(ctx, { userScore, oppScore, penalties =
     const [home, away] = byVenue(penalties.home, penalties.away);
     pens = { home, away };
   }
+  const oppClubStarters = ctx.opponent.squad.filter((p) => p.isClubPlayer).map((p) => p.id);
   let out;
   try {
-    out = await playFifaStep(win, intlData, clubSquad, { homeScore, awayScore, homeGoals, awayGoals, penalties: pens, duty });
+    out = await playFifaStep(win, intlData, clubSquad, { homeScore, awayScore, homeGoals, awayGoals, penalties: pens, duty, oppClubStarters });
   } catch (err) {
     ctx.failed = true;
     throw err;
@@ -213,6 +176,9 @@ export async function saveNationalResult(ctx, { userScore, oppScore, penalties =
   return ctx.saved;
 }
 
+/** As posições salvas são as da formação pronta? */
+const isStandard = (formation, slots) => getTacticalPositions(formation).every((s, i) => Math.abs(s.x - slots[i].l) < 0.2 && Math.abs(s.y - slots[i].t) < 0.2);
+
 /** "Salvar tática" no Banco: formação, posições e os 11 da seleção (a Prancheta do clube não muda). */
 export async function saveNationalTactic(ctx, formation, ids, slots = null) {
   const byId = new Map(ctx.squad.map((p) => [p.id, p]));
@@ -221,6 +187,8 @@ export async function saveNationalTactic(ctx, formation, ids, slots = null) {
   intlData.userFormation = formation;
   intlData.userLineups = { ...(intlData.userLineups || {}), [ctx.code]: xi.map((p) => p.poolKey) };
   intlData.userLineupPos = { ...(intlData.userLineupPos || {}), [ctx.code]: xi.map((p) => p.aptitude?.[0] || "MC") };
-  intlData.userSlots = { ...(intlData.userSlots || {}), [ctx.code]: slots?.length === 11 ? { formation, slots } : null };
+  intlData.userSlots = { ...(intlData.userSlots || {}), [ctx.code]: slots?.length === 11 && !isStandard(formation, slots) ? { formation, slots } : null };
+  // Os 11 vêm na ordem das vagas: a próxima partida não troca ninguém de lugar.
+  intlData.userLineupForm = { ...(intlData.userLineupForm || {}), [ctx.code]: formation };
   await Storage.saveInternationalData(intlData);
 }

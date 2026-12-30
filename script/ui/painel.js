@@ -8,7 +8,7 @@ import { describeFixture, lastResults, favoritism, teamPosition, ovrOf, inferFor
 import { loadOpponentData } from "../match/matchEngine.js";
 import { rostersKey } from "../core/clubRosters.js";
 import { startingElevenFor, smartAssignToSlots } from "../simulation/simTactics.js";
-import { getFIFAEvent } from "../core/fifaCalendar.js";
+import { getFIFAEvent, nextFifaStart } from "../core/fifaCalendar.js";
 import { fifaEventOf, fifaPlayLabel } from "../international/fifaWindow.js";
 import { matchDayOf, isMatchDay } from "../core/dayClock.js";
 import { matchDayEnergy } from "../core/energy.js";
@@ -51,6 +51,13 @@ const addDays = (iso, n) => {
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const shortEvent = (name) => String(name || "Data FIFA").replace(/\s*\(Data FIFA\)/, "").replace(" por Confederação", "");
 
+/** Lista da seleção ainda não enviada, com o prazo da federação. */
+function listRow(info) {
+  const l = info.nationalList;
+  if (!l || l.sent || l.locked || l.deadline < info.currentDate) return "";
+  return item("", "Convocação da seleção: <b>falta enviar</b>", `até ${dayLabel(l.deadline)}`);
+}
+
 /** Quando a janela de transferências fecha (aberta) ou abre (fechada): os meses de janela são inteiros. */
 export function windowStatus(currentDate, calendarType = "eu") {
   const open = isTransferWindowOpen(currentDate, calendarType);
@@ -68,16 +75,6 @@ export function windowStatus(currentDate, calendarType = "eu") {
     m = next.getMonth();
   }
   return { open, label: open ? "aberta" : "fechada" };
-}
-
-/** Primeiro dia da próxima Data FIFA depois de `fromDate` (até 200 dias), ou null. */
-export function nextFifaStart(fromDate, calendarType = "europe") {
-  for (let i = 1; i <= 200; i++) {
-    const iso = addDays(fromDate, i);
-    const ev = getFIFAEvent(iso, calendarType);
-    if (ev && !getFIFAEvent(addDays(iso, -1), calendarType)) return { iso, ev };
-  }
-  return null;
 }
 
 const zoneColor = (v) => (v >= 60 ? "var(--mx-g)" : v >= 35 ? "var(--mx-y)" : "#e5484d");
@@ -340,7 +337,7 @@ export async function renderPainel(info) {
   const before = document.getElementById("dashBefore");
   if (before) {
     const history = (await Storage.getMatchHistory()) || [];
-    const last = history.filter((h) => h && Number.isFinite(Number(h.userScore))).slice(-1)[0];
+    const last = history.filter((h) => h && h.compType !== "fifa" && Number.isFinite(Number(h.userScore))).slice(-1)[0];
     const lastTxt = last
       ? `Último jogo: ${esc(normalizeTeamName(last.home))} ${last.isHome ? last.userScore : last.oppScore} × ${last.isHome ? last.oppScore : last.userScore} ${esc(normalizeTeamName(last.away))}`
       : "Primeiro jogo da carreira";
@@ -363,7 +360,7 @@ export async function renderPainel(info) {
     if (fifa) {
       rows.push(
         nation
-          ? item("", `Seleção: <b>${esc(nation.name)}</b> · ${esc(shortEvent(fifa.ev.name))}`, dayLabel(fifa.iso))
+          ? item("", `Seleção: <b>${esc(nation.name)}</b> · ${esc(shortEvent(fifa.ev.name))}`, dayLabel(fifa.iso)) + listRow(info)
           : item("", `Data FIFA: <b>${esc(shortEvent(fifa.ev.name))}</b>`, dayLabel(fifa.iso)),
       );
     }

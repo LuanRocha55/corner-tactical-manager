@@ -26,6 +26,7 @@
 //     e depois coach.
 //  7. Inbox: notícias do Mercado, contratos/Federação, mesa.
 //  8. Eventos da Presidência: vence decisões com prazo; na virada, oferta do mês.
+//     Lista da seleção: aviso, prazo e fechamento (nationalList.js).
 //  9. Inbox: fechamento mensal, caixa crítico, contratos no fim, saídas, prorrogações.
 import { Storage } from "./appStorage.js";
 import { careerRNG } from "./rng.js";
@@ -45,7 +46,7 @@ import { advanceContracts } from "./clubContracts.js";
 import { recoverOneDay } from "./energy.js";
 
 /** Motivos de parada de advanceToMatchDay (algo pede decisão do usuário). */
-export const DAY_STOPS = Object.freeze(["proposal", "negotiation", "event", "federation", "sponsor"]);
+export const DAY_STOPS = Object.freeze(["proposal", "negotiation", "event", "federation", "sponsor", "nationalList"]);
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const addDaysISO = (iso, n) => {
@@ -240,6 +241,17 @@ export async function processDay(coach) {
     }
   }
 
+  // Lista da seleção: aviso e prazo da federação (módulo só carregado com o cargo).
+  if (coach.nationalTeam) {
+    try {
+      const { runNationalListDay } = await import("../international/nationalList.js");
+      out.stops.push(...(await runNationalListDay(coach, squad)));
+      await Storage.saveCoachInfo(coach);
+    } catch (e) {
+      console.error("[seleção] lista de convocados:", e?.message);
+    }
+  }
+
   // 9. Inbox do fechamento do mês e dos contratos.
   if (monthlyFin) {
     const netSign = monthlyFin.netMonthly >= 0 ? "+" : "-";
@@ -365,7 +377,10 @@ export function pendingStops(coach) {
   const props = (coach.proposals || [])
     .filter((p) => p && !onDesk.has(p.id) && (!p.deadline || p.deadline >= today))
     .map((p) => ({ kind: "proposal", id: p.id, playerId: p.playerId }));
-  return [...deals, ...props];
+  // Último dia para enviar os convocados da seleção.
+  const nl = coach.nationalTeam ? coach.nationalList : null;
+  const list = nl && !nl.sent && !nl.locked && nl.deadline === today ? [{ kind: "nationalList", id: nl.key }] : [];
+  return [...deals, ...props, ...list];
 }
 
 export async function advanceToMatchDay({ stopOn = DAY_STOPS } = {}) {

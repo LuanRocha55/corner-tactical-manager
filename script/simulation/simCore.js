@@ -42,6 +42,7 @@ import {
   normalizeMatchTactics,
   getTacticsModifiers,
   chanceProbabilities,
+  shotGoalChance,
   tacticsChangeFragments,
   causalSuffix,
   halftimeDecisionPrompt,
@@ -107,6 +108,7 @@ import {
 import {
   CONFEDERATIONS,
   getNationByCode,
+  nationFlagUrl,
 } from "../international/nationsData.js";
 import { buildNationalMatch, nationKit, saveNationalTactic } from "../international/nationalMatch.js";
 import {
@@ -121,10 +123,6 @@ import {
   stepMatches,
   userPlaysStep,
 } from "../international/fifaWindow.js";
-/**
- * Probabilidade (%) de uma finalização virar gol: finalização do atacante
- * contra reflexo do goleiro, com leve penalidade por cansaço.
- */
 // Rótulo de botão com ícone lucide (padrão do jogo), em vez de emoji.
 function setIconLabel(btn, icon, text) {
   if (!btn) return;
@@ -132,12 +130,6 @@ function setIconLabel(btn, icon, text) {
     ? `<i data-lucide="${icon}" class="btn-inline-icon" aria-hidden="true"></i> ${text}`
     : text;
   if (typeof window !== "undefined" && window.lucide) window.lucide.createIcons();
-}
-
-function shotGoalChance(finishing, keeperReflex, stamina = 100) {
-  const staminaMult = 0.78 + Math.min(100, stamina ?? 100) / 450;
-  const raw = 19 + (finishing - keeperReflex) * 0.45;
-  return Math.max(7, Math.min(46, raw * staminaMult));
 }
 
 let _openingMatch = false;
@@ -270,7 +262,8 @@ export async function openMatchSimulation(options = {}) {
   info.seed = matchSeed;
   let currentReferee = getRandomReferee(matchRng);
 
-  let currentPlaystyle = (coachInfo && coachInfo.playstyle) || "possession";
+  // Na seleção vale o estilo escolhido para ela, não o do clube.
+  let currentPlaystyle = national ? national.style || "balanced" : (coachInfo && coachInfo.playstyle) || "possession";
 
   // Agência tática ao vivo (postura/pressão/ritmo/marcação): neutro por padrão,
   // sem campo novo obrigatório no save; opções de teste têm prioridade.
@@ -298,6 +291,9 @@ export async function openMatchSimulation(options = {}) {
     });
   };
 
+  // Equilibrado só existe na seleção: a Prancheta do clube tem quatro estilos.
+  const balancedBtn = document.querySelector?.('.tactic-btn[data-style="balanced"]');
+  if (balancedBtn) balancedBtn.hidden = !national;
   document.querySelectorAll(".tactic-btn").forEach((btn) => {
     btn.onclick = () => {
       if (currentPlaystyle === btn.dataset.style) return;
@@ -463,7 +459,9 @@ export async function openMatchSimulation(options = {}) {
         ? isHomeInContinental
         : true;
   // Pequena vantagem para o mandante (o simulador da IA já dava +5 ao mandante)
-  const venueFactor = isUserHome ? 1.08 : 0.92;
+  // Torneio de seleções é em campo neutro: ninguém ganha pelo mando.
+  const neutralVenue = Boolean(national?.neutral);
+  const venueFactor = neutralVenue ? 1 : isUserHome ? 1.08 : 0.92;
   // Exibição pelo mando: mandante sempre à esquerda (motor segue em "home" = usuário).
   const byVenue = (userVal, oppVal) => (isUserHome ? [userVal, oppVal] : [oppVal, userVal]);
   const scoreText = () => byVenue(homeScore, awayScore).join(" x ");
@@ -528,7 +526,7 @@ export async function openMatchSimulation(options = {}) {
             ? `${national.competition} - ${national.phase}`
             : info.tournament || "Amistoso Internacional";
       if (isLeagueMatch || isCupMatch || isContinentalMatch || national) {
-        matchTitleEl.innerText += isUserHome ? " · Em casa" : " · Fora de casa";
+        matchTitleEl.innerText += neutralVenue ? " · Campo neutro" : isUserHome ? " · Em casa" : " · Fora de casa";
       }
     }
 
@@ -657,7 +655,8 @@ export async function openMatchSimulation(options = {}) {
     matchFormations &&
     Array.isArray(matchFormations[currentFormation]) &&
     matchFormations[currentFormation].length === 11;
-  let homeActivePlayers = startingElevenFor(titularesBase, currentFormation, matchFormations);
+  // Os 11 da seleção já chegam na ordem das vagas que o técnico escolheu.
+  let homeActivePlayers = national ? [...titularesBase] : startingElevenFor(titularesBase, currentFormation, matchFormations);
   ensureCaptain(homeActivePlayers);
 
   const slotsDiag = getTacticalPositions(currentFormation, matchFormations);
@@ -715,9 +714,9 @@ export async function openMatchSimulation(options = {}) {
   // Posição tática do pré-jogo para o adversário, sem reordenar awayActivePlayers (preserva RNG).
   const awayPlayedPos = {};
   {
-    const oppInitFormation = inferFormation(currentOpponent.squad || []);
+    const oppInitFormation = national?.oppFormation || inferFormation(currentOpponent.squad || []);
     const oppInitSlots = getTacticalPositions(oppInitFormation);
-    const oppInitXI = smartAssignToSlots(currentOpponent.squad || [], oppInitFormation);
+    const oppInitXI = national?.oppFormation ? currentOpponent.squad : smartAssignToSlots(currentOpponent.squad || [], oppInitFormation);
     oppInitXI.forEach((p, idx) => {
       if (p && p.name && oppInitSlots[idx]?.pos) {
         awayPlayedPos[p.name] = oppInitSlots[idx].pos;
@@ -730,7 +729,7 @@ export async function openMatchSimulation(options = {}) {
   const rivalTactics =
     coachInfo?.rivalTactics === false
       ? { formation: "4-4-2", order: awayActivePlayers.map((_, i) => i), style: "" }
-      : rivalPlan(awayActivePlayers, homeActivePlayers, { rivalAtHome: !isUserHome });
+      : rivalPlan(awayActivePlayers, homeActivePlayers, { rivalAtHome: !isUserHome, neutral: neutralVenue, formation: national?.oppFormation });
   const rivalLineup = () => rivalTactics.order.map((i) => awayActivePlayers[i]);
   const awayBench = eligibleBench(currentOpponent.fullSquad || []).map((p) => ({
       ...p,
@@ -4754,7 +4753,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo, { resultsSte
   const nationFlagHtml = (code, size = 20) => {
     const nat = getNationByCode(code);
     if (!nat?.iso) return uiIcon("globe", 15);
-    return `<img src="https://flagcdn.com/${size}x${Math.round(size * 0.75)}/${nat.iso}.png" alt="${escapeHtml(nat.code)}" onerror="this.style.display='none'" style="width:${size}px;height:auto;border-radius:2px;vertical-align:middle;">`;
+    return `<img src="${nationFlagUrl(nat)}" alt="${escapeHtml(nat.code)}" style="width:${size}px;height:auto;border-radius:2px;vertical-align:middle;">`;
   };
 
   const nationLabel = (code) => escapeHtml(getNationByCode(code)?.name || code);

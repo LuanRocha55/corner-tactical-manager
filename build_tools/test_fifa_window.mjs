@@ -410,7 +410,8 @@ test("tela: espectador e técnico de seleção jogam uma etapa por dia e fecham 
     assert.equal(c2.matchDate, addDays(start, 7));
     assert.equal((await Storage.getInbox()).filter((m) => /^fifa-return-/.test(m.id)).length, 1);
     const fifaGames = ((await Storage.getMatchHistory()) || []).filter((h) => h.compType === "fifa");
-    assert.equal(fifaGames.length, nationalTeam ? 2 : 0, "jogos da seleção no histórico");
+    assert.equal(fifaGames.length, 0, "jogos da seleção não entram no histórico do clube");
+    assert.equal((await Storage.getInternationalData()).coachHistory.length, nationalTeam ? 2 : 0, "jogos da seleção no histórico dela");
     document.body._children.length = 0;
   }
 });
@@ -450,7 +451,8 @@ test("fechamento com clique duplo fecha uma vez só", async () => {
   assert.equal(b, null, "o segundo clique não fecha de novo");
   const intlAfter = await Storage.getInternationalData();
   assert.equal(intlAfter.recentResults.length, recent0 + win.history.length, "resultados gravados uma vez");
-  assert.equal(((await Storage.getMatchHistory()) || []).length, history0 + win.coachResults.length);
+  assert.equal(((await Storage.getMatchHistory()) || []).length, history0);
+  assert.equal((await Storage.getInternationalData()).coachHistory.length, win.coachResults.length);
 });
 
 test("app fechado no meio do fechamento: a Data FIFA não é recriada nem jogada de novo", async () => {
@@ -684,6 +686,9 @@ test("11 salvos da seleção: lesionado no clube dá a vaga a alguém da posiç�
   const keeper = appCore.squad.find((p) => p && ["GOL", "GL"].includes(p.aptitude[0]));
   Object.assign(keeper, { nationality: "Brazil", ovr: 95, baseOvr: 95, rating: 95, matchStatus: "normal" });
   Object.assign(pick[0], { aptitude: ["ZE"] });
+  // A janela fechou a lista antes de o goleiro virar brasileiro: aqui vale a do auxiliar.
+  intlData.userCallUps = {};
+  await Storage.saveInternationalData(intlData);
   const ctx = await nm.buildNationalMatch(win, intlData, appCore.squad);
   const xi = ctx.squad.filter((p) => p.status === "titular");
   const ids = xi.map((p) => p.id);

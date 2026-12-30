@@ -5,6 +5,7 @@ import {
 } from "../core/badgeService.js";
 import { getLeagueInfo } from "../core/leagueCatalog.js";
 import { formatNationalityPt } from "../core/i18nPtBr.js";
+import { nationFlagUrl } from "../international/nationsData.js";
 
 // Faixa do OVR: a única regra de cor de OVR do jogo, em metais (EA FC adaptado):
 // 90+ azul, 80-89 ouro, 75-79 prata, abaixo de 75 bronze. A nota de desempenho
@@ -421,7 +422,7 @@ export function getTeamKitColors(teamName) {
 export function getNationCrestHTML(nation, size = 28) {
   const code = escapeHtml(nation?.code || "");
   const img = nation?.iso
-    ? `<img src="https://flagcdn.com/w160/${escapeHtml(nation.iso)}.png" alt="" referrerpolicy="no-referrer" style="width:100%;height:auto;border-radius:3px;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">`
+    ? `<img src="${nationFlagUrl(nation)}" alt="" style="width:100%;height:auto;border-radius:3px;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">`
     : "";
   return `<span title="${escapeHtml(nation?.name || "")}" style="width:${size}px;height:${size}px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">${img}<b style="display:${img ? "none" : "block"};font-size:${Math.max(9, Math.round(size * 0.36))}px;">${code}</b></span>`;
 }

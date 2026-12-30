@@ -8,12 +8,19 @@ import { MOOD_GROUPS, getClubMood, getTransferAllowance } from "../core/clubMood
 import { getPlayerMonthlyWage } from "../core/financeEngine.js";
 import { describeInjury } from "../core/injuries.js";
 import { PRINCIPAL_MAX, countPrincipal } from "../core/squadGroups.js";
-import { getNationByCode, nationWithPreposition, resolveNation } from "../international/nationsData.js";
+import { getNationByCode, nationFlagUrl, nationWithPreposition, resolveNation } from "../international/nationsData.js";
 import { renderMatchNoteBadge, renderOvrBadge, renderPosPill } from "./cardComponents.js";
 import { MONTH_NAMES, closingSheet, headline, injuredOf, plainText, plural } from "./inboxThreads.js";
 import { debtStatus } from "./contractsView.js";
 import { zoneLabel } from "./painel.js";
 import { getTeamKitColors, getTeamLogoHTML } from "./uiGraphics.js";
+
+/** Situação da lista de convocados: enviada, fechada ou o prazo. */
+function nationalListText(coach) {
+  const l = coach.nationalList;
+  if (!l) return "23 convocados";
+  return l.sent ? "Enviada" : l.locked ? "Fechada" : `Enviar até ${shortDate(l.deadline)}`;
+}
 
 const WEEKDAYS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const LOW_ENERGY = 70;
@@ -170,10 +177,10 @@ const PAPERS = {
   letter(conv, msg, lines, ctx) {
     const { date } = conv.updates[ctx.update];
     const nation = conv.nation ? getNationByCode(conv.nation) : null;
-    const flag = nation?.iso ? `<img src="https://flagcdn.com/w80/${escapeHtml(nation.iso)}.png" alt="" onerror="this.remove()">` : "";
+    const flag = nation?.iso ? `<img src="${nationFlagUrl(nation)}" alt="">` : "";
     const number = conv.updates.length - ctx.update;
     const text = nation && /^nat-accept-/.test(msg.id)
-      ? `<p>Comunicamos a sua contratação como técnico da seleção ${escapeHtml(nationWithPreposition(nation.name))}. O cargo vale junto com o do <b>${escapeHtml(ctx.coach.teamName || "clube")}</b>.</p><p>O próximo passo é definir os 23 convocados e o time titular antes da próxima Data FIFA.</p>`
+      ? `<p>Comunicamos a sua contratação como técnico da seleção ${escapeHtml(nationWithPreposition(nation.name))}. O cargo vale junto com o do <b>${escapeHtml(ctx.coach.teamName || "clube")}</b>.</p><p>O próximo passo é definir os 23 convocados e o time titular e enviar a lista à federação dentro do prazo, em Seleções.</p>`
       : linesHtml(lines);
     const block = contractOpen(conv, ctx) ? CONTRACT_HOST : "";
     return `<div class="ibx-paper ibx-letter"><div class="ibx-letterhead"><span class="ibx-seal">${lucideIcon("flag")}${flag}</span><div><b>${escapeHtml(conv.sender)}</b><small>Ofício nº ${number}/${date.slice(0, 4)} · ${Number(date.slice(8, 10))} de ${MONTH_NAMES[Number(date.slice(5, 7)) - 1].toLowerCase()}</small></div></div>
@@ -406,7 +413,7 @@ const SIDES = {
     if (debt) return `<h4>PROCESSO</h4>${kv("Credor", escapeHtml(debt.creditor))}${kv("A pagar", formatMoney(debt.due))}${hint(debtStatus(debt))}${cashHtml(ctx)}`;
     if (!conv.nation || ctx.coach.nationalTeam !== conv.nation) return "";
     const since = conv.updates.find((u) => /^nat-accept-/.test(u.msg.id))?.date;
-    return `<h4>SELEÇÃO</h4>${kv("Cargo", since ? `Técnico desde ${shortDate(since)}` : "Técnico")}${kv("Lista", "23 convocados")}`;
+    return `<h4>SELEÇÃO</h4>${kv("Cargo", since ? `Técnico desde ${shortDate(since)}` : "Técnico")}${kv("Lista", nationalListText(ctx.coach))}`;
   },
   fans(conv, ctx) {
     const { fans } = conv.updates[ctx.update].msg;

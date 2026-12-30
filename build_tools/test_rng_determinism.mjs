@@ -530,7 +530,8 @@ test("semente inválida vira semente fixa e carreira nova aplica a própria seme
   const apply = teams.indexOf("setCareerSeed(coachData.careerSeed);");
   const league = teams.indexOf("await autoInitLeague();");
   assert.ok(save >= 0 && save < apply && apply < league, "setCareerSeed antes de gerar a liga");
-  assert.match(read("script/international/internationalUI.js"), /offerRefreshCount = \(intlData\.offerRefreshCount \|\| 0\) \+ 1/);
+  // Propostas de seleção não têm mais sorteio sem limite: só as do começo e as de cada Data FIFA.
+  assert.doesNotMatch(read("script/international/internationalUI.js"), /generateNationalJobOffers|offerRefreshCount/);
 });
 
 test("sorteio continental muda a cada temporada com os mesmos classificados", () => {

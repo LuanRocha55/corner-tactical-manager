@@ -39,6 +39,7 @@ const STOP_INFO = {
   event: { one: "decisão da Presidência", many: "decisões da Presidência", view: "inbox", screen: "a Inbox" },
   sponsor: { one: "oferta de patrocínio", many: "ofertas de patrocínio", view: "inbox", screen: "a Inbox" },
   federation: { one: "aviso da Federação", many: "avisos da Federação", view: "finance", screen: "Finanças" },
+  nationalList: { one: "lista da seleção a enviar", many: "listas da seleção a enviar", view: "international", screen: "a Convocação", tab: "list" },
 };
 
 /**
@@ -51,10 +52,10 @@ export function stopNotice(stops) {
   const kinds = Object.keys(STOP_INFO).filter((k) => count[k]);
   if (!kinds.length) return null;
   const lines = kinds.map((k) => `${count[k]} ${count[k] === 1 ? STOP_INFO[k].one : STOP_INFO[k].many}`);
-  const { view, screen } = STOP_INFO[kinds[0]];
+  const { view, screen, tab } = STOP_INFO[kinds[0]];
   // Leva direto ao item: a negociação na mesa ou a proposta recebida.
   const first = (stops || []).find((s) => s?.kind === kinds[0]) || null;
-  return { lines, view, screen, first };
+  return { lines, view, screen, first, ...(tab ? { tab } : {}) };
 }
 
 const buttons = () => [document.getElementById("simulateMatchBtn"), document.getElementById("headerSkipToMatchBtn")].filter(Boolean);
@@ -104,10 +105,10 @@ async function refresh() {
   await updateDashboardCoach(coach);
   // Mercado, Inbox e Finanças abertos mostram o dia novo.
   const view = getCurrentView();
-  if (view === "transfer" || view === "inbox" || view === "finance") switchMainView(view);
+  if (view === "transfer" || view === "inbox" || view === "finance" || view === "international") switchMainView(view);
 }
 
-async function showStop({ lines, view, screen, first }, pending = false) {
+async function showStop({ lines, view, screen, first, tab }, pending = false) {
   const list = lines.map((l) => `• ${l}`).join("<br>");
   const head = pending ? "Antes de ir até o jogo, responda" : "Pede a sua atenção";
   const target = first?.kind === "negotiation" ? "a negociação" : first?.kind === "proposal" ? "a proposta" : screen;
@@ -116,7 +117,7 @@ async function showStop({ lines, view, screen, first }, pending = false) {
   const desk = await import("./negotiationView.js");
   if (first?.kind === "negotiation") return desk.openDealById(first.id);
   if (first?.kind === "proposal" && first.playerId != null) return desk.openNegotiation(first.playerId, first.id);
-  switchMainView(view);
+  switchMainView(view, tab ? { tab } : undefined);
 }
 
 /** Botão amarelo: Jogar no dia do jogo, Continuar (um dia) nos outros. */

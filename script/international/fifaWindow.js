@@ -13,7 +13,7 @@
 //   caía, e o dia em que o calendário de clubes projeta o próximo jogo), com o
 //   capAtNextSeason de antes quando a temporada do clube já acabou.
 // - plan: generateConfederationMatchday com a MESMA semente de antes,
-//   careerRNG("intl-matchday", start, type, kind).
+//   careerRNG("intl-matchday", primeiro dia do bloco da Data FIFA, type, kind).
 // - stepDates: dia de cada etapa, fixo por modo (FIFA_STEP_GAP), sempre antes
 //   de end: etapa i em start + min(i * gap, L - n + i), L = dias da janela e
 //   n = etapas. Eliminatórias/amistosos (2 rodadas): dias 0 e 3 (dia 2 se a
@@ -41,6 +41,7 @@ import { getNextUserFixture } from "../league/leagueMain.js";
 import { CONFEDERATIONS, getNationByCode, resolveNation } from "./nationsData.js";
 import { recoverOneDay } from "../core/energy.js";
 import { detectClubCallUps, applyInternationalDutyToClubSquad } from "./nationalSquads.js";
+import { planSeedDay, settleNationalList } from "./nationalList.js";
 import {
   getOrInitInternationalData,
   generateConfederationMatchday,
@@ -244,6 +245,10 @@ export async function createFifaWindow({ coach, fifaEvent, intlData, userSquad =
   const userNation = resolveNation(coach.nationalTeam);
   const userNatCode = userNation?.code || null;
 
+  // A janela começou: sem lista enviada, a federação fecha com a última ou a do auxiliar.
+  const list = await settleNationalList(coach, intlData, userSquad, { force: true });
+  for (const msg of list.messages) await Storage.appendInboxMessage(msg);
+
   // Mesma ordem e mesmas sementes da tela antiga.
   const clubCallUps = await detectClubCallUps(userSquad, intlData, isFemale, userNatCode);
   intlData.lastCallUps = clubCallUps.map((c) => ({
@@ -258,7 +263,7 @@ export async function createFifaWindow({ coach, fifaEvent, intlData, userSquad =
     fifaEvent.type,
     kind,
     intlData,
-    careerRNG("intl-matchday", start, fifaEvent.type, kind),
+    careerRNG("intl-matchday", planSeedDay(intlData, start, coach.calendarType || "europe"), fifaEvent.type, kind),
   );
 
   const days = advanceAfterFIFAWindow(coach, isTournament);
@@ -359,7 +364,11 @@ export async function runFifaStep(win, intlData, userSquad = squad, played = nul
   const results = [];
   for (const m of matches) {
     if (played && m === userMatch) {
-      results.push({ m, res: recordNationalMatch(m.homeCode, m.awayCode, intlData, played) });
+      const res = recordNationalMatch(m.homeCode, m.awayCode, intlData, played);
+      const userIsHome = m.homeCode === code;
+      res[userIsHome ? "homeClubStarters" : "awayClubStarters"] = (played.duty || []).map((r) => r.id);
+      res[userIsHome ? "awayClubStarters" : "homeClubStarters"] = played.oppClubStarters || [];
+      results.push({ m, res });
       continue;
     }
     const res = await simulateNationalMatch(m.homeCode, m.awayCode, userSquad, intlData, {
@@ -489,6 +498,12 @@ export async function closeFifaWindow(win, intlData, userSquad = squad) {
   }
 }
 
+/** Jogos da janela com quem começou em campo; null em janela aberta por versão antiga. */
+function windowScores(win) {
+  const all = Array.from({ length: stepCount(win.plan) }, (_, i) => stepMatches(win.plan, i)).flat();
+  return all.every((m) => m.score?.homeClubStarters && m.score?.awayClubStarters) ? all : null;
+}
+
 async function closeWindowOnce(win, intlData, userSquad) {
   // Falha ao gravar: tudo volta, para a nova tentativa não somar jogos e gols em dobro.
   const players = (userSquad || []).filter(Boolean);
@@ -552,10 +567,10 @@ async function closeWindowOnce(win, intlData, userSquad) {
         type: "info",
         category: "match",
         icon: "globe",
-        color: "#38bdf8",
+        color: "var(--accent)",
         title: `Convite de Seleção: ${topOffer.name}`,
         desc: `A federação da ${topOffer.name} demonstrou interesse no seu trabalho para o próximo ciclo.`,
-        longDesc: `Após acompanhar seu desempenho no clube, federações internacionais entraram em contato — entre elas a seleção <strong>${escapeHtml(topOffer.name)}</strong> (${CONFEDERATIONS[topOffer.confed]?.shortName || topOffer.confed}).<br><br>Confira todas as propostas disponíveis na aba <strong>Seleções &gt; Carreira &amp; Convocação</strong>.`,
+        longDesc: `Após acompanhar seu desempenho no clube, federações internacionais entraram em contato — entre elas a seleção <strong>${escapeHtml(topOffer.name)}</strong> (${CONFEDERATIONS[topOffer.confed]?.shortName || topOffer.confed}).<br><br>Confira as propostas em <strong>Seleções</strong>, na aba <strong>Propostas</strong>. Elas valem até a próxima Data FIFA.`,
         actionLabel: "VER PROPOSTAS",
         actionView: "international",
         savedDate: formatGameDateShort(today),
@@ -570,7 +585,14 @@ async function closeWindowOnce(win, intlData, userSquad) {
     // Save do meio da janela com etapa simulada: sem todos os jogos, vale o sorteio.
     duty: win.duty && win.duty.games === win.coachResults.length ? win.duty : null,
     steps: win.step,
+    matches: windowScores(win),
   });
+
+  // Jogos da seleção ficam no histórico dela: o do clube não mistura os dois.
+  intlData.coachHistory = [
+    ...(intlData.coachHistory || []),
+    ...win.coachResults.map((cr) => ({ ...cr, code: win.userNatCode, event: win.event.name })),
+  ].slice(-60);
 
   // Fecha antes de gravar: a janela fechada não roda de novo. Se o app cair
   // entre as gravações, ensureFifaWindow não recria a janela fechada.
@@ -593,26 +615,6 @@ async function closeWindowOnce(win, intlData, userSquad) {
   }
   await Storage.saveCoachInfo(coach);
   await saveToLocal();
-
-  if (win.coachResults.length > 0) {
-    const history = (await Storage.getMatchHistory()) || [];
-    win.coachResults.forEach((cr, idx) => {
-      history.push({
-        home: cr.home,
-        away: cr.away,
-        oppTeam: cr.oppTeam,
-        isHome: cr.isHome,
-        userScore: cr.userScore,
-        oppScore: cr.oppScore,
-        score: cr.score,
-        result: cr.result,
-        date: String(cr.date || today).split("-").reverse().join("/"),
-        compType: "fifa",
-        timestamp: Date.now() + idx * 0.001,
-      });
-    });
-    await Storage.saveMatchHistory(history.slice(-100));
-  }
 
   for (const msg of messages) await Storage.appendInboxMessage(msg);
   const dutyLines =

@@ -9,6 +9,21 @@
 - A Inbox traz um destaque só do elenco, em vez de duas mensagens quase iguais.
 - O save passa a guardar jogos como titular (`starts`) e jogos por dupla (`pairGames`), em `script/core/partnerships.js`. Ainda sem efeito na partida.
 
+### Seleções nova
+- Tela refeita pela maquete de 29/12, com três abas: a sua seleção (próximo jogo, força, campo, reservas e plano de jogo), Convocação e Mundo. Sem cargo, a primeira aba mostra as propostas.
+- Você escolhe os 11, o capitão, a formação (as 19 do jogo) e o estilo. Tudo é gravado na hora e vale tanto na partida jogada quanto na simulada.
+- A lista só é enviada com 23 nomes e pelo menos 2 goleiros, até 7 dias antes da Data FIFA. O jogo não completa a lista: sem envio no prazo vale a última enviada ou, se nunca houve uma, a do auxiliar. O Painel, a Inbox e o avanço de dias avisam do prazo.
+- Propostas novas só chegam depois de cada Data FIFA. Acabou o botão de sortear outras.
+- As outras seleções entram na formação que mais aproveita os 23 delas, e o ranking mostra a média dos 11 titulares.
+- Os amistosos têm as 60 seleções nas duas rodadas (antes 12 não jogavam).
+- Copa do Mundo e Copas Continentais são em campo neutro, sem vantagem de mando.
+- Os jogos da seleção ficam no histórico do técnico, e não entram mais no do clube.
+- O relatório de retorno ao clube usa os jogos e gols de verdade da janela, sem sorteio.
+- O auxiliar não põe mais ponta de lateral, e os zagueiros do arquivo de jogadores valem dos dois lados.
+- Lesionado aparece marcado e continua na lista até você trocar. Antes sumia sem aviso.
+- Bandeiras locais em `assets/flags/` (country-flag-icons, MIT), sem depender da internet.
+- Os placares das Datas FIFA mudam em relação à versão anterior, por causa das regras acima.
+
 ### Prancheta nova
 - Tela refeita pela maquete v2 de 29/12, em três colunas: controles e força do time, campo deitado com os reservas embaixo, e o jogador escolhido com quem cobre melhor a vaga.
 - A nota no campo já desconta a posição, pela mesma conta da partida: 100% na posição dele, 85% na mesma linha, 65% em outra. Antes a tela mostrava uma queda bem menor.
