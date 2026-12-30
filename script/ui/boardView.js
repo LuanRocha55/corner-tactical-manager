@@ -20,10 +20,13 @@ import { autoFillTeam, swapTitulares, toVisualPitchCoords, fromVisualPitchCoords
 import {
   mainPos, zoneOf, roleOf, fitAt, isOut, energyOf, ovrOf, ovrAt, physicalFactor, formFactor, footFits,
   boardPowers, bestForSlot, bestSlotsFor, risersFor, boardAlerts, boardModifiers,
+  boardTempo, leagueStars, teamAttributes,
   isAltered, baseSlots, moveSlot, nextTacticName, shortNames,
 } from "../tactics/boardModel.js";
 import { cardAttributes, displayPositionIndex } from "./cardComponents.js";
-import { getFlag, getOvrBand } from "./uiGraphics.js";
+import { getFlag, getOvrBand, starRow } from "./uiGraphics.js";
+import { leagueRivalsOvr } from "../league/leagueCore.js";
+import { MATCH_TACTIC_DEFAULTS, normalizeMatchTactics, tacticsConflicts } from "../match/matchTactics.js";
 import { addTacticOption } from "./tacticOptions.js";
 
 const $ = (id) => document.getElementById(id);
@@ -33,6 +36,8 @@ const DELTA_MS = 3500;
 let selectedId = null;
 let compare = null; // { slot, rid }
 let style = "possession";
+let tactics = { ...MATCH_TACTIC_DEFAULTS };
+let leagueOvr = null; // força média dos outros clubes da liga
 let previous = null; // força antes da última mudança, para mostrar a diferença
 let deltaUntil = 0;
 let deltaTimer = null;
@@ -169,6 +174,17 @@ const ALERTS = {
   foot: (a) => ["i", "i", `é ${footText(a.player)} na ${a.zone}`, "Sem o bônus de pé"],
 };
 
+const POWER_KEYS = [["Gol", "gk"], ["Defesa", "def"], ["Meio", "control"], ["Ataque", "atk"]];
+const TACTICS = [
+  ["posture", "Postura", [["defensive", "Defensiva"], ["balanced", "Equilibrada"], ["offensive", "Ofensiva"]]],
+  ["pressure", "Pressão", [["low", "Baixa"], ["medium", "Média"], ["high", "Alta"]]],
+  ["rhythm", "Ritmo", [["low", "Baixo"], ["normal", "Normal"], ["high", "Alto"]]],
+];
+const averageOvr = (xi) => {
+  const on = xi.filter(Boolean);
+  return on.length ? on.reduce((sum, p) => sum + ovrOf(p), 0) / on.length : 0;
+};
+
 function drawTeam(xi, slots) {
   const w = boardPowers(xi, slots, style);
   const name = formationName();
@@ -177,9 +193,7 @@ function drawTeam(xi, slots) {
   if (arrange) arrange.disabled = !altered;
   const drawing = $("boardDrawing");
   if (drawing) {
-    drawing.innerHTML = altered
-      ? `<span class="wa">Desenho alterado</span><span>· Arrumar volta ao padrão</span>`
-      : `<span>Desenho padrão · arraste para mudar vagas</span>`;
+    drawing.innerHTML = altered ? '<span class="wa">desenho alterado</span>' : "arraste para mudar vagas";
   }
   const styleEl = $("boardStyle");
   if (styleEl) {
@@ -187,12 +201,20 @@ function drawTeam(xi, slots) {
       .map(([k, label]) => `<button type="button" data-style="${k}" aria-pressed="${style === k}" class="${style === k ? "on" : ""}">${label}</button>`)
       .join("");
   }
+  const tacticsEl = $("boardTactics");
+  if (tacticsEl) {
+    tacticsEl.innerHTML = TACTICS.map(([key, label, options]) =>
+      `<div class="bd-tc" role="group" aria-label="${label}"><span>${label}</span><div class="bd-seg s3">${options.map(([value, text]) =>
+        `<button type="button" data-tactic="${key}:${value}" aria-pressed="${tactics[key] === value}" class="${tactics[key] === value ? "on" : ""}">${text}</button>`).join("")}</div></div>`).join("");
+  }
   const power = $("boardPower");
   if (power) {
-    const on = xi.filter(Boolean);
-    const avg = on.length ? on.reduce((sum, p) => sum + ovrOf(p), 0) / on.length : 0;
-    power.innerHTML = `<div class="bd-h" title="A mesma conta do jogo, com a forma de hoje e a energia prevista para o dia do jogo">FORÇA EM CAMPO<span class="x">OVR médio <b>${nf(avg)}</b></span></div>${powerRow("atk", "Ataque", w)}${powerRow("def", "Defesa", w)}${powerRow("control", "Controle", w)}<div class="bd-chn"><span>Você cria <b>×${nf(w.chanceMod, 2)}</b></span><span>Rival cria <b>×${nf(w.awayChanceMod, 2)}</b></span></div><div class="bd-md">${
-      w.counts ? boardModifiers(w, style).map((m) => `<div class="${m.on ? "on" : ""}"${m.why ? ` title="${m.why}"` : ""}>${m.on ? CHECK : "<i></i>"}${m.text}</div>`).join("") : ""}</div>`;
+    const avg = averageOvr(xi);
+    const stars = leagueStars(avg, leagueOvr);
+    const tempo = boardTempo(w, style, tactics);
+    power.innerHTML = `<div class="bd-h" title="Média dos titulares, com a forma de hoje">OVR MÉDIO <b class="bd-avg">${nf(avg)}</b>${
+      stars ? `<span class="x bd-st" title="3 estrelas é a média dos outros clubes da liga (${nf(leagueOvr)}). Cada meia estrela vale 1,5 de OVR.">${starRow(stars, 16)}na liga</span>` : ""}</div>${
+      POWER_KEYS.map(([label, key]) => powerRow(key, label, w)).join("")}<div class="bd-chn" title="A mesma conta do jogo. Formação, estilo, postura, pressão e ritmo juntos. ×1,00 é o normal."><span>Você cria <b>×${nf(tempo.own, 2)}</b></span><span>Rival <b>×${nf(tempo.rival, 2)}</b></span><span>Cansaço <b>×${nf(tempo.drain, 2)}</b></span></div>`;
   }
   const alertsEl = $("boardAlerts");
   if (alertsEl) {
@@ -202,13 +224,21 @@ function drawTeam(xi, slots) {
       const [tone, icon, text, tip] = ALERTS[a.kind](a);
       return `<button type="button" class="bd-ai" data-sel="${a.player.id}" title="${escapeHtml(tip)}"><span class="ic ${tone}">${icon}</span><span><b>${escapeHtml(short(a.player))}</b> ${escapeHtml(text)}</span></button>`;
     });
+    // Quem não pode jogar vem primeiro e nunca sai para dar lugar à contradição de tática.
+    const out = Math.min(2, list.filter((a) => a.kind === "out").length);
+    const conflicts = tacticsConflicts(style, tactics);
+    if (conflicts.length) {
+      rows.splice(out, 0, `<button type="button" class="bd-ai" data-act="conflict" title="${escapeHtml(conflicts.join(" "))}"><span class="ic w">!</span><span>Contradição: <b>${escapeHtml(conflicts[0].split(":")[0].split(" com ")[1])}</b></span></button>`);
+    }
+    const total = list.length + (conflicts.length ? 1 : 0);
+    rows.length = Math.min(rows.length, Math.max(out, empty ? 1 : 2));
+    const hidden = total - rows.length;
     if (empty) rows.unshift(`<div class="bd-ok wa">${empty} ${empty === 1 ? "vaga vazia" : "vagas vazias"}: solte um reserva nela ou use Auto-escalar.</div>`);
-    alertsEl.innerHTML = `<div class="bd-h">AVISOS<span class="x">${list.length > 2 ? `mais ${list.length - 2}` : ""}</span></div><div class="bd-al">${rows.join("") || '<div class="bd-ok">Todos na posição, com o pé certo e energia boa.</div>'}</div>`;
+    alertsEl.innerHTML = `<div class="bd-h">AVISOS<span class="x">${hidden > 0 ? `mais ${hidden}` : ""}</span></div><div class="bd-al">${rows.join("") || '<div class="bd-ok">Todos na posição, com o pé certo e energia boa.</div>'}</div>`;
   }
 }
 
 // ---------------------------------------------------------------- Coluna Jogador
-const POWER_KEYS = [["Ataque", "atk"], ["Defesa", "def"], ["Controle", "control"]];
 
 function deltaText(before, after) {
   const rows = POWER_KEYS.map(([label, k]) => [label, after[k] - before[k]])
@@ -267,7 +297,7 @@ function playerHtml(p, xi, slots) {
     <div title="${fit < 1 ? `${mainPos(p)} na ${zone}, ${sameLine ? "mesma linha" : "outra linha"}` : `${zone} ${natural ? "natural" : "secundária"}`}"><small>Posição</small><b class="${fit < 1 ? "wa" : ""}">${pct(fit)}</b><em>${fit < 1 ? (sameLine ? "mesma linha" : "outra linha") : natural ? "natural" : "secundária"}</em></div>
     <div><small>Físico</small><b style="color:${energyColor(energy)}">${pct(physicalFactor(p))}</b><em title="Prevista para o dia do jogo">energia ${energy}%</em></div>
     <div><small>Forma</small><b class="${form > 0 ? "up" : form < 0 ? "dn" : ""}">${pct(formFactor(p))}</b><em>${FORM_TEXT[form]}</em></div>
-    <div title="${foot === null ? "O pé só conta em zaga e lateral" : foot ? "Pé certo na defesa: +1,5% de defesa e +2% de controle" : `${p.foot} na ${zone}: sem o bônus`}"><small>Pé</small><b class="${foot === false ? "wa" : ""}">${foot === null ? "—" : foot ? "+1,5%" : "0%"}</b><em>${foot === null ? "não conta" : foot ? "pé certo" : "pé trocado"}</em></div></div>
+    <div title="${foot === null ? "O pé só conta em zaga e lateral" : foot ? "Pé certo na defesa: +1,5% de defesa e +2% de meio" : `${p.foot} na ${zone}: sem o bônus`}"><small>Pé</small><b class="${foot === false ? "wa" : ""}">${foot === null ? "—" : foot ? "+1,5%" : "0%"}</b><em>${foot === null ? "não conta" : foot ? "pé certo" : "pé trocado"}</em></div></div>
     <div class="bd-tot" title="Posição × físico × forma">Entra com <b>${pct(fit * physicalFactor(p) * formFactor(p))}</b> do que pode render.</div></div>`;
   return `<div><div class="bd-pcard"><div class="bd-big ${band(ovrOf(p))}">${ovrOf(p)}<small>OVR</small></div><div><div class="bd-pn"><span title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>${p.captain ? '<span class="cp" title="Capitão">C</span>' : ""}</div><div class="bd-pm"><span class="bd-flag" title="${escapeHtml(nation)}">${getFlag(p.nationality)}</span>${p.age ? `${p.age} anos` : ""}${p.foot ? ` · ${escapeHtml(p.foot)}` : ""}</div><div class="bd-pm">${status}</div></div></div><div class="bd-apt">${chips}</div></div>
   <div class="bd-at">${cardAttributes(p).map((a) => `<div class="${a.strong ? "best" : ""}"><small>${escapeHtml(a.label)}</small><b>${a.val}</b></div>`).join("")}</div>
@@ -302,6 +332,31 @@ function compareHtml(a, b, slot, xi, slots) {
   <div class="bd-foot"><button type="button" class="bd-go" data-act="swap"${ok ? "" : " disabled"}>${ok ? `Trocar: entra ${escapeHtml(short(b))}` : `${escapeHtml(short(b))} ${suspended(b) ? "está suspenso" : "está lesionado"}`}</button></div>`;
 }
 
+// Radar dos seis atributos: o centro vale 40, para a diferença entre eles aparecer.
+function radarHtml(attrs) {
+  const point = (i, share) => {
+    const angle = (Math.PI * 2 * i) / attrs.length - Math.PI / 2;
+    return [Math.cos(angle) * share, Math.sin(angle) * share];
+  };
+  const shape = (share) => attrs.map((a, i) => point(i, share(a)).map((v) => v.toFixed(1)).join(",")).join(" ");
+  const reach = (a) => Math.max(0.04, Math.min(1, (a.val - 40) / 55)) * 70;
+  return `<svg class="bd-radar" viewBox="-112 -98 224 196" role="img" aria-label="${attrs.map((a) => `${a.label} ${a.val}`).join(", ")}">${
+    [14, 28, 42, 56, 70].map((r) => `<polygon class="g" points="${shape(() => r)}"/>`).join("")}${
+    attrs.map((_, i) => { const [x, y] = point(i, 70); return `<line class="g" x1="0" y1="0" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join("")}<polygon class="v" points="${shape(reach)}"/>${
+    attrs.map((a, i) => { const [x, y] = point(i, 88); return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}"><tspan>${a.label}</tspan><tspan class="n" dx="4">${a.val}</tspan></text>`; }).join("")}</svg>`;
+}
+
+/** Sem jogador escolhido: o retrato do time em campo. */
+function profileHtml(xi, slots) {
+  const attrs = teamAttributes(xi, slots);
+  const w = boardPowers(xi, slots, style);
+  const bonus = w.counts ? boardModifiers(w, style).map((m) =>
+    `<div class="${m.on ? "on" : ""}"${m.why ? ` title="${m.why}"` : ""}>${m.on ? CHECK : "<i></i>"}${m.text}</div>`).join("") : "";
+  return `${attrs.length ? `<div><div class="bd-h" title="Média dos titulares de linha">PERFIL DO TIME<span class="x">média dos titulares</span></div>${radarHtml(attrs)}</div>` : ""}${
+    bonus ? `<div><div class="bd-h">BÔNUS DE ESTILO E FORMAÇÃO</div><div class="bd-md">${bonus}</div></div>` : ""}
+  <div class="bd-emp"><b>Toque num titular</b> para ver como ele rende na vaga. Depois, <b>toque num reserva</b> para comparar os dois antes de trocar.</div>`;
+}
+
 function drawPlayer(xi, slots) {
   const el = $("boardPlayer");
   if (!el) return;
@@ -310,13 +365,11 @@ function drawPlayer(xi, slots) {
   const p = selectedId === null ? null : byId(selectedId);
   if (rival && current) el.innerHTML = compareHtml(current, rival, compare.slot, xi, slots);
   else if (p) el.innerHTML = playerHtml(p, xi, slots);
-  else {
-    el.innerHTML = `<div class="bd-emp"><b>Toque num titular</b> para ver como ele rende na vaga.<br><br>Com um titular escolhido, <b>toque num reserva</b> para comparar os dois lado a lado antes de trocar.</div>`;
-  }
+  else el.innerHTML = profileHtml(xi, slots);
 }
 
 // ---------------------------------------------------------------- Desenho da tela
-const FOCUS_KEYS = ["data-slot", "data-rid", "data-style", "data-act", "data-cmp", "data-up", "data-sel"];
+const FOCUS_KEYS = ["data-slot", "data-rid", "data-style", "data-tactic", "data-act", "data-cmp", "data-up", "data-sel"];
 function focusSelector() {
   const el = document.activeElement;
   if (!el?.closest?.("#boardView")) return null;
@@ -347,8 +400,11 @@ function draw() {
 export async function renderBoard() {
   if (!$("boardView")) return;
   bindBoard();
-  const coach = await Storage.getCoachInfo();
+  await saving.catch(() => {});
+  const [coach, league] = await Promise.all([Storage.getCoachInfo(), Storage.getLeagueData()]);
   style = coach?.playstyle || "possession";
+  tactics = normalizeMatchTactics(coach?.matchTactics);
+  leagueOvr = leagueRivalsOvr(league);
   draw();
 }
 
@@ -495,16 +551,35 @@ async function saveAsTactic() {
   notify(`Salva como “${name}”: aparece no seletor da Prancheta e do Banco.`);
 }
 
+/** Uma gravação por vez: dois cliques seguidos não podem desfazer um ao outro. */
+let saving = Promise.resolve();
+function saveCoach(fields) {
+  saving = saving.catch(() => {}).then(async () => {
+    const coach = await Storage.getCoachInfo();
+    if (coach) await Storage.saveCoachInfo({ ...coach, ...fields });
+  });
+  return saving;
+}
+
 async function pickStyle(next) {
   if (next === style || !PLAYSTYLE_LABELS[next]) return;
   await change(async () => {
     style = next;
-    const coach = await Storage.getCoachInfo();
-    if (coach) {
-      coach.playstyle = next;
-      await Storage.saveCoachInfo(coach);
-    }
+    await saveCoach({ playstyle: next });
     return `Estilo de jogo: ${PLAYSTYLE_LABELS[next]}.`;
+  });
+}
+
+/** Postura, pressão e ritmo do apito inicial; no Banco a troca vale só naquele jogo. */
+async function pickTactic(choice) {
+  const [key, value] = choice.split(":");
+  if (tactics[key] === value) return;
+  await change(async () => {
+    const chosen = normalizeMatchTactics({ ...tactics, [key]: value });
+    tactics = chosen;
+    await saveCoach({ matchTactics: chosen });
+    const [, label, options] = TACTICS.find(([k]) => k === key);
+    return `${label}: ${options.find(([v]) => v === value)[1].toLowerCase()}.`;
   });
 }
 
@@ -574,6 +649,7 @@ function setMenu(open) {
 
 // ---------------------------------------------------------------- Eventos
 const ACTIONS = {
+  conflict: () => notify(tacticsConflicts(style, tactics).join(" ")),
   back: () => clearChoice(),
   swap: () => compare && bringIn(compare.rid, compare.slot),
   captain: () => giveArmband(selectedId),
@@ -585,9 +661,10 @@ function onClick(e) {
   const at = (sel) => e.target.closest(sel);
   if (at("#boardMoreBtn")) return setMenu($("boardMenu")?.hidden !== false);
   if (!$("boardMenu")?.hidden) setMenu(false);
-  const el = at("[data-style], [data-sel], [data-cmp], [data-up], [data-act]");
+  const el = at("[data-style], [data-tactic], [data-sel], [data-cmp], [data-up], [data-act]");
   if (!el) return undefined;
   if (el.dataset.style) return pickStyle(el.dataset.style);
+  if (el.dataset.tactic) return pickTactic(el.dataset.tactic);
   if (el.dataset.sel) return select(Number(el.dataset.sel));
   if (el.dataset.up) return replaceUnavailable(Number(el.dataset.down), Number(el.dataset.up));
   if (el.dataset.act) return ACTIONS[el.dataset.act]?.(el);

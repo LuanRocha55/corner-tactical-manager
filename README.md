@@ -5,7 +5,7 @@ O **Corner — Tactical Manager** é uma plataforma de gestão técnica e simula
 ## Visão Geral
 
 ### Prancheta Tática
-Arraste os jogadores em campo e veja quanto cada um rende na vaga, compare titular e reserva antes de trocar, use a auto-escalação e escolha o estilo de jogo que vale desde o apito.
+Arraste os jogadores em campo e veja quanto cada um rende na vaga, compare titular e reserva antes de trocar, use a auto-escalação e escolha estilo, postura, pressão e ritmo que valem desde o apito. A tela mostra a força por setor, o radar do time e as estrelas em relação à sua liga.
 
 ### Motor de Simulação em Tempo Real
 Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e estatísticas detalhadas de posse de bola, finalizações, passes e desarmes.
@@ -46,7 +46,7 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 ### Prancheta Tática
 * **19 formações:** de 4-2-3-1 e 4-3-3 a 5-2-1-2 e 4-1-2-1-2 (`data/tactics.json`).
 * **Posicionamento interativo:** arrastar jogadores no campo mostra onde cada um rende 100%, 85% ou 65%, e a nota na vaga usa a mesma conta da partida. Cada formação guarda o seu desenho, com *Arrumar* e *Salvar como tática*.
-* **Força em campo:** ataque, defesa e controle do time com os bônus de estilo e formação, e os avisos de quem está fora de posição ou cansado.
+* **Força em campo:** gol, defesa, meio e ataque do time com os bônus de estilo e formação, e os avisos de quem está fora de posição ou cansado.
 * **Comparação:** titular e reserva lado a lado antes da troca, com o efeito na força do time.
 * **Estilo do rival:** o adversário também entra com Posse, Contra-ataque, Ataque total ou Retranca, conforme o confronto (`rivalPlan` em `simTactics.js`).
 * **Auto-escalação:** algoritmo que monta o melhor time titular conforme aptidão tática e avaliação.

@@ -508,6 +508,7 @@ export function calculateMatchPowers(
   let defCount = 0;
   let ctrlCount = 0;
   let speedSum = 0;
+  let gk = 0; // só para a tela: o goleiro já conta dentro da defesa
   let onPitchCount = 0;
   const counts = { def: 0, mid: 0, atk: 0, vol: 0 };
 
@@ -553,6 +554,7 @@ export function calculateMatchPowers(
     const pCtrl = (basePas * 0.65 + baseDri * 0.35) * staminaFactor * formFactor * efficiency * injuryFactor * footCtrlBonus;
 
     if (slotRole === "gk") {
+      gk = Math.max(gk, pDef);
       defSum += pDef * 1.15;
       defCount += 1.15;
     } else if (slotRole === "def") {
@@ -581,7 +583,7 @@ export function calculateMatchPowers(
   });
 
   if (onPitchCount === 0) {
-    return { atk: 10, def: 10, control: 10, chanceMod: 1.0, awayChanceMod: 1.0 };
+    return { atk: 10, def: 10, control: 10, gk: 0, chanceMod: 1.0, awayChanceMod: 1.0 };
   }
 
   const manpowerFactor = Math.min(1.0, onPitchCount / 11);
@@ -626,6 +628,7 @@ export function calculateMatchPowers(
     control,
     chanceMod,
     awayChanceMod,
+    gk,
     base,
     counts,
     avgSpeed,
