@@ -34,6 +34,20 @@ export function recoverOneDay(players, daysLeft) {
   }
 }
 
+/** Recuperação de um jogo para o outro: quem jogou e quem descansou. */
+export const REST_PLAYED = 25;
+export const REST_IDLE = 35;
+
+/** Quanto recupera quem jogou a etapa duty.step e descansou nas seguintes, até a etapa dada. */
+export function dutyRest(duty, step) {
+  return REST_PLAYED + REST_IDLE * Math.max(0, step - duty.step - 1);
+}
+
+/** Energia de quem já jogou pela seleção na janela, ao chegar à etapa dada. */
+export function dutyEnergy(duty, step) {
+  return clamp(duty.fitness + dutyRest(duty, step));
+}
+
 /** Energia prevista para o dia do próximo compromisso (é a que importa nos alertas). */
 export function matchDayEnergy(p) {
   return clamp(fitnessOf(p) + pendingOf(p));

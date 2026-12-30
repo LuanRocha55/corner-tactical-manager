@@ -39,6 +39,7 @@ import { getFIFAEvent, advanceAfterFIFAWindow, capAtNextSeason } from "../core/f
 import { escapeHtml, formatGameDateShort, parseGameDate, toGameDateStr } from "../core/appUtils.js";
 import { getNextUserFixture } from "../league/leagueMain.js";
 import { CONFEDERATIONS, getNationByCode, resolveNation } from "./nationsData.js";
+import { recoverOneDay } from "../core/energy.js";
 import { detectClubCallUps, applyInternationalDutyToClubSquad } from "./nationalSquads.js";
 import {
   getOrInitInternationalData,
@@ -407,11 +408,31 @@ export async function runFifaStep(win, intlData, userSquad = squad, played = nul
       date,
     };
     win.coachResults.push(userResult);
+    if (played?.duty) recordDuty(win, code, step, date, played.duty);
   }
 
   if (win.isTournament && step + 1 < n) advanceKnockout(win.plan, step);
   win.step = step + 1;
   return { step, title, results, userMatch, userResult };
+}
+
+/**
+ * Guarda na janela o que cada convocado fez na partida comandada pelo usuário.
+ * duty.games conta os jogos: o fechamento só usa isto se todos foram jogados.
+ */
+function recordDuty(win, code, step, date, list) {
+  if (win.duty?.code !== code) win.duty = { code, games: 0, players: {} };
+  win.duty.games++;
+  for (const r of list) {
+    const d = (win.duty.players[r.id] ||= { games: 0, goals: 0, assists: 0, sumRatings: 0 });
+    d.games++;
+    d.goals += r.goals || 0;
+    d.assists += r.assists || 0;
+    d.sumRatings += Number(r.rating) || 6;
+    d.fitness = Number.isFinite(Number(r.fitness)) ? Math.round(Number(r.fitness)) : 75;
+    d.step = step;
+    if (r.injured) d.injuredOn = date;
+  }
 }
 
 /** Simula a etapa e grava janela (com o ranking) e coach. */
@@ -469,6 +490,12 @@ export async function closeFifaWindow(win, intlData, userSquad = squad) {
 }
 
 async function closeWindowOnce(win, intlData, userSquad) {
+  // Falha ao gravar: tudo volta, para a nova tentativa não somar jogos e gols em dobro.
+  const players = (userSquad || []).filter(Boolean);
+  const snapPlayers = players.map((p) => JSON.stringify(p));
+  const snapWin = JSON.stringify(win);
+  const snapIntl = JSON.stringify(intlData);
+  const sameWin = intlData.fifaWindow === win;
   const coach = (await Storage.getCoachInfo()) || {};
   const today = coach.currentDate || win.end;
   const plan = win.plan;
@@ -540,6 +567,9 @@ async function closeWindowOnce(win, intlData, userSquad) {
   const dutyReport = applyInternationalDutyToClubSquad(userSquad, windowCallUps(win, userSquad), {
     isTournament: win.isTournament,
     rngKey: win.start,
+    // Save do meio da janela com etapa simulada: sem todos os jogos, vale o sorteio.
+    duty: win.duty && win.duty.games === win.coachResults.length ? win.duty : null,
+    steps: win.step,
   });
 
   // Fecha antes de gravar: a janela fechada não roda de novo. Se o app cair
@@ -550,7 +580,17 @@ async function closeWindowOnce(win, intlData, userSquad) {
   coach.weekDayOffset = 0;
   coach.matchDate = win.end > today ? win.end : today;
   coach.trainingUsed = false;
-  await Storage.saveInternationalData(intlData);
+  // Próximo jogo hoje mesmo: não há dia de descanso pela frente.
+  if (coach.matchDate === today) recoverOneDay(userSquad, 1);
+  try {
+    await Storage.saveInternationalData(intlData);
+  } catch (err) {
+    players.forEach((p, i) => restoreInto(p, snapPlayers[i]));
+    restoreInto(intlData, snapIntl);
+    restoreInto(win, snapWin);
+    if (sameWin) intlData.fifaWindow = win;
+    throw err;
+  }
   await Storage.saveCoachInfo(coach);
   await saveToLocal();
 
@@ -581,7 +621,7 @@ async function closeWindowOnce(win, intlData, userSquad) {
           .map((r) => {
             const injTxt = r.injured ? ` • <span style="color:#ff5555;">Lesão na seleção!</span>` : "";
             const statTxt = r.gamesPlayed > 0 ? `${r.gamesPlayed} jogo(s)${r.goals ? `, ${r.goals} gol(s)` : ""}` : "Não entrou em campo (viagem)";
-            return `<li><strong>${escapeHtml(r.name)}</strong> (${escapeHtml(r.nationName)}): ${statTxt} • Energia: <strong>${r.fitnessAfter}%</strong>${injTxt}</li>`;
+            return `<li><strong>${escapeHtml(r.name)}</strong> (${escapeHtml(r.nationName)}): ${statTxt} • Energia no próximo jogo: <strong>${r.fitnessAfter}%</strong>${injTxt}</li>`;
           })
           .join("")
       : `<li>Nenhum atleta do clube convocado — todo o elenco recuperou energia para 100%.</li>`;

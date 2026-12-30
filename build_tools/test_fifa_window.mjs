@@ -537,10 +537,12 @@ test("Salvar tática na seleção: vale na próxima partida e não mexe na táti
   const outfield = starters.find((p) => p.aptitude[0] !== "GOL");
   const bench = ctx.squad.find((p) => p.status === "reserva" && p.aptitude[0] === outfield.aptitude[0]) || ctx.squad.find((p) => p.status === "reserva" && p.aptitude[0] !== "GOL");
   const ids = starters.map((p) => (p === outfield ? bench.id : p.id));
-  await nm.saveNationalTactic(ctx, "4-4-2", ids);
+  const slots = Array.from({ length: 11 }, (_, i) => ({ t: 10 + i * 7, l: 50 }));
+  await nm.saveNationalTactic(ctx, "4-4-2", ids, slots);
   const again = await nm.buildNationalMatch(win, await Storage.getInternationalData(), appCore.squad);
   assert.equal(again.formation, "4-4-2");
-  assert.deepEqual(again.squad.filter((p) => p.status === "titular").map((p) => p.id).sort(), [...ids].sort());
+  assert.deepEqual(again.squad.filter((p) => p.status === "titular").map((p) => p.id), ids, "os 11 nas vagas salvas");
+  assert.deepEqual(again.formations, { "4-4-2": slots }, "posições arrastadas voltam");
   assert.equal(await Storage.getCurrentFormation(), "4-3-3", "a do clube fica como estava");
 });
 
@@ -610,4 +612,112 @@ test("disputa de pênaltis: usuário visitante aparece à direita no placar", as
   const [away, r2] = await shoot(false);
   assert.deepEqual(r2, r, "mesmo resultado");
   assert.equal(away, `1 (${r.away}) x (${r.home}) 1`);
+});
+
+/** Janela curta do Brasil com o primeiro titular de linha e um reserva no elenco do clube. */
+async function windowWithClubPlayers() {
+  const nm = await import("../script/international/nationalMatch.js");
+  const { iso: start, ev } = firstFifaDay("2026-01-01", "short");
+  await setup({ currentDate: start, matchDate: start, lastProcessedDate: start, nationalTeam: "BRA" });
+  const pick = appCore.squad.filter((p) => p && p.aptitude[0] !== "GOL" && p.aptitude[0] !== "GL").slice(0, 3);
+  pick.forEach((p) => Object.assign(p, { nationality: "Brazil", ovr: 95, baseOvr: 95, rating: 95, matchStatus: "normal", fitness: 100, form: 0 }));
+  const { win, intlData } = await fw.ensureFifaWindow(await Storage.getCoachInfo(), ev);
+  return { nm, start, win, intlData, pick };
+}
+
+test("convocados do clube: gols, energia e lesão são os da partida jogada", async () => {
+  const { nm, win, intlData, pick } = await windowWithClubPlayers();
+  const [scorer, hurt, idle] = pick;
+  const caps = (p) => p.compStats?.international?.caps || 0;
+  const before = pick.map(caps);
+  const ctx = await nm.buildNationalMatch(win, intlData, appCore.squad);
+  for (const p of pick) assert.ok(ctx.squad.some((x) => x.id === p.id), `${p.name} convocado`);
+  await nm.saveNationalResult(ctx, { userScore: 2, oppScore: 0, duty: [
+    { id: scorer.id, fitness: 50, rating: 9, goals: 2, assists: 1, injured: false },
+    { id: hurt.id, fitness: 70, rating: 6.5, goals: 0, assists: 0, injured: true },
+  ] });
+
+  // Rodada 2: o cansaço continua e o lesionado fica fora.
+  const mid = await Storage.getInternationalData();
+  const ctx2 = await nm.buildNationalMatch(mid.fifaWindow, mid, appCore.squad);
+  assert.equal(ctx2.squad.find((p) => p.id === scorer.id).fitness, 75);
+  assert.equal(ctx2.squad.some((p) => p.id === hurt.id), false);
+  assert.equal(ctx2.squad.filter((p) => p.status === "titular").length, 11);
+  await nm.saveNationalResult(ctx2, { userScore: 1, oppScore: 1, duty: [{ id: scorer.id, fitness: 40, rating: 7, goals: 0, assists: 0, injured: false }] });
+
+  const end = await Storage.getInternationalData();
+  const { dutyReport } = await fw.closeFifaWindow(end.fifaWindow, end, appCore.squad);
+  const { matchDayEnergy } = await import("../script/core/energy.js");
+  assert.equal(caps(scorer), before[0] + 2);
+  assert.deepEqual([scorer.compStats.international.goals, scorer.compStats.international.assists], [2, 1]);
+  assert.deepEqual([scorer.fitness, matchDayEnergy(scorer)], [40, 65], "recupera dia a dia, como no clube");
+  assert.equal(scorer.form, 1);
+  assert.equal(hurt.matchStatus, "injury");
+  assert.ok(hurt.injuryGames >= 1 && hurt.injuryGames <= 3);
+  assert.equal(caps(idle), before[2], "quem não entrou não ganha jogo nem lesão");
+  assert.equal(idle.matchStatus, "normal");
+  assert.equal(dutyReport.find((r) => r.id === scorer.id).goals, 2);
+});
+
+test("11 salvos da seleção: só a vaga de quem saiu muda", async () => {
+  const { nm, win, intlData } = await windowWithClubPlayers();
+  const ctx = await nm.buildNationalMatch(win, intlData, appCore.squad);
+  const xi = ctx.squad.filter((p) => p.status === "titular").map((p) => p.id);
+  const slots = Array.from({ length: 11 }, (_, i) => ({ t: 10 + i * 7, l: 50 }));
+  await nm.saveNationalTactic(ctx, ctx.formation, xi, slots);
+  await nm.saveNationalResult(ctx, { userScore: 1, oppScore: 0, duty: xi.map((id, i) => ({ id, fitness: 80, rating: 7, goals: 0, assists: 0, injured: i === 5 })) });
+  const mid = await Storage.getInternationalData();
+  const next = (await nm.buildNationalMatch(mid.fifaWindow, mid, appCore.squad)).squad.filter((p) => p.status === "titular").map((p) => p.id);
+  assert.equal(next.length, 11);
+  assert.notEqual(next[5], xi[5]);
+  assert.deepEqual(next.filter((_, i) => i !== 5), xi.filter((_, i) => i !== 5));
+});
+
+test("nome curto: sufixo leva o nome anterior", async () => {
+  const { formatPitchShortName } = await import("../script/core/appUtils.js");
+  assert.equal(formatPitchShortName("Vini Jr."), "Vini Jr.");
+  assert.equal(formatPitchShortName("Bruno Guimarães"), "Guimarães");
+});
+
+test("11 salvos da seleção: lesionado no clube dá a vaga a alguém da posição, goleiro também", async () => {
+  const { nm, win, intlData, pick } = await windowWithClubPlayers();
+  const keeper = appCore.squad.find((p) => p && ["GOL", "GL"].includes(p.aptitude[0]));
+  Object.assign(keeper, { nationality: "Brazil", ovr: 95, baseOvr: 95, rating: 95, matchStatus: "normal" });
+  Object.assign(pick[0], { aptitude: ["ZE"] });
+  const ctx = await nm.buildNationalMatch(win, intlData, appCore.squad);
+  const xi = ctx.squad.filter((p) => p.status === "titular");
+  const ids = xi.map((p) => p.id);
+  const slots = Array.from({ length: 11 }, (_, i) => ({ t: 10 + i * 7, l: 50 }));
+  await nm.saveNationalTactic(ctx, ctx.formation, ids, slots);
+  for (const [who, ok] of [[pick[0], ["ZE", "ZAG"]], [keeper, ["GOL", "GL"]]]) {
+    const at = ids.indexOf(who.id);
+    assert.ok(at >= 0, `${who.name} era titular`);
+    who.matchStatus = "injury";
+    const next = (await nm.buildNationalMatch(win, await Storage.getInternationalData(), appCore.squad)).squad.filter((p) => p.status === "titular");
+    who.matchStatus = "normal";
+    assert.ok(next[at].aptitude.some((a) => ok.includes(a)), `${who.name} -> ${next[at].name} (${next[at].aptitude})`);
+    assert.deepEqual(next.filter((_, i) => i !== at).map((p) => p.id), ids.filter((_, i) => i !== at));
+  }
+});
+
+test("fechamento com falha ao gravar: a nova tentativa não soma em dobro", async () => {
+  const { nm, win, intlData, pick } = await windowWithClubPlayers();
+  const line = [{ id: pick[0].id, fitness: 60, rating: 8, goals: 1, assists: 0, injured: false }];
+  await nm.saveNationalResult(await nm.buildNationalMatch(win, intlData, appCore.squad), { userScore: 1, oppScore: 0, duty: line });
+  const mid = await Storage.getInternationalData();
+  await nm.saveNationalResult(await nm.buildNationalMatch(mid.fifaWindow, mid, appCore.squad), { userScore: 1, oppScore: 0, duty: line });
+  const end = await Storage.getInternationalData();
+  const before = reload(appCore.squad);
+  const save = Storage.saveInternationalData;
+  Storage.saveInternationalData = async () => { throw new Error("disco cheio"); };
+  try {
+    await assert.rejects(fw.closeFifaWindow(end.fifaWindow, end, appCore.squad), /disco cheio/);
+  } finally {
+    Storage.saveInternationalData = save;
+  }
+  assert.deepEqual(reload(appCore.squad), before, "elenco como antes");
+  assert.ok(await fw.closeFifaWindow(end.fifaWindow, end, appCore.squad), "fecha na segunda vez");
+  const s = appCore.squad.find((p) => p?.id === pick[0].id).compStats.international;
+  const old = before.find((p) => p?.id === pick[0].id).compStats?.international;
+  assert.deepEqual([s.caps - (old?.caps || 0), s.goals - (old?.goals || 0)], [2, 2]);
 });

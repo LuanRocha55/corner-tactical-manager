@@ -99,6 +99,7 @@ import {
   escapeHtml,
   isGoalkeeper,
   normalizeStr,
+  formatPitchShortName,
 } from "../core/appUtils.js";
 import {
   CONFEDERATIONS,
@@ -644,17 +645,15 @@ export async function openMatchSimulation(options = {}) {
     };
   });
 
-  // As vagas arrastadas e as táticas salvas são da Prancheta do clube: na seleção não valem.
-  const matchFormations = national ? {} : formations;
+  // As táticas da Prancheta são do clube: a seleção só usa as posições salvas por ela.
+  const matchFormations = national ? national.formations : formations;
   let currentFormation =
     national?.formation || (await Storage.getCurrentFormation()) || coachInfo?.specialty || "4-3-3";
   const hasPranchetaSlots =
     matchFormations &&
     Array.isArray(matchFormations[currentFormation]) &&
     matchFormations[currentFormation].length === 11;
-  let homeActivePlayers = national
-    ? smartAssignToSlots(titularesBase, currentFormation, matchFormations)
-    : startingElevenFor(titularesBase, currentFormation, matchFormations);
+  let homeActivePlayers = startingElevenFor(titularesBase, currentFormation, matchFormations);
   ensureCaptain(homeActivePlayers);
 
   const slotsDiag = getTacticalPositions(currentFormation, matchFormations);
@@ -1166,8 +1165,8 @@ export async function openMatchSimulation(options = {}) {
     const { name, slots, ids } = pendingTactic;
     pendingTactic = null;
     if (national) {
-      // Seleção: grava formação e os 11 dela; a Prancheta do clube não muda.
-      national.tacticSave = saveNationalTactic(national, name, ids).catch((err) =>
+      // Seleção: grava formação, posições e os 11 dela; a Prancheta do clube não muda.
+      national.tacticSave = saveNationalTactic(national, name, ids, slots).catch((err) =>
         logError("MATCH", "Falha ao gravar a tática da seleção", err),
       );
       return;
@@ -1238,7 +1237,7 @@ export async function openMatchSimulation(options = {}) {
       }
       const ok = await showCustomModal(
         national
-          ? `Salvar o ${escapeHtml(currentFormation)} e os 11 em campo como tática da seleção? Grava ao fim desta partida e vale para as próximas. A tática do clube não muda, e os jogadores arrastados no campinho voltam às posições da formação.`
+          ? `Salvar o ${escapeHtml(currentFormation)} e os 11 em campo como tática da seleção? Grava ao fim desta partida e vale para as próximas. A tática do clube não muda.`
           : `Salvar o ${escapeHtml(currentFormation)} e os 11 em campo como tática do clube? Grava ao fim desta partida, vale para as próximas e abre igual na Prancheta.`,
         "confirm",
         "btn-primary",
@@ -1846,7 +1845,7 @@ export async function openMatchSimulation(options = {}) {
             ? ["expelled-player"]
             : [justExpelled && "sim-mini-leaving", slotIdx === selectedOutIdx && "selected", slotIdx === swapTargetIdx && "swap-target", pending.has(p.id) && "sim-pending"]
           ).filter(Boolean).join(" ");
-          const shortName = vacant ? "VAGA" : String(p.name).split(" ").slice(-1)[0];
+          const shortName = vacant ? "VAGA" : formatPitchShortName(p.name);
           const note = vacant ? "" : miniNoteHtml(p, slotIdx);
           const capMark = !vacant && p.captain ? `<span class="sim-mini-cap" title="Capitão">C</span>` : "";
           return `<div class="sub-list-item sim-mini-node${state ? ` ${state}` : ""}" data-idx="${slotIdx}" tabindex="0" role="button" aria-pressed="${slotIdx === selectedOutIdx}" title="${escapeHtml(vacant ? `Posição vaga (${slot.pos})` : `${p.name} · ${slot.pos}${pending.has(p.id) ? " · troca após o lance" : ""}`)}" style="left: ${left.toFixed(1)}%; top: ${top.toFixed(1)}%;"><span class="sim-mini-circle">${capMark}${escapeHtml(slot.pos)}<span class="sim-mini-symbols" data-sym-idx="${slotIdx}">${miniSymbolsHtml(p, slotIdx)}</span></span><span class="mx-nm"><span class="sim-mini-name">${escapeHtml(shortName)}</span>${note}</span>${vacant ? "" : miniEnergyHtml(p)}</div>`;

@@ -25,24 +25,15 @@ import {
   renderSpecificSkillPills,
 } from "../ui/cardComponents.js";
 import { getTacticalPositions } from "../simulation/simTactics.js";
-import { escapeHtml, parseGameDate, isGoalkeeper } from "../core/appUtils.js";
+import { escapeHtml, formatPitchShortName, parseGameDate, isGoalkeeper } from "../core/appUtils.js";
+import { nationalLineup } from "./nationalMatch.js";
 
 function flagImg(iso, size = 18) {
   const safe = encodeURIComponent(String(iso || "un").toLowerCase());
   return `<img src="https://flagcdn.com/w40/${safe}.png" alt="" style="width:${size}px;height:${Math.round(size * 0.7)}px;object-fit:cover;border-radius:2px;vertical-align:middle;" onerror="this.style.display='none'">`;
 }
 
-const PITCH_NAME_SUFFIX_RE = /^(jr\.?|sr\.?|filho|neto|sobrinho|ii|iii|iv)$/i;
-
-export function formatPitchShortName(name) {
-  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "";
-  const last = parts[parts.length - 1];
-  if (parts.length >= 2 && PITCH_NAME_SUFFIX_RE.test(last)) {
-    return `${parts[parts.length - 2]} ${last}`;
-  }
-  return last;
-}
+export { formatPitchShortName };
 
 export async function renderInternationalHub(
   activeTab = "overview",
@@ -266,9 +257,11 @@ export async function renderInternationalHub(
       isFemale,
       viewFormation,
     );
-    const pitchSlots = getTacticalPositions(viewFormation);
+    // A sua seleção mostra os 11 e as posições salvas no Banco; as outras, a escalação automática.
+    const lineup = userNat && viewCode === userNat.code ? nationalLineup(natSquad, intlData, viewCode, viewFormation) : natSquad;
+    const pitchSlots = getTacticalPositions(viewFormation, lineup.formations);
 
-    const pitchNodesHtml = natSquad.starters
+    const pitchNodesHtml = lineup.starters
       .map((p, idx) => {
         const slot = pitchSlots[idx] || { x: 50, y: 50, pos: "MC" };
         const xPct = (11 + ((Math.max(12, Math.min(88, slot.y)) - 12) / 76) * 78).toFixed(2);
@@ -286,7 +279,7 @@ export async function renderInternationalHub(
       })
       .join("");
     const starterKeys = new Set(
-      (natSquad.starters || []).map((s) => s.poolKey || s.id || s.name),
+      (lineup.starters || []).map((s) => s.poolKey || s.id || s.name),
     );
 
     bodyHtml = `
@@ -310,7 +303,7 @@ export async function renderInternationalHub(
                 )
                 .join("")}
             </select>
-            <div style="font-size:0.85rem; color:var(--accent); font-weight:900;">OVR Médio: ${natSquad.avgOvr}</div>
+            <div style="font-size:0.85rem; color:var(--accent); font-weight:900;">OVR Médio: ${lineup.avgOvr}</div>
           </div>
         </div>
 
@@ -414,6 +407,8 @@ export async function renderInternationalHub(
       );
       const selectedKeys = new Set(natSquad.squad23.map((p) => p.poolKey));
       const formOpts = ["4-3-3", "4-2-3-1", "4-4-2", "3-5-2", "4-1-4-1", "5-3-2", "3-4-3"];
+      // Formação salva no Banco pode não estar nesta lista.
+      if (!formOpts.includes(form)) formOpts.unshift(form);
 
       callUpPool = natSquad.pool;
       bodyHtml = `
@@ -423,7 +418,7 @@ export async function renderInternationalHub(
               ${flagImg(userNat.iso, 32)}
               <div>
                 <div style="font-size:1.15rem; font-weight:900; color:var(--text);">Técnico ${escapeHtml(nationWithPreposition(userNat.name))}</div>
-                <div style="font-size:0.78rem; color:#38bdf8; font-weight:700;">${CONFEDERATIONS[userNat.confed]?.name || userNat.confed} • OVR Titular: ${natSquad.avgOvr}</div>
+                <div style="font-size:0.78rem; color:#38bdf8; font-weight:700;">${CONFEDERATIONS[userNat.confed]?.name || userNat.confed} • OVR Titular: ${nationalLineup(natSquad, intlData, userNat.code, form).avgOvr}</div>
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:10px;">

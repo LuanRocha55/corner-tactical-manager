@@ -13,7 +13,7 @@ import { matchDayOf } from "../core/dayClock.js";
 import { getNationByCode } from "../international/nationsData.js";
 import { getNationCrestHTML, getTeamLogoHTML } from "../ui/uiGraphics.js";
 import { renderOvrBadge } from "../ui/cardComponents.js";
-import { escapeHtml, formatGameDate, normalizeStr } from "../core/appUtils.js";
+import { escapeHtml, formatGameDate, formatPitchShortName, normalizeStr } from "../core/appUtils.js";
 import { switchMainView } from "../ui/uiMain.js";
 import { getCompetitionTheme } from "../ui/competitionTheme.js";
 
@@ -91,8 +91,6 @@ export function nodeSpot(slot, isLeftSide) {
   return isLeftSide ? { left, top } : { left: 100 - left, top: 100 - top };
 }
 
-const surname = (name) => String(name || "").trim().split(/\s+/).slice(-1)[0] || "";
-
 // Mesmo campo que a partida lê: rating no seu time, ovr no adversário.
 export const ovrOf = (p, side) => Number(side === "user" ? p?.rating ?? p?.ovr : p?.ovr ?? p?.rating) || 0;
 const energyColor = (e) => (e >= 70 ? "var(--mx-g)" : e >= 55 ? "var(--mx-y)" : "#e07b22");
@@ -106,7 +104,7 @@ function nodesHtml(players, slots, side, isLeftSide) {
       const ovr = ovrOf(p, side);
       const fit = Math.max(0, Math.min(100, Math.round(Number(p.fitness ?? 100))));
       const energy = side === "user" ? `<div class="mx-en" title="Energia ${fit}%"><i style="width:${fit}%;background:${energyColor(fit)}"></i></div>` : "";
-      return `<div class="mx-pl${side === "user" ? "" : " aw"}" style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%" title="${escapeHtml(`${p.name} · ${slot.pos} · OVR ${ovr}`)}"><div class="mx-dot">${escapeHtml(slot.pos)}</div><div class="mx-tag"><span>${escapeHtml(surname(p.name))}</span>${renderOvrBadge(ovr, 0, "mx-ovr")}</div>${energy}</div>`;
+      return `<div class="mx-pl${side === "user" ? "" : " aw"}" style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%" title="${escapeHtml(`${p.name} · ${slot.pos} · OVR ${ovr}`)}"><div class="mx-dot">${escapeHtml(slot.pos)}</div><div class="mx-tag"><span>${escapeHtml(formatPitchShortName(p.name))}</span>${renderOvrBadge(ovr, 0, "mx-ovr")}</div>${energy}</div>`;
     })
     .join("");
 }
@@ -212,7 +210,7 @@ export function teamColHtml(t) {
   const avg = t.xi.length ? Math.round(t.xi.reduce((s, p) => s + ovrOf(p, t.side), 0) / t.xi.length) : 0;
   const alerts = t.alerts?.length ? `<div><h4 class="mx-h4">Antes de começar</h4><div class="mx-alr">${t.alerts.map((a) => `<div><i></i>${escapeHtml(a)}</div>`).join("")}</div></div>` : "";
   return `<div class="mx-id"><span class="mx-crest">${t.nation ? getNationCrestHTML(t.nation, 56) : getTeamLogoHTML(t.name, "", 56)}</span><div><h2 title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</h2><small>${t.role}</small>${t.side === "user" ? `<span class="mx-mine">${t.nation ? "SUA SELEÇÃO" : "SEU TIME"}</span>` : ""}</div><span class="mx-fm">${escapeHtml(t.formation)}</span></div>
-<div class="mx-kvs"><div class="mx-kv"><span>OVR médio</span><b>${avg}</b></div><div class="mx-kv"><span>Destaque</span><b class="sm">${best ? `${escapeHtml(surname(best.name))} · ${ovrOf(best, t.side)}` : "—"}</b></div><div class="mx-kv"><span>Técnico</span><b class="sm${t.coach ? "" : " na"}">${escapeHtml(t.coach || "—")}</b></div><div class="mx-kv"><span>${t.nation ? "Ranking FIFA" : `Posição${t.pos ? "" : "<small>sem jogos na temporada</small>"}`}</span><b${t.pos ? "" : ' class="na"'}>${t.pos ? `${t.pos}º` : "—"}</b></div></div>
+<div class="mx-kvs"><div class="mx-kv"><span>OVR médio</span><b>${avg}</b></div><div class="mx-kv"><span>Destaque</span><b class="sm">${best ? `${escapeHtml(formatPitchShortName(best.name))} · ${ovrOf(best, t.side)}` : "—"}</b></div><div class="mx-kv"><span>Técnico</span><b class="sm${t.coach ? "" : " na"}">${escapeHtml(t.coach || "—")}</b></div><div class="mx-kv"><span>${t.nation ? "Ranking FIFA" : `Posição${t.pos ? "" : "<small>sem jogos na temporada</small>"}`}</span><b${t.pos ? "" : ' class="na"'}>${t.pos ? `${t.pos}º` : "—"}</b></div></div>
 ${alerts}${formHtml(t.results)}${outsHtml(t.squad)}`;
 }
 
@@ -267,7 +265,8 @@ export async function openNationalPreMatch(ctx, coachInfo, onStart) {
     opponent: ctx.opponent,
     formation: ctx.formation,
     userName: ctx.userName,
-    homeXI: startingElevenFor(ctx.squad.filter((p) => p.status === "titular"), ctx.formation),
+    homeXI: startingElevenFor(ctx.squad.filter((p) => p.status === "titular"), ctx.formation, ctx.formations),
+    board: ctx.formations,
     squadList: ctx.squad,
     user: { pos: ctx.rank?.pos ?? null, results: ctx.results, nation: getNationByCode(ctx.code) },
     opp: { pos: ctx.oppRank?.pos ?? null, results: ctx.oppResults, nation: getNationByCode(ctx.oppCode) },
@@ -276,9 +275,9 @@ export async function openNationalPreMatch(ctx, coachInfo, onStart) {
   });
 }
 
-async function showPreMatch({ coachInfo, fixture, opponent, formation, userName, homeXI, squadList, user, opp, onAdjust, onStart }) {
+async function showPreMatch({ coachInfo, fixture, opponent, formation, userName, homeXI, board = formations, squadList, user, opp, onAdjust, onStart }) {
   const national = Boolean(user.nation);
-  const homeSlots = getTacticalPositions(formation, national ? null : formations);
+  const homeSlots = getTacticalPositions(formation, board);
   const oppFormation = inferFormation(opponent.squad);
   const oppXI = smartAssignToSlots(opponent.squad || [], oppFormation);
   const oppSlots = getTacticalPositions(oppFormation);
@@ -303,7 +302,7 @@ async function showPreMatch({ coachInfo, fixture, opponent, formation, userName,
   const lowEnergy = userXI.filter((p) => Number(p.fitness ?? 100) < 70).length;
   const alerts = [
     lowEnergy && `${lowEnergy} ${lowEnergy === 1 ? "titular abaixo" : "titulares abaixo"} de 70% de energia`,
-    ...userXI.filter((p) => Number(p.yellowCards) === 2).map((p) => `${surname(p.name)} pendurado com 2 amarelos`),
+    ...userXI.filter((p) => Number(p.yellowCards) === 2).map((p) => `${formatPitchShortName(p.name)} pendurado com 2 amarelos`),
   ].filter(Boolean);
   const userTeam = {
     side: "user", name: userName, role: left ? "Mandante" : "Visitante", formation, xi: userXI,

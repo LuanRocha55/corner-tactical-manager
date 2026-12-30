@@ -26,8 +26,10 @@
 
 - Na Data FIFA, quem treina uma seleção joga cada etapa pelo pré-jogo, pela partida, pelo Banco e pelo pós-jogo do clube: formação, estilo, trocas e pênaltis no mata-mata. A tela antiga da seleção saiu.
 - O placar jogado entra na etapa, no Ranking FIFA e no histórico do técnico. Depois do pós-jogo aparecem os outros jogos da rodada, e a súmula vai para o Inbox.
-- Salvar tática, na partida da seleção, guarda a formação e os 11 da seleção para as próximas partidas. A tática, as finanças e a tabela do clube não mudam. Posições arrastadas no campinho não são guardadas.
-- Gols, cansaço e lesões dos jogadores do seu clube convocados continuam saindo do sorteio do fechamento da Data FIFA, e não do que aconteceu na partida jogada.
+- Salvar tática, na partida da seleção, guarda a formação, as posições arrastadas e os 11 da seleção para as próximas partidas, e a aba Seleções mostra esse time. Se um dos 11 sair ou se machucar, só a vaga dele muda. A tática, as finanças e a tabela do clube não mudam.
+- Convocados do seu clube pela seleção que você treina voltam com o que fizeram nas partidas que você jogou: jogos, gols, assistências, nota, energia e lesão, com a mesma recuperação e a mesma duração de lesão do clube. O cansaço passa de uma rodada para a outra, e quem se machuca fica fora do resto da janela. Cartões não geram suspensão. As outras seleções continuam no sorteio de antes.
+- Nomes curtos nos campinhos mantêm o sufixo: "Vini Jr." em vez de "Jr.".
+- Falha ao gravar no fechamento da Data FIFA não soma mais jogos e gols em dobro na nova tentativa.
 - Corrigido: nos pênaltis, com o seu time visitante, o placar das cobranças aparecia invertido (vale também para o clube).
 
 ### Energia dia a dia

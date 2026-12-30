@@ -15,7 +15,7 @@ import { writeFanLetter } from "./fanLetters.js";
 import { describeInjury, drawInjury } from "./injuries.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import { catchUpToMatchDay, processDay, normalizeCoachClock } from "./dayClock.js";
-import { recoverOneDay, scheduleRecovery } from "./energy.js";
+import { recoverOneDay, REST_IDLE, REST_PLAYED, scheduleRecovery } from "./energy.js";
 import {
   calculateMarketValue,
   parseGameDate,
@@ -428,7 +428,7 @@ export async function applyMatchResults(
         Number.isFinite(Number(safeFitness[p.id])) &&
         safeRatings[p.id] !== undefined;
       // O total é o de sempre, mas entra um pouco por dia até o próximo jogo (energy.js).
-      scheduleRecovery(p, currentFit, played ? 25 : 35);
+      scheduleRecovery(p, currentFit, played ? REST_PLAYED : REST_IDLE);
       updated = true;
     }
 

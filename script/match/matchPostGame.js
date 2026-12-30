@@ -666,6 +666,15 @@ export const handleMatchPostGame = async ({
       penalties: finalPenalties,
       userGoals: matchEvents?.homeGoals || [],
       oppGoals: matchEvents?.awayGoals || [],
+      // O que cada um fez em campo: vale no retorno ao clube (nationalSquads.js).
+      duty: [...homePlayedIds].map((id) => ({
+        id,
+        fitness: homeFitnessTracker?.[id],
+        rating: homePlayerRatings[id],
+        goals: (homeScorersIds || []).filter((x) => x === id).length,
+        assists: (homeAssistsIds || []).filter((x) => x === id).length,
+        injured: (homeInjuriesList || []).some((x) => x.id === id),
+      })),
     });
   } else {
     await applyMatchResults(
