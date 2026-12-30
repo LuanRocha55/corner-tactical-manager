@@ -1,7 +1,7 @@
 // Contas da Prancheta, sem DOM. Tudo que a tela mostra de força sai das mesmas funções da
 // partida (calculateMatchPowers e slotEfficiency): aqui não há regra de jogo própria.
-import { calculateMatchPowers } from "../simulation/simTactics.js";
-import { slotEfficiency, getRole, normalizePos } from "../match/matchTactics.js";
+import { calculateMatchPowers, STYLE_STAMINA_DRAIN } from "../simulation/simTactics.js";
+import { slotEfficiency, getRole, normalizePos, getTacticsModifiers } from "../match/matchTactics.js";
 import { getEfootballPosition } from "./pitchTactics.js";
 import { getEffectiveOvr, getFormMatchFactor } from "../core/appUtils.js";
 import { positionLine } from "../core/squadGroups.js";
@@ -20,7 +20,7 @@ export const ovrAt = (p, zone) => Math.round(getEffectiveOvr(p) * fitAt(p, zone)
 export const physicalFactor = (p) => 0.5 + Math.max(5, energyOf(p)) / 200;
 export const formFactor = (p) => getFormMatchFactor(p?.form);
 
-/** Pé certo na defesa (o motor dá +1,5% de defesa e +2% de controle); null onde o pé não conta. */
+/** Pé certo na defesa (o motor dá +1,5% de defesa e +2% de meio); null onde o pé não conta. */
 export function footFits(p, zone) {
   const left = zone === "ZE" || zone === "LE";
   const right = zone === "ZD" || zone === "LD";
@@ -88,12 +88,47 @@ export function boardAlerts(xi, slots) {
   return list.sort((a, b) => a.rank - b.rank);
 }
 
+/** Chances dos dois lados e cansaço, com formação, estilo, postura, pressão e ritmo juntos. */
+export function boardTempo(powers, style, tactics) {
+  const mods = getTacticsModifiers(tactics);
+  return {
+    own: powers.chanceMod * mods.ownChance,
+    rival: powers.awayChanceMod * mods.oppChance,
+    drain: (STYLE_STAMINA_DRAIN[style] ?? 1) * mods.staminaDrain,
+  };
+}
+
+/** Estrelas na liga: 3 é a média dos outros clubes e cada meia estrela vale 1,5 de OVR. */
+export function leagueStars(teamOvr, leagueOvr) {
+  if (!(teamOvr > 0) || !(leagueOvr > 0)) return null;
+  return Math.max(0.5, Math.min(5, 3 + Math.round((teamOvr - leagueOvr) / 1.5) * 0.5));
+}
+
+const outfieldStat = {
+  VEL: (s) => s.vel ?? s.spd ?? s.pac,
+  FIN: (s) => s.fin ?? s.sho,
+  PAS: (s) => s.pas,
+  DRI: (s) => s.dri,
+  DEF: (s) => s.def ?? s.mar,
+  FÍS: (s) => s.fis ?? s.phy,
+};
+
+/** Média de cada atributo dos titulares de linha, para o radar. */
+export function teamAttributes(xi, slots) {
+  const field = xi.filter((p, i) => p && roleOf(zoneOf(slots[i])) !== "gk");
+  if (!field.length) return [];
+  return Object.entries(outfieldStat).map(([label, read]) => ({
+    label,
+    val: Math.round(field.reduce((sum, p) => sum + (Number(read(p.stats || {})) || 50), 0) / field.length),
+  }));
+}
+
 /** Bônus de estilo e de formação, como o motor aplica; `on` diz se está valendo. */
 export function boardModifiers(powers, style) {
   const { counts, avgSpeed } = powers;
   const have = (n, one, many) => `Você tem ${n} ${n === 1 ? one : many} neste desenho.`;
   const list = [];
-  if (style === "possession") list.push({ text: "Posse: controle +30%", on: true });
+  if (style === "possession") list.push({ text: "Posse: meio +30%", on: true });
   if (style === "contra ataque") {
     list.push({ text: "Contra-ataque: defesa +15% e ataque +8%", on: true });
     list.push({
@@ -106,7 +141,7 @@ export function boardModifiers(powers, style) {
   if (style === "retranca") list.push({ text: "Retranca: defesa +25%, ataque −22%", on: true });
   list.push({ text: "2+ volantes: defesa +8%", on: counts.vol >= 2, why: have(counts.vol, "volante", "volantes") });
   list.push({ text: "3+ atacantes: chances +8%", on: counts.atk >= 3, why: have(counts.atk, "atacante", "atacantes") });
-  list.push({ text: "4+ meias: controle +10%", on: counts.mid >= 4, why: have(counts.mid, "meia", "meias") });
+  list.push({ text: "4+ meias: meio +10%", on: counts.mid >= 4, why: have(counts.mid, "meia", "meias") });
   return list;
 }
 

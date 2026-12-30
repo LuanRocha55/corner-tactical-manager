@@ -1746,6 +1746,14 @@ function teamStrength(data, t, fallback = 75) {
   return (t.ovr || fallback) + (data.rosterShift?.byClub?.[t.id] || 0);
 }
 
+/** Força média dos outros clubes da divisão do usuário; null sem liga. */
+export function leagueRivalsOvr(data) {
+  const table = data?.divisions?.map((d) => d.table || []).find((t) => t.some((c) => c.isUser)) || [];
+  const rivals = table.filter((c) => !c.isUser);
+  if (!rivals.length) return null;
+  return rivals.reduce((sum, c) => sum + teamStrength(data, c), 0) / rivals.length;
+}
+
 function buildTeamOvrMap(data) {
   const map = new Map();
   data.continentalCup?.teams?.forEach((t) => map.set(t.id, teamStrength(data, t)));

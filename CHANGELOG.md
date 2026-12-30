@@ -15,6 +15,9 @@
 - Arrastar mostra onde o jogador rende. *Arrumar* desfaz o desenho, *Salvar como tática* cria uma sua, e trocar de formação guarda o desenho de cada uma.
 - Tocar num reserva com um titular escolhido compara os dois antes da troca. Suspenso ou lesionado mostra quem pode subir do Time B.
 - O estilo de jogo é escolhido na Prancheta e vale desde o apito.
+- Postura, pressão e ritmo também são escolhidos na Prancheta, ficam salvos na carreira e valem desde o apito. Trocar no Banco vale só naquele jogo. Os avisos apontam combinações que se contradizem.
+- Força em quatro setores (Gol, Defesa, Meio e Ataque) e estrelas *na liga*, com meias: 3 é a média dos outros clubes da divisão e cada meia estrela vale 1,5 de OVR.
+- Sem jogador escolhido, a coluna da direita mostra o radar do time e os bônus de estilo e formação.
 - *Auto-escalar* preenche a vaga sem especialista com quem mais rende nela.
 - A energia mostrada e usada na força do time é a prevista para o dia do jogo.
 - Corrigido: vaga arrastada até a borda do campo contava como meio de campo.

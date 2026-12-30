@@ -86,6 +86,12 @@ export function uiIcon(name, size = 14, extraClass = "") {
   return `<svg class="${cls}" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${path}</svg>`;
 }
 
+/** Cinco estrelas com meias: a fileira cheia é cortada na largura do valor. */
+export function starRow(value, size = 13) {
+  const row = (name) => uiIcon(name, size).repeat(5);
+  return `<span class="star-row" role="img" aria-label="${String(value).replace(".", ",")} de 5 estrelas"><span>${row("star-outline")}</span><span class="on" style="width:${value * 20}%">${row("star")}</span></span>`;
+}
+
 export function getCompetitionLogoHTML(name, size = 24) {
   const info = getLeagueInfo(name);
   const norm = (name || "").toLowerCase();
