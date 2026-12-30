@@ -151,57 +151,6 @@
   content: "▼";
 }
 
-/* Cards de Destaques (Highlights) */
-.highlight-card {
-  background: var(--surface-2);
-  padding: 14px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  box-shadow: var(--specular);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  transition: var(--transition);
-  cursor: pointer;
-}
-
-.highlight-card[role="button"]:hover {
-  border-color: var(--accent);
-  background: var(--surface-3);
-  transform: translateY(-2px);
-  box-shadow: var(--specular), 0 8px 20px rgba(16, 229, 140, 0.12);
-}
-
-.highlight-card-title {
-  font-size: 0.7rem;
-  color: var(--text-dim);
-  font-weight: 800;
-  margin-bottom: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.highlight-card-name {
-  font-size: 0.85rem;
-  color: var(--text);
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.highlight-card-val {
-  font-family: var(--font-display);
-  font-size: 1.65rem;
-  font-weight: 900;
-  color: var(--accent);
-  margin-top: 4px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
 /* ========================================================= */
 /* Estilos da Simulação de Partida                           */
 /* ========================================================= */
@@ -382,71 +331,6 @@
 
 .roster-table-wrap .roster-table {
   min-width: 780px;
-}
-
-#tableView {
-  padding: 14px 12px;
-}
-
-#tableView .roster-table-wrap .roster-table {
-  min-width: 0;
-  width: 100%;
-}
-
-#tableView .roster-table th {
-  padding: 9px 5px;
-  font-size: 0.7rem;
-  white-space: nowrap;
-  letter-spacing: 0.03em;
-}
-
-/* Toda linha tem a mesma altura: nada quebra em duas linhas. */
-#tableView .roster-table td {
-  height: 50px;
-  padding: 4px 5px;
-  font-size: 0.78rem;
-  white-space: nowrap;
-}
-
-#tableView .roster-table .pos-badge-table {
-  padding: 3px 5px;
-  min-width: 30px;
-  font-size: 0.7rem;
-}
-
-#tableView .roster-table .roster-name-cell strong {
-  display: inline-block;
-  font-size: 0.84rem;
-  max-width: 148px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: middle;
-}
-
-#tableView .roster-table .roster-nat-chip {
-  max-width: 112px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-#tableView .roster-table .roster-group-cell {
-  white-space: nowrap;
-  text-align: center;
-  padding: 4px 6px;
-}
-
-#tableView .roster-table .group-toggle-btn {
-  min-width: 104px;
-  min-height: 40px;
-  padding: 8px 14px;
-  font-size: 0.8rem;
-  font-weight: 800;
-}
-
-#tableView .roster-table .roster-value-cell {
-  white-space: nowrap;
 }
 
 .inbox-layout {
@@ -1560,18 +1444,6 @@
   font-weight: 900;
   margin-left: 4px;
   box-shadow: 0 0 10px rgba(16, 229, 140, 0.45);
-}
-
-/* Notebook: as 15 colunas do Elenco cabem sem empurrar "Grupo" para fora. */
-@media (max-width: 1440px) {
-  #tableView .roster-table th,
-  #tableView .roster-table td {
-    padding-left: 3px;
-    padding-right: 3px;
-  }
-  #tableView .roster-table th {
-    letter-spacing: 0;
-  }
 }
 
 /* Escala única (script/ui/uiScale.js): estas telas crescem na mesma proporção da janela

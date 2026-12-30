@@ -39,7 +39,7 @@ import { escapeHtml, getEffectiveOvr } from "../core/appUtils.js";
 import { eligibleStarters } from "../core/squadGroups.js";
 import { initEditorEvents } from "../player/playerEditor.js";
 import {
-  initTableEvents,
+  initTableEvents, resetSquadTable,
 } from "./uiTableView.js";
 import { initLeagueEvents } from "../league/leagueMain.js";
 import { Storage } from "../core/appStorage.js";
@@ -415,12 +415,9 @@ async function syncSaveUIState() {
     }
   }
 
-  ["tableSearchInput", "tablePosFilter"].forEach(
-    (id) => {
-      const el = document.getElementById(id);
-      if (el) el.value = "";
-    },
-  );
+  const search = document.getElementById("tableSearchInput");
+  if (search) search.value = "";
+  resetSquadTable();
   resetMarketView();
 
   resetTrainingSlots();

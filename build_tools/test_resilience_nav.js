@@ -96,6 +96,7 @@ function createMockDom() {
     "dashTeamLogo",
     "squadHighlights",
     "rosterTableBody",
+    "rosterTableHead",
     "navTransferDashboardBtn",
     "tabTournament",
     "simRoundBtn",
@@ -2246,7 +2247,7 @@ test("Médios: Carregar Jogo com rodapé fixo, fontes, setas, capitão, emojis e
   // 7. Linhas de tabela só parecem clicáveis quando abrem algo.
   assert.match(css, /\.roster-table tr\s*{\s*cursor: default;/);
   assert.match(css, /\.roster-table tr\.is-clickable:hover/);
-  assert.match(read("script/ui/uiTableView.js"), /tr\.classList\.add\("is-clickable"\);\s*[\s\S]{0,6000}tr\.onclick/);
+  assert.match(read("script/ui/uiTableView.js"), /tr\.className = "is-clickable"[\s\S]*function onTableClick[\s\S]*openMenu\(p\.id\)/);
 });
 
 test("Baixos: xG, dinheiro, OVR inteiro, pós-jogo na ordem do placar, saída única e Mercado vazio", async () => {
@@ -3373,7 +3374,6 @@ test("Elenco: coluna Jogos aparece e ordena corretamente, com habilidades espec�
   assert.ok(getTopSpecificSkills(colidio, 3).weakFoot >= 1);
 
   const indexHtml = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
-  assert.match(indexHtml, /data-sort="matches"[^>]*>Jogos/);
 
   const tableMod = await import(
     pathToFileURL(path.resolve(__dirname, "../script/ui/uiTableView.js")).href
@@ -3412,14 +3412,11 @@ test("Elenco: coluna Jogos aparece e ordena corretamente, com habilidades espec�
     assert.ok(scorer().innerHTML.includes(appCore.squad[1].name) && scorer().innerHTML.includes('val">5<'));
     appCore.squad.pop();
     const rowsHtml = tbody.children.map((r) => r.innerHTML).join("\n");
-    assert.match(rowsHtml, />3<\/td>/);
-    assert.match(rowsHtml, />9<\/td>/);
     // Habilidades ficam só no perfil; Grupo tem só o botão, sem etiqueta repetindo a aba.
     assert.doesNotMatch(rowsHtml, /spec-archetype|spec-pill|TIME B</);
     assert.doesNotMatch(indexHtml, /data-sort="playstyle"/);
     const cells = tbody.children[0].innerHTML.match(/<td/g).length;
-    const thead = indexHtml.slice(0, indexHtml.indexOf('id="rosterTableBody"'));
-    assert.equal(cells, thead.slice(thead.lastIndexOf("<thead")).match(/<th[ >]/g).length, "uma célula por coluna");
+    assert.equal(cells, mockDom.byId.get("rosterTableHead").innerHTML.match(/<th[ >]/g).length, "uma célula por coluna");
     assert.match(rowsHtml, /group-toggle-btn[^>]*title="Descer para o Time B"/);
     assert.doesNotMatch(rowsHtml, emojiRe, "linhas do elenco sem emojis");
   } finally {

@@ -470,7 +470,10 @@ export async function applyMatchResults(
   });
 
   // Quem começou o jogo: conta titular e duplas (só registro, partnerships.js).
-  if (!advanceCareerOnly && options?.starterIds) recordStarters(squad, options.starterIds, compType);
+  if (!advanceCareerOnly && options?.starterIds) {
+    const playedIds = squad.filter((p) => p && safeRatings[p.id] !== undefined).map((p) => p.id);
+    recordStarters(squad, options.starterIds, compType, playedIds);
+  }
 
   safeScorers.forEach((id) => {
     let p = squadMap.get(id);
@@ -999,6 +1002,7 @@ function rolloverPlayer(p, nextYear, savedDate, messages) {
 
   p.matchesPlayed = 0;
   p.starts = 0;
+  p.benchGames = 0;
   p.sumRatings = 0;
   p.avgRating = 0;
   p.goals = 0;

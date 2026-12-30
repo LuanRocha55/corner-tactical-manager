@@ -2,6 +2,7 @@
  * Jogos como titular e jogos por dupla. Só registro: nada aqui muda força nem partida.
  *
  * - `starts` e `compStats[comp].starts`: temporada atual, zerados na virada como `matchesPlayed`.
+ * - `benchGames`: jogos da temporada em que entrou vindo do banco.
  * - `pairGames`: { [id do companheiro]: jogos em que os dois começaram juntos }, na carreira toda.
  * - `foundingSquad`: já estava no elenco quando o registro começou (quem chega depois não tem).
  *
@@ -44,10 +45,14 @@ export function movePartnerId(squad, player, newId) {
   player.id = newId;
 }
 
-/** Registra os 11 que começaram um jogo do clube. */
-export function recordStarters(squad, starterIds, compType) {
+/** Registra os 11 que começaram um jogo do clube e quem entrou depois (`playedIds` traz todos). */
+export function recordStarters(squad, starterIds, compType, playedIds = []) {
   markFoundingSquad(squad);
   const ids = new Set(starterIds || []);
+  const played = new Set(playedIds);
+  (squad || []).filter((p) => p && played.has(p.id) && !ids.has(p.id)).forEach((p) => {
+    p.benchGames = (Number(p.benchGames) || 0) + 1;
+  });
   const starters = (squad || []).filter((p) => p && ids.has(p.id));
   starters.forEach((p) => {
     p.starts = (Number(p.starts) || 0) + 1;
@@ -64,6 +69,6 @@ export function recordStarters(squad, starterIds, compType) {
 
 /** Cópia do jogador sem o que só valia no elenco de antes. */
 export function withoutPartnerships(player) {
-  const { starts, pairGames, foundingSquad, ...rest } = player;
+  const { starts, benchGames, pairGames, foundingSquad, ...rest } = player;
   return rest;
 }
