@@ -119,65 +119,6 @@
   text-align: center;
 }
 
-/* Reserve Items (Bench) */
-.reserve-item-header {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  align-items: center;
-  position: relative;
-}
-.reserve-item-pos {
-  font-size: 0.7rem;
-  background: var(--surface-3);
-  color: var(--text);
-  padding: 2px 5px;
-  border-radius: 5px;
-  border: 1px solid var(--border-strong);
-  font-weight: 800;
-}
-.reserve-item-rating-container {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.reserve-item-rating {
-  color: #03150e;
-  font-family: var(--font-display);
-  font-size: 0.82rem;
-  font-weight: 900;
-  padding: 2px 6px;
-  border-radius: 5px;
-  font-variant-numeric: tabular-nums;
-}
-.reserve-item-name {
-  margin-top: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-  width: 100%;
-}
-.reserve-item-fitness-bg {
-  width: 90%;
-  height: 5px;
-  background: rgba(2, 6, 23, 0.75);
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  border-radius: 999px;
-  overflow: hidden;
-  margin: 6px auto;
-}
-.reserve-item-fitness-fill {
-  height: 100%;
-  border-radius: 999px;
-  transition: width 0.3s ease;
-}
-.reserve-item-footer {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  margin-top: 2px;
-}
-
 /* ==========================================================================
    CLASSES UTILITÁRIAS E DE ESTRUTURA
    ========================================================================== */
@@ -586,21 +527,6 @@
 .nav-tabs button {
   margin-top: 0;
   flex: 1;
-}
-.tactic-title {
-  margin-top: 22px;
-  margin-bottom: 10px;
-}
-.tactic-btn-grid {
-  margin-top: 10px;
-}
-.btn-sim-sidebar {
-  margin-top: 15px;
-  font-weight: 800;
-  width: 100%;
-  color: #03150e;
-  padding: 13px;
-  font-size: 0.95rem;
 }
 
 /* View do Jogador (Edição e Stats) */
@@ -1598,5 +1524,44 @@
   .save-slot-card {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+/* Controles deslizantes (range) */
+input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  background: transparent;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 16px;
+  width: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  margin-top: -6px;
+  box-shadow: 0 0 12px var(--accent-glow);
+  border: 2px solid #060911;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 4px;
+  cursor: pointer;
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+}
+
+@media (max-width: 900px) {
+  .main-app-container {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .app-body {
+    flex-direction: column;
+    overflow: visible;
   }
 }

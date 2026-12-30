@@ -1,5 +1,6 @@
 import { getEfootballPosition } from "../tactics/pitchTactics.js";
 import { getFormMatchFactor } from "../core/appUtils.js";
+import { slotEfficiency } from "../match/matchTactics.js";
 
 export function getTacticalPositions(formation, customFormations = null, strict = false) {
   if (
@@ -7,10 +8,12 @@ export function getTacticalPositions(formation, customFormations = null, strict 
     Array.isArray(customFormations[formation]) &&
     customFormations[formation].length === 11
   ) {
+    // 0 é a borda do campo, não falta de valor: antes a vaga ia para o meio.
+    const coord = (v) => (v == null || !Number.isFinite(Number(v)) ? 50 : Number(v));
     return customFormations[formation].map((slot) => ({
-      x: Number(slot.l) || 50,
-      y: Number(slot.t) || 50,
-      pos: getEfootballPosition(Number(slot.t) || 50, Number(slot.l) || 50),
+      x: coord(slot.l),
+      y: coord(slot.t),
+      pos: getEfootballPosition(coord(slot.t), coord(slot.l)),
     }));
   }
 
@@ -515,17 +518,7 @@ export function calculateMatchPowers(
     const slot = tacticalPos[i] || { pos: "MC" };
     const normSlot = normalizePos(slot.pos);
     const slotRole = getRole(normSlot);
-    const normApt = (p.aptitude || ["MC"]).map(normalizePos);
-    const playerRole = getRole(normApt[0] || "MC");
-
-    let efficiency = 0.65;
-    if (normApt.includes(normSlot)) {
-      efficiency = 1.0;
-    } else if (slotRole === "gk" || playerRole === "gk") {
-      efficiency = 0.35;
-    } else if (slotRole === playerRole) {
-      efficiency = 0.85;
-    }
+    const { efficiency } = slotEfficiency(p, normSlot);
 
     const s = p.stats || {};
     const baseFin = s.fin ?? s.sho ?? 50;
@@ -596,6 +589,10 @@ export function calculateMatchPowers(
   let def = (defCount > 0 ? defSum / defCount : 50) * manpowerFactor;
   let control = (ctrlCount > 0 ? ctrlSum / ctrlCount : 50) * manpowerFactor;
 
+  // Sem estilo nem bônus de formação: a Prancheta mostra os dois.
+  const base = { atk, def, control };
+  const avgSpeed = speedSum / (counts.atk || 1);
+
   let chanceMod = 1.0;
   let awayChanceMod = 1.0;
 
@@ -616,7 +613,6 @@ export function calculateMatchPowers(
   } else if (currentPlaystyle === "contra ataque") {
     def *= 1.15;
     atk *= 1.08;
-    const avgSpeed = speedSum / (counts.atk || 1);
     if (avgSpeed > 75) chanceMod = 1.25;
   }
 
@@ -630,5 +626,55 @@ export function calculateMatchPowers(
     control,
     chanceMod,
     awayChanceMod,
+    base,
+    counts,
+    avgSpeed,
   };
+}
+
+/** Quanto cada estilo cansa o time em relação ao normal. */
+export const STYLE_STAMINA_DRAIN = Object.freeze({
+  "contra ataque": 0.85,
+  "ataque total": 1.45,
+  retranca: 0.65,
+});
+
+/** Nome de cada estilo de jogo na tela. */
+export const PLAYSTYLE_LABELS = {
+  possession: "Posse",
+  "contra ataque": "Contra-ataque",
+  "ataque total": "Ataque total",
+  retranca: "Retranca",
+};
+
+// Vantagem do mando na leitura do confronto, em OVR (a mesma do favoritismo do pré-jogo).
+const RIVAL_HOME_EDGE = 2;
+
+/**
+ * Estilo de jogo do rival, sem sorteio: sai do confronto. Bem mais fraco, fecha-se
+ * (Retranca); bem mais forte, vai para cima (Ataque total). No meio-termo joga do
+ * jeito do elenco: atacantes mais fortes que o meio pedem Contra-ataque, senão Posse.
+ */
+export function rivalPlaystyle(rivalXI, userXI, { rivalAtHome = false } = {}) {
+  const avg = (list) => {
+    const on = (list || []).filter(Boolean);
+    return on.length ? on.reduce((sum, p) => sum + getPlayerOvr(p), 0) / on.length : 0;
+  };
+  const diff = avg(rivalXI) - avg(userXI) + (rivalAtHome ? RIVAL_HOME_EDGE : -RIVAL_HOME_EDGE);
+  if (diff <= -7) return "retranca";
+  if (diff >= 7) return "ataque total";
+  const roleAvg = (role) => avg((rivalXI || []).filter((p) => p && getRole(p.aptitude?.[0] || "MC") === role));
+  if (diff < -2) return "contra ataque";
+  return roleAvg("atk") > roleAvg("mid") ? "contra ataque" : "possession";
+}
+
+/**
+ * Como o rival entra em campo: formação pelas posições dos 11, a ordem deles nas vagas
+ * (índices em `rivalXI`, que não muda de ordem) e o estilo. Usado no pré-jogo e na partida.
+ */
+export function rivalPlan(rivalXI, userXI, options) {
+  const list = (rivalXI || []).filter(Boolean);
+  const formation = inferFormation(list);
+  const order = smartAssignToSlots(list, formation).map((p) => (rivalXI || []).indexOf(p));
+  return { formation, order, style: rivalPlaystyle(list, userXI, options) };
 }

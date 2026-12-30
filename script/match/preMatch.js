@@ -6,7 +6,7 @@ import { Storage } from "../core/appStorage.js";
 import { getNextUserFixture, getNationalCupName, buildUserSeasonSchedule } from "../league/leagueMain.js";
 import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 import { loadOpponentData } from "./matchEngine.js";
-import { getTacticalPositions, startingElevenFor, smartAssignToSlots, inferFormation } from "../simulation/simTactics.js";
+import { getTacticalPositions, startingElevenFor, smartAssignToSlots, inferFormation, rivalPlan, PLAYSTYLE_LABELS } from "../simulation/simTactics.js";
 export { inferFormation };
 import { fifaEventOf } from "../international/fifaWindow.js";
 import { matchDayOf } from "../core/dayClock.js";
@@ -209,7 +209,7 @@ export function teamColHtml(t) {
   const best = t.xi.reduce((a, p) => (ovrOf(p, t.side) > ovrOf(a, t.side) ? p : a), t.xi[0]);
   const avg = t.xi.length ? Math.round(t.xi.reduce((s, p) => s + ovrOf(p, t.side), 0) / t.xi.length) : 0;
   const alerts = t.alerts?.length ? `<div><h4 class="mx-h4">Antes de começar</h4><div class="mx-alr">${t.alerts.map((a) => `<div><i></i>${escapeHtml(a)}</div>`).join("")}</div></div>` : "";
-  return `<div class="mx-id"><span class="mx-crest">${t.nation ? getNationCrestHTML(t.nation, 56) : getTeamLogoHTML(t.name, "", 56)}</span><div><h2 title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</h2><small>${t.role}</small>${t.side === "user" ? `<span class="mx-mine">${t.nation ? "SUA SELEÇÃO" : "SEU TIME"}</span>` : ""}</div><span class="mx-fm">${escapeHtml(t.formation)}</span></div>
+  return `<div class="mx-id"><span class="mx-crest">${t.nation ? getNationCrestHTML(t.nation, 56) : getTeamLogoHTML(t.name, "", 56)}</span><div><h2 title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</h2><small>${t.role}${PLAYSTYLE_LABELS[t.style] ? ` · ${PLAYSTYLE_LABELS[t.style]}` : ""}</small>${t.side === "user" ? `<span class="mx-mine">${t.nation ? "SUA SELEÇÃO" : "SEU TIME"}</span>` : ""}</div><span class="mx-fm">${escapeHtml(t.formation)}</span></div>
 <div class="mx-kvs"><div class="mx-kv"><span>OVR médio</span><b>${avg}</b></div><div class="mx-kv"><span>Destaque</span><b class="sm">${best ? `${escapeHtml(formatPitchShortName(best.name))} · ${ovrOf(best, t.side)}` : "—"}</b></div><div class="mx-kv"><span>Técnico</span><b class="sm${t.coach ? "" : " na"}">${escapeHtml(t.coach || "—")}</b></div><div class="mx-kv"><span>${t.nation ? "Ranking FIFA" : `Posição${t.pos ? "" : "<small>sem jogos na temporada</small>"}`}</span><b${t.pos ? "" : ' class="na"'}>${t.pos ? `${t.pos}º` : "—"}</b></div></div>
 ${alerts}${formHtml(t.results)}${outsHtml(t.squad)}`;
 }
@@ -278,11 +278,13 @@ export async function openNationalPreMatch(ctx, coachInfo, onStart) {
 async function showPreMatch({ coachInfo, fixture, opponent, formation, userName, homeXI, board = formations, squadList, user, opp, onAdjust, onStart }) {
   const national = Boolean(user.nation);
   const homeSlots = getTacticalPositions(formation, board);
-  const oppFormation = inferFormation(opponent.squad);
+  const left = fixture.isUserHome;
+  // O mesmo plano que a partida usa para o rival: formação, vagas e estilo.
+  const rival = rivalPlan((opponent.squad || []).slice(0, 11), homeXI, { rivalAtHome: !left });
+  const oppFormation = rival.formation;
   const oppXI = smartAssignToSlots(opponent.squad || [], oppFormation);
   const oppSlots = getTacticalPositions(oppFormation);
 
-  const left = fixture.isUserHome;
   const [homeName, awayName] = left ? [userName, opponent.name] : [opponent.name, userName];
   const band = document.getElementById("preMatchBand");
   if (band) {
@@ -305,11 +307,11 @@ async function showPreMatch({ coachInfo, fixture, opponent, formation, userName,
     ...userXI.filter((p) => Number(p.yellowCards) === 2).map((p) => `${formatPitchShortName(p.name)} pendurado com 2 amarelos`),
   ].filter(Boolean);
   const userTeam = {
-    side: "user", name: userName, role: left ? "Mandante" : "Visitante", formation, xi: userXI,
+    side: "user", name: userName, role: left ? "Mandante" : "Visitante", formation, style: coachInfo?.playstyle || "possession", xi: userXI,
     coach: coachInfo?.name || "", alerts, squad: squadList, ...user,
   };
   const oppTeam = {
-    side: "opp", name: opponent.name, role: left ? "Visitante" : "Mandante", formation: oppFormation, xi: oppXI.filter(Boolean),
+    side: "opp", name: opponent.name, role: left ? "Visitante" : "Mandante", formation: oppFormation, style: rival.style, xi: oppXI.filter(Boolean),
     coach: opponent.coach || "", alerts: [], squad: opponent.squad, ...opp,
   };
   const homeCol = document.getElementById("preMatchHomeCol");

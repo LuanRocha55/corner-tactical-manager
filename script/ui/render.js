@@ -1,41 +1,22 @@
 import { dbgToast } from "./uiUtils.js";
-import { highlightZones, clearZones } from "./zones.js";
+import { renderBoard } from "./boardView.js";
 // switchMainView is accessed via window.switchMainView to avoid circular dependency with views.js
-import { initDragAndDrop, consumeSuppressClick } from "./dragDrop.js";
 import {
   renderPosPill,
-  displayPositionIndex,
   renderOvrBadge,
   formatOvr,
   renderStaminaBar,
-  renderLineupCard,
   renderMatchNoteBadge,
   renderDetailedSkillsGrid,
   getPlayerArchetype,
   resolvePlayerDetailedSkills,
 } from "./cardComponents.js";
-import {
-  squad,
-  formations,
-  performSwap,
-  ensureCaptain,
-  formatAcademyPotential,
-  saveToLocal,
-} from "../core/appCore.js";
-import {
-  getEfootballPosition,
-  checkPositionFit,
-  swapTitulares,
-  toVisualPitchCoords,
-} from "../tactics/pitchTactics.js";
+import { squad, ensureCaptain, formatAcademyPotential, saveToLocal } from "../core/appCore.js";
 import {
   getRatingColor,
   getMatchNoteColor,
-  getStarsHTML,
   uiIcon,
   getFormHTML,
-  getMatchStatusHTML,
-  drawRadar,
   normalizeTeamName,
   getTeamLogoHTML,
   getFlag,
@@ -43,19 +24,12 @@ import {
 import { showCustomModal } from "./uiModal.js";
 import { buildConversations, countUnread } from "./inboxThreads.js";
 import { backButtonHtml } from "./backNav.js";
-import { eligibleStarters } from "../core/squadGroups.js";
 import { getTrainingMultiplier, getTransferAllowance } from "../core/clubMood.js";
 
 import { getBackTarget } from "./views.js";
 import { openMenu } from "../player/playerEditor.js";
 import { isTableView, renderTable } from "./uiTableView.js";
 import { Storage } from "../core/appStorage.js";
-import {
-  showOnlyFitPlayers,
-  isSwapMode,
-  swapSelectedPlayerId,
-  setSwapSelectedPlayer,
-} from "./state.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "./teams.js";
 import {
   formatMoney,
@@ -68,17 +42,13 @@ import {
   escapeHtml,
   isGoalkeeper,
   getEffectiveOvr,
-  normalizeStr,
 } from "../core/appUtils.js";
-import { getSeasonWeek } from "../core/fifaCalendar.js";
 import { fifaEventOf } from "../international/fifaWindow.js";
 import { matchDayOf } from "../core/dayClock.js";
 import { matchDayEnergy } from "../core/energy.js";
 import { getNextUserFixture } from "../league/leagueCore.js";
 import {
-  formatTacticalStylePt,
   formatNationalityPt,
-  formatPlaystylePt,
   formatPlayerPlaystylesPt,
   porCompeticao,
   validoPorCompeticao,
@@ -149,296 +119,21 @@ export async function render() {
 
   ensureCaptain();
 
-  const formatName =
-    document.getElementById("formationSelect")?.value || "4-3-3";
-  const format =
-    formations[formatName] ||
-    formations["4-3-3"] ||
-    Object.values(formations)[0];
-
-  const eligibleTitulares = eligibleStarters(squad);
-  const titulares = [];
-  for (let i = 0; i < 11; i++) {
-    titulares.push(eligibleTitulares[i] || null);
-  }
-
-  const reservas = squad
-    .slice(11)
-    .filter((p) => p !== null && p !== undefined && p.group !== "B");
-  const benchSortValue = document.getElementById("benchSortSelect")?.value || "rating";
-
-  // 1. Limpa o campo e reconstroi com grid-cells (necessário para highlightZones)
-  const pitch = document.getElementById("pitch");
-  if (pitch) {
-    const GRID_POSITIONS = [
-      ["GOL", "LE", "LE", "ME", "ME", "PE", "PE"],
-      ["GOL", "ZE", "VOL", "MC", "MEI", "SA", "CA"],
-      ["GOL", "ZD", "VOL", "MC", "MEI", "SA", "CA"],
-      ["GOL", "LD", "LD", "MD", "MD", "PD", "PD"],
-    ];
-
-    // Lógica para unir blocos da mesma posição (Grid Spanning)
-    const cells = [];
-    const visited = Array.from({ length: 4 }, () => Array(7).fill(false));
-
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 7; c++) {
-        if (visited[r][c]) continue;
-        const pos = GRID_POSITIONS[r][c];
-
-        // 1. Calcula a largura (span horizontal)
-        let w = 0;
-        while (
-          c + w < 7 &&
-          GRID_POSITIONS[r][c + w] === pos &&
-          !visited[r][c + w]
-        )
-          w++;
-
-        // 2. Calcula a altura (span vertical) para essa largura
-        let h = 0;
-        while (r + h < 4) {
-          let rowMatch = true;
-          for (let i = 0; i < w; i++) {
-            if (GRID_POSITIONS[r + h][c + i] !== pos || visited[r + h][c + i]) {
-              rowMatch = false;
-              break;
-            }
-          }
-          if (!rowMatch) break;
-          h++;
-        }
-
-        // Marcar como visitado
-        for (let i = 0; i < h; i++) {
-          for (let j = 0; j < w; j++) {
-            visited[r + i][c + j] = true;
-          }
-        }
-
-        cells.push({ pos, r: r + 1, c: c + 1, h, w });
-      }
-    }
-
-    const gridCellsHTML = cells
-      .map(
-        (cell) =>
-          `<div class="grid-cell" data-pos="${cell.pos}" style="grid-row: ${cell.r} / span ${cell.h}; grid-column: ${cell.c} / span ${cell.w};">${cell.pos}</div>`,
-      )
-      .join("");
-
-    pitch.innerHTML = `
-      <div class="pitch-grid">${gridCellsHTML}</div>
-      <div class="pitch-lines">
-        <div class="half-way-line"></div>
-        <div class="center-circle"></div>
-        <div class="center-spot"></div>
-        <div class="penalty-box left"><div class="goal-box"></div></div>
-        <div class="penalty-box right"><div class="goal-box"></div></div>
-      </div>
-      <svg id="chemistryLines" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1;"></svg>
-    `;
-    clearZones();
-    pitch.classList.toggle("swap-mode-active", isSwapMode);
-  }
-  const benchListEl = document.getElementById("benchList");
-  if (benchListEl) {
-    benchListEl.classList.toggle("swap-mode-active", isSwapMode);
-  }
-
-  // 2. Renderiza Titulares
-  const teamStats = renderPitchPlayers(titulares, format, squad);
-
-  if (isSwapMode && swapSelectedPlayerId !== null) {
-    const selectedSwapPlayer = squad.find(
-      (x) => x && x.id === swapSelectedPlayerId,
-    );
-    if (selectedSwapPlayer) highlightZones(selectedSwapPlayer);
-  }
-
-  // 3. Atualiza UI de Estatísticas e Radar
-  const activeTitularesCount = titulares.filter(Boolean).length;
-  updateTeamStatsUI(teamStats, activeTitularesCount);
-
-  // 4. Renderiza Química
-  renderTeamChemistry(titulares, format, formatName);
-
-  // 5. Renderiza Histórico e Banco
   renderMatchHistory(data);
-  renderBench(reservas, benchSortValue);
-
-  // 6. Finalização
-  initDragAndDrop();
+  await renderBoard();
   if (isTableView) renderTable();
   if (window.lucide) window.lucide.createIcons();
 
-  // 7. Carrega logos reais
+  // Carrega logos reais
   loadBadgesLazy();
   loadLeagueLogosLazy();
 
-  // 8. Atualiza o cabeçalho fixo (data, janela, clube e próximo jogo) em qualquer
+  // Atualiza o cabeçalho fixo (data, janela, clube e próximo jogo) em qualquer
   // tela: ele fica fora do Painel. O caixa saiu do cabeçalho e mora em Finanças.
   if (document.getElementById("dashGameDate")) {
     const coach = await Storage.getCoachInfo();
     if (coach) await updateDashboardCoach(coach);
   }
-}
-
-function handleClickSwap(clickedPlayer) {
-  if (!clickedPlayer) return;
-  if (swapSelectedPlayerId === null) {
-    if (
-      clickedPlayer.status !== "titular" &&
-      (clickedPlayer.matchStatus === "red" || clickedPlayer.matchStatus === "injury")
-    ) {
-      showCustomModal(
-        "Jogadores suspensos ou machucados não podem ser escalados.",
-        "alert",
-        "btn-danger",
-      );
-      return;
-    }
-    setSwapSelectedPlayer(clickedPlayer.id);
-    render();
-    return;
-  }
-
-  if (swapSelectedPlayerId === clickedPlayer.id) {
-    setSwapSelectedPlayer(null);
-    render();
-    return;
-  }
-
-  const firstPlayer = squad.find((x) => x && x.id === swapSelectedPlayerId);
-  setSwapSelectedPlayer(null);
-  if (!firstPlayer) {
-    render();
-    return;
-  }
-
-  const firstIdx = squad.indexOf(firstPlayer);
-  const secondIdx = squad.indexOf(clickedPlayer);
-  const firstIsStarter = firstIdx !== -1 && firstIdx < 11;
-  const secondIsStarter = secondIdx !== -1 && secondIdx < 11;
-
-  if (firstIsStarter && secondIsStarter) {
-    swapTitulares(firstPlayer.id, clickedPlayer.id);
-    render();
-    return;
-  }
-
-  if (!firstIsStarter && !secondIsStarter) {
-    if (clickedPlayer.matchStatus === "red" || clickedPlayer.matchStatus === "injury") {
-      showCustomModal(
-        "Jogadores suspensos ou machucados não podem ser escalados.",
-        "alert",
-        "btn-danger",
-      );
-      return;
-    }
-    setSwapSelectedPlayer(clickedPlayer.id);
-    render();
-    return;
-  }
-
-  const starter = firstIsStarter ? firstPlayer : clickedPlayer;
-  const reserve = firstIsStarter ? clickedPlayer : firstPlayer;
-  if (reserve.matchStatus === "red" || reserve.matchStatus === "injury") {
-    showCustomModal(
-      "Jogadores suspensos ou machucados não podem ser escalados.",
-      "alert",
-      "btn-danger",
-    );
-    return;
-  }
-  performSwap(starter.id, reserve.id);
-  render();
-}
-
-export function renderBench(reservas, benchSortValue) {
-  const bench = document.getElementById("benchList");
-  if (!bench) return;
-  bench.innerHTML = "";
-
-  let reservasDisplay = reservas.filter(Boolean);
-  if (showOnlyFitPlayers) {
-    reservasDisplay = reservasDisplay.filter(
-      (p) => p.matchStatus !== "red" && p.matchStatus !== "injury",
-    );
-  }
-
-  const benchSearchTerm = normalizeStr(
-    document.getElementById("benchSearchInput")?.value || "",
-  );
-  if (benchSearchTerm) {
-    reservasDisplay = reservasDisplay.filter((p) => {
-      const posStr = (p.aptitude || []).join(" ");
-      return (
-        normalizeStr(p.name).includes(benchSearchTerm) ||
-        normalizeStr(posStr).includes(benchSearchTerm)
-      );
-    });
-  }
-
-  const getOvrVal = (p) => getEffectiveOvr(p);
-  const getPosIdx = (p) => displayPositionIndex(p?.aptitude?.[0]);
-
-  reservasDisplay.sort((a, b) => {
-    if (benchSortValue === "rating") {
-      return getOvrVal(b) - getOvrVal(a);
-    }
-    if (benchSortValue === "aptos") {
-      const aFit = a.matchStatus !== "red" && a.matchStatus !== "injury";
-      const bFit = b.matchStatus !== "red" && b.matchStatus !== "injury";
-      if (aFit !== bFit) {
-        return bFit - aFit;
-      }
-      return getOvrVal(b) - getOvrVal(a);
-    }
-    return getPosIdx(a) - getPosIdx(b) || getOvrVal(b) - getOvrVal(a);
-  });
-
-  if (reservasDisplay.length === 0) {
-    bench.innerHTML = `<div style="padding: 18px 24px; color: #888; font-size: 0.8rem; width: 100%; text-align: center;">Nenhum reserva corresponde aos filtros atuais.</div>`;
-    return;
-  }
-
-  const benchFragment = document.createDocumentFragment();
-  reservasDisplay.forEach((p) => {
-    const res = document.createElement("div");
-    const isGK = isGoalkeeper(p);
-    const pRating = getEffectiveOvr(p);
-    const swapSelClass =
-      isSwapMode && swapSelectedPlayerId === p.id ? "swap-selected" : "";
-    res.className = `reserve-item player-card ${swapSelClass}`.trim();
-    res.dataset.id = p.id;
-    res.setAttribute("tabindex", "0");
-    res.setAttribute("role", "button");
-    res.setAttribute(
-      "aria-label",
-      `${p.name}, ${p.aptitude?.[0] || "??"}, OVR ${formatOvr(pRating)}`,
-    );
-    res.innerHTML = renderLineupCard(p, {
-      pos: p.aptitude?.[0] || "??",
-      rating: pRating,
-      bench: true,
-      meta: `Nº ${p.number || "--"} | ${p.age || "--"}A | <b>${formatMoney(getPlayerMarketValue(p))}</b>`,
-    });
-    res.onclick = () => {
-      if (consumeSuppressClick()) return;
-      if (isSwapMode) handleClickSwap(p);
-      else openMenu(p.id);
-    };
-    res.onkeydown = (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        if (isSwapMode) handleClickSwap(p);
-        else openMenu(p.id);
-      }
-    };
-    benchFragment.appendChild(res);
-  });
-  bench.appendChild(benchFragment);
 }
 
 export function renderMatchHistory(data) {
@@ -709,330 +404,14 @@ export async function renderTeamStats(compFilter = "all") {
   );
 }
 
-export function renderPitchPlayers(titulares, format, squad) {
-  const pitch = document.getElementById("pitch");
-  const pitchFragment = document.createDocumentFragment();
-
-  let stats = {
-    totalRating: 0,
-    totalAge: 0,
-    fitCount: 0,
-    destrosCount: 0,
-    canhotosCount: 0,
-    ambiCount: 0,
-    estrangeirosCount: 0,
-    totalVel: 0,
-    totalFin: 0,
-    totalPas: 0,
-    totalDri: 0,
-    totalDef: 0,
-    totalFis: 0,
-    totalSta: 0,
-    outfieldCount: 0,
-    playstylesCount: {},
-  };
-
-  titulares.forEach((p, i) => {
-    if (!p || !format || !format[i]) return;
-    const { t: topPos = 50, l: leftPos = 50 } = format[i];
-    const currentZone = getEfootballPosition(topPos, leftPos);
-    const fitClass = checkPositionFit(p, currentZone);
-    const isGK = isGoalkeeper(p);
-    const pRating = getEffectiveOvr(p);
-    let displayRating = pRating;
-
-    if (fitClass === "fit-warning") {
-      displayRating =
-        isGoalkeeper(p) || currentZone === "GOL"
-          ? 1.0
-          : Math.max(1.0, pRating - 2.5);
-    }
-
-    const fitLevel = p.fitness !== undefined ? p.fitness : 100;
-    const fitColorBar =
-      fitLevel > 70
-        ? "var(--accent)"
-        : fitLevel > 40
-          ? "var(--warning)"
-          : "var(--danger)";
-    const liveStatusClass =
-      p.matchStatus === "red"
-        ? "is-suspended"
-        : p.matchStatus === "injury"
-          ? "is-injured"
-          : "";
-
-    stats.totalRating += displayRating;
-    stats.totalAge += p.age || 25;
-    if (fitClass === "fit-perfect") stats.fitCount++;
-    if (p.foot === "Canhoto") stats.canhotosCount++;
-    else if (p.foot === "Ambidestro") stats.ambiCount++;
-    else stats.destrosCount++;
-
-    if (!isGK) {
-      const s = p.stats || {};
-      stats.totalVel += s.vel || s.pac || s.spd || 50;
-      stats.totalFin += s.fin || s.sho || s.atk || 50;
-      stats.totalPas += s.pas || 50;
-      stats.totalDri += s.dri || s.atk || 50;
-      stats.totalDef += s.def || 50;
-      stats.totalFis += s.fis || s.phy || s.str || 50;
-      stats.totalSta += s.sta || s.stm || 50;
-      stats.outfieldCount++;
-    }
-
-    if (p.nationality && p.nationality !== "BR") stats.estrangeirosCount++;
-    if (p.playstyle)
-      stats.playstylesCount[p.playstyle] =
-        (stats.playstylesCount[p.playstyle] || 0) + 1;
-
-    const swapSelClass =
-      isSwapMode && swapSelectedPlayerId === p.id ? "swap-selected" : "";
-    const visualCoords = toVisualPitchCoords(topPos, leftPos);
-    const el = document.createElement("div");
-    el.className = `player player-card ${fitClass} ${liveStatusClass} ${swapSelClass}`.trim();
-    el.dataset.id = p.id;
-    el.setAttribute("tabindex", "0");
-    el.setAttribute("role", "button");
-    el.setAttribute(
-      "aria-label",
-      `${p.name}, ${currentZone}, OVR ${formatOvr(displayRating)}`,
-    );
-    el.style.cssText = `top: ${visualCoords.t}%; left: ${visualCoords.l}%;`;
-
-    el.innerHTML = renderLineupCard(p, { pos: currentZone, rating: displayRating });
-
-    el.draggable = !isSwapMode;
-    if (!isSwapMode) {
-      el.ondragstart = (e) => {
-        if (e.dataTransfer) {
-          e.dataTransfer.effectAllowed = "move";
-          e.dataTransfer.setData("playerId", p.id);
-        }
-        highlightZones(p);
-      };
-      el.ondragend = clearZones;
-    }
-    el.onclick = () => {
-      if (consumeSuppressClick()) return;
-      if (isSwapMode) handleClickSwap(p);
-      else openMenu(p.id);
-    };
-    el.onkeydown = (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        if (isSwapMode) handleClickSwap(p);
-        else openMenu(p.id);
-      }
-    };
-
-    if (!isSwapMode) {
-      // Drop zone logic for swapping
-      el.ondragover = (e) => {
-        e.preventDefault();
-        el.classList.add("drag-over-player");
-      };
-      el.ondragleave = () => el.classList.remove("drag-over-player");
-      el.ondrop = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        el.classList.remove("drag-over-player");
-        clearZones();
-        setSwapSelectedPlayer(null);
-        const draggedId = e.dataTransfer?.getData("playerId");
-        if (draggedId && draggedId !== p.id.toString()) {
-          swapTitulares(parseInt(draggedId, 10), p.id);
-          render();
-        } else {
-          const reserveId = e.dataTransfer?.getData("reserveId");
-          if (reserveId) {
-            const resPlayer = squad.find((x) => x && x.id === parseInt(reserveId, 10));
-            if (
-              resPlayer &&
-              (resPlayer.matchStatus === "red" ||
-                resPlayer.matchStatus === "injury")
-            ) {
-              showCustomModal(
-                "Jogadores suspensos ou machucados não podem ser escalados.",
-                "alert",
-                "btn-danger",
-              );
-              return;
-            }
-            performSwap(p.id, parseInt(reserveId, 10));
-            render();
-          }
-        }
-      };
-    }
-
-    pitchFragment.appendChild(el);
-  });
-  if (pitch) pitch.appendChild(pitchFragment);
-  return stats;
-}
-
-export function updateTeamStatsUI(stats, titularesCount) {
-  if (titularesCount === 0) return;
-
-  const divBy = stats.outfieldCount > 0 ? stats.outfieldCount : 1;
-  const avgStats = {
-    vel: Math.round(stats.totalVel / divBy),
-    fin: Math.round(stats.totalFin / divBy),
-    pas: Math.round(stats.totalPas / divBy),
-    dri: Math.round(stats.totalDri / divBy),
-    def: Math.round(stats.totalDef / divBy),
-    fis: Math.round(stats.totalFis / divBy),
-    sta: Math.round(stats.totalSta / divBy),
-  };
-
-  drawRadar("teamRadarChart", avgStats);
-
-  const avgRating = stats.totalRating / titularesCount;
-  const starsEl = document.getElementById("teamStars");
-  if (starsEl) starsEl.innerHTML = getStarsHTML(avgRating);
-
-  const ageEl = document.getElementById("teamAge");
-  if (ageEl) ageEl.innerText = (stats.totalAge / titularesCount).toFixed(1).replace(".", ",");
-
-  const ovrEl = document.getElementById("teamOverall");
-  if (ovrEl) {
-    // Exibe inteiro; o valor com 1 casa (o mesmo de antes) fica em data-ovr
-    // para a lógica que lê o OVR do time (uiEvents), sem mudar o resultado.
-    ovrEl.dataset.ovr = avgRating.toFixed(1);
-    ovrEl.innerText = formatOvr(avgRating);
-    ovrEl.style.color = getRatingColor(avgRating);
-  }
-
-  const fitEl = document.getElementById("teamFitness");
-  if (fitEl) {
-    fitEl.innerText = `${stats.fitCount}/${titularesCount}`;
-    fitEl.style.color =
-      stats.fitCount === titularesCount
-        ? "var(--rating-top)"
-        : stats.fitCount >= 8
-          ? "var(--rating-high)"
-          : "var(--warning)";
-  }
-
-  const footEl = document.getElementById("teamFoot");
-  if (footEl)
-    footEl.innerText = `${stats.destrosCount}D | ${stats.canhotosCount}C${stats.ambiCount > 0 ? ` | ${stats.ambiCount}A` : ""}`;
-
-  const atkEl = document.getElementById("teamAtk");
-  if (atkEl) {
-    atkEl.innerText = avgStats.fin;
-    atkEl.style.color = getRatingColor(avgStats.fin);
-  }
-
-  const defEl = document.getElementById("teamDef");
-  if (defEl) {
-    defEl.innerText = avgStats.def;
-    defEl.style.color = getRatingColor(avgStats.def);
-  }
-
-  const forEl = document.getElementById("teamForeigners");
-  if (forEl) forEl.innerText = stats.estrangeirosCount;
-
-  let topStyle = "--",
-    maxCount = 0;
-  for (const [style, count] of Object.entries(stats.playstylesCount)) {
-    if (count > maxCount) {
-      maxCount = count;
-      topStyle = style;
-    }
-  }
-  const psEl = document.getElementById("teamPlaystyle");
-  if (psEl) {
-    const displayTopStyle = topStyle === "--" ? "--" : formatPlaystylePt(topStyle);
-    psEl.innerText = displayTopStyle;
-    psEl.title = displayTopStyle;
-  }
-}
-
-export function renderTeamChemistry(titulares, format, formatName) {
-  const svg = document.getElementById("chemistryLines");
-  if (!svg || titulares.length === 0) return;
-
-  const numericMatch = String(formatName || "").match(/\d+(?:-\d+)+/);
-  const linesCounts = numericMatch ? numericMatch[0].split("-").map(Number) : [4, 3, 3];
-  const outfieldPlayers = [];
-
-  titulares.forEach((p, i) => {
-    if (!p || !format || !format[i]) return;
-    if (i > 0 && getEfootballPosition(format[i].t, format[i].l) !== "GOL")
-      outfieldPlayers.push({
-        player: p,
-        index: i,
-        t: format[i].t,
-        l: format[i].l,
-      });
-  });
-
-  outfieldPlayers.sort((a, b) => a.l - b.l);
-  const lines = [];
-  let currentIndex = 0;
-  linesCounts.forEach((count) => {
-    const currentLine = outfieldPlayers.slice(
-      currentIndex,
-      currentIndex + count,
-    );
-    if (currentLine.length > 0) lines.push(currentLine);
-    currentIndex += count;
-  });
-
-  const drawChemLine = (p1, p2) => {
-    const fit1 = checkPositionFit(p1.player, getEfootballPosition(p1.t, p1.l));
-    const fit2 = checkPositionFit(p2.player, getEfootballPosition(p2.t, p2.l));
-    let stroke = "var(--rating-bad)",
-      width = "1",
-      dash = "4,4",
-      op = "0.3";
-
-    if (fit1 === "fit-perfect" && fit2 === "fit-perfect") {
-      stroke = "var(--rating-high)";
-      width = "3";
-      dash = "none";
-      op = "0.6";
-    } else if (fit1 === "fit-perfect" || fit2 === "fit-perfect") {
-      stroke = "var(--rating-mid)";
-      width = "2";
-      dash = "6,4";
-      op = "0.5";
-    }
-
-    const v1 = toVisualPitchCoords(p1.t, p1.l);
-    const v2 = toVisualPitchCoords(p2.t, p2.l);
-    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    line.setAttribute("x1", v1.l + "%");
-    line.setAttribute("y1", v1.t + "%");
-    line.setAttribute("x2", v2.l + "%");
-    line.setAttribute("y2", v2.t + "%");
-    line.setAttribute("stroke", stroke);
-    line.setAttribute("stroke-width", width);
-    line.setAttribute("stroke-dasharray", dash);
-    line.style.opacity = op;
-    svg.appendChild(line);
-  };
-
-  lines.forEach((lineGroup) => {
-    lineGroup.sort((a, b) => a.t - b.t);
-    for (let k = 0; k < lineGroup.length - 1; k++) {
-      drawChemLine(lineGroup[k], lineGroup[k + 1]);
-    }
-  });
-}
-
 export async function updateDashboardCoach(info) {
   const nameEl = document.getElementById("dashCoachName");
-  const styleEl = document.getElementById("dashCoachStyle");
   const teamEl = document.getElementById("dashTeamName");
   const teamLogoEl = document.getElementById("dashTeamLogo");
   const dateEl = document.getElementById("dashGameDate");
   const windowEl = document.getElementById("dashWindowStatus");
 
   if (nameEl) nameEl.innerText = `Treinador: ${info.name}`;
-  if (styleEl) styleEl.innerText = `DNA: ${formatTacticalStylePt(info.playstyle)}`;
   if (teamEl) teamEl.innerText = normalizeTeamName(info.teamName) || "--";
   if (teamLogoEl && info.teamName) {
     teamLogoEl.innerHTML = getTeamLogoHTML(info.teamName, "", 38);

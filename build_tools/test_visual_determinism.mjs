@@ -473,6 +473,7 @@ async function runBotafogo(seed, opts = {}) {
     specialty: "4-3-3",
     currentDate: "2024-09-10",
     calendarType: "eu",
+    ...(opts.rivalTactics === undefined ? {} : { rivalTactics: opts.rivalTactics }),
   });
   await Storage.setCurrentFormation("4-3-3");
   await Storage.setCurrentTeamFile("vasco.json");
@@ -618,6 +619,7 @@ async function openLoopSim(seed, opts = {}) {
     specialty: "4-3-3",
     currentDate: "2024-09-10",
     calendarType: "eu",
+    ...(opts.rivalTactics === undefined ? {} : { rivalTactics: opts.rivalTactics }),
   });
   await Storage.setCurrentFormation("4-3-3");
   await Storage.setCurrentTeamFile("vasco.json");
@@ -843,7 +845,8 @@ test("Banco: troca confirmada no meio de um lance fica marcada e vale quando o l
   // O motor anda à frente do relógio e para dentro do lance (escanteio, VAR) com a
   // escalação travada. Pausado ou não, o Confirmar aceita: a troca entra na fila
   // e só é aplicada quando o lance termina (antes ficava apagado para sempre).
-  const sim = await openLoopSim(424242, { fastDelays: false, clockMsPerMinute: 40 });
+  // Semente escolhida com o rival sem estilo de jogo: o cenário depende dela.
+  const sim = await openLoopSim(424242, { fastDelays: false, clockMsPerMinute: 40, rivalTactics: false });
   speedBtns[2].onclick?.();
   elements.startSimBtn.onclick?.();
   const titleAt = (i) => elements.simMiniPitch.innerHTML.match(new RegExp(`data-idx="${i}"[^>]*title="([^"]+)"`))?.[1] || "";
@@ -1473,9 +1476,9 @@ test("A4: fluxo da partida bate com flowForRegisters, mandante em cima, marcas n
 // Playtest Vasco x Mirassol: troca feita durante a contagem tira de campo um
 // jogador que o lance já calculado (à frente do relógio) vai expulsar.
 async function findUserRedLance() {
-  // Semente 73: vermelho direto no goleiro no lance 41-44 (achada varrendo 1..600).
+  // Semente 73: vermelho direto no goleiro no lance 41-44 (achada varrendo 1..600, rival sem estilo).
   for (const seed of [73]) {
-    const { snap, registers } = await runBotafogo(seed);
+    const { snap, registers } = await runBotafogo(seed, { rivalTactics: false });
     const red = snap.homeCards.find((c) => c.type === "red");
     if (!red) continue;
     const log = snap.logs.find((e) => e.type === "log-card-red" && e.text.includes(red.name));
@@ -1491,7 +1494,7 @@ test("Troca na contagem: jogador substituído não é expulso pelo lance já cal
   const found = await findUserRedLance();
   assert.ok(found, "nenhuma semente com vermelho do usuário fora de corte");
   const { seed, name, lance } = found;
-  const sim = await openLoopSim(seed, { clockMsPerMinute: 40 });
+  const sim = await openLoopSim(seed, { clockMsPerMinute: 40, rivalTactics: false });
   elements.startSimBtn.onclick?.();
   let subbedAt = null;
   const deadline = Date.now() + 30000;

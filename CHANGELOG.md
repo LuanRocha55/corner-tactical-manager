@@ -2,6 +2,21 @@
 
 ## Em desenvolvimento
 
+### Prancheta nova
+- Tela refeita pela maquete v2 de 29/12, em três colunas: controles e força do time, campo deitado com os reservas embaixo, e o jogador escolhido com quem cobre melhor a vaga.
+- A nota no campo já desconta a posição, pela mesma conta da partida: 100% na posição dele, 85% na mesma linha, 65% em outra. Antes a tela mostrava uma queda bem menor.
+- Arrastar mostra onde o jogador rende. *Arrumar* desfaz o desenho, *Salvar como tática* cria uma sua, e trocar de formação guarda o desenho de cada uma.
+- Tocar num reserva com um titular escolhido compara os dois antes da troca. Suspenso ou lesionado mostra quem pode subir do Time B.
+- O estilo de jogo é escolhido na Prancheta e vale desde o apito.
+- *Auto-escalar* preenche a vaga sem especialista com quem mais rende nela.
+- A energia mostrada e usada na força do time é a prevista para o dia do jogo.
+- Corrigido: vaga arrastada até a borda do campo contava como meio de campo.
+
+### Rival com estilo de jogo
+- O adversário entra com Posse, Contra-ataque, Ataque total ou Retranca, conforme a diferença de força, o mando e o elenco. Antes só você tinha os bônus de estilo, e a partida ficava mais fácil do que devia.
+- O pré-jogo mostra o estilo dos dois times. Vale também nos jogos da seleção que você treina.
+- Impressão digital 424242: idêntica com a regra desligada (`coachInfo.rivalTactics = false`). Terceira impressão em `fingerprint_424242_rival.json`, com ela ligada.
+
 ### Tempo dia a dia
 
 - A data da carreira passa a ser o dia de hoje, e o dia do próximo jogo fica guardado à parte. Fora do dia de jogo, o botão amarelo do cabeçalho vira Continuar (passa um dia); "Ir até o jogo" avança sozinho e para no primeiro dia que pede decisão (proposta, negociação, evento, Federação, patrocínio).

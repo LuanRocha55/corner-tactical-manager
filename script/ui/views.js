@@ -80,7 +80,7 @@ export function switchMainView(viewName, options = {}) {
     else btn.removeAttribute("aria-current");
   });
 
-  const pitch = document.getElementById("pitch");
+  const board = document.getElementById("boardView");
   const table = document.getElementById("tableView");
   const sim = document.getElementById("simulationView");
   const preMatch = document.getElementById("preMatchView");
@@ -95,12 +95,10 @@ export function switchMainView(viewName, options = {}) {
   const negotiation = document.getElementById("negotiationView");
   const training = document.getElementById("trainingView");
   const finance = document.getElementById("financeView");
-  const bench = document.querySelector(".bottom-bench");
-  const sidebar = document.getElementById("sidebar");
   const globalHeader = document.querySelector("#mainApp .app-header");
   const mainContent = document.querySelector(".main-content");
 
-  if (pitch) pitch.style.display = "none";
+  if (board) board.style.display = "none";
   if (table) table.style.display = "none";
   if (sim) sim.style.display = "none";
   if (preMatch) preMatch.style.display = "none";
@@ -141,87 +139,67 @@ export function switchMainView(viewName, options = {}) {
 
   let viewRenderPromise;
   if (resolvedView === "simulation") {
-    if (sidebar) sidebar.style.display = "none";
     if (sim) sim.style.display = "block";
-    if (bench) bench.style.display = "none";
     if (globalHeader) globalHeader.style.display = "none";
     if (mainContent) {
       mainContent.style.overflowY = "hidden";
       mainContent.style.padding = "0";
     }
   } else if (resolvedView === "prematch") {
-    if (sidebar) sidebar.style.display = "none";
     if (preMatch) preMatch.style.display = "grid";
-    if (bench) bench.style.display = "none";
     if (globalHeader) globalHeader.style.display = "none";
     if (mainContent) {
       mainContent.style.overflowY = "hidden";
       mainContent.style.padding = "0";
     }
   } else if (resolvedView === "postmatch") {
-    if (sidebar) sidebar.style.display = "none";
     if (postMatch) postMatch.style.display = "grid";
-    if (bench) bench.style.display = "none";
     if (globalHeader) globalHeader.style.display = "none";
     if (mainContent) {
       mainContent.style.overflowY = "hidden";
       mainContent.style.padding = "0";
     }
   } else if (resolvedView === "table") {
-    if (sidebar) sidebar.style.display = "none";
     if (table) table.style.display = "block";
-    if (bench) bench.style.display = "none";
     if (navTable) navTable.className = "btn-primary";
     renderApp();
   } else if (resolvedView === "pitch") {
-    // Formação, Auto-escalar, PNG/JSON e radar só na Prancheta (C6 da rodada 2).
-    if (sidebar) sidebar.style.display = "flex";
-    if (pitch) pitch.style.display = "block";
-    if (bench) bench.style.display = "flex";
+    // A Prancheta ocupa a área toda abaixo do cabeçalho; a rolagem, se faltar altura, é dela.
+    if (board) board.style.display = "block";
+    if (mainContent) {
+      mainContent.style.overflowY = "hidden";
+      mainContent.style.padding = "0";
+    }
     if (navPitch) navPitch.className = "btn-primary";
     renderApp();
   } else if (resolvedView === "training") {
-    if (sidebar) sidebar.style.display = "none";
     if (training) training.style.display = "block";
-    if (bench) bench.style.display = "none";
     if (navTraining) navTraining.className = "btn-primary";
     renderTraining();
   } else if (resolvedView === "league") {
-    if (sidebar) sidebar.style.display = "none";
     if (league) league.style.display = "block";
-    if (bench) bench.style.display = "none";
     renderApp();
     viewRenderPromise = import("../league/leagueRenderer.js")
       .then((m) => m.renderLeagueData())
       .catch(handleDynamicViewError);
   } else if (resolvedView === "international") {
-    if (sidebar) sidebar.style.display = "none";
     if (international) international.style.display = "block";
-    if (bench) bench.style.display = "none";
     import("../international/internationalUI.js")
       .then((m) => m.renderInternationalHub(options.tab))
       .catch(handleDynamicViewError);
   } else if (resolvedView === "teamStats") {
-    if (sidebar) sidebar.style.display = "none";
     if (teamStats) teamStats.style.display = "block";
-    if (bench) bench.style.display = "none";
     renderTeamStats();
   } else if (resolvedView === "transfer") {
-    if (sidebar) sidebar.style.display = "none";
     if (transfer) transfer.style.display = "grid";
-    if (bench) bench.style.display = "none";
 
     import("./marketView.js")
       .then((m) => m.openMarket(options))
       .catch(handleDynamicViewError);
   } else if (resolvedView === "negotiation") {
-    if (sidebar) sidebar.style.display = "none";
     if (negotiation) negotiation.style.display = "block";
-    if (bench) bench.style.display = "none";
   } else if (resolvedView === "inbox") {
-    if (sidebar) sidebar.style.display = "none";
     if (inbox) inbox.style.display = "block";
-    if (bench) bench.style.display = "none";
 
     import("./render.js")
       .then((m) =>
@@ -229,27 +207,21 @@ export function switchMainView(viewName, options = {}) {
       )
       .catch(handleDynamicViewError);
   } else if (resolvedView === "playerDetail") {
-    if (sidebar) sidebar.style.display = "none";
     if (playerDetail) {
       playerDetail.style.display = "block";
       playerDetail.innerHTML = "";
     }
-    if (bench) bench.style.display = "none";
     // Ficha no visual novo: cabeçalho do jogo visível e sem rolagem de página, como o Painel.
     if (mainContent) {
       mainContent.style.overflowY = "hidden";
       mainContent.style.padding = "0";
     }
   } else if (resolvedView === "finance") {
-    if (sidebar) sidebar.style.display = "none";
     if (finance) finance.style.display = "block";
-    if (bench) bench.style.display = "none";
     renderFinances();
   } else {
-    if (sidebar) sidebar.style.display = "none";
     // Painel sem rolagem: ocupa a área abaixo do cabeçalho, como as telas da partida.
     if (dashboard) dashboard.style.display = "grid";
-    if (bench) bench.style.display = "none";
     if (mainContent) {
       mainContent.style.overflowY = "hidden";
       mainContent.style.padding = "0";

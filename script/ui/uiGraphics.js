@@ -86,14 +86,6 @@ export function uiIcon(name, size = 14, extraClass = "") {
   return `<svg class="${cls}" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${path}</svg>`;
 }
 
-export function getStarsHTML(rating) {
-  const filled = rating >= 85 ? 5 : rating >= 78 ? 4 : rating >= 70 ? 3 : rating >= 60 ? 2 : 1;
-  return (
-    Array(filled).fill(uiIcon("star", 13)).join("") +
-    Array(5 - filled).fill(uiIcon("star-outline", 13)).join("")
-  );
-}
-
 export function getCompetitionLogoHTML(name, size = 24) {
   const info = getLeagueInfo(name);
   const norm = (name || "").toLowerCase();
@@ -241,98 +233,6 @@ export function getMatchStatusLabel(status) {
     injury: "Lesionado",
   };
   return labels[status] || "Apto para Jogo";
-}
-
-export function drawRadar(canvasId, stats1, stats2 = null, isGK = false) {
-  const canvas = document.getElementById(canvasId);
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const centerX = canvas.width / 2,
-    centerY = canvas.height / 2;
-  const radius = canvas.width / 2 - 25;
-
-  const labels = isGK
-    ? ["alc", "seg", "esp", "REF", "VEL", "POS"]
-    : ["VEL", "FIN", "PAS", "DRI", "DEF", "FÍS"];
-  const SIDES = labels.length;
-
-  ctx.strokeStyle = "rgba(255,255,255,0.1)";
-  ctx.lineWidth = 1;
-  for (let level = 1; level <= 5; level++) {
-    ctx.beginPath();
-    for (let i = 0; i < SIDES; i++) {
-      const angle = (Math.PI * 2 * i) / SIDES - Math.PI / 2;
-      const r = radius * (level / 5);
-      const x = centerX + Math.cos(angle) * r;
-      const y = centerY + Math.sin(angle) * r;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = "#888";
-  ctx.font = "bold 10px Outfit, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  for (let i = 0; i < SIDES; i++) {
-    const angle = (Math.PI * 2 * i) / SIDES - Math.PI / 2;
-    ctx.beginPath();
-    ctx.moveTo(centerX, centerY);
-    ctx.lineTo(
-      centerX + Math.cos(angle) * radius,
-      centerY + Math.sin(angle) * radius,
-    );
-    ctx.stroke();
-    ctx.fillText(
-      labels[i],
-      centerX + Math.cos(angle) * (radius + 15),
-      centerY + Math.sin(angle) * (radius + 15),
-    );
-  }
-
-  const getVals = (s) =>
-    isGK
-      ? [
-        s.alc ?? s.sal ?? s.div ?? 75,
-        s.seg ?? s.man ?? s.han ?? 75,
-        s.esp ?? s.rep ?? s.kic ?? 60,
-        s.ref ?? s.def ?? 75,
-        s.vel ?? s.spd ?? s.pac ?? 40,
-        s.pos ?? s.def ?? 75,
-      ].map((v) => v / 100)
-      : [
-        s.vel ?? s.pac ?? s.spd ?? 50,
-        s.fin ?? s.sho ?? s.atk ?? 50,
-        s.pas ?? 50,
-        s.dri ?? s.atk ?? 50,
-        s.def ?? 50,
-        s.fis ?? s.phy ?? s.str ?? 50,
-      ].map((v) => v / 100);
-
-  const drawPolygon = (playerStats, fillColor, strokeColor) => {
-    const values = getVals(playerStats);
-    ctx.beginPath();
-    for (let i = 0; i < SIDES; i++) {
-      const angle = (Math.PI * 2 * i) / SIDES - Math.PI / 2;
-      const r = radius * values[i];
-      const x = centerX + Math.cos(angle) * r;
-      const y = centerY + Math.sin(angle) * r;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.fillStyle = fillColor;
-    ctx.fill();
-    ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  };
-
-  if (stats2) drawPolygon(stats2, "rgba(255, 77, 77, 0.4)", "#ff4d4d");
-  drawPolygon(stats1, "rgba(0, 255, 136, 0.4)", "#00ff88");
 }
 
 export function renderStatsNumbers(stats1, stats2 = null, isGK = false, containerId = "statsNumbers") {

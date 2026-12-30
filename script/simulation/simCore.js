@@ -89,10 +89,13 @@ import {
   startingElevenFor,
   calculateMatchPowers,
   inferFormation,
+  rivalPlan,
+  STYLE_STAMINA_DRAIN,
   isBuiltInFormation,
 } from "./simTactics.js";
 import { getEfootballPosition } from "../tactics/pitchTactics.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "../ui/teams.js";
+import { addTacticOption } from "../ui/tacticOptions.js";
 import { getFIFAEvent, getNextSeasonStart } from "../core/fifaCalendar.js";
 import {
   formatGameDateShort,
@@ -720,6 +723,14 @@ export async function openMatchSimulation(options = {}) {
       }
     });
   }
+  // O rival joga na formação e no estilo dele. A ordem de awayActivePlayers não muda:
+  // rivalTactics guarda quem ocupa cada vaga. `coachInfo.rivalTactics: false` volta à regra
+  // antiga (sempre 4-4-2 sem estilo), usada só pela impressão digital 424242.
+  const rivalTactics =
+    coachInfo?.rivalTactics === false
+      ? { formation: "4-4-2", order: awayActivePlayers.map((_, i) => i), style: "" }
+      : rivalPlan(awayActivePlayers, homeActivePlayers, { rivalAtHome: !isUserHome });
+  const rivalLineup = () => rivalTactics.order.map((i) => awayActivePlayers[i]);
   const awayBench = eligibleBench(currentOpponent.fullSquad || []).map((p) => ({
       ...p,
       ovr: Number(p.ovr ?? p.rating) || 75,
@@ -1187,11 +1198,7 @@ export async function openMatchSimulation(options = {}) {
     // A Prancheta lê o seletor dela: sincroniza já, sem esperar recarregar o jogo.
     const boardSelect = document.getElementById("formationSelect");
     if (boardSelect) {
-      if (![...(boardSelect.options || [])].some((o) => o.value === name)) {
-        const opt = document.createElement("option");
-        opt.value = opt.innerText = name;
-        boardSelect.appendChild(opt);
-      }
+      addTacticOption(boardSelect, name);
       boardSelect.value = name;
     }
     Promise.resolve()
@@ -2904,9 +2911,9 @@ export async function openMatchSimulation(options = {}) {
           userColor: kitColors.userColor,
           oppColor: kitColors.oppColor,
           userSlots: getTacticalPositions(currentFormation, matchFormations),
-          oppSlots: getTacticalPositions("4-4-2"),
+          oppSlots: getTacticalPositions(rivalTactics.formation),
           userNames: homeActivePlayers.map((p) => p?.name || ""),
-          oppNames: awayActivePlayers.map((p) => p?.name || ""),
+          oppNames: rivalLineup().map((p) => p?.name || ""),
           possession: homePossession,
           scoreDiff: homeScore - awayScore,
           block: blockHintsFromTactics(userTactics),
@@ -3117,9 +3124,9 @@ export async function openMatchSimulation(options = {}) {
       matchFormations,
     );
     const awayPowers = calculateMatchPowers(
-      awayActivePlayers,
-      "4-4-2",
-      "balanced",
+      rivalLineup(),
+      rivalTactics.formation,
+      rivalTactics.style,
     );
 
     const totalCtrl = Math.max(1, homePowers.control + awayPowers.control);
@@ -3178,10 +3185,7 @@ export async function openMatchSimulation(options = {}) {
     if (matchRng.next() < 0.4) homeDribbles += matchRng.int(0, 1);
     if (matchRng.next() < 0.4) awayDribbles += matchRng.int(0, 1);
 
-    let staminaDrainFactor = 1.0;
-    if (currentPlaystyle === "contra ataque") staminaDrainFactor = 0.85;
-    else if (currentPlaystyle === "ataque total") staminaDrainFactor = 1.45;
-    else if (currentPlaystyle === "retranca") staminaDrainFactor = 0.65;
+    let staminaDrainFactor = STYLE_STAMINA_DRAIN[currentPlaystyle] ?? 1.0;
 
     const tacticsMods = getTacticsModifiers(userTactics);
     staminaDrainFactor *= tacticsMods.staminaDrain;
@@ -3192,7 +3196,12 @@ export async function openMatchSimulation(options = {}) {
       homeFitnessTracker,
       staminaDrainFactor,
     );
-    degradeStamina(awayActivePlayers, false, homeFitnessTracker, tacticsMods.oppStaminaDrain);
+    degradeStamina(
+      awayActivePlayers,
+      false,
+      homeFitnessTracker,
+      tacticsMods.oppStaminaDrain * (STYLE_STAMINA_DRAIN[rivalTactics.style] ?? 1.0),
+    );
 
     homeActivePlayers.forEach((p) => {
       if (!p || p.isExpelled) return;

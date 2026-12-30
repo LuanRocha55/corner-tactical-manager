@@ -1576,6 +1576,16 @@
 
 /* Escala única (script/ui/uiScale.js): estas telas crescem na mesma proporção da janela
    que o Painel e as telas da partida (--k), sem degraus. */
-:is(#leagueView, #teamStatsView, #internationalView, #financeView, #trainingView, #inboxView, #tableView, .main-menu-panel, .setup-card-inner, .team-sel-container, .ts-screen-wrap, .sidebar, .bottom-bench, .pitch .player-card) {
+:is(#leagueView,
+#teamStatsView,
+#internationalView,
+#financeView,
+#trainingView,
+#inboxView,
+#tableView,
+.main-menu-panel,
+.setup-card-inner,
+.team-sel-container,
+.ts-screen-wrap {
   zoom: var(--ui, 1);
 }
