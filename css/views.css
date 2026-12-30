@@ -166,7 +166,7 @@
   cursor: pointer;
 }
 
-.highlight-card:hover {
+.highlight-card[role="button"]:hover {
   border-color: var(--accent);
   background: var(--surface-3);
   transform: translateY(-2px);

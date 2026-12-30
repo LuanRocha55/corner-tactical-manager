@@ -89,7 +89,7 @@ export function renderHighlights() {
 
   const statsConfig = [
     { key: "vel", fallback: "pac", label: "Mais Rápido (VEL)" },
-    { key: "fin", fallback: "sho", label: "Artilheiro (FIN)" },
+    { goals: true, label: "Artilheiro (GOLS)" },
     { key: "pas", fallback: "pas", label: "Garçom (PAS)" },
     { key: "dri", fallback: "dri", label: "Liso (DRI)" },
     { key: "def", fallback: "def", label: "Xerife (DEF)" },
@@ -99,6 +99,10 @@ export function renderHighlights() {
 
   const validSquad = squad.filter(Boolean);
   statsConfig.forEach((stat) => {
+    if (stat.goals) {
+      container.appendChild(topScorerCard(stat.label, validSquad));
+      return;
+    }
     let topPlayer = null;
     let maxVal = -1;
 
@@ -112,27 +116,43 @@ export function renderHighlights() {
       }
     });
 
-    if (topPlayer) {
-      const card = document.createElement("div");
-      card.className = "highlight-card";
-      card.setAttribute("tabindex", "0");
-      card.setAttribute("role", "button");
-      card.setAttribute("aria-label", `${stat.label}: ${topPlayer.name} (${maxVal})`);
-      card.innerHTML = `
-        <span class="highlight-card-title">${stat.label}</span>
-        <strong class="highlight-card-name">${escapeHtml(topPlayer.name)}</strong>
-        <span class="highlight-card-val">${maxVal}</span>
-      `;
-      card.onclick = () => openMenu(topPlayer.id);
-      card.onkeydown = (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          openMenu(topPlayer.id);
-        }
-      };
-      container.appendChild(card);
-    }
+    if (topPlayer) container.appendChild(highlightCard(stat.label, topPlayer, maxVal));
   });
+}
+
+/** Card de destaque; sem jogador, mostra "—" e não abre nada. */
+function highlightCard(label, player, value) {
+  const card = document.createElement("div");
+  card.className = "highlight-card";
+  card.innerHTML = `
+        <span class="highlight-card-title">${label}</span>
+        <strong class="highlight-card-name">${player ? escapeHtml(player.name) : "—"}</strong>
+        <span class="highlight-card-val">${player ? value : "—"}</span>
+      `;
+  if (!player) {
+    card.style.cursor = "default";
+    return card;
+  }
+  card.setAttribute("tabindex", "0");
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", `${label}: ${player.name} (${value})`);
+  card.onclick = () => openMenu(player.id);
+  card.onkeydown = (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openMenu(player.id);
+    }
+  };
+  return card;
+}
+
+/** Artilheiro da temporada no elenco principal; empate fica com quem jogou menos. */
+function topScorerCard(label, players) {
+  const goals = (p) => Number(p.goals) || 0;
+  const [top] = players
+    .filter((p) => p.group !== "B" && goals(p) > 0)
+    .sort((a, b) => goals(b) - goals(a) || (a.matchesPlayed || 0) - (b.matchesPlayed || 0));
+  return highlightCard(label, top || null, top ? goals(top) : null);
 }
 
 export function renderTable() {

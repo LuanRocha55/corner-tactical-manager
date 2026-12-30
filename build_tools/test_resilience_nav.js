@@ -3401,6 +3401,16 @@ test("Elenco: coluna Jogos aparece e ordena corretamente, com habilidades espec�
     tableMod.setTableGroupTab("principal");
     tableMod.initTableEvents();
     tableMod.renderTable();
+    // Artilheiro sai dos gols do elenco principal; sem gol, traço e nada para abrir.
+    const scorer = () => mockDom.byId.get("squadHighlights").children.findLast((c) => c.innerHTML.includes("Artilheiro"));
+    assert.match(scorer().innerHTML, /highlight-card-name">—<[\s\S]*highlight-card-val">—</);
+    assert.notEqual(typeof scorer().onclick, "function", "sem gol, o card não é clicável");
+    const goalsOf = [[0, 2], [1, 5]];
+    goalsOf.forEach(([i, g]) => { appCore.squad[i].goals = g; });
+    appCore.squad.push({ ...colidio, id: "time-b", name: "Garoto do B", group: "B", goals: 9 });
+    tableMod.renderHighlights();
+    assert.ok(scorer().innerHTML.includes(appCore.squad[1].name) && scorer().innerHTML.includes('val">5<'));
+    appCore.squad.pop();
     const rowsHtml = tbody.children.map((r) => r.innerHTML).join("\n");
     assert.match(rowsHtml, />3<\/td>/);
     assert.match(rowsHtml, />9<\/td>/);
