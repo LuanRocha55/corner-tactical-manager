@@ -9,12 +9,48 @@
 - Tocar num reserva com um titular escolhido compara os dois antes da troca. Suspenso ou lesionado mostra quem pode subir do Time B.
 - O estilo de jogo é escolhido na Prancheta e vale desde o apito.
 - *Auto-escalar* preenche a vaga sem especialista com quem mais rende nela.
+- A energia mostrada e usada na força do time é a prevista para o dia do jogo.
 - Corrigido: vaga arrastada até a borda do campo contava como meio de campo.
 
 ### Rival com estilo de jogo
 - O adversário entra com Posse, Contra-ataque, Ataque total ou Retranca, conforme a diferença de força, o mando e o elenco. Antes só você tinha os bônus de estilo, e a partida ficava mais fácil do que devia.
-- O pré-jogo mostra o estilo dos dois times.
+- O pré-jogo mostra o estilo dos dois times. Vale também nos jogos da seleção que você treina.
 - Impressão digital 424242: idêntica com a regra desligada (`coachInfo.rivalTactics = false`). Terceira impressão em `fingerprint_424242_rival.json`, com ela ligada.
+
+### Tempo dia a dia
+
+- A data da carreira passa a ser o dia de hoje, e o dia do próximo jogo fica guardado à parte. Fora do dia de jogo, o botão amarelo do cabeçalho vira Continuar (passa um dia); "Ir até o jogo" avança sozinho e para no primeiro dia que pede decisão (proposta, negociação, evento, Federação, patrocínio).
+- Tudo que dependia do pulo entre jogos passa a acontecer no dia certo: virada do mês no dia 1, contratos e Federação, Sem clube, Mercado, mesa de negociação e eventos. As datas dos jogos e a temporada continuam as mesmas.
+- Propostas por jogadores à venda são sorteadas todo dia, com a chance diária ajustada para dar a mesma chance semanal de receber proposta. Como cada dia sorteia, a média semanal sobe um pouco (interesse alto: de 0,45 para cerca de 0,57 proposta por semana; continua o limite de 3 por jogador). Nos pulos (Data FIFA, virada de temporada) a chance soma os dias do pulo.
+- Os botões de jogo dos cartões da Inbox seguem a mesma regra: antes do dia do jogo, avançam até ele parando no que pede decisão. O treino continua sorteado pelo dia do jogo, então treinar em outro dia da semana não muda o resultado.
+- O "Avançar um dia" da negociação só passa o dia; não adia mais o jogo.
+- Save antigo abre no dia do jogo, como antes.
+- Impressão digital 424242: os 10 jogos, sorteios, gols, cartões, lesões e tabela iguais. Referência regravada só por causa do extrato: a oferta das mangas agora chega no dia seguinte ao 1º jogo, a marca padrão é escolhida em 24/01 e a 1ª parcela (+€185.000) já entra no fechamento de 01/02; o extrato fica em ordem cronológica (caixa de 29.310.161 para 29.495.161).
+- Segunda impressão 424242 (mercado entre clubes ligado): placares, tabela e negócios entre clubes iguais; regravada pelo mesmo motivo das mangas (caixa de 29.310.161 para 29.495.161, verba de transferências de 19.655.081 para 19.747.581).
+- Continuar e "Ir até o jogo" atualizam os elencos dos outros clubes, como a troca de aba; sem isso os rivais chegavam ao dia do jogo com a força da semana anterior.
+
+### Data FIFA dia a dia
+
+- A Data FIFA vira uma sequência de dias: o torneio é montado e gravado no primeiro dia, cada rodada ou fase cai no seu dia (Eliminatórias nos dias 0 e 3; Copas Continentais 0, 7 e 14; Copa do Mundo 0, 5, 10 e 15), e os dias entre elas são dias normais, com Continuar, Mercado e o resto. O botão mostra "Simular · evento · etapa", ou Jogar para o técnico da seleção que joga.
+- O fechamento (histórico, campeões, propostas de seleção, retorno dos convocados e a mensagem "Retorno Data FIFA") acontece uma vez, depois da última etapa, e o próximo jogo do clube fica na mesma data de antes.
+- Sorteios presos ao dia de início da janela, como antes; os placares só mudam se o elenco do clube mudar entre uma etapa e outra. Resultados e histórico do técnico passam a levar a data de cada etapa.
+- Durante a Data FIFA, o "Depois da partida" do Painel mostra o próximo jogo do clube (antes pulava um).
+- Save fechado no meio da janela continua do mesmo ponto. Clique duplo em Concluir, falha ao gravar uma etapa e queda do app no fechamento não repetem nem pulam etapas. Na virada de temporada, uma janela ainda aberta é descartada.
+
+### Técnico de seleção joga como no clube
+
+- Na Data FIFA, quem treina uma seleção joga cada etapa pelo pré-jogo, pela partida, pelo Banco e pelo pós-jogo do clube: formação, estilo, trocas e pênaltis no mata-mata. A tela antiga da seleção saiu.
+- O placar jogado entra na etapa, no Ranking FIFA e no histórico do técnico. Depois do pós-jogo aparecem os outros jogos da rodada, e a súmula vai para o Inbox.
+- Salvar tática, na partida da seleção, guarda a formação, as posições arrastadas e os 11 da seleção para as próximas partidas, e a aba Seleções mostra esse time. Se um dos 11 sair ou se machucar, só a vaga dele muda. A tática, as finanças e a tabela do clube não mudam.
+- Convocados do seu clube pela seleção que você treina voltam com o que fizeram nas partidas que você jogou: jogos, gols, assistências, nota, energia e lesão, com a mesma recuperação e a mesma duração de lesão do clube. O cansaço passa de uma rodada para a outra, e quem se machuca fica fora do resto da janela. Cartões não geram suspensão. As outras seleções continuam no sorteio de antes.
+- Nomes curtos nos campinhos mantêm o sufixo: "Vini Jr." em vez de "Jr.".
+- Falha ao gravar no fechamento da Data FIFA não soma mais jogos e gols em dobro na nova tentativa.
+- Corrigido: nos pênaltis, com o seu time visitante, o placar das cobranças aparecia invertido (vale também para o clube).
+
+### Energia dia a dia
+
+- A energia volta um pouco por dia até o próximo jogo, em vez de voltar toda logo após a partida. O total é o mesmo de antes: +25 para quem jogou e +35 para quem não jogou, até 100.
+- Os avisos de energia do Painel, do cabeçalho e do Inbox usam a energia prevista para o dia do jogo.
 
 ### Os clubes negociam entre si
 - A cada janela, os outros clubes compram e vendem conforme a verba e o setor mais fraco. Elenco, Mercado, partida e força na liga acompanham (regras e medições em `docs/ELENCOS_DOS_CLUBES.md`).

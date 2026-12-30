@@ -306,6 +306,63 @@ function pickRealScorer(starters, rng) {
   return outfield[Math.floor(rng.next() * outfield.length)]?.name || "Atleta";
 }
 
+/** Ranking FIFA depois do jogo; devolve o código do vencedor (null no empate). Sem sorteio. */
+function applyNationalScore(intlData, homeCode, awayCode, homeScore, awayScore, penalties) {
+  // Atualiza Ranking FIFA em intlData
+  if (intlData && Array.isArray(intlData.rankings)) {
+    const hRow = intlData.rankings.find((r) => r.code === homeCode);
+    const aRow = intlData.rankings.find((r) => r.code === awayCode);
+    if (hRow && aRow) {
+      hRow.matches++;
+      aRow.matches++;
+      hRow.gf += homeScore;
+      hRow.ga += awayScore;
+      aRow.gf += awayScore;
+      aRow.ga += homeScore;
+
+      const expectedH = 1 / (1 + Math.pow(10, (aRow.points - hRow.points) / 400));
+      let actualH = 0.5;
+      if (homeScore > awayScore) {
+        actualH = 1;
+        hRow.wins++;
+        aRow.losses++;
+      } else if (awayScore > homeScore) {
+        actualH = 0;
+        aRow.wins++;
+        hRow.losses++;
+      } else {
+        hRow.draws++;
+        aRow.draws++;
+      }
+
+      const delta = Math.round(25 * (actualH - expectedH));
+      hRow.points = Math.max(800, Math.round(hRow.points + delta));
+      aRow.points = Math.max(800, Math.round(aRow.points - delta));
+      intlData.rankings.sort((a, b) => b.points - a.points);
+    }
+  }
+
+  if (homeScore !== awayScore) return homeScore > awayScore ? homeCode : awayCode;
+  if (!penalties) return null;
+  return penalties.home > penalties.away ? homeCode : awayCode;
+}
+
+/** Jogo que o usuário comandou na partida: mesmo resultado e ranking de simulateNationalMatch, com o placar dado. */
+export function recordNationalMatch(homeCode, awayCode, intlData, { homeScore, awayScore, homeGoals = [], awayGoals = [], penalties = null }) {
+  return {
+    homeCode,
+    awayCode,
+    homeName: getNationByCode(homeCode)?.name || homeCode,
+    awayName: getNationByCode(awayCode)?.name || awayCode,
+    homeScore,
+    awayScore,
+    homeGoals,
+    awayGoals,
+    penalties,
+    winnerCode: applyNationalScore(intlData, homeCode, awayCode, homeScore, awayScore, penalties),
+  };
+}
+
 export async function simulateNationalMatch(
   homeCode,
   awayCode,
@@ -378,50 +435,7 @@ export async function simulateNationalMatch(
     min: Math.floor(rng.next() * 90) + 1,
   })).sort((a, b) => a.min - b.min);
 
-  // Atualiza Ranking FIFA em intlData
-  if (intlData && Array.isArray(intlData.rankings)) {
-    const hRow = intlData.rankings.find((r) => r.code === homeCode);
-    const aRow = intlData.rankings.find((r) => r.code === awayCode);
-    if (hRow && aRow) {
-      hRow.matches++;
-      aRow.matches++;
-      hRow.gf += homeScore;
-      hRow.ga += awayScore;
-      aRow.gf += awayScore;
-      aRow.ga += homeScore;
-
-      const expectedH = 1 / (1 + Math.pow(10, (aRow.points - hRow.points) / 400));
-      let actualH = 0.5;
-      if (homeScore > awayScore) {
-        actualH = 1;
-        hRow.wins++;
-        aRow.losses++;
-      } else if (awayScore > homeScore) {
-        actualH = 0;
-        aRow.wins++;
-        hRow.losses++;
-      } else {
-        hRow.draws++;
-        aRow.draws++;
-      }
-
-      const delta = Math.round(25 * (actualH - expectedH));
-      hRow.points = Math.max(800, Math.round(hRow.points + delta));
-      aRow.points = Math.max(800, Math.round(aRow.points - delta));
-      intlData.rankings.sort((a, b) => b.points - a.points);
-    }
-  }
-
-  const winnerCode =
-    homeScore > awayScore
-      ? homeCode
-      : awayScore > homeScore
-        ? awayCode
-        : penalties
-          ? penalties.home > penalties.away
-            ? homeCode
-            : awayCode
-          : null;
+  const winnerCode = applyNationalScore(intlData, homeCode, awayCode, homeScore, awayScore, penalties);
 
   return {
     homeCode,

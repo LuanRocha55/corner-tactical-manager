@@ -325,6 +325,15 @@
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
+/* Tempo dia a dia: "Ir até o jogo", discreto ao lado do Continuar */
+.header-skip-btn[hidden] {
+  display: none;
+}
+.app-play-btn:disabled,
+.header-skip-btn:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
 .app-play-match em {
   font-style: normal;
   font-weight: 600;

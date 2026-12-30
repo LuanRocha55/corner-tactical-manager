@@ -191,7 +191,7 @@ function drawTeam(xi, slots) {
   if (power) {
     const on = xi.filter(Boolean);
     const avg = on.length ? on.reduce((sum, p) => sum + ovrOf(p), 0) / on.length : 0;
-    power.innerHTML = `<div class="bd-h" title="A mesma conta do jogo, com energia e forma de hoje">FORÇA EM CAMPO<span class="x">OVR médio <b>${nf(avg)}</b></span></div>${powerRow("atk", "Ataque", w)}${powerRow("def", "Defesa", w)}${powerRow("control", "Controle", w)}<div class="bd-chn"><span>Você cria <b>×${nf(w.chanceMod, 2)}</b></span><span>Rival cria <b>×${nf(w.awayChanceMod, 2)}</b></span></div><div class="bd-md">${
+    power.innerHTML = `<div class="bd-h" title="A mesma conta do jogo, com a forma de hoje e a energia prevista para o dia do jogo">FORÇA EM CAMPO<span class="x">OVR médio <b>${nf(avg)}</b></span></div>${powerRow("atk", "Ataque", w)}${powerRow("def", "Defesa", w)}${powerRow("control", "Controle", w)}<div class="bd-chn"><span>Você cria <b>×${nf(w.chanceMod, 2)}</b></span><span>Rival cria <b>×${nf(w.awayChanceMod, 2)}</b></span></div><div class="bd-md">${
       w.counts ? boardModifiers(w, style).map((m) => `<div class="${m.on ? "on" : ""}"${m.why ? ` title="${m.why}"` : ""}>${m.on ? CHECK : "<i></i>"}${m.text}</div>`).join("") : ""}</div>`;
   }
   const alertsEl = $("boardAlerts");
@@ -265,7 +265,7 @@ function playerHtml(p, xi, slots) {
   const nation = p.nationality ? formatNationalityPt(p.nationality) : "";
   const performance = isOut(p) ? "" : `<div><div class="bd-h">COMO RENDE ${starter ? "NESTA VAGA" : "NA POSIÇÃO NATURAL"}</div><div class="bd-rd">
     <div title="${fit < 1 ? `${mainPos(p)} na ${zone}, ${sameLine ? "mesma linha" : "outra linha"}` : `${zone} ${natural ? "natural" : "secundária"}`}"><small>Posição</small><b class="${fit < 1 ? "wa" : ""}">${pct(fit)}</b><em>${fit < 1 ? (sameLine ? "mesma linha" : "outra linha") : natural ? "natural" : "secundária"}</em></div>
-    <div><small>Físico</small><b style="color:${energyColor(energy)}">${pct(physicalFactor(p))}</b><em>energia ${energy}%</em></div>
+    <div><small>Físico</small><b style="color:${energyColor(energy)}">${pct(physicalFactor(p))}</b><em title="Prevista para o dia do jogo">energia ${energy}%</em></div>
     <div><small>Forma</small><b class="${form > 0 ? "up" : form < 0 ? "dn" : ""}">${pct(formFactor(p))}</b><em>${FORM_TEXT[form]}</em></div>
     <div title="${foot === null ? "O pé só conta em zaga e lateral" : foot ? "Pé certo na defesa: +1,5% de defesa e +2% de controle" : `${p.foot} na ${zone}: sem o bônus`}"><small>Pé</small><b class="${foot === false ? "wa" : ""}">${foot === null ? "—" : foot ? "+1,5%" : "0%"}</b><em>${foot === null ? "não conta" : foot ? "pé certo" : "pé trocado"}</em></div></div>
     <div class="bd-tot" title="Posição × físico × forma">Entra com <b>${pct(fit * physicalFactor(p) * formFactor(p))}</b> do que pode render.</div></div>`;

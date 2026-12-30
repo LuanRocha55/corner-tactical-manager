@@ -30,6 +30,7 @@ const { Storage } = await import("../script/core/appStorage.js");
 const { createNewLeague } = await import("../script/league/leagueCore.js");
 const { syncClubRosters } = await import("../script/core/clubRosters.js");
 const { openMatchSimulation } = await import("../script/simulation/simCore.js");
+const { catchUpToMatchDay } = await import("../script/core/dayClock.js");
 
 const SEED = 424242;
 
@@ -74,6 +75,9 @@ async function careerPart({ rounds = 10, worldMarket = false, rivalTactics = fal
 
   const played = [];
   for (let r = 0; r < rounds; r++) {
+    // Tempo dia a dia: hoje vai até o dia do jogo antes de cada partida.
+    await catchUpToMatchDay();
+    await syncClubRosters(); // no jogo, Continuar e "Ir até o jogo" fazem isso (dayControls.js)
     const c = countingRng(SEED + r);
     const sim = await openMatchSimulation({ rng: c.rng, fastDelays: true });
     let guard = 0;
@@ -83,6 +87,8 @@ async function careerPart({ rounds = 10, worldMarket = false, rivalTactics = fal
     sim.stop();
     played.push({ draws: c.counter.draws, score: `${snap.homeScore}x${snap.awayScore}`, ...events(snap) });
   }
+  // Fecha no dia do próximo jogo, como o pulo antigo deixava.
+  await catchUpToMatchDay();
 
   const league = await Storage.getLeagueData();
   const coach = await Storage.getCoachInfo();

@@ -247,9 +247,9 @@ O arquivo `script/core/apiKeys.js` fica no `.gitignore` e **não existe** no Git
 
 ```bash
 npm run test:tools   # pipeline de dados (EA, CSV, ESPN, ligas sul-americanas) — 19 testes
-npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Lucide e regressões — 108 testes
+npm run test:app     # storage, navegação entre as 13 telas, ligas/copas, contratos, agentes livres, simulação da IA, convocações, Data FIFA, tempo dia a dia, Lucide e regressões — 140 testes
 npm run test:rng     # determinismo do RNG de partidas e da carreira, impressão digital 424242 — 15 testes
-npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 94 testes
+npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 95 testes
 npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 30 testes
 npm run test:board          # Prancheta: rendimento na vaga, força do time e estilo do rival — 9 testes
 npm run test:squad-groups   # grupos do elenco (principal e banco) — 12 testes
@@ -259,7 +259,7 @@ npm run test:crests     # escudos de todos os clubes — 5 testes
 npm run test:narrator   # narração sem mudar o resultado — 6 testes
 node build_tools/playtest_mercado.mjs   # joga o fluxo do Mercado no Chrome
 npm run test:contracts      # clima, patrocínio, saídas de contrato e Federação — 27 testes
-npm run test:negotiation    # negociação, transfer ban e papel prometido — 29 testes
+npm run test:negotiation    # negociação, transfer ban e papel prometido — 42 testes
 npm run test:rosters        # elencos dos outros clubes e mercado entre eles — 43 testes
 ```
 O workflow de atualização da base roda `test:tools` antes de gravar qualquer dado. O `test:app` falha se o `index.html` estiver desatualizado em relação a `APP_VERSION` (falta rodar `npm run version:sync`).

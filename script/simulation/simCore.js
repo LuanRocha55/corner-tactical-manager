@@ -8,14 +8,14 @@ import {
   saveToLocal,
   saveTacticsToLocal,
 } from "../core/appCore.js";
-import { createRNG, careerRNG } from "../core/rng.js";
+import { createRNG } from "../core/rng.js";
 import { eligibleBench, positionLine } from "../core/squadGroups.js";
 import { logInfo, logWarn, logError } from "../core/appLogger.js";
 import { showCustomModal } from "../ui/uiModal.js";
 import { switchMainView } from "../ui/uiMain.js";
 import { setTableView } from "../ui/uiTableView.js";
 import { Storage } from "../core/appStorage.js";
-import { advanceMarketAndSave } from "../core/marketData.js";
+import { catchUpToMatchDay } from "../core/dayClock.js";
 import { getNextUserFixture, getNationalCupName } from "../league/leagueMain.js";
 import { getLeagueDisplayName } from "../core/leagueCatalog.js";
 import {
@@ -50,7 +50,7 @@ import {
   tacticsConflicts,
 } from "../match/matchTactics.js";
 import { createStagePresenter } from "../match/visual/presenter.js";
-import { describeFixture } from "../match/preMatch.js";
+import { describeFixture, openNationalPreMatch } from "../match/preMatch.js";
 import { getCompetitionTheme } from "../ui/competitionTheme.js";
 import {
   mountMatchStage,
@@ -69,6 +69,7 @@ import {
   getMatchNoteColor,
   getTeamLogoHTML,
   getTeamKitColors,
+  getNationCrestHTML,
   uiIcon,
 } from "../ui/uiGraphics.js";
 import {
@@ -90,35 +91,36 @@ import {
   inferFormation,
   rivalPlan,
   STYLE_STAMINA_DRAIN,
+  isBuiltInFormation,
 } from "./simTactics.js";
 import { getEfootballPosition } from "../tactics/pitchTactics.js";
 import { loadBadgesLazy, loadLeagueLogosLazy } from "../ui/teams.js";
 import { addTacticOption } from "../ui/tacticOptions.js";
-import { getFIFAEvent, advanceAfterFIFAWindow, capAtNextSeason, getNextSeasonStart } from "../core/fifaCalendar.js";
+import { getFIFAEvent, getNextSeasonStart } from "../core/fifaCalendar.js";
 import {
-  parseGameDate,
-  toGameDateStr,
   formatGameDateShort,
   escapeHtml,
   isGoalkeeper,
   normalizeStr,
+  formatPitchShortName,
 } from "../core/appUtils.js";
 import {
   CONFEDERATIONS,
   getNationByCode,
-  resolveNation,
 } from "../international/nationsData.js";
+import { buildNationalMatch, nationKit, saveNationalTactic } from "../international/nationalMatch.js";
 import {
-  detectClubCallUps,
-  applyInternationalDutyToClubSquad,
-  buildNationalSquad23,
-} from "../international/nationalSquads.js";
-import {
-  getOrInitInternationalData,
-  generateConfederationMatchday,
-  simulateNationalMatch,
-  generateNationalJobOffers,
-} from "../international/internationalEngine.js";
+  ensureFifaWindow,
+  activeFifaWindow,
+  playFifaStep,
+  closeFifaWindow,
+  windowReadyToClose,
+  windowCallUps,
+  stepCount,
+  stepIndices,
+  stepMatches,
+  userPlaysStep,
+} from "../international/fifaWindow.js";
 /**
  * Probabilidade (%) de uma finalização virar gol: finalização do atacante
  * contra reflexo do goleiro, com leve penalidade por cansaço.
@@ -163,31 +165,47 @@ export async function openMatchSimulation(options = {}) {
       ? options
       : {};
   try {
+  // Partida da seleção (nationalMatch.js): outro elenco e outro registro, mesma tela.
+  const national = simOptions.national || null;
+  // Tempo dia a dia: a partida é sempre no dia dela. Se hoje ainda está antes,
+  // os dias que faltam passam aqui (sem parar), como antes do relógio diário.
+  if (!national) await catchUpToMatchDay();
   const coachInfo = await Storage.getCoachInfo();
-  // Clube sem jogos pela frente e já no dia da próxima temporada: nada mais a
-  // jogar neste ano, nem Data FIFA nem amistoso.
-  const seasonLeague = await Storage.getLeagueData();
-  const nextSeasonStart = getNextSeasonStart(seasonLeague, coachInfo);
-  if (
-    nextSeasonStart &&
-    coachInfo?.teamFile &&
-    coachInfo.currentDate >= nextSeasonStart &&
-    !getNextUserFixture(seasonLeague, coachInfo.teamFile, coachInfo)
-  ) {
-    showCustomModal(
-      "A temporada do clube terminou. Para continuar, abra a aba Liga e clique em Avançar temporada.",
-      "alert",
-      "btn-primary",
-    );
-    return;
-  }
-  const fifaEvent = getFIFAEvent(coachInfo?.currentDate, coachInfo?.calendarType || "europe");
-  if (fifaEvent) {
-    await openFIFAMatchSimulation(fifaEvent, coachInfo);
-    return;
+  if (!national) {
+    // Clube sem jogos pela frente e já no dia da próxima temporada: nada mais a
+    // jogar neste ano, nem Data FIFA nem amistoso.
+    const seasonLeague = await Storage.getLeagueData();
+    const nextSeasonStart = getNextSeasonStart(seasonLeague, coachInfo);
+    if (
+      nextSeasonStart &&
+      coachInfo?.teamFile &&
+      coachInfo.currentDate >= nextSeasonStart &&
+      !getNextUserFixture(seasonLeague, coachInfo.teamFile, coachInfo)
+    ) {
+      showCustomModal(
+        "A temporada do clube terminou. Para continuar, abra a aba Liga e clique em Avançar temporada.",
+        "alert",
+        "btn-primary",
+      );
+      return;
+    }
+    // Data FIFA aberta (dia a dia): o clube não joga até ela fechar.
+    const openWindow = activeFifaWindow(await Storage.getInternationalData());
+    if (openWindow) {
+      await openFIFAMatchSimulation(openWindow.event, coachInfo);
+      return;
+    }
+    const fifaEvent = getFIFAEvent(coachInfo?.currentDate, coachInfo?.calendarType || "europe");
+    if (fifaEvent) {
+      await openFIFAMatchSimulation(fifaEvent, coachInfo);
+      return;
+    }
   }
 
-  const titulares = squad
+  // Função, e não cópia: o elenco do clube pode ser trocado durante o pós-jogo.
+  const teamSquad = () => (national ? national.squad : squad);
+  const info = national ? { home: national.userName, away: national.opponent.name } : matchInfo;
+  const titulares = teamSquad()
     .filter((p) => p && p.status === "titular" && p.group !== "B")
     .slice(0, 11);
   if (titulares.length < 11) {
@@ -249,7 +267,7 @@ export async function openMatchSimulation(options = {}) {
   // Gerador isolado para estatísticas rotineiras (faltas sem cartão e escanteios desviados)
   // sem alterar o consumo do matchRng nem a impressão digital 424242.
   const auxStatsRng = createRNG(((matchSeed ?? 0) ^ 0x464f554c) >>> 0);
-  matchInfo.seed = matchSeed;
+  info.seed = matchSeed;
   let currentReferee = getRandomReferee(matchRng);
 
   let currentPlaystyle = (coachInfo && coachInfo.playstyle) || "possession";
@@ -347,7 +365,7 @@ export async function openMatchSimulation(options = {}) {
 
   let currentOpponentId = opponentSelect ? opponentSelect.value : "generic";
   let isLeagueMatch = false;
-  let leagueData = await Storage.getLeagueData();
+  let leagueData = national ? null : await Storage.getLeagueData();
   let myTeamId = (await Storage.getCurrentTeamFile()) || "meu_time";
   let leagueMatch = null;
   let cupMatch = null;
@@ -425,18 +443,19 @@ export async function openMatchSimulation(options = {}) {
 
   // Carrega os dados baseados no arquivo selecionado
   // Vindo do pré-jogo: o mesmo adversário que ele mostrou (loadOpponentData não sorteia).
-  let currentOpponent =
-    simOptions.opponent && simOptions.opponentId === currentOpponentId
+  let currentOpponent = national
+    ? national.opponent
+    : simOptions.opponent && simOptions.opponentId === currentOpponentId
       ? simOptions.opponent
       : await loadOpponentData(currentOpponentId, leagueData);
 
   // Nome do clube do usuário (antes aparecia "Seu Time" no placar)
-  if (!matchInfo.home && coachInfo?.teamName) matchInfo.home = coachInfo.teamName;
-  const userTeamName = matchInfo.home || coachInfo?.teamName || "Seu Time";
+  if (!info.home && coachInfo?.teamName) info.home = coachInfo.teamName;
+  const userTeamName = info.home || coachInfo?.teamName || "Seu Time";
 
   // Mando de campo: o usuário joga em casa em amistosos e quando é mandante
   // simOptions.userHome: só para teste/playtest de jogo fora de casa.
-  const isUserHome = typeof simOptions.userHome === "boolean" ? simOptions.userHome : isLeagueMatch
+  const isUserHome = typeof simOptions.userHome === "boolean" ? simOptions.userHome : national ? national.isUserHome : isLeagueMatch
     ? isHomeInLeague
     : isCupMatch
       ? isHomeInCup
@@ -449,6 +468,16 @@ export async function openMatchSimulation(options = {}) {
   const byVenue = (userVal, oppVal) => (isUserHome ? [userVal, oppVal] : [oppVal, userVal]);
   const scoreText = () => byVenue(homeScore, awayScore).join(" x ");
 
+  // Seleção: bandeira e cores do país no lugar do escudo e do uniforme do clube.
+  const nationOf = (userSide) => (national ? getNationByCode(userSide ? national.code : national.oppCode) : null);
+  const crestHtml = (userSide, size) => {
+    const nation = nationOf(userSide);
+    return nation ? getNationCrestHTML(nation, size) : getTeamLogoHTML(userSide ? userTeamName : currentOpponent.name, "", size);
+  };
+  const kitOf = (userSide) =>
+    (national && nationKit(nationOf(userSide)?.code)) || getTeamKitColors(userSide ? info?.home : currentOpponent?.name);
+  if (national && opponentSelect) opponentSelect.disabled = true;
+
   const updateUI = () => {
     const [leftName, rightName] = byVenue(userTeamName, currentOpponent.name);
     const homeTeamEl = document.getElementById("simHomeTeam");
@@ -457,8 +486,8 @@ export async function openMatchSimulation(options = {}) {
     const awayTeamEl = document.getElementById("simAwayTeam");
     if (awayTeamEl) awayTeamEl.innerText = rightName;
 
-    document.getElementById("simHomeLogo").innerHTML = getTeamLogoHTML(leftName, "", 36);
-    document.getElementById("simAwayLogo").innerHTML = getTeamLogoHTML(rightName, "", 36);
+    document.getElementById("simHomeLogo").innerHTML = crestHtml(isUserHome, 36);
+    document.getElementById("simAwayLogo").innerHTML = crestHtml(!isUserHome, 36);
     const legendHome = document.getElementById("simStatsHomeName");
     const legendAway = document.getElementById("simStatsAwayName");
     const code = (n) => normalizeStr(n).replace(/[^a-z]/g, "").slice(0, 3).toUpperCase();
@@ -495,8 +524,10 @@ export async function openMatchSimulation(options = {}) {
             : isCupMatch
               ? `${cupName} - ${leagueData.cup.phaseNames[leagueData.cup.currentPhaseIndex]}`
               : `${leagueData.continentalCup.name} - ${leagueData.continentalCup.phaseNames[leagueData.continentalCup.currentPhaseIndex]}`
-          : matchInfo.tournament || "Amistoso Internacional";
-      if (isLeagueMatch || isCupMatch || isContinentalMatch) {
+          : national
+            ? `${national.competition} - ${national.phase}`
+            : info.tournament || "Amistoso Internacional";
+      if (isLeagueMatch || isCupMatch || isContinentalMatch || national) {
         matchTitleEl.innerText += isUserHome ? " · Em casa" : " · Fora de casa";
       }
     }
@@ -517,8 +548,11 @@ export async function openMatchSimulation(options = {}) {
 
   // Tema da competição (rodada 2, A9) na barra da partida e na borda do placar;
   // mesmo nome de competição do pré-jogo. Amistoso fica com a paleta do jogo.
-  const officialFixture =
-    isLeagueMatch || isCupMatch || isContinentalMatch ? describeFixture(leagueData, myTeamId, coachInfo) : null;
+  const officialFixture = national
+    ? { competition: national.competition, phase: national.phase, aggregate: null }
+    : isLeagueMatch || isCupMatch || isContinentalMatch
+      ? describeFixture(leagueData, myTeamId, coachInfo)
+      : null;
   const compTheme = officialFixture ? getCompetitionTheme(officialFixture.competition) : "";
   const simShellEl = document.querySelector?.(".mx-match");
   const simTopHeaderEl = document.querySelector?.(".mx-top");
@@ -614,19 +648,21 @@ export async function openMatchSimulation(options = {}) {
     };
   });
 
+  // As táticas da Prancheta são do clube: a seleção só usa as posições salvas por ela.
+  const matchFormations = national ? national.formations : formations;
   let currentFormation =
-    (await Storage.getCurrentFormation()) || coachInfo?.specialty || "4-3-3";
+    national?.formation || (await Storage.getCurrentFormation()) || coachInfo?.specialty || "4-3-3";
   const hasPranchetaSlots =
-    formations &&
-    Array.isArray(formations[currentFormation]) &&
-    formations[currentFormation].length === 11;
-  let homeActivePlayers = startingElevenFor(titularesBase, currentFormation, formations);
+    matchFormations &&
+    Array.isArray(matchFormations[currentFormation]) &&
+    matchFormations[currentFormation].length === 11;
+  let homeActivePlayers = startingElevenFor(titularesBase, currentFormation, matchFormations);
   ensureCaptain(homeActivePlayers);
 
-  const slotsDiag = getTacticalPositions(currentFormation, formations);
+  const slotsDiag = getTacticalPositions(currentFormation, matchFormations);
   const homePlayedPos = {};
   const syncHomePlayedPos = () => {
-    const curSlots = getTacticalPositions(currentFormation, formations);
+    const curSlots = getTacticalPositions(currentFormation, matchFormations);
     homeActivePlayers.forEach((p, idx) => {
       if (p && p.id !== undefined && curSlots[idx]?.pos) {
         homePlayedPos[p.id] = curSlots[idx].pos;
@@ -640,7 +676,9 @@ export async function openMatchSimulation(options = {}) {
       ? "Copa"
       : isContinentalMatch
         ? "Continental"
-        : "Amistoso";
+        : national
+          ? "Seleção"
+          : "Amistoso";
   logInfo("MATCH", `Partida aberta (${compLabel}): ${userTeamName} x ${currentOpponent.name}`, {
     seed: matchSeed,
     formation: currentFormation,
@@ -651,7 +689,7 @@ export async function openMatchSimulation(options = {}) {
     ),
   });
 
-  const homeBench = eligibleBench(squad).map((p) => {
+  const homeBench = eligibleBench(teamSquad()).map((p) => {
       const fit = p.fitness !== undefined ? p.fitness : 100;
       homeFitnessTracker[p.id] = fit;
       const effOvr = Number(p.rating ?? p.ovr) || 75;
@@ -1041,17 +1079,22 @@ export async function openMatchSimulation(options = {}) {
   const simFormationSelect = document.getElementById("simFormationSelect");
   if (simFormationSelect) {
     // Táticas salvas na Prancheta entram como opção, como no seletor dela (syncSaveUIState).
-    new Set([...Object.keys(formations || {}), currentFormation]).forEach((name) => {
+    new Set([...Object.keys(matchFormations || {}), currentFormation]).forEach((name) => {
       if (name && ![...(simFormationSelect.options || [])].some((o) => o.value === name)) {
         const opt = document.createElement("option");
         opt.value = opt.innerText = name;
         simFormationSelect.appendChild(opt);
       }
     });
+    if (national) {
+      [...(simFormationSelect.options || [])].forEach((o) => {
+        if (!isBuiltInFormation(o.value)) o.remove();
+      });
+    }
     simFormationSelect.value = currentFormation;
     simFormationSelect.onchange = (e) => {
       const prevFormation = currentFormation;
-      const prevSlots = getTacticalPositions(prevFormation, formations);
+      const prevSlots = getTacticalPositions(prevFormation, matchFormations);
       const prevPosById = new Map(homeActivePlayers.map((p, i) => [p?.id, prevSlots[i]?.pos]));
       formationMemo[prevFormation] = { key: lineupKey(), ids: homeActivePlayers.map((p) => p?.id) };
       currentFormation = e.target.value;
@@ -1062,8 +1105,8 @@ export async function openMatchSimulation(options = {}) {
         homeActivePlayers = memo.ids.map((id) => byId.get(id));
         formationNote = "";
       } else {
-        homeActivePlayers = smartAssignToSlots(homeActivePlayers, currentFormation, formations);
-        const newSlots = getTacticalPositions(currentFormation, formations);
+        homeActivePlayers = smartAssignToSlots(homeActivePlayers, currentFormation, matchFormations);
+        const newSlots = getTacticalPositions(currentFormation, matchFormations);
         const moved = homeActivePlayers
           .map((p, i) => (p && !p.isExpelled && prevPosById.get(p.id) !== newSlots[i]?.pos
             ? `${p.name} ${prevPosById.get(p.id) || "?"}→${newSlots[i]?.pos || "?"}`
@@ -1106,10 +1149,10 @@ export async function openMatchSimulation(options = {}) {
   if (autoPickBtn) {
     autoPickBtn.onclick = () => {
       if (pitchToolsLocked()) return;
-      const slots = getTacticalPositions(currentFormation, formations);
+      const slots = getTacticalPositions(currentFormation, matchFormations);
       const before = new Map(homeActivePlayers.map((p, i) => [p?.id, slots[i]?.pos]));
       // Só os 11 em campo trocam de vaga entre si; trocar jogador continua sendo substituição.
-      homeActivePlayers = smartAssignToSlots(homeActivePlayers, currentFormation, formations);
+      homeActivePlayers = smartAssignToSlots(homeActivePlayers, currentFormation, matchFormations);
       miniPitchSpots = {};
       formationNote = "";
       syncHomePlayedPos();
@@ -1132,6 +1175,13 @@ export async function openMatchSimulation(options = {}) {
     if (!pendingTactic) return;
     const { name, slots, ids } = pendingTactic;
     pendingTactic = null;
+    if (national) {
+      // Seleção: grava formação, posições e os 11 dela; a Prancheta do clube não muda.
+      national.tacticSave = saveNationalTactic(national, name, ids, slots).catch((err) =>
+        logError("MATCH", "Falha ao gravar a tática da seleção", err),
+      );
+      return;
+    }
     formations[name] = slots;
     const byId = new Map(squad.map((p) => [p?.id, p]));
     const lineup = ids.map((id) => byId.get(id)).filter(Boolean);
@@ -1174,9 +1224,9 @@ export async function openMatchSimulation(options = {}) {
         return;
       }
       // Mesmo formato da Prancheta: 11 vagas {t, l}, já com os arrastes do campinho.
-      const base = Array.isArray(formations[currentFormation]) && formations[currentFormation].length === 11
-        ? formations[currentFormation].map((slot) => ({ ...slot }))
-        : getTacticalPositions(currentFormation, formations).map((s) => ({ t: s.y, l: s.x }));
+      const base = Array.isArray(matchFormations[currentFormation]) && matchFormations[currentFormation].length === 11
+        ? matchFormations[currentFormation].map((slot) => ({ ...slot }))
+        : getTacticalPositions(currentFormation, matchFormations).map((s) => ({ t: s.y, l: s.x }));
       Object.entries(miniPitchSpots).forEach(([idx, spot]) => {
         const slot = base[Number(idx)];
         if (!slot || !spot) return;
@@ -1188,14 +1238,20 @@ export async function openMatchSimulation(options = {}) {
         refuse(`Tática não salva: o ${escapeHtml(currentFormation)} precisa de exatamente um goleiro (tem ${keepers}). Use Arrumar e tente de novo.`);
         return;
       }
+      if (national && !isBuiltInFormation(currentFormation)) {
+        refuse("Tática não salva: na seleção só dá para salvar as formações prontas do jogo.");
+        return;
+      }
       const ok = await showCustomModal(
-        `Salvar o ${escapeHtml(currentFormation)} e os 11 em campo como tática do clube? Grava ao fim desta partida, vale para as próximas e abre igual na Prancheta.`,
+        national
+          ? `Salvar o ${escapeHtml(currentFormation)} e os 11 em campo como tática da seleção? Grava ao fim desta partida e vale para as próximas. A tática do clube não muda.`
+          : `Salvar o ${escapeHtml(currentFormation)} e os 11 em campo como tática do clube? Grava ao fim desta partida, vale para as próximas e abre igual na Prancheta.`,
         "confirm",
         "btn-primary",
       );
       if (!ok) return;
       pendingTactic = { name: currentFormation, slots: base, ids };
-      tacticalNote(`${uiIcon("save", 13)} Tática do clube: <strong>${escapeHtml(currentFormation)}</strong> com os 11 em campo. Grava ao fim da partida e a Prancheta abre igual.`);
+      tacticalNote(`${uiIcon("save", 13)} ${national ? "Tática da seleção" : "Tática do clube"}: <strong>${escapeHtml(currentFormation)}</strong> com os 11 em campo. Grava ao fim da partida${national ? "" : " e a Prancheta abre igual"}.`);
     };
   }
 
@@ -1302,7 +1358,7 @@ export async function openMatchSimulation(options = {}) {
     const outP = selectedOutIdx !== -1 ? homeActivePlayers[selectedOutIdx] : null;
     const inP = selectedInIdx !== -1 ? homeBench[selectedInIdx] : null;
     const swapP = swapTargetIdx !== -1 ? homeActivePlayers[swapTargetIdx] : null;
-    const slots = getTacticalPositions(currentFormation, formations);
+    const slots = getTacticalPositions(currentFormation, matchFormations);
     renderSwapCards(outP, inP, swapP, slots);
     const noCaptain = !homeActivePlayers.some((p) => p && !p.isExpelled && p.captain);
     const captainHint = noCaptain
@@ -1407,7 +1463,7 @@ export async function openMatchSimulation(options = {}) {
       // Expulso no lance do cartão ainda aparece, mas já não pode ser escolhido.
       if (item.classList.contains("sim-mini-leaving")) return;
       if (item.classList.contains("expelled-player")) {
-        const slotPos = getTacticalPositions(currentFormation, formations)[slotIdx]?.pos || "?";
+        const slotPos = getTacticalPositions(currentFormation, matchFormations)[slotIdx]?.pos || "?";
         if (
           selectedOutIdx !== -1 &&
           homeActivePlayers[selectedOutIdx] &&
@@ -1749,7 +1805,7 @@ export async function openMatchSimulation(options = {}) {
     }
 
     if (subOutList) {
-      const tacticalPos = getTacticalPositions(currentFormation, formations);
+      const tacticalPos = getTacticalPositions(currentFormation, matchFormations);
       // Lista na ordem de exibição (GOL primeiro, CA por último) numa cópia;
       // data-idx continua sendo o índice do slot no array que o motor percorre.
       const slots = homeActivePlayers.map((p, slotIdx) => ({ p, slotIdx, slot: tacticalPos[slotIdx] || { pos: "MC" } }));
@@ -1779,7 +1835,7 @@ export async function openMatchSimulation(options = {}) {
     // Mini-campo: mesmos slots, classes e clique dos cards de titulares.
     const miniPitch = document.getElementById("simMiniPitch");
     if (miniPitch) {
-      const tacticalPos = getTacticalPositions(currentFormation, formations);
+      const tacticalPos = getTacticalPositions(currentFormation, matchFormations);
       miniPitch.innerHTML = homeActivePlayers
         .map((p, slotIdx) => {
           if (!p) return "";
@@ -1796,7 +1852,7 @@ export async function openMatchSimulation(options = {}) {
             ? ["expelled-player"]
             : [justExpelled && "sim-mini-leaving", slotIdx === selectedOutIdx && "selected", slotIdx === swapTargetIdx && "swap-target", pending.has(p.id) && "sim-pending"]
           ).filter(Boolean).join(" ");
-          const shortName = vacant ? "VAGA" : String(p.name).split(" ").slice(-1)[0];
+          const shortName = vacant ? "VAGA" : formatPitchShortName(p.name);
           const note = vacant ? "" : miniNoteHtml(p, slotIdx);
           const capMark = !vacant && p.captain ? `<span class="sim-mini-cap" title="Capitão">C</span>` : "";
           return `<div class="sub-list-item sim-mini-node${state ? ` ${state}` : ""}" data-idx="${slotIdx}" tabindex="0" role="button" aria-pressed="${slotIdx === selectedOutIdx}" title="${escapeHtml(vacant ? `Posição vaga (${slot.pos})` : `${p.name} · ${slot.pos}${pending.has(p.id) ? " · troca após o lance" : ""}`)}" style="left: ${left.toFixed(1)}%; top: ${top.toFixed(1)}%;"><span class="sim-mini-circle">${capMark}${escapeHtml(slot.pos)}<span class="sim-mini-symbols" data-sym-idx="${slotIdx}">${miniSymbolsHtml(p, slotIdx)}</span></span><span class="mx-nm"><span class="sim-mini-name">${escapeHtml(shortName)}</span>${note}</span>${vacant ? "" : miniEnergyHtml(p)}</div>`;
@@ -2160,7 +2216,7 @@ export async function openMatchSimulation(options = {}) {
     const ia = homeActivePlayers.indexOf(a);
     const ib = homeActivePlayers.indexOf(b);
     if (ia < 0 || ib < 0 || a.isExpelled || b.isExpelled) return false;
-    const slots = getTacticalPositions(currentFormation, formations);
+    const slots = getTacticalPositions(currentFormation, matchFormations);
     homeActivePlayers[ia] = b;
     homeActivePlayers[ib] = a;
     syncHomePlayedPos();
@@ -2193,7 +2249,7 @@ export async function openMatchSimulation(options = {}) {
 
     // Se houver uma vaga aberta por expulsão compatível (especialmente GOL expulso),
     // o reserva entra direto nessa vaga e a vaga expulsa desloca-se para o lugar de quem saiu.
-    const tacticalPos = getTacticalPositions(currentFormation, formations);
+    const tacticalPos = getTacticalPositions(currentFormation, matchFormations);
     let targetExpIdx = -1;
     if (isGoalkeeper(inPlayer)) {
       targetExpIdx = homeActivePlayers.findIndex(
@@ -2827,8 +2883,8 @@ export async function openMatchSimulation(options = {}) {
   };
   if (stageCanvasEl) {
     const kitColors = resolveDisplayColors(
-      getTeamKitColors(matchInfo?.home),
-      getTeamKitColors(currentOpponent?.name),
+      kitOf(true),
+      kitOf(false),
     );
     stageHandle = mountMatchStage({
       canvas: stageCanvasEl,
@@ -2850,11 +2906,11 @@ export async function openMatchSimulation(options = {}) {
           clockMinute,
           territoryEntry: territoryEntryForClock(),
           seed: simOptions.seed ?? 0,
-          userName: matchInfo?.home || "Você",
+          userName: info?.home || "Você",
           oppName: currentOpponent?.name || "Adversário",
           userColor: kitColors.userColor,
           oppColor: kitColors.oppColor,
-          userSlots: getTacticalPositions(currentFormation, formations),
+          userSlots: getTacticalPositions(currentFormation, matchFormations),
           oppSlots: getTacticalPositions(rivalTactics.formation),
           userNames: homeActivePlayers.map((p) => p?.name || ""),
           oppNames: rivalLineup().map((p) => p?.name || ""),
@@ -3065,7 +3121,7 @@ export async function openMatchSimulation(options = {}) {
       homeActivePlayers,
       currentFormation,
       currentPlaystyle,
-      formations,
+      matchFormations,
     );
     const awayPowers = calculateMatchPowers(
       rivalLineup(),
@@ -3280,7 +3336,7 @@ export async function openMatchSimulation(options = {}) {
         // depois dos 90' fechava sem salvar o resultado.
         const closeSimEl = document.getElementById("closeSimBtn");
         if (closeSimEl) closeSimEl.style.display = "none";
-        if (opponentSelect && !isLeagueMatch && !isCupMatch && !isContinentalMatch) {
+        if (opponentSelect && !isLeagueMatch && !isCupMatch && !isContinentalMatch && !national) {
           opponentSelect.disabled = false;
         }
         startBtn.onclick = async () => {
@@ -3302,7 +3358,7 @@ export async function openMatchSimulation(options = {}) {
               matchDateISO: coachInfo?.currentDate || "",
               homeScore,
               awayScore,
-              matchInfo,
+              matchInfo: info,
               currentOpponent,
               homePlayedIds,
               homeScorersIds,
@@ -3330,7 +3386,8 @@ export async function openMatchSimulation(options = {}) {
               homePlayedPos,
               awayPlayedPos,
               closeSimulationView,
-              squad,
+              squad: teamSquad(),
+              national,
               applyMatchResults,
               registerMatchResult,
               liveRatings,
@@ -3381,7 +3438,7 @@ export async function openMatchSimulation(options = {}) {
         };
       };
 
-      let needsPenalties = false;
+      let needsPenalties = Boolean(national?.allowPenalties) && homeScore === awayScore;
       if (isCupMatch && leagueData?.cup) {
         const phaseIdx = leagueData.cup.currentPhaseIndex;
         const finalIdx = (leagueData.cup.phaseNames?.length || 9) - 1;
@@ -3445,7 +3502,7 @@ export async function openMatchSimulation(options = {}) {
             cancelPenalties = startPenaltyShootout({
               homeActivePlayers,
               awayActivePlayers,
-              matchInfo,
+              matchInfo: info,
               currentOpponentName: currentOpponent.name,
               homeScore,
               awayScore,
@@ -3457,6 +3514,7 @@ export async function openMatchSimulation(options = {}) {
               soundMiss,
               soundWhistle,
               scoreEl,
+              isUserHome,
               rng: matchRng,
               onComplete: (pens) => {
                 matchPenalties = pens;
@@ -4609,31 +4667,39 @@ export async function openMatchSimulation(options = {}) {
   }
 }
 
-export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
+/** resultsStep: etapa já jogada (depois da partida da seleção), só para mostrar os resultados. */
+export async function openFIFAMatchSimulation(fifaEvent, coachInfo, { resultsStep = null } = {}) {
   coachInfo = coachInfo || (await Storage.getCoachInfo()) || { currentDate: "2025-09-02" };
-  const isTournament = fifaEvent.type === "tournament";
-  const tournamentKind =
-    fifaEvent.tournamentKind || (isTournament ? "continental" : "qualifiers");
-  const isFemale = coachInfo.gender === "female";
+  // Data FIFA dia a dia (fifaWindow.js): a janela é criada no dia de início e
+  // gravada; esta tela mostra só a etapa do dia.
+  const { win, intlData } = await ensureFifaWindow(coachInfo, fifaEvent);
+  const refreshDashboard = async () => {
+    const { updateDashboardCoach, renderApp } = await import("../ui/render.js");
+    const fresh = (await Storage.getCoachInfo()) || coachInfo;
+    updateDashboardCoach(fresh);
+    renderApp();
+  };
+  if (!win) {
+    await refreshDashboard();
+    return;
+  }
+  fifaEvent = win.event;
+  // Hoje ainda não é o dia da próxima etapa (save retomado): só acerta o relógio.
+  const dueDate = win.stepDates[win.step];
+  if (resultsStep === null && !windowReadyToClose(win) && dueDate && coachInfo.currentDate < dueDate) {
+    await refreshDashboard();
+    return;
+  }
+  // A sua seleção joga a etapa: pré-jogo, partida e pós-jogo do clube.
+  if (resultsStep === null && !windowReadyToClose(win) && userPlaysStep(win, win.step)) {
+    await openNationalMatchDay(win, intlData, coachInfo);
+    return;
+  }
+  const isTournament = win.isTournament;
+  const tournamentKind = win.tournamentKind;
+  const userNatCode = win.userNatCode;
 
-  const intlData = await getOrInitInternationalData();
-  const userNationObj = resolveNation(coachInfo.nationalTeam);
-  const userNatCode = userNationObj?.code || null;
-
-  const clubCallUps = await detectClubCallUps(
-    squad,
-    intlData,
-    isFemale,
-    userNatCode,
-  );
-  intlData.lastCallUps = clubCallUps.map((c) => ({
-    playerId: c.player.id,
-    name: c.player.name,
-    nationCode: c.nation.code,
-    nationName: c.nation.name,
-    isStarter: c.isStarter,
-    date: coachInfo.currentDate,
-  }));
+  const clubCallUps = windowCallUps(win, squad);
 
   const overlay = document.createElement("div");
   overlay.id = "fifaSimOverlay";
@@ -4656,29 +4722,13 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     box-sizing: border-box;
   `;
 
-  const plan = generateConfederationMatchday(
-    fifaEvent.type,
-    tournamentKind,
-    intlData,
-    careerRNG("intl-matchday", coachInfo.currentDate, fifaEvent.type, tournamentKind),
-  );
+  const plan = win.plan;
   const confedKeys = Object.keys(CONFEDERATIONS);
-  let activeConfedFilter =
-    plan.mode === "continental"
-      ? userNationObj?.confed ||
-        (coachInfo.calendarType === "br" ? "CONMEBOL" : "UEFA")
-      : "ALL";
-  let currentRoundIdx = 0;
-  let currentPhaseIdx = 0;
-  const maxPhases =
-    plan.mode === "world_cup"
-      ? plan.phases.length
-      : plan.mode === "continental"
-        ? 3
-        : 0;
-
-  const simulationHistory = [];
-  const coachRoundResults = [];
+  let activeConfedFilter = win.confedView || "ALL";
+  // Só a etapa do dia (a que está para ser jogada).
+  const shownStep = Math.min(resultsStep ?? win.step, Math.max(0, stepCount(plan) - 1));
+  const { roundIdx: currentRoundIdx, phaseIdx: currentPhaseIdx } = stepIndices(plan, shownStep);
+  const isLastStep = () => win.step >= stepCount(plan);
 
   const container = document.createElement("div");
   container.style.cssText = `
@@ -4741,7 +4791,7 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
   }
 
   function renderHeader() {
-    const yearStr = String(coachInfo.currentDate || "2024").split("-")[0];
+    const yearStr = String(win.start || "2024").split("-")[0];
     const kindLabel =
       tournamentKind === "world_cup"
         ? "Copa do Mundo"
@@ -4815,61 +4865,18 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
   }
 
   function getAllActiveMatchesForCurrentStep() {
-    if (plan.mode === "short") {
-      return plan.rounds[currentRoundIdx]?.matches || [];
-    }
-    if (plan.mode === "world_cup") {
-      return plan.phases[currentPhaseIdx]?.matches || [];
-    }
-    const all = [];
-    confedKeys.forEach((ck) => {
-      const t = plan.confedTournaments[ck];
-      const phase = t?.phases?.[currentPhaseIdx];
-      if (phase && Array.isArray(phase.matches)) {
-        phase.matches.forEach((m) => all.push(m));
-      }
-    });
-    return all;
+    return stepMatches(plan, shownStep);
   }
 
-  function advanceKnockoutRound() {
-    if (plan.mode === "world_cup") {
-      const cur = plan.phases[currentPhaseIdx];
-      const next = plan.phases[currentPhaseIdx + 1];
-      if (cur && next) {
-        next.matches = [];
-        for (let i = 0; i + 1 < cur.matches.length; i += 2) {
-          next.matches.push({
-            homeCode: cur.matches[i].winnerCode || cur.matches[i].homeCode,
-            awayCode:
-              cur.matches[i + 1].winnerCode || cur.matches[i + 1].homeCode,
-            confed: "WORLD",
-          });
-        }
-      }
-      currentPhaseIdx++;
-      return;
-    }
+  // Fecha a tela da etapa; a próxima é outro dia (Continuar / Ir até o jogo).
+  async function closeStepView() {
+    overlay.remove();
+    await refreshDashboard();
+  }
 
-    if (plan.mode === "continental") {
-      confedKeys.forEach((ck) => {
-        const t = plan.confedTournaments[ck];
-        const cur = t?.phases?.[currentPhaseIdx];
-        const next = t?.phases?.[currentPhaseIdx + 1];
-        if (cur && next && Array.isArray(cur.matches) && cur.matches.length > 0) {
-          next.matches = [];
-          for (let i = 0; i + 1 < cur.matches.length; i += 2) {
-            next.matches.push({
-              homeCode: cur.matches[i].winnerCode || cur.matches[i].homeCode,
-              awayCode:
-                cur.matches[i + 1].winnerCode || cur.matches[i + 1].homeCode,
-              confed: ck,
-            });
-          }
-        }
-      });
-      currentPhaseIdx++;
-    }
+  function nextStepLabel() {
+    const next = win.stepDates[win.step];
+    return next ? `Próxima etapa em ${formatGameDateShort(next)} →` : "Continuar →";
   }
 
   function formatMatchScoreStr(res) {
@@ -4882,12 +4889,17 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
   }
 
   function hasMoreSteps() {
-    if (plan.mode === "short") return currentRoundIdx < plan.rounds.length - 1;
-    return currentPhaseIdx < maxPhases - 1;
+    return !isLastStep();
   }
 
   async function showSpectatorSimulation() {
     renderHeader();
+    if (userNatCode && resultsStep === null && win.step === shownStep) {
+      const note = document.createElement("p");
+      note.style.cssText = "margin:0;color:#fbbf24;font-size:0.84rem;font-weight:bold;";
+      note.innerText = `Sua seleção (${getNationByCode(userNatCode)?.name || userNatCode}) não disputa esta fase.`;
+      container.appendChild(note);
+    }
 
     // Filtros por confederação (Eliminatórias curtas ou Torneios Continentais)
     if (plan.mode === "short" && tournamentKind === "qualifiers") {
@@ -5022,14 +5034,8 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
       nextBtn.style.cssText =
         "padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase;";
       if (hasMoreSteps()) {
-        nextBtn.innerText = isTournament
-          ? "Avançar de Fase →"
-          : "Ir para a Rodada 2 →";
-        nextBtn.onclick = () => {
-          if (isTournament) advanceKnockoutRound();
-          else currentRoundIdx++;
-          showSpectatorSimulation();
-        };
+        nextBtn.innerText = nextStepLabel();
+        nextBtn.onclick = closeStepView;
       } else {
         if (isTournament) setIconLabel(nextBtn, "trophy", "Concluir Torneio FIFA");
         else nextBtn.innerText = "Concluir Data FIFA →";
@@ -5048,24 +5054,21 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
         simBtn.disabled = true;
         simBtn.innerText = "Simulando Rodada...";
 
-        const stepResults = [];
-        for (const m of stepAllMatches) {
-          const res = await simulateNationalMatch(
-            m.homeCode,
-            m.awayCode,
-            squad,
-            intlData,
-            {
-              isFemale,
-              allowPenalties: isTournament,
-              userNationalTeam: userNatCode,
-              rngKey: `${coachInfo.currentDate}|${currentRoundIdx}|${currentPhaseIdx}`,
-            },
-          );
-          stepResults.push({ m, res });
+        // Simula e grava a etapa (resultados, ranking e o dia da próxima).
+        let stepOut = null;
+        try {
+          stepOut = await playFifaStep(win, intlData, squad);
+        } catch (err) {
+          logError("FIFA", "Falha ao simular a etapa da Data FIFA", err);
         }
+        if (!stepOut) {
+          simBtn.disabled = false;
+          simBtn.innerText = "Simular Confrontos →";
+          showCustomModal("Não foi possível simular esta etapa da Data FIFA. Tente de novo.", "alert", "btn-danger");
+          return;
+        }
+        const stepResults = stepOut.results;
 
-        const visibleSet = new Set(visibleMatches);
         for (let min = 15; min <= 90; min += 25) {
           visibleMatches.forEach((vm, idx) => {
             const pair = stepResults.find((x) => x.m === vm);
@@ -5078,30 +5081,6 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
           await new Promise((resolve) => setTimeout(resolve, 220));
         }
 
-        stepResults.forEach(({ m, res }) => {
-          m.played = true;
-          m.score = res;
-          m.winnerCode = res.winnerCode;
-          simulationHistory.push({
-            phaseName: ctx.title,
-            homeCode: m.homeCode,
-            awayCode: m.awayCode,
-            home: res.homeName,
-            away: res.awayName,
-            homeScore: res.homeScore,
-            awayScore: res.awayScore,
-            confed: m.confed,
-            scoreText:
-              `${res.homeScore} x ${res.awayScore}` +
-              (res.penalties
-                ? ` (Pen: ${res.penalties.home}-${res.penalties.away})`
-                : ""),
-          });
-          if (visibleSet.has(m)) {
-            // Re-renderização abaixo garante atualização limpa de todos os placares e goleadores
-          }
-        });
-
         showSpectatorSimulation();
       };
     }
@@ -5109,435 +5088,26 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
     if (window.lucide) window.lucide.createIcons();
   }
 
-  async function showCoachSimulation() {
-    renderHeader();
-
-    const stepAllMatches = getAllActiveMatchesForCurrentStep();
-    let userMatch = stepAllMatches.find(
-      (m) => m.homeCode === userNatCode || m.awayCode === userNatCode,
-    );
-
-    if (!userMatch) {
-      const specMsg = document.createElement("div");
-      specMsg.style.cssText =
-        "background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 8px; padding: 10px 14px; text-align: center; color: #fbbf24; font-size: 0.84rem; font-weight: bold;";
-      specMsg.innerText = `Sua seleção (${nationLabel(userNatCode)}) não disputa esta fase. Acompanhe os confrontos restantes abaixo.`;
-      container.appendChild(specMsg);
-      await new Promise((resolve) => setTimeout(resolve, 900));
-      showSpectatorSimulation();
-      return;
-    }
-
-    const ctx = getDisplayContext();
-    const userPack = await buildNationalSquad23(
-      userNatCode,
-      squad,
-      intlData.userCallUps?.[userNatCode] || null,
-      isFemale,
-      intlData.userFormation || "4-3-3",
-    );
-    const startersStrip = userPack.starters
-      .slice(0, 11)
-      .map(
-        (p) =>
-          `<span style="background:var(--surface-2);border:1px solid #292929;border-radius:6px;padding:2px 7px;font-size:0.7rem;"><strong style="color:var(--accent);">${escapeHtml(p.assignedPos || p.aptitude?.[0] || "MC")}</strong> ${escapeHtml(p.name)}</span>`,
-      )
-      .join("");
-
-    const panelGrid = document.createElement("div");
-    panelGrid.style.cssText =
-      "display: grid; grid-template-columns: 3fr 2fr; gap: 16px; margin-top: 4px;";
-    container.appendChild(panelGrid);
-
-    const leftPanel = document.createElement("div");
-    leftPanel.style.cssText =
-      "background: var(--surface-2); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px;";
-    panelGrid.appendChild(leftPanel);
-
-    leftPanel.innerHTML = `
-      <h3 style="color: var(--accent); margin: 0; font-size: 1rem; text-transform: uppercase; font-weight: 800; text-align: center; border-bottom: 1px solid var(--border-strong); padding-bottom: 8px;">
-        SEU CONFRONTO &bull; ${escapeHtml(ctx.title)}
-      </h3>
-      <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0;">
-        <div style="flex: 1; text-align: center;">
-          <div style="margin-bottom: 6px;">${nationFlagHtml(userMatch.homeCode, 40)}</div>
-          <div style="font-weight: bold; font-size: 1.05rem; color: ${userMatch.homeCode === userNatCode ? "var(--accent)" : "#fff"};">${nationLabel(userMatch.homeCode)}</div>
-        </div>
-        <div id="coachScoreEl" style="font-size: 1.75rem; font-weight: 900; color: var(--warning); min-width: 100px; text-align: center;">VS</div>
-        <div style="flex: 1; text-align: center;">
-          <div style="margin-bottom: 6px;">${nationFlagHtml(userMatch.awayCode, 40)}</div>
-          <div style="font-weight: bold; font-size: 1.05rem; color: ${userMatch.awayCode === userNatCode ? "var(--accent)" : "#fff"};">${nationLabel(userMatch.awayCode)}</div>
-        </div>
-      </div>
-      <div style="background:#0b0b0b;border:1px solid var(--surface-2);border-radius:8px;padding:8px;">
-        <div style="font-size:0.7rem;color:#888;text-transform:uppercase;font-weight:700;margin-bottom:5px;">Escalação Titular (${escapeHtml(intlData.userFormation || "4-3-3")} &bull; OVR ${userPack.avgOvr})</div>
-        <div style="display:flex;flex-wrap:wrap;gap:4px;">${startersStrip}</div>
-      </div>
-      <div id="coachLogEl" style="background:#090909; border:1px solid var(--border-strong); border-radius:8px; height:120px; overflow-y:auto; padding:10px; font-size:0.82rem; color:#ccc; display:flex; flex-direction:column; gap:4px; line-height:1.4;">
-        <div style="color: #666; text-align: center; margin-top: 34px;">Aguardando apito inicial...</div>
-      </div>
-    `;
-
-    const rightPanel = document.createElement("div");
-    rightPanel.style.cssText =
-      "background: var(--surface-2); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px;";
-    panelGrid.appendChild(rightPanel);
-    rightPanel.innerHTML = `<h4 style="margin:0 0 4px 0; color:#888; font-size:0.78rem; text-transform:uppercase; font-weight:bold; border-bottom: 1px solid var(--border-strong); padding-bottom: 5px;">OUTROS CONFRONTOS DA RODADA</h4>`;
-
-    const rightMatchesList = document.createElement("div");
-    rightMatchesList.style.cssText =
-      "display: flex; flex-direction: column; gap: 6px; max-height: 290px; overflow-y: auto;";
-    rightPanel.appendChild(rightMatchesList);
-
-    const otherMatches = stepAllMatches.filter((m) => m !== userMatch).slice(0, 12);
-    otherMatches.forEach((m, idx) => {
-      const matchEl = document.createElement("div");
-      matchEl.style.cssText =
-        "background: var(--surface-2); border-radius: 6px; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 700;";
-      matchEl.innerHTML = `
-        <span style="flex:1;text-align:right;padding-right:5px;">${nationLabel(m.homeCode)}</span>
-        <span id="aside-score-${idx}" style="color:var(--accent);min-width:48px;text-align:center;">VS</span>
-        <span style="flex:1;text-align:left;padding-left:5px;">${nationLabel(m.awayCode)}</span>
-      `;
-      rightMatchesList.appendChild(matchEl);
-    });
-
-    const actionArea = document.createElement("div");
-    actionArea.style.cssText =
-      "display: flex; justify-content: flex-end; margin-top: 8px;";
-    const simBtn = document.createElement("button");
-    simBtn.className = "btn-warning";
-    simBtn.style.cssText =
-      "padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase;";
-    simBtn.innerText = "Comandar Seleção na Rodada →";
-    actionArea.appendChild(simBtn);
-    container.appendChild(actionArea);
-
-    if (window.lucide) window.lucide.createIcons();
-
-    simBtn.onclick = async () => {
-      simBtn.disabled = true;
-      simBtn.innerText = "Simulando Jogos...";
-
-      const coachLogEl = document.getElementById("coachLogEl");
-      coachLogEl.innerHTML = `<div>${uiIcon("ball", 13)} <strong>0' Apita o árbitro! Rola a bola na Data FIFA!</strong></div>`;
-
-      const stepResults = [];
-      for (const m of stepAllMatches) {
-        const res = await simulateNationalMatch(
-          m.homeCode,
-          m.awayCode,
-          squad,
-          intlData,
-          {
-            isFemale,
-            allowPenalties: isTournament,
-            userNationalTeam: userNatCode,
-            rngKey: `${coachInfo.currentDate}|${currentRoundIdx}|${currentPhaseIdx}`,
-          },
-        );
-        stepResults.push({ m, res });
-      }
-
-      const userPair = stepResults.find((x) => x.m === userMatch);
-      const userRes = userPair.res;
-
-      const events = [];
-      userRes.homeGoals.forEach((g) => {
-        events.push({
-          min: g.min,
-          text: `${uiIcon("ball", 13)} <strong>GOL (${escapeHtml(userRes.homeName)})!</strong> ${escapeHtml(g.scorer)} marca aos ${g.min}'!`,
-        });
-      });
-      userRes.awayGoals.forEach((g) => {
-        events.push({
-          min: g.min,
-          text: `${uiIcon("ball", 13)} <strong>GOL (${escapeHtml(userRes.awayName)})!</strong> ${escapeHtml(g.scorer)} marca aos ${g.min}'!`,
-        });
-      });
-
-      const narratives = [
-        "Pressão alta e recuperação importante no meio-campo.",
-        "Grande defesa do goleiro evitando o gol adversário!",
-        "Substituição tática para manter a intensidade da seleção.",
-      ];
-      [18, 49, 74].forEach((mMin, i) => {
-        events.push({
-          min: mMin,
-          text: `${uiIcon("clock", 12)} ${mMin}' &bull; ${narratives[i]}`,
-        });
-      });
-      events.sort((a, b) => a.min - b.min);
-
-      for (let min = 15; min <= 90; min += 15) {
-        const activeEvents = events.filter((e) => e.min <= min);
-        coachLogEl.innerHTML =
-          activeEvents.map((e) => `<div>${e.text}</div>`).join("") +
-          `<div style="color:var(--accent);font-weight:bold;text-align:center;padding:4px 0;">--- ${min}' ---</div>`;
-        coachLogEl.scrollTop = coachLogEl.scrollHeight;
-
-        const curH = userRes.homeGoals.filter((g) => g.min <= min).length;
-        const curA = userRes.awayGoals.filter((g) => g.min <= min).length;
-        document.getElementById("coachScoreEl").innerHTML =
-          `<strong>${curH}</strong> - <strong>${curA}</strong>`;
-
-        otherMatches.forEach((om, idx) => {
-          const pair = stepResults.find((x) => x.m === om);
-          const asideEl = document.getElementById(`aside-score-${idx}`);
-          if (pair && asideEl) {
-            const oh = pair.res.homeGoals.filter((g) => g.min <= min).length;
-            const oa = pair.res.awayGoals.filter((g) => g.min <= min).length;
-            asideEl.innerText = `${oh} - ${oa}`;
-          }
-        });
-        await new Promise((resolve) => setTimeout(resolve, 220));
-      }
-
-      document.getElementById("coachScoreEl").innerHTML =
-        formatMatchScoreStr(userRes);
-      coachLogEl.innerHTML += `<div style="color:var(--warning);font-weight:bold;text-align:center;padding:8px 0;">${uiIcon("trophy", 15)} FIM DE JOGO!</div>`;
-      coachLogEl.scrollTop = coachLogEl.scrollHeight;
-
-      stepResults.forEach(({ m, res }) => {
-        m.played = true;
-        m.score = res;
-        m.winnerCode = res.winnerCode;
-        const idxAside = otherMatches.indexOf(m);
-        if (idxAside >= 0) {
-          const asideEl = document.getElementById(`aside-score-${idxAside}`);
-          if (asideEl) {
-            asideEl.innerText =
-              `${res.homeScore} - ${res.awayScore}` +
-              (res.penalties
-                ? ` (${res.penalties.home}-${res.penalties.away})`
-                : "");
-          }
-        }
-        simulationHistory.push({
-          phaseName: ctx.title,
-          homeCode: m.homeCode,
-          awayCode: m.awayCode,
-          home: res.homeName,
-          away: res.awayName,
-          homeScore: res.homeScore,
-          awayScore: res.awayScore,
-          confed: m.confed,
-          scoreText:
-            `${res.homeScore} x ${res.awayScore}` +
-            (res.penalties
-              ? ` (Pen: ${res.penalties.home}-${res.penalties.away})`
-              : ""),
-        });
-      });
-
-      const userIsHome = userMatch.homeCode === userNatCode;
-      const myG = userIsHome ? userRes.homeScore : userRes.awayScore;
-      const oppG = userIsHome ? userRes.awayScore : userRes.homeScore;
-      const matchResChar =
-        userRes.winnerCode === userNatCode
-          ? "V"
-          : userRes.winnerCode === null
-            ? "E"
-            : "D";
-      coachRoundResults.push({
-        home: userRes.homeName,
-        away: userRes.awayName,
-        oppTeam: userIsHome ? userRes.awayName : userRes.homeName,
-        userScore: myG,
-        oppScore: oppG,
-        score: `${myG} x ${oppG}`,
-        result: matchResChar,
-      });
-
-      simBtn.style.display = "none";
-      const nextBtn = document.createElement("button");
-      nextBtn.className = "btn-primary";
-      nextBtn.style.cssText =
-        "padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; text-transform: uppercase;";
-
-      if (hasMoreSteps()) {
-        nextBtn.innerText = isTournament
-          ? "Avançar de Fase →"
-          : "Ir para a Rodada 2 →";
-        nextBtn.onclick = () => {
-          if (isTournament) advanceKnockoutRound();
-          else currentRoundIdx++;
-          showCoachSimulation();
-        };
-      } else {
-        if (isTournament) setIconLabel(nextBtn, "trophy", "Concluir Copa de Seleções");
-        else nextBtn.innerText = "Concluir Data FIFA →";
-        nextBtn.onclick = finishFIFADate;
-      }
-      actionArea.appendChild(nextBtn);
-    };
-  }
-
+  // Última etapa jogada: fechamento único da janela (fifaWindow.js). Os dias
+  // já passaram um a um; o próximo compromisso volta a ser o jogo do clube.
   async function finishFIFADate() {
     renderHeader();
     container.innerHTML += `<div style="text-align:center; padding: 20px; color:#888;"><div style="margin-bottom:6px;">${uiIcon("gear", 24)}</div>Atualizando Ranking FIFA, histórico e retorno dos convocados...</div>`;
 
-    const yearNum = parseInt(
-      String(coachInfo.currentDate || "2024").split("-")[0],
-      10,
-    );
-
-    // Persiste resultados recentes & campeões
-    intlData.recentResults = [
-      ...(intlData.recentResults || []),
-      ...simulationHistory.map((item) => ({
-        phaseName: item.phaseName,
-        homeCode: item.homeCode,
-        awayCode: item.awayCode,
-        homeName: item.home,
-        awayName: item.away,
-        homeScore: item.homeScore,
-        awayScore: item.awayScore,
-        confed: item.confed,
-        date: coachInfo.currentDate,
-      })),
-    ].slice(-60);
-
-    if (!Array.isArray(intlData.history)) intlData.history = [];
-    if (isTournament && plan.mode === "world_cup") {
-      const finalPhase = plan.phases[plan.phases.length - 1];
-      const fm = finalPhase?.matches?.[0];
-      if (fm?.winnerCode) {
-        const runnerCode =
-          fm.winnerCode === fm.homeCode ? fm.awayCode : fm.homeCode;
-        intlData.history.unshift({
-          year: yearNum,
-          title: fifaEvent.name,
-          confed: "WORLD",
-          championCode: fm.winnerCode,
-          championName: getNationByCode(fm.winnerCode)?.name || fm.winnerCode,
-          runnerUpCode: runnerCode,
-          runnerUpName: getNationByCode(runnerCode)?.name || runnerCode,
-        });
-      }
-    } else if (isTournament && plan.mode === "continental") {
-      confedKeys.forEach((ck) => {
-        const t = plan.confedTournaments[ck];
-        const finalPhase = t?.phases?.[t.phases.length - 1];
-        const fm = finalPhase?.matches?.[0];
-        if (fm?.winnerCode) {
-          const runnerCode =
-            fm.winnerCode === fm.homeCode ? fm.awayCode : fm.homeCode;
-          intlData.history.unshift({
-            year: yearNum,
-            title: t.title,
-            confed: ck,
-            championCode: fm.winnerCode,
-            championName: getNationByCode(fm.winnerCode)?.name || fm.winnerCode,
-            runnerUpCode: runnerCode,
-            runnerUpName: getNationByCode(runnerCode)?.name || runnerCode,
-          });
-        }
-      });
+    let closed = null;
+    try {
+      closed = await closeFifaWindow(win, intlData, squad);
+    } catch (err) {
+      logError("FIFA", "Falha ao fechar a Data FIFA", err);
     }
-    intlData.history = intlData.history.slice(0, 40);
-
-    if (!userNatCode) {
-      intlData.jobOffers = generateNationalJobOffers(
-        coachInfo,
-        squad,
-        intlData,
-      );
-      if (
-        intlData.jobOffers.length > 0 &&
-        createRNG(`${coachInfo.currentDate || "fifa"}-offers`).next() < 0.5
-      ) {
-        const topOffer = intlData.jobOffers[0];
-        await Storage.appendInboxMessage({
-          id: `nat-offer-${topOffer.code}-${coachInfo.currentDate}`,
-          type: "info",
-          category: "match",
-          icon: "globe",
-          color: "#38bdf8",
-          title: `Convite de Seleção: ${topOffer.name}`,
-          desc: `A federação da ${topOffer.name} demonstrou interesse no seu trabalho para o próximo ciclo.`,
-          longDesc: `Após acompanhar seu desempenho no clube, federações internacionais entraram em contato — entre elas a seleção <strong>${escapeHtml(topOffer.name)}</strong> (${CONFEDERATIONS[topOffer.confed]?.shortName || topOffer.confed}).<br><br>Confira todas as propostas disponíveis na aba <strong>Seleções &gt; Carreira &amp; Convocação</strong>.`,
-          actionLabel: "VER PROPOSTAS",
-          actionView: "international",
-          savedDate: formatGameDateShort(coachInfo.currentDate),
-        });
-      }
-    }
-    await Storage.saveInternationalData(intlData);
-
-    // Impacto real da Data FIFA sobre o elenco do clube
-    const dutyReport = applyInternationalDutyToClubSquad(squad, clubCallUps, {
-      isTournament,
-      rngKey: coachInfo.currentDate,
-    });
-    await saveToLocal();
-
-    const d = parseGameDate(coachInfo.currentDate);
-    const advanceDays = advanceAfterFIFAWindow(coachInfo, isTournament);
-    d.setDate(d.getDate() + advanceDays);
-    const dutyLeague = await Storage.getLeagueData();
-    const seasonOver =
-      dutyLeague && coachInfo.teamFile && !getNextUserFixture(dutyLeague, coachInfo.teamFile, coachInfo);
-    coachInfo.currentDate = seasonOver
-      ? capAtNextSeason(coachInfo.currentDate, toGameDateStr(d), dutyLeague, coachInfo)
-      : toGameDateStr(d);
-    coachInfo.trainingUsed = false;
-    await advanceMarketAndSave(coachInfo, saveToLocal);
-
-    if (userNatCode && coachRoundResults.length > 0) {
-      const history = (await Storage.getMatchHistory()) || [];
-      coachRoundResults.forEach((cr, idx) => {
-        history.push({
-          home: cr.home,
-          away: cr.away,
-          oppTeam: cr.oppTeam,
-          userScore: cr.userScore,
-          oppScore: cr.oppScore,
-          score: cr.score,
-          result: cr.result,
-          date: coachInfo.currentDate.split("-").reverse().join("/"),
-          compType: "fifa",
-          timestamp: Date.now() + idx * 0.001,
-        });
-      });
-      await Storage.saveMatchHistory(history.slice(-100));
-    }
-
-    const dutyLines =
-      dutyReport.length > 0
-        ? dutyReport
-            .map((r) => {
-              const injTxt = r.injured
-                ? ` • <span style="color:#ff5555;">Lesão na seleção!</span>`
-                : "";
-              const statTxt =
-                r.gamesPlayed > 0
-                  ? `${r.gamesPlayed} jogo(s)${r.goals ? `, ${r.goals} gol(s)` : ""}`
-                  : "Não entrou em campo (viagem)";
-              return `<li><strong>${escapeHtml(r.name)}</strong> (${escapeHtml(r.nationName)}): ${statTxt} • Energia: <strong>${r.fitnessAfter}%</strong>${injTxt}</li>`;
-            })
-            .join("")
-        : `<li>Nenhum atleta do clube convocado — todo o elenco recuperou energia para 100%.</li>`;
-
-    await Storage.appendInboxMessage({
-      id: `fifa-return-${coachInfo.currentDate}`,
-      type: dutyReport.some((r) => r.injured) ? "warning" : "info",
-      category: "squad",
-      icon: "globe",
-      color: "var(--accent)",
-      title: `Retorno Data FIFA: ${fifaEvent.name}`,
-      desc:
-        dutyReport.length > 0
-          ? `${dutyReport.length} convocado(s) retornaram ao clube após compromissos internacionais.`
-          : "Janela internacional encerrada sem convocados do clube — elenco 100% recuperado.",
-      longDesc: `Confira o relatório físico do departamento médico após o fim de <strong>${escapeHtml(fifaEvent.name)}</strong>:<ul style="margin:8px 0 0 18px;padding:0;line-height:1.55;">${dutyLines}</ul>`,
-      actionLabel: "VER ELENCO",
-      actionView: "table",
-      savedDate: formatGameDateShort(coachInfo.currentDate),
-    });
-
     overlay.remove();
+    if (!closed) {
+      showCustomModal("Não foi possível concluir a Data FIFA. Tente de novo.", "alert", "btn-danger");
+      await refreshDashboard();
+      return;
+    }
 
+    const dutyReport = closed.dutyReport;
     const injuredCount = dutyReport.filter((r) => r.injured).length;
     const modalSummary =
       dutyReport.length > 0
@@ -5550,14 +5120,34 @@ export async function openFIFAMatchSimulation(fifaEvent, coachInfo) {
       "btn-primary",
     );
 
-    const { updateDashboardCoach, renderApp } = await import("../ui/render.js");
-    updateDashboardCoach(coachInfo);
-    renderApp();
+    await refreshDashboard();
   }
 
-  if (userNatCode) {
-    showCoachSimulation();
-  } else {
-    showSpectatorSimulation();
+  // Fechamento pendente (app fechado entre a última etapa e o fechamento).
+  if (resultsStep === null && windowReadyToClose(win)) {
+    await finishFIFADate();
+    return;
   }
+  await showSpectatorSimulation();
+}
+
+/** Pré-jogo da seleção; "Começar partida" confere a etapa no save e abre a partida. */
+async function openNationalMatchDay(win, intlData, coachInfo) {
+  const ctx = await buildNationalMatch(win, intlData, squad);
+  await openNationalPreMatch(ctx, coachInfo, async () => {
+    // A convocação ou a janela podem ter mudado com o pré-jogo aberto.
+    const coach = (await Storage.getCoachInfo()) || coachInfo;
+    const fresh = await ensureFifaWindow(coach);
+    if (!fresh.win || fresh.win.id !== ctx.windowId || fresh.win.step !== ctx.step) {
+      showCustomModal("Esta etapa da Data FIFA já foi jogada.", "alert", "btn-primary");
+      switchMainView("dashboard");
+      return null;
+    }
+    const national = await buildNationalMatch(fresh.win, fresh.intlData, squad);
+    national.onConfirm = async () => {
+      await national.tacticSave;
+      await openFIFAMatchSimulation(fresh.win.event, null, { resultsStep: national.step });
+    };
+    return openMatchSimulation({ national, seed: national.seed });
+  });
 }

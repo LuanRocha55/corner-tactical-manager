@@ -5,13 +5,15 @@ import { slotEfficiency, getRole, normalizePos } from "../match/matchTactics.js"
 import { getEfootballPosition } from "./pitchTactics.js";
 import { getEffectiveOvr, getFormMatchFactor } from "../core/appUtils.js";
 import { positionLine } from "../core/squadGroups.js";
+import { matchDayEnergy } from "../core/energy.js";
 
 export const mainPos = (p) => normalizePos(p?.aptitude?.[0] || "MC");
 export const zoneOf = (slot) => getEfootballPosition(Number(slot?.t ?? 50), Number(slot?.l ?? 50));
 export const roleOf = (zone) => getRole(normalizePos(zone));
 export const fitAt = (p, zone) => slotEfficiency(p, zone).efficiency;
 export const isOut = (p) => p?.matchStatus === "red" || p?.matchStatus === "injury";
-export const energyOf = (p) => Math.max(0, Math.min(100, Math.round(Number(p?.fitness ?? 100))));
+/** Energia no dia do próximo jogo: a que entra em campo, já com o descanso que falta. */
+export const energyOf = (p) => matchDayEnergy(p);
 export const ovrOf = (p) => Math.round(getEffectiveOvr(p));
 /** OVR na vaga: o número do campo. */
 export const ovrAt = (p, zone) => Math.round(getEffectiveOvr(p) * fitAt(p, zone));

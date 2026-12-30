@@ -552,7 +552,8 @@ test("Navigation: switchMainView alterna corretamente todas as 13 telas, cabeça
       );
     }
 
-    const expectsHiddenHeader = view === "simulation" || view === "playerDetail";
+    // Ficha do jogador (29/12) mostra o cabeçalho do jogo, como as telas novas.
+    const expectsHiddenHeader = view === "simulation";
     assert.equal(mockDom.globalHeader.style.display, expectsHiddenHeader ? "none" : "flex");
 
     // Global nav active state
@@ -1301,6 +1302,9 @@ test("League: simulateCurrentRound avança o relógio no fixture do usuário e f
   const Rng = await import(
     pathToFileURL(path.resolve(__dirname, "../script/core/rng.js")).href
   );
+  const DayClock = await import(
+    pathToFileURL(path.resolve(__dirname, "../script/core/dayClock.js")).href
+  );
   const previousSquad = [...AppCore.squad];
   AppCore.squad.splice(0, AppCore.squad.length, ...Array.from({ length: 14 }, (_, i) => ({
     id: `round-regression-${i}`,
@@ -1446,6 +1450,10 @@ test("League: simulateCurrentRound avança o relógio no fixture do usuário e f
       "a mesma semente deve repetir placar e atribuição individual",
     );
     let updatedCoach = await StorageMod.getCoachInfo();
+    // Tempo dia a dia: hoje é o dia seguinte ao jogo; o próximo fica em matchDate.
+    assert.deepEqual([updatedCoach.currentDate, updatedCoach.matchDate], ["2026-01-29", "2026-02-04"]);
+    await DayClock.catchUpToMatchDay();
+    updatedCoach = await StorageMod.getCoachInfo();
     assert.equal(updatedCoach.currentDate, "2026-02-04");
     await LeagueRendererMod.renderLeagueData();
     assert.equal(
@@ -1470,6 +1478,7 @@ test("League: simulateCurrentRound avança o relógio no fixture do usuário e f
       true,
       "o fixture do usuário da rodada seguinte também deve ser simulado",
     );
+    await DayClock.catchUpToMatchDay();
     updatedCoach = await StorageMod.getCoachInfo();
     assert.equal(updatedCoach.currentDate, "2026-02-11");
     await assertScheduleMatchesClock();
@@ -2342,8 +2351,8 @@ test("Contratos: zerado sai de graça respeitando 11 atletas e goleiro; renovaç
   assert.equal(valid.length, 13);
   AppCore.squad.splice(0, AppCore.squad.length);
 
-  // Saída e migração só no fechamento do mês, dentro do laço mensal.
-  const core = fs.readFileSync(path.resolve(__dirname, "../script/core/appCore.js"), "utf8");
+  // Saída e migração só no fechamento do mês, dentro do laço mensal (função diária).
+  const core = fs.readFileSync(path.resolve(__dirname, "../script/core/dayClock.js"), "utf8");
   const loop = core.indexOf("for (let m = 0; m < monthsToClose; m++)");
   const release = core.indexOf("releaseExpiredContracts(validSquad));");
   const payroll = core.indexOf("processMonthlyFinances(coach, validSquad", loop);
@@ -2394,6 +2403,19 @@ test("Jogar único no cabeçalho e caixa em Finanças", () => {
   assert.match(card, /id="dashNextBand" class="mx-theme pn-th"/, "faixa do próximo jogo com o tema da competição");
   assert.equal((html.match(/id="simulateMatchBtn"/g) || []).length, 1, "um Jogar só, no cabeçalho");
   assert.doesNotMatch(html, /sidebarSimulateMatchBtn/, "Ir para o jogo da barra lateral continua fora");
+  // Tempo dia a dia: o mesmo botão amarelo é Jogar no dia do jogo e Continuar antes dele;
+  // "Ir até o jogo" é discreto (estilo do ⋯), nunca amarelo.
+  assert.equal((header.match(/class="app-play-btn"/g) || []).length, 1, "um botão amarelo só no cabeçalho");
+  assert.match(header, /<button id="headerSkipToMatchBtn" type="button" class="header-menu-btn header-skip-btn"[^>]*hidden>/);
+  const painel = fs.readFileSync(path.resolve(__dirname, "../script/ui/painel.js"), "utf8");
+  // Data FIFA (etapa 2): no dia da etapa o verbo vem da janela (Simular, ou Jogar se a seleção do usuário joga).
+  assert.match(painel, /playLabel\.textContent = playDay \? \(fifaLabel \? fifaLabel\.verb : "Jogar"\) : "Continuar"/);
+  assert.match(painel, /skipBtn\.hidden = playDay/);
+  const events = fs.readFileSync(path.resolve(__dirname, "../script/ui/uiEvents.js"), "utf8");
+  assert.match(events, /getElementById\("simulateMatchBtn"\)\s*\?\.addEventListener\("click", \(\) => onHeaderPlay\(\)\)/);
+  assert.match(events, /getElementById\("headerSkipToMatchBtn"\)\s*\?\.addEventListener\("click", \(\) => onSkipToMatch\(\)\)/);
+  const controls = fs.readFileSync(path.resolve(__dirname, "../script/ui/dayControls.js"), "utf8");
+  assert.match(controls, /isMatchDay\(coach\)\) return openPreMatch\(\);\s*return run\(\(\) => advanceOneDay\(\)\)/, "Jogar só no dia do jogo; antes, um dia");
   const step = render.slice(render.indexOf("// Atualiza o cabeçalho fixo"), render.indexOf("export function renderMatchHistory"));
   assert.match(step, /getElementById\("dashGameDate"\)/);
   assert.doesNotMatch(step, /dashboardView/, "refresh do cabeçalho não pode depender do Painel visível");
@@ -2448,8 +2470,8 @@ test("Sem clube: liberado vai para a lista do Mercado por 6 meses", async () => 
   assert.equal(Fin.pruneFreeAgents(entries, "2026-10-01").length, 0, "6 meses: sai da lista");
   assert.equal(Fin.pruneFreeAgents(entries, "2027-01-01").length, 0);
 
-  const core = fs.readFileSync(path.resolve(__dirname, "../script/core/appCore.js"), "utf8");
-  assert.match(core, /toFreeAgentEntries\(departedByContract, coach\.currentDate/);
+  const core = fs.readFileSync(path.resolve(__dirname, "../script/core/dayClock.js"), "utf8");
+  assert.match(core, /toFreeAgentEntries\(departedByContract, date/);
   assert.match(core, /if \(monthsToClose > 0\) \{\s*coach\.freeAgents = pruneFreeAgents/);
   const market = fs.readFileSync(path.resolve(__dirname, "../script/ui/marketView.js"), "utf8");
   assert.match(market, /free: \["sf", "Sem clube"\]/);
@@ -2476,7 +2498,7 @@ test("Mínimo de 11: contrato zerado que não sai é prorrogado mês a mês", as
   const twelve = [...eleven, mk(99)];
   assert.deepEqual(AppCore.selectExpiredContractDepartures(twelve).map((x) => x.id), [5]);
 
-  const core = fs.readFileSync(path.resolve(__dirname, "../script/core/appCore.js"), "utf8");
+  const core = fs.readFileSync(path.resolve(__dirname, "../script/core/dayClock.js"), "utf8");
   const loop = core.indexOf("for (let m = 0; m < monthsToClose; m++)");
   const release = core.indexOf("releaseExpiredContracts(validSquad));");
   const rollover = core.indexOf("rolloverExpiredContracts(validSquad)");
@@ -2597,13 +2619,16 @@ test("Temporada encerrada: Data FIFA e amistoso não passam do início da próxi
     await StorageMod.saveLeagueData({ ...eu, currentRound: 39, divisions: [] });
     assert.equal(await AppCore.initSystem(), true);
     await AppCore.applyMatchResults({ 1: 7 }, [], [], [], [], [], {}, compType);
-    return (await StorageMod.getCoachInfo()).currentDate;
+    // Próximo compromisso (tempo dia a dia: hoje é o dia seguinte ao jogo).
+    return (await StorageMod.getCoachInfo()).matchDate;
   };
   assert.equal(await play("friendly"), "2026-07-01");
   assert.equal(await play("league"), "2026-07-04", "jogo oficial segue o calendário normal");
 
   const sim = fs.readFileSync(path.resolve(__dirname, "../script/simulation/simCore.js"), "utf8");
-  assert.match(sim, /seasonOver\s*\?\s*capAtNextSeason\(/, "Data FIFA usa o limite");
+  // Data FIFA dia a dia: o fim da janela (próximo jogo do clube) é calculado em fifaWindow.js.
+  const fifaWin = fs.readFileSync(path.resolve(__dirname, "../script/international/fifaWindow.js"), "utf8");
+  assert.match(fifaWin, /seasonOver\s*\?\s*capAtNextSeason\(/, "Data FIFA usa o limite");
   assert.ok(sim.indexOf("coachInfo.currentDate >= nextSeasonStart") < sim.indexOf("await openFIFAMatchSimulation("), "aviso vem antes da Data FIFA");
 });
 

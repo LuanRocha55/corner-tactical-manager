@@ -277,15 +277,16 @@
     "injuries": [],
     "finances": {
       "currentDate": "2026-02-22",
-      "budget": 28813596,
-      "transferBudget": 19406799,
+      "budget": 28998596,
+      "transferBudget": 19499299,
       "transactions": [
         "01/01/2026 matchday revenue 1079694 Bilheteria: vs São Paulo",
         "15/01/2026 matchday revenue 938864 Bilheteria: vs Internacional",
         "22/01/2026 matchday revenue 1079694 Bilheteria: vs Atlético-MG",
+        "29/01/2026 matchday revenue 1420971 Bilheteria: vs Unión",
         "01/02/2026 sponsor revenue 3500000 Patrocínio Máster & Direitos de TV (mensal)",
         "01/02/2026 wages expense 1077722 Folha salarial mensal (30 atletas)",
-        "29/01/2026 matchday revenue 1420971 Bilheteria: vs Unión",
+        "01/02/2026 sponsor revenue 185000 Patrocínio das mangas: Seguros Quatro Ventos",
         "01/02/2026 matchday revenue 941681 Bilheteria: vs Sport",
         "12/02/2026 matchday revenue 930414 Bilheteria: vs Mirassol"
       ]

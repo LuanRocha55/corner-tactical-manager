@@ -185,7 +185,7 @@ export function switchMainView(viewName, options = {}) {
   } else if (resolvedView === "international") {
     if (international) international.style.display = "block";
     import("../international/internationalUI.js")
-      .then((m) => m.renderInternationalHub())
+      .then((m) => m.renderInternationalHub(options.tab))
       .catch(handleDynamicViewError);
   } else if (resolvedView === "teamStats") {
     if (teamStats) teamStats.style.display = "block";
@@ -211,9 +211,9 @@ export function switchMainView(viewName, options = {}) {
       playerDetail.style.display = "block";
       playerDetail.innerHTML = "";
     }
-    if (globalHeader) globalHeader.style.display = "none";
+    // Ficha no visual novo: cabeçalho do jogo visível e sem rolagem de página, como o Painel.
     if (mainContent) {
-      mainContent.style.overflowY = "auto";
+      mainContent.style.overflowY = "hidden";
       mainContent.style.padding = "0";
     }
   } else if (resolvedView === "finance") {

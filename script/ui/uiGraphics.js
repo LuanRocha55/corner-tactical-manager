@@ -417,6 +417,15 @@ export function getTeamKitColors(teamName) {
   };
 }
 
+/** Bandeira da seleção no lugar do escudo; sem imagem, a sigla. */
+export function getNationCrestHTML(nation, size = 28) {
+  const code = escapeHtml(nation?.code || "");
+  const img = nation?.iso
+    ? `<img src="https://flagcdn.com/w160/${escapeHtml(nation.iso)}.png" alt="" referrerpolicy="no-referrer" style="width:100%;height:auto;border-radius:3px;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">`
+    : "";
+  return `<span title="${escapeHtml(nation?.name || "")}" style="width:${size}px;height:${size}px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">${img}<b style="display:${img ? "none" : "block"};font-size:${Math.max(9, Math.round(size * 0.36))}px;">${code}</b></span>`;
+}
+
 export function getTeamLogoHTML(teamName, leagueName = "", size = 28) {
   if (!teamName) return "";
   const realName = normalizeTeamName(teamName);

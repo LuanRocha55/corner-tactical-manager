@@ -377,6 +377,15 @@ export function offerToPlayer(talk, listing, player, my, offer, date = talk.date
   return talk;
 }
 
+/**
+ * Conversa do Mercado antigo que um save deixou em andamento: empréstimo, pré-contrato
+ * ou compra já na etapa do jogador. Ela termina na janela antiga; conversa nova vai para a mesa.
+ */
+export function legacyTalk(market, key) {
+  const t = market?.talks?.[key];
+  return t?.log?.length && (t.stage === "club" || t.stage === "player") && !(t.form === "buy" && t.stage === "club") ? t : null;
+}
+
 export const talkBlockedUntil = (talk) =>
   talk?.stage === "dead" ? addDays(talk.log.at(-1)?.date || talk.date, TALK_COOLDOWN_DAYS) : null;
 
@@ -404,20 +413,28 @@ export function saleInterest(p) {
   return Math.max(0, Math.min(3, score));
 }
 export const INTEREST_LABELS = ["Nenhum", "Baixo", "Médio", "Alto"];
-const OFFER_CHANCE = [0.03, 0.15, 0.3, 0.45];
+// Chance de proposta por SEMANA, por nível de interesse (0 a 3). Antes era
+// sorteada uma vez por jogo (~1 por semana); com o tempo dia a dia o sorteio é
+// diário, com a chance diária que, composta em 7 dias, dá a mesma chance
+// semanal: p_dia = 1 - (1 - p)^(1/7). A semente continua presa à data.
+export const OFFER_CHANCE_WEEK = Object.freeze([0.03, 0.15, 0.3, 0.45]);
+export const dailyChance = (weekly) => 1 - Math.pow(1 - weekly, 1 / 7);
+export const OFFER_CHANCE_DAY = Object.freeze(OFFER_CHANCE_WEEK.map(dailyChance));
 
 /**
  * Sorteia propostas por quem está na lista. bid(jogador, valor) devolve o clube interessado,
  * { name, file, premium }, ou null quando ninguém quer ou pode pagar (clubRosters.js).
+ * days: dias cobertos por este sorteio (1 no dia a dia; o tamanho do pulo na Data FIFA e na virada).
  */
-export function rollProposals(coach, squad, bid) {
+export function rollProposals(coach, squad, bid, days = 1) {
   const created = [];
   if (!isTransferWindowOpen(coach.currentDate, coach.calendarType || "eu")) return created;
   for (const p of squad.filter(Boolean)) {
     if (p.loan || !p.transferStatus || p.transferStatus === "none") continue;
     if (coach.proposals.filter((x) => x.playerId === p.id).length >= 3) continue;
     const rng = careerRNG("proposal", coach.currentDate, p.id);
-    if (rng.next() >= OFFER_CHANCE[saleInterest(p)]) continue;
+    const chance = days > 1 ? 1 - Math.pow(1 - OFFER_CHANCE_DAY[saleInterest(p)], days) : OFFER_CHANCE_DAY[saleInterest(p)];
+    if (rng.next() >= chance) continue;
     const mv = getPlayerMarketValue(p);
     const loan = p.transferStatus === "loan";
     const option = loan && rng.next() < 0.5;
@@ -617,7 +634,10 @@ export function processMarketTick(coach, squad, { dateLabel = "", canLeave = () 
   }
 
   for (const c of m.preContracts.filter((x) => x.arrives <= now)) {
-    squad.push(buildSigning(c.player, squad, coach, c.contract));
+    const arrived = buildSigning(c.player, squad, coach, c.contract);
+    // Papel combinado no pré-contrato pela mesa (dealDesk.js) chega com o jogador.
+    if (c.role) arrived.promisedRole = c.role;
+    squad.push(arrived);
     movePlayer(coach, { player: c.player, from: { file: String(c.key || "").split("#")[0] || null, name: c.from } });
     addHistory(coach, { name: c.player.name, from: c.from, to: coach.teamName, value: 0, type: "Fim de contrato" });
     if (c.key) coach.signedPlayers = [...new Set([...(coach.signedPlayers || []), c.key])];

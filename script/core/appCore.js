@@ -8,18 +8,16 @@ import {
   initSeasonObjectives,
   evaluateObjectives,
   rollSeasonAgenda,
-  settleExpiredEvents,
   getEventRNG,
   initEventsState,
-  maybeOfferMonthEvent,
 } from "./careerEvents.js";
 import { writeFanLetter } from "./fanLetters.js";
 import { describeInjury, drawInjury } from "./injuries.js";
 import { showCustomModal } from "../ui/uiModal.js";
-import { runMarketTick, postMarketNews } from "./marketData.js";
+import { catchUpToMatchDay, processDay, normalizeCoachClock } from "./dayClock.js";
+import { recoverOneDay, REST_IDLE, REST_PLAYED, scheduleRecovery } from "./energy.js";
 import {
   calculateMarketValue,
-  formatMoney,
   parseGameDate,
   toGameDateStr,
   formatGameDateShort,
@@ -30,9 +28,9 @@ import {
   getEffectiveOvr,
   getFormOvrDelta,
 } from "./appUtils.js";
-import { processMonthlyFinances, toFreeAgentEntries, pruneFreeAgents, calculateClubAverageOvr } from "./financeEngine.js";
+import { calculateClubAverageOvr } from "./financeEngine.js";
 import { applyGroupEffects, getClubMood } from "./clubMood.js";
-import { advanceContracts, closeContractsSeason } from "./clubContracts.js";
+import { closeContractsSeason } from "./clubContracts.js";
 import { checkRolePromises } from "./rolePromises.js";
 import { getRetirementChance } from "./clubAging.js";
 import { endLoan } from "./clubMoves.js";
@@ -48,6 +46,12 @@ import {
   demotePlayer,
   GROUP_B,
 } from "./squadGroups.js";
+
+const addDaysISO = (iso, n) => {
+  const d = parseGameDate(iso);
+  d.setDate(d.getDate() + n);
+  return toGameDateStr(d);
+};
 
 export let squad = [];
 let seasonRollover = null;
@@ -423,7 +427,8 @@ export async function applyMatchResults(
       const played =
         Number.isFinite(Number(safeFitness[p.id])) &&
         safeRatings[p.id] !== undefined;
-      p.fitness = Math.min(100, Math.max(0, Math.round(currentFit + (played ? 25 : 35))));
+      // O total é o de sempre, mas entra um pouco por dia até o próximo jogo (energy.js).
+      scheduleRecovery(p, currentFit, played ? REST_PLAYED : REST_IDLE);
       updated = true;
     }
 
@@ -533,206 +538,36 @@ export async function applyMatchResults(
   });
 
   if (updated) {
-    // Avançar Calendário e Gerar Propostas
+    // Pós-jogo: só o que é do jogo. A passagem do tempo (virada do mês,
+    // contratos, Mercado, mesa, eventos) é da função diária (dayClock.js),
+    // que roda aqui para o dia seguinte ao jogo.
+    // Rede de segurança: jogo disputado antes do dia dele leva hoje até lá.
+    await catchUpToMatchDay();
     const coach = await Storage.getCoachInfo();
     if (coach && coach.currentDate) {
-      const d = parseGameDate(coach.currentDate);
-      const monthIdx = (dt) => dt.getFullYear() * 12 + dt.getMonth();
-      // Último mês já fechado. Antes só se comparava a data de antes e depois
-      // deste jogo: se a Data FIFA (que avança 7 ou 21 dias sem jogo do clube)
-      // cruzasse a virada do mês, o fechamento daquele mês era pulado.
-      const lastClosed = Number.isFinite(Number(coach.lastClosedMonthIdx))
-        ? Number(coach.lastClosedMonthIdx)
-        : monthIdx(d);
+      const matchDay = coach.currentDate;
+      const d = parseGameDate(matchDay);
       // Liga = fim de semana (fecha a semana); Copa/continental = meio de semana.
       const step = advanceAfterMatch(coach, compType);
       d.setDate(d.getDate() + step.days);
       // Amistoso só existe sem jogo oficial pela frente: não passa da próxima temporada.
       if (compType === "friendly") {
-        const capped = capAtNextSeason(coach.currentDate, toGameDateStr(d), await Storage.getLeagueData(), coach);
+        const capped = capAtNextSeason(matchDay, toGameDateStr(d), await Storage.getLeagueData(), coach);
         d.setTime(parseGameDate(capped).getTime());
       }
-      coach.currentDate = toGameDateStr(d);
-      const monthsToClose = Math.max(0, Math.min(12, monthIdx(d) - lastClosed));
-      coach.lastClosedMonthIdx = monthIdx(d);
+      // O próximo compromisso fica em matchDate; hoje vira o dia seguinte ao jogo.
+      coach.matchDate = toGameDateStr(d);
+      coach.currentDate = coach.matchDate > matchDay ? addDaysISO(matchDay, 1) : matchDay;
 
       // Reset da sessão semanal de treinamento (só quando começa outra semana)
       if (step.newWeek) coach.trainingUsed = false;
 
-      // A cada mês virado, reduz tempo de contrato e processa finanças mensais (TV/patrocínio x folha salarial)
-      // Migração única: antes desta regra o contrato parava em 0 sem efeito,
-      // então saves antigos têm elencos inteiros zerados. Eles ganham de 6 a
-      // 24 meses (semente da carreira), para não vencer todos juntos.
-      if (!coach.contractExpiryRule) {
-        validSquad.forEach((p) => {
-          if (p.contractMonths === 0) {
-            p.contractMonths = careerRNG("contract-migration", p.id).int(6, 24);
-          }
-        });
-        coach.contractExpiryRule = 1;
-      }
-      const expiringSoon = [];
-      const departedByContract = [];
-      const rolledOverContracts = new Map();
-      let monthlyFin = null;
-      for (let m = 0; m < monthsToClose; m++) {
-        validSquad.forEach((p) => {
-          // Emprestado ao clube: quem manda no prazo é o empréstimo.
-          if (p.loan) return;
-          if (p.contractMonths === undefined) p.contractMonths = 24;
-          if (p.contractMonths > 0) p.contractMonths--;
-          if (p.contractMonths === 6 || p.contractMonths === 1) {
-            expiringSoon.push({ id: p.id, name: p.name, months: p.contractMonths });
-          }
-        });
-        // Contrato zerado sai na virada do mês, antes da folha desse mês.
-        departedByContract.push(...releaseExpiredContracts(validSquad));
-        // Quem não pôde sair (elenco no mínimo) fica prorrogado mês a mês,
-        // recebendo salário, até haver reposição ou renovação.
-        for (const p of rolloverExpiredContracts(validSquad)) {
-          rolledOverContracts.set(p.id, p);
-        }
-        const fin = processMonthlyFinances(coach, validSquad, coach.currentDate);
-        monthlyFin = monthlyFin
-          ? {
-              sponsorIncome: monthlyFin.sponsorIncome + fin.sponsorIncome,
-              payrollExpense: monthlyFin.payrollExpense + fin.payrollExpense,
-              netMonthly: monthlyFin.netMonthly + fin.netMonthly,
-              lastPayroll: fin.payrollExpense,
-            }
-          : { ...fin, lastPayroll: fin.payrollExpense };
-      }
-
-      const contracts = advanceContracts(coach, validSquad, monthsToClose);
-      contracts.messages.push(...checkRolePromises(coach, validSquad, advanceCareerOnly ? {} : safeRatings));
-      if (monthlyFin) {
-        monthlyFin.sponsorIncome += contracts.sleeveIncome;
-        monthlyFin.netMonthly += contracts.sleeveIncome;
-      }
-
-      // Lista "Sem clube": vence quem passou 6 meses sem ser contratado e
-      // entra quem acabou de sair por fim de contrato.
-      if (monthsToClose > 0) {
-        coach.freeAgents = pruneFreeAgents(coach.freeAgents, coach.currentDate);
-      }
-      if (departedByContract.length > 0) {
-        coach.freeAgents = [
-          ...(coach.freeAgents || []),
-          ...toFreeAgentEntries(departedByContract, coach.currentDate, coach.teamName || ""),
-        ];
-        const departedIds = new Set(departedByContract.map((p) => p.id));
-        coach.proposals = (coach.proposals || []).filter((x) => !departedIds.has(x.playerId));
-        for (let i = expiringSoon.length - 1; i >= 0; i--) {
-          if (departedIds.has(expiringSoon[i].id)) expiringSoon.splice(i, 1);
-        }
-        ensureCaptain();
-      }
-
-      // Mercado: prazos, empréstimos, pré-contratos e propostas por quem está à venda.
-      const marketNews = await runMarketTick(coach);
-      // Elenco antes do coach: quem saiu para "Sem clube" não pode ficar
-      // gravado nos dois lugares se o app fechar entre as gravações.
+      const promiseMessages = checkRolePromises(coach, validSquad, advanceCareerOnly ? {} : safeRatings);
       await saveToLocal();
       await Storage.saveCoachInfo(coach);
 
       const gameDateLabel = formatGameDateShort(coach.currentDate);
-      await postMarketNews(marketNews, coach);
-      for (const msg of contracts.messages) await Storage.appendInboxMessage(msg);
-
-      // Oferta de evento de decisão do mês (se houver agenda da temporada).
-      // Antes dela, decisões com prazo vencido recebem a opção padrão.
-      try {
-        const settled = await settleExpiredEvents(coach, coach.currentDate);
-        if (settled.length > 0) await Storage.saveCoachInfo(coach);
-      } catch (e) {
-        console.error("[careerEvents] settleExpiredEvents:", e?.message);
-      }
-      if (monthsToClose > 0) {
-        try {
-          const leagueData = await Storage.getLeagueData();
-          const offered = await maybeOfferMonthEvent(coach, leagueData, coach.currentDate);
-          if (offered) await Storage.saveCoachInfo(coach);
-        } catch (e) {
-          console.error("[careerEvents] maybeOfferMonthEvent:", e?.message);
-        }
-      }
-      if (monthlyFin) {
-        const netSign = monthlyFin.netMonthly >= 0 ? "+" : "-";
-        await Storage.appendInboxMessage({
-          id: `finance-monthly-${coach.currentDate}`,
-          type: "finance",
-          category: "finance",
-          icon: "landmark",
-          color: monthlyFin.netMonthly >= 0 ? "var(--accent)" : "#ff4444",
-          title: `Fechamento Mensal: ${netSign}${formatMoney(Math.abs(monthlyFin.netMonthly))}`,
-          desc: `Patrocínio/TV: +${formatMoney(monthlyFin.sponsorIncome)} | Folha salarial: -${formatMoney(monthlyFin.payrollExpense)}`,
-          longDesc: `Resumo financeiro mensal do clube:<br><br><strong>Patrocínio Máster & Direitos de TV:</strong> +${formatMoney(monthlyFin.sponsorIncome)}<br><strong>Folha Salarial Mensal:</strong> -${formatMoney(monthlyFin.payrollExpense)}<br><strong>Saldo em Caixa Atual:</strong> ${formatMoney(coach.budget)}<br><strong>Verba de Transferências:</strong> ${formatMoney(coach.transferBudget)} <em>(parte do caixa liberada para reforços)</em>`,
-          actionLabel: "VER FINANÇAS",
-          actionView: "finance",
-          savedDate: gameDateLabel,
-        });
-        if (coach.budget < monthlyFin.lastPayroll * 2) {
-          await Storage.appendInboxMessage({
-            id: `finance-lowcash-${coach.currentDate}`,
-            type: "finance",
-            category: "finance",
-            icon: "alert-triangle",
-            color: "#ff4444",
-            title: "Alerta Financeiro: Caixa em Nível Crítico",
-            desc: `Saldo atual (${formatMoney(coach.budget)}) cobre menos de 2 meses de salários.`,
-            longDesc: `A diretoria alerta que o caixa atual de <strong>${formatMoney(coach.budget)}</strong> está abaixo da margem segura de 2 meses da folha salarial (<strong>${formatMoney(monthlyFin.lastPayroll * 2)}</strong>). Considere negociar atletas para equilibrar as contas.`,
-            actionLabel: "IR AO FINANCEIRO",
-            actionView: "finance",
-            savedDate: gameDateLabel,
-          });
-        }
-      }
-      if (expiringSoon.length > 0) {
-        await Storage.appendInboxMessage({
-          id: `contracts-alert-${coach.currentDate}`,
-          type: "contract",
-          category: "squad",
-          icon: "file-warning",
-          color: "var(--warning)",
-          title: `Contratos Próximos do Fim (${expiringSoon.length})`,
-          desc: expiringSoon.map((x) => `${escapeHtml(x.name)} (${x.months}m)`).join(", "),
-          longDesc: `Atenção aos vínculos abaixo que estão na reta final:<br><br>${expiringSoon.map((x) => `• <strong>${escapeHtml(x.name)}</strong>: ${x.months} ${x.months === 1 ? "mês" : "meses"} restantes`).join("<br>")}`,
-          actionLabel: "VER ELENCO",
-          actionView: "table",
-          savedDate: gameDateLabel,
-        });
-      }
-      if (departedByContract.length > 0) {
-        await Storage.appendInboxMessage({
-          id: `contracts-expired-${coach.currentDate}`,
-          type: "contract",
-          category: "squad",
-          icon: "user-minus",
-          color: "var(--danger)",
-          title: `Fim de Contrato (${departedByContract.length})`,
-          desc: departedByContract.map((p) => escapeHtml(p.name)).join(", "),
-          longDesc: `Os vínculos abaixo terminaram e os atletas deixaram o clube sem custo de transferência:<br><br>${departedByContract.map((p) => `• <strong>${escapeHtml(p.name)}</strong>`).join("<br>")}<br><br>Eles ficam por 6 meses na lista <strong>Sem clube</strong> do Mercado.`,
-          actionLabel: "VER ELENCO",
-          actionView: "table",
-          savedDate: gameDateLabel,
-        });
-      }
-      const rolledNow = [...rolledOverContracts.values()].filter((p) => validSquad.includes(p));
-      if (rolledNow.length > 0) {
-        await Storage.appendInboxMessage({
-          id: `contracts-rollover-${coach.currentDate}`,
-          type: "contract",
-          category: "squad",
-          icon: "file-clock",
-          color: "var(--warning)",
-          title: `Contratos Prorrogados Mês a Mês (${rolledNow.length})`,
-          desc: rolledNow.map((p) => escapeHtml(p.name)).join(", "),
-          longDesc: `O elenco está no mínimo (11 atletas e 1 goleiro), então estes contratos encerrados foram prorrogados por 1 mês, com salário:<br><br>${rolledNow.map((p) => `• <strong>${escapeHtml(p.name)}</strong>`).join("<br>")}<br><br>Renove o contrato ou contrate reposição: com reposição, eles saem na virada seguinte.`,
-          actionLabel: "VER ELENCO",
-          actionView: "table",
-          savedDate: gameDateLabel,
-        });
-      }
+      for (const msg of promiseMessages) await Storage.appendInboxMessage(msg);
       if (newlyInjured.length > 0) {
         await Storage.appendInboxMessage({
           id: `dm-injury-${coach.currentDate}-${newlyInjured.map((x) => x.name).join("-")}`,
@@ -779,6 +614,12 @@ export async function applyMatchResults(
           savedDate: gameDateLabel,
         });
       }
+
+      // O dia seguinte ao jogo começa agora (grava coach e elenco).
+      if (coach.currentDate > matchDay) await processDay(coach);
+      else recoverOneDay(validSquad, 1);
+    } else {
+      recoverOneDay(validSquad, 1);
     }
     await saveToLocal();
   }
@@ -925,6 +766,8 @@ export async function initSystem(initialSquad) {
       migrateCoachForEvents(coach);
       initConfidence(coach);
       initSeasonObjectives(coach, null);
+      // Relógio dia a dia: save sem matchDate abre no dia do jogo, como antes.
+      if (normalizeCoachClock(coach)) await Storage.saveCoachInfo(coach);
     } else {
       setCareerSeed(null);
     }

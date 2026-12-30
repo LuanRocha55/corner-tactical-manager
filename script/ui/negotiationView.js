@@ -9,13 +9,14 @@ import { TRANSFER_BAN_TEXT, isTransferBanned } from "../core/federation.js";
 import { describeRolePromise } from "../core/rolePromises.js";
 import { countPrincipal, PRINCIPAL_MAX, primaryPosition } from "../core/squadGroups.js";
 import {
-  ROUNDS, ROLES, FORMS, GOAL_MATCHES, LOAN_FEE,
-  addDays, advanceDeals, canWaitDay, daysBetween, draftPurchase, extraOptions, findDeal, freePayroll,
-  moneyText as money, niceStep, owedShare, pendingDeals, projectBudget, respond, roundTo, saleRestriction,
-  upfront, waitOneDay, windowEnd,
+  ROUNDS, ROLES, FORMS, BUY_FORMS, GOAL_MATCHES, LOAN_FEE,
+  addDays, advanceDeals, clubAsk, daysBetween, dealCash, draftPurchase, extraOptions, findDeal, formOf, freePayroll,
+  isLoanForm, moneyText as money, niceStep, owedShare, pendingDeals, projectBudget, respond, roundTo, saleRestriction,
+  seasonEnd, upfront, windowEnd,
 } from "../core/dealDesk.js";
 import { loadClubRoster, syncClubRosters } from "../core/clubRosters.js";
 import { marketBudget } from "../core/transferEngine.js";
+import { advanceOneDay, isMatchDay } from "../core/dayClock.js";
 import { SPECIFIC_SKILL_META, renderDetailedSkillsGrid, resolvePlayerDetailedSkills } from "./cardComponents.js";
 import { getMatchNoteColor, getRatingColor, getTeamKitColors, getTeamLogoHTML, normalizeTeamName } from "./uiGraphics.js";
 import { showToast } from "./uiUtils.js";
@@ -75,6 +76,10 @@ export function syncDesk() {
     return { coach, out };
   });
 }
+/** Badge do Mercado com as negociações que esperam resposta (também usado pelo cabeçalho). */
+export function updateDeskBadge(coach) {
+  updateBadge(coach);
+}
 function updateBadge(coach) {
   const tab = document.querySelector('#globalNavBar .global-nav-btn[data-nav="transfer"]');
   if (!tab) return;
@@ -130,8 +135,11 @@ export async function openDealById(id) {
   showToast("Esta negociação já terminou.", "info");
   goMarket(false);
 }
-/** Mesma assinatura da antiga renderNegotiation, que repassa para cá. */
-export async function openNegotiation(playerId, propId = null, isBuying = false, externalPlayer = null) {
+/**
+ * Mesma assinatura da antiga renderNegotiation, que repassa para cá.
+ * buy: { form, listing } para empréstimo e pré-contrato vindos do Mercado.
+ */
+export async function openNegotiation(playerId, propId = null, isBuying = false, externalPlayer = null, buy = {}) {
   const { coach } = (await syncDesk()) || {};
   if (!coach) return;
   if (isBuying) {
@@ -142,7 +150,12 @@ export async function openNegotiation(playerId, propId = null, isBuying = false,
       showToast(`${externalPlayer.name} não está mais no ${externalPlayer.clubName || "clube"}. Refaça a busca.`, "error", 4500);
       return;
     }
-    const { deal, error } = draftPurchase(coach, { ...externalPlayer, ...current }); // idade e força de hoje, não as da lista
+    // Idade e força de hoje, não as da lista.
+    const { deal, error } = draftPurchase(coach, { ...externalPlayer, ...current }, { ...buy, squad });
+    // Uma conversa por jogador: a que já está na mesa segue na forma dela.
+    if (deal && deal.state !== "draft" && buy.form && formOf(deal) !== buy.form && !(isLoanForm(buy.form) && isLoanForm(formOf(deal)))) {
+      showToast(`A negociação em andamento continua como ${BUY_FORMS[formOf(deal)].toLowerCase()}.`, "info", 4500);
+    }
     if (deal) return show(coach, deal);
     showToast(error, "error", 4500);
     return;
@@ -157,6 +170,13 @@ export async function openNegotiation(playerId, propId = null, isBuying = false,
 
 const playerOf = (deal) => (deal.kind === "sell" ? squad.find((p) => p && p.id === deal.playerId) : deal.player);
 const isContract = (deal) => deal.stage === "player";
+// Formas de chegada pela mesa (dealDesk.formOf): compra, empréstimo e pré-contrato.
+const loanBuy = (deal) => deal.kind === "buy" && isLoanForm(formOf(deal));
+const preBuy = (deal) => deal.kind === "buy" && formOf(deal) === "pre";
+const loanUntil = (deal) => seasonEnd(ui.coach.currentDate, ui.coach.calendarType || "eu");
+const fullDate = (iso) => `${short(iso)} ${parseGameDate(iso).getFullYear()}`;
+/** Taxa entre clubes mais as luvas do pré-contrato: o que sai do caixa ao assinar. */
+const signingCost = (deal) => dealCash(deal, deal.fee) + (deal.signing || 0);
 
 function defaultTerms(coach, deal) {
   if (isContract(deal)) {
@@ -164,6 +184,12 @@ function defaultTerms(coach, deal) {
     return { wage: roundTo(wage * 0.9, niceStep(wage)), years, role };
   }
   const player = playerOf(deal);
+  if (loanBuy(deal)) {
+    const ask = clubAsk(deal);
+    const last = [...deal.steps].reverse().find((s) => s.who === "you" && s.act === "offer");
+    const base = deal.offer && last ? (deal.offer.value + last.value) / 2 : ask * 0.9;
+    return { value: roundTo(base, niceStep(ask)), form: formOf(deal), payment: "one", extra: { id: "none" } };
+  }
   if (deal.kind === "sell") {
     const s = niceStep(deal.offer.value);
     return { value: roundTo(deal.offer.value * 1.12, s), form: deal.offer.form, extra: { id: "none" } };
@@ -199,6 +225,17 @@ function control(deal) {
       note: (v) => { const d = pctDiff(v, offer); return d === 0 ? "igual à oferta" : `${Math.abs(d)}% ${d > 0 ? "acima" : "abaixo"} da oferta`; },
     };
   }
+  if (loanBuy(deal)) {
+    const ask = deal.offer?.value ?? clubAsk(deal);
+    const s = niceStep(clubAsk(deal));
+    return {
+      label: "Taxa do empréstimo", key: "value", step: s,
+      min: roundTo(ask * 0.5, s), max: roundTo(ask * 1.5, s),
+      marks: [[ask, "pedido", "y"]],
+      quick: [-20, -10, 0].map((p) => [p ? `−${Math.abs(p)}%` : "Pedido", roundTo(ask * (1 + p / 100), s)]),
+      note: (v) => { const d = pctDiff(v, ask); return d === 0 ? "igual ao pedido" : `${Math.abs(d)}% ${d > 0 ? "acima" : "abaixo"} do pedido`; },
+    };
+  }
   const s = niceStep(mv);
   const ask = deal.offer?.value ?? deal.player.marketAsk;
   return {
@@ -213,12 +250,16 @@ const extraText = (x) => (x?.id === "sellOn" ? `${x.pct}% de uma venda futura` :
 const yearsText = (n) => plural(n, "ano", "anos");
 function selects(deal) {
   if (isContract(deal)) {
-    return [
-      ["Anos de contrato", "years", [2, 3, 4, 5].map((n) => [n, yearsText(n)])],
-      ["Papel no elenco", "role", [...ROLES].reverse().map((r) => [r, ROLE_TEXT[r]])],
-    ];
+    const role = ["Papel no elenco", "role", [...ROLES].reverse().map((r) => [r, ROLE_TEXT[r]])];
+    // Empréstimo vai até o fim da temporada: não tem anos para escolher.
+    return loanBuy(deal) ? [role] : [["Anos de contrato", "years", [2, 3, 4, 5].map((n) => [n, yearsText(n)])], role];
   }
   if (deal.kind === "sell" && deal.offer.form === "loan") return [];
+  if (loanBuy(deal)) {
+    // Com ou sem opção se escolhe antes da primeira oferta; o preço da opção é fixo.
+    const list = deal.state === "draft" ? ["loan", "loanOption"] : [formOf(deal)];
+    return [["Forma", "form", list.map((k) => [k, k === "loanOption" && deal.option ? `${BUY_FORMS[k]} (${money(deal.option)})` : BUY_FORMS[k]])]];
+  }
   const base = deal.kind === "sell" ? deal.steps[0].value : getPlayerMarketValue(deal.player);
   const extras = extraOptions(base).map((x) => [JSON.stringify(x), extraText(x)]);
   return deal.kind === "sell"
@@ -316,21 +357,24 @@ function tiles() {
   const verba = projectBudget(coach, 0).verba;
   if (isContract(deal)) {
     const free = freePayroll(squad);
-    const upNow = upfront(deal.fee);
+    const upNow = signingCost(deal);
     const verbaTile = () => {
       const over = upNow > verba;
-      return tile("VERBA", over ? `−${money(upNow - verba)}` : money(projectBudget(coach, -upNow).verba), over ? "acima da verba" : deal.fee.payment === "two" ? "após 1ª parcela" : "após pagar o clube", over ? "wa" : "");
+      return tile("VERBA", over ? `−${money(upNow - verba)}` : money(projectBudget(coach, -upNow).verba), over ? "acima da verba" : preBuy(deal) ? "após pagar as luvas" : deal.fee.payment === "two" ? "após 1ª parcela" : "após pagar o clube", over ? "wa" : "");
     };
     const wageTile = (w) => tile("FOLHA LIVRE DEPOIS", money(free - w), `de ${money(free)}`, free - w < 0 ? "dn" : "up");
-    if (op === "accept") return [wageTile(deal.demand.wage), verbaTile(), tile("CONTRATO", yearsText(deal.demand.years), `como ${ROLE_TEXT[deal.demand.role].toLowerCase()}`)];
-    if (op === "reject") return [tile("VERBA", money(verba), "nada é pago"), tile(esc(deal.club.toUpperCase()), "Sai da mesa", "volta na próxima janela", "wa"), tile("VAGAS", `${Math.max(0, PRINCIPAL_MAX - countPrincipal(squad))} de ${PRINCIPAL_MAX}`, "sem mudança")];
+    const contractTile = loanBuy(deal)
+      ? tile("EMPRÉSTIMO", `Até ${short(loanUntil(deal))}`, `como ${ROLE_TEXT[deal.demand.role].toLowerCase()}`)
+      : tile("CONTRATO", yearsText(deal.demand.years), preBuy(deal) ? `chega em ${short(deal.arrives)}` : `como ${ROLE_TEXT[deal.demand.role].toLowerCase()}`);
+    if (op === "accept") return [wageTile(deal.demand.wage), verbaTile(), contractTile];
+    if (op === "reject") return [tile("VERBA", money(verba), "nada é pago"), preBuy(deal) ? tile(esc(deal.name.toUpperCase()), deal.state === "draft" ? "Não fica sabendo" : "Sai da mesa", deal.state === "draft" ? "pode tentar depois" : "não volta a conversar", deal.state === "draft" ? "" : "wa") : tile(esc(deal.club.toUpperCase()), "Sai da mesa", "volta na próxima janela", "wa"), tile("VAGAS", `${Math.max(0, PRINCIPAL_MAX - countPrincipal(squad))} de ${PRINCIPAL_MAX}`, "sem mudança")];
     const lower = ROLES.indexOf(terms.role) < ROLES.indexOf(deal.demand.role);
     return [wageTile(terms.wage), verbaTile(), lower ? tile("PAPEL", `Pediu ${ROLE_TEXT[deal.demand.role].toLowerCase()}`, "paciência cai mais", "wa") : refusalTile(deal)];
   }
   if (deal.kind === "buy") {
     if (op === "reject") return [tile("VERBA", money(verba), "nada é pago"), tile(esc(deal.club.toUpperCase()), deal.state === "draft" ? "Não fica sabendo" : "Sai da mesa", deal.state === "draft" ? "pode tentar depois" : "volta na próxima janela", deal.state === "draft" ? "" : "wa"), tile("FOLHA", money(calculateMonthlyPayroll(squad)), "sem mudança")];
     const t = op === "accept" ? deal.offer : terms;
-    return [budgetTile("VERBA SE FECHAR", -upfront(t)), tile("SALÁRIO HOJE", money(getPlayerMonthlyWage(player)), "o jogador negocia depois"), op === "accept" ? tile("PRÓXIMA ETAPA", "Jogador", "salário, anos e papel") : refusalTile(deal)];
+    return [budgetTile("VERBA SE FECHAR", -dealCash(deal, t)), tile("SALÁRIO HOJE", money(getPlayerMonthlyWage(player)), "o jogador negocia depois"), op === "accept" ? tile("PRÓXIMA ETAPA", "Jogador", loanBuy(deal) ? "salário e papel" : "salário, anos e papel") : refusalTile(deal)];
   }
   if (op === "reject") return [tile(esc(deal.name.toUpperCase()), "Fica", `contrato ${contractText(player, coach)}`), tile(esc(deal.club.toUpperCase()), "Sai da mesa", "volta na próxima janela", "wa"), tile("VERBA", money(verba), "sem mudança")];
   const wage = getPlayerMonthlyWage(player);
@@ -359,7 +403,7 @@ function caution() {
   }
   if (isTransferBanned(coach)) return { block: TRANSFER_BAN_TEXT };
   const t = isContract(deal) ? deal.fee : op === "accept" ? deal.offer : terms;
-  const cost = upfront(t);
+  const cost = isContract(deal) ? signingCost(deal) : dealCash(deal, t);
   const { cash, spendable } = marketBudget(coach, squad);
   if (cost > spendable) return { block: `O caixa e o crédito somam ${money(spendable)} e não cobrem ${money(cost)}.` };
   if (cost > cash) return { warn: `O caixa fica em ${money(cash - cost)}. Enquanto estiver no vermelho, a diretoria perde confiança todo mês.` };
@@ -368,6 +412,8 @@ function caution() {
   if (!isContract(deal) && t.extra?.id === "bonus") return { warn: `Você paga o bônus quando ele fizer ${GOAL_MATCHES} jogos pelo clube nesta temporada.` };
   const promise = isContract(deal) && describeRolePromise(op === "accept" ? deal.demand.role : terms.role);
   if (promise) return { warn: promise };
+  if (isContract(deal) && preBuy(deal)) return { warn: `Sem taxa entre clubes: as luvas de ${money(deal.signing || 0)} saem na assinatura, e ele chega em ${fullDate(deal.arrives)}.` };
+  if (loanBuy(deal) && formOf(deal) === "loanOption" && deal.option) return { warn: `A opção de compra é de ${money(deal.option)}, fixa: você decide se usa até o fim do empréstimo.` };
   return {};
 }
 
@@ -419,6 +465,19 @@ function dossier() {
     rows = row("Atleta", `${esc(deal.name)} · ${posOf(p)} · ${esc(team(coach.teamName))}`) + row(loan ? "Taxa" : "Valor", money(deal.offer.value), "big") + row("Modalidade", loan ? FORMS.loan : "Compra definitiva, à vista") + row("Validade", deal.state === "yours" ? `até ${short(deal.deadline)} ${parseGameDate(deal.deadline).getFullYear()}` : "em resposta");
     stamp = '<span class="ngx-stamp">OFICIAL</span>';
     foot = `<span>Valor de mercado ${money(mv)}${loan ? "" : ` · <b>${relative(deal.offer.value, mv)}</b>`}</span><span>${prev && prev !== deal.steps[deal.steps.length - 1] ? `Antes: ${money(prev.value)}` : "Primeira proposta"}</span>`;
+  } else if (isContract(deal) && preBuy(deal)) {
+    tab = "PRÉ-CONTRATO";
+    kind = "Contrato acaba: acerto direto com o atleta";
+    rows = row("Atleta", `${esc(deal.name)} · ${posOf(p)}`) + row("Taxa", "sem taxa", "big") + row("Chegada", fullDate(deal.arrives)) + row("Luvas", money(deal.signing || 0));
+    stamp = '<span class="ngx-stamp draft">LIVRE</span>';
+    foot = `<span>Valor de mercado ${money(mv)}</span><span>Sai na assinatura: <b>${money(deal.signing || 0)}</b> de luvas</span>`;
+  } else if (isContract(deal) && loanBuy(deal)) {
+    tab = "RESPOSTA";
+    const f = deal.fee;
+    kind = "Aceite de empréstimo entre clubes";
+    rows = row("Atleta", `${esc(deal.name)} · ${posOf(p)}`) + row("Taxa", money(f.value), "big") + row("Até", fullDate(loanUntil(deal))) + row("Opção de compra", formOf(deal) === "loanOption" && deal.option ? money(deal.option) : "sem opção");
+    stamp = '<span class="ngx-stamp ok">ACEITO</span>';
+    foot = `<span>Valor de mercado ${money(mv)}</span><span>Sai no acerto: <b>${money(f.value)}</b></span>`;
   } else if (isContract(deal)) {
     tab = "RESPOSTA";
     const f = deal.fee;
@@ -426,6 +485,14 @@ function dossier() {
     rows = row("Atleta", `${esc(deal.name)} · ${posOf(p)}`) + row("Valor", money(f.value), "big") + row("Pagamento", f.payment === "two" ? "2 parcelas, a 2ª em 6 meses" : "à vista") + row(f.extra?.id && f.extra.id !== "none" ? "Extra" : "Condição", f.extra?.id && f.extra.id !== "none" ? extraText(f.extra) : "acerto com o atleta");
     stamp = '<span class="ngx-stamp ok">ACEITO</span>';
     foot = `<span>Valor de mercado ${money(mv)} · <b>${relative(f.value, mv)}</b></span><span>${f.payment === "two" ? "1ª parcela" : "Sai"} no acerto: <b>${money(upfront(f))}</b></span>`;
+  } else if (loanBuy(deal)) {
+    const asked = Boolean(deal.offer);
+    const form = formOf(deal);
+    tab = asked ? "RESPOSTA" : "SONDAGEM";
+    kind = asked ? `Resposta ao pedido de empréstimo · rodada ${ROUNDS - deal.patience + 1}` : "Consulta de empréstimo";
+    rows = row("Atleta", `${esc(deal.name)} · ${posOf(p)}`) + row(asked ? "Taxa pedida" : "Taxa", money(asked ? deal.offer.value : clubAsk(deal)), "big") + row("Modalidade", BUY_FORMS[form]) + row("Opção de compra", form === "loanOption" && deal.option ? `${money(deal.option)}, fixa` : "sem opção");
+    stamp = asked ? '<span class="ngx-stamp">PEDIDO</span>' : '<span class="ngx-stamp draft">CONSULTA</span>';
+    foot = `<span>Valor de mercado ${money(mv)}</span><span>${asked ? "Clube dono do jogador" : `Taxa na lista do Mercado · até ${short(loanUntil(deal))}`}</span>`;
   } else {
     const asked = Boolean(deal.offer);
     tab = asked ? "RESPOSTA" : "SONDAGEM";
@@ -453,7 +520,8 @@ function middleBox() {
   const waiting = deal.state === "waiting";
   const stages = deal.kind === "sell"
     ? [["on", "Entre clubes"], ["off", "Com o jogador · só na compra"]]
-    : contract ? [["ok", "Entre clubes · fechado"], ["on", "Com o jogador"]] : [["on", "Entre clubes"], ["off", "Com o jogador"]];
+    : preBuy(deal) ? [["off", "Entre clubes · sem taxa"], ["on", "Com o jogador"]]
+      : contract ? [["ok", "Entre clubes · fechado"], ["on", "Com o jogador"]] : [["on", "Entre clubes"], ["off", "Com o jogador"]];
   const steps = deal.steps.map((s, i) => stepRow(s, deal, i === deal.steps.length - 1 && !waiting && !ui.done)).join("");
   const wait = waiting ? `<div class="ngx-step wait"><time>${short(deal.replyDue)}</time><span>${contract ? "Empresário" : esc(team(deal.club))} responde <b>amanhã</b></span><span></span></div>` : "";
   return `<div class="ngx-stages">${stages.map(([c, t], i) => `<span class="${c}"><b>${c === "ok" ? "✓" : i + 1}</b>${t}</span>`).join("")}</div>
@@ -466,7 +534,8 @@ function middleBox() {
 function options() {
   const { deal } = ui;
   const club = esc(team(deal.club));
-  if (isContract(deal)) return { accept: ["Aceitar pedido", money(deal.demand.wage), "fecha hoje"], counter: ["Oferecer", "Contrato", "resposta amanhã"], reject: ["Desistir", "Nada é pago", `acerto com o ${club} cai`] };
+  if (isContract(deal) && preBuy(deal)) return { accept: ["Aceitar pedido", money(deal.demand.wage), "assina hoje"], counter: ["Oferecer", "Contrato", "resposta amanhã"], reject: ["Desistir", "Nada é pago", deal.state === "draft" ? "sem compromisso" : "o jogador sai da mesa"] };
+  if (isContract(deal)) return { accept: ["Aceitar pedido", money(deal.demand.wage), "fecha hoje"], counter: ["Oferecer", loanBuy(deal) ? "Salário" : "Contrato", "resposta amanhã"], reject: ["Desistir", "Nada é pago", `acerto com o ${club} cai`] };
   if (deal.kind === "sell") return { accept: ["Aceitar", money(deal.offer.value), deal.offer.form === "loanOption" ? `opção; taxa de ${money(upfront(deal.offer))} hoje` : "fecha hoje"], counter: ["Pedir mais", "Novo valor", "resposta amanhã"], reject: ["Recusar", `${esc(deal.name)} fica`, `${club} sai da mesa`] };
   return { ...(deal.offer ? { accept: ["Aceitar pedido", money(deal.offer.value), "vai ao jogador hoje"] } : {}), counter: ["Oferecer", deal.offer ? "Novo valor" : "Sua proposta", "resposta amanhã"], reject: ["Desistir", "Nada é pago", deal.state === "draft" ? "sem compromisso" : `${club} sai da mesa`] };
 }
@@ -475,8 +544,10 @@ function confirmText() {
   const n = esc(deal.name), c = esc(team(deal.club));
   if (isContract(deal)) {
     const t = op === "accept" ? deal.demand : terms;
-    const body = `${money(t.wage)}/mês, ${yearsText(t.years)}, como ${ROLE_TEXT[t.role].toLowerCase()}`;
-    return op === "reject" ? `Desistir de ${n}?` : op === "accept" ? `Contratar ${n} por ${body}?` : `Oferecer ${body}, a ${n}?`;
+    const body = `${money(t.wage)}/mês, ${loanBuy(deal) ? `até ${short(loanUntil(deal))}` : yearsText(t.years)}, como ${ROLE_TEXT[t.role].toLowerCase()}`;
+    if (op === "reject") return `Desistir de ${n}?`;
+    if (op === "accept") return preBuy(deal) ? `Assinar pré-contrato com ${n} por ${body}, com ${money(deal.signing || 0)} de luvas?` : loanBuy(deal) ? `Trazer ${n} emprestado por ${body}?` : `Contratar ${n} por ${body}?`;
+    return `Oferecer ${body}, a ${n}?`;
   }
   const extra = (t) => (t.extra?.id && t.extra.id !== "none" ? ` com ${extraText(t.extra).toLowerCase()}` : "");
   if (deal.kind === "sell") {
@@ -486,14 +557,15 @@ function confirmText() {
     if (op === "reject") return `Recusar ${money(deal.offer.value)} e encerrar com o ${c}?`;
     return `Pedir ${money(terms.value)}${terms.form === "loanOption" ? " na opção de compra" : ""}${extra(terms)} ao ${c} por ${n}?`;
   }
-  if (op === "accept") return `Aceitar ${money(deal.offer.value)} pedidos pelo ${c} e ir ao acerto com ${n}?`;
+  if (op === "accept") return `Aceitar ${money(deal.offer.value)} ${loanBuy(deal) ? "de taxa pedidos" : "pedidos"} pelo ${c} e ir ao acerto com ${n}?`;
   if (op === "reject") return `Desistir de ${n}?`;
+  if (loanBuy(deal)) return `Oferecer ${money(terms.value)} de taxa, ${formText(terms)}, ao ${c} por ${n}?`;
   return `Oferecer ${money(terms.value)}, ${formText(terms)}${extra(terms)}, ao ${c} por ${n}?`;
 }
 const buttonText = () => {
   const { deal, op } = ui;
   if (op === "reject") return deal.kind === "sell" ? "Recusar proposta" : "Desistir";
-  if (isContract(deal)) return op === "accept" ? "Aceitar e contratar" : "Enviar ao jogador";
+  if (isContract(deal)) return op === "accept" ? (preBuy(deal) ? "Aceitar e assinar" : "Aceitar e contratar") : "Enviar ao jogador";
   if (op === "accept") return `Aceitar ${money(deal.offer.value)}`;
   return deal.kind === "sell" ? "Enviar contraproposta" : "Enviar proposta";
 };
@@ -511,19 +583,25 @@ function doneBox() {
   } else if (deal.kind === "sell") {
     title = deal.offer.form === "cash" ? "Venda fechada" : "Empréstimo fechado";
     text = `${n} ${deal.offer.form === "cash" ? "é do" : "foi emprestado ao"} ${c}. A verba agora é ${verba}.`;
+  } else if (preBuy(deal)) {
+    title = "Pré-contrato assinado";
+    text = `${n} chega em ${fullDate(deal.arrives)}, sem taxa. As luvas já saíram do caixa; a verba agora é ${verba}.`;
+  } else if (loanBuy(deal)) {
+    title = "Empréstimo fechado";
+    text = `${n} chegou emprestado até ${fullDate(loanUntil(deal))} e já aparece no Elenco. A verba agora é ${verba}.`;
   } else {
     title = "Reforço contratado";
     text = `${n} assinou e já aparece no Elenco. A verba agora é ${verba}.`;
   }
   let wait = "", waitNote = "";
   if (done === "counter") {
-    const day = addDays(coach.currentDate, 1);
-    if (canWaitDay(coach, ui.next?.type)) {
-      wait = `<button type="button" class="ngx-btn pri" data-wait>Avançar para ${weekday(day)}</button>`;
-      waitNote = `<p>Avançar um dia passa o jogo contra o ${esc(team(ui.next.opponentName))} para ${weekday(day)}.</p>`;
-    } else waitNote = "<p>Nesta semana não dá mais para adiar o jogo: a resposta chega depois dele.</p>";
+    // Tempo dia a dia: avançar um dia só passa o dia (o jogo fica na data
+    // dele). No dia do jogo não se avança: a resposta vem depois da partida.
+    if (!isMatchDay(coach)) {
+      wait = '<button type="button" class="ngx-btn pri" data-wait>Avançar um dia</button>';
+    } else waitNote = "<p>Hoje é dia de jogo: a resposta chega no dia seguinte à partida.</p>";
   }
-  return `<div class="ngx-done" role="status"><b>${title}</b><p>${text}</p>${waitNote}<div class="ngx-actions">${wait}<button type="button" class="ngx-btn" data-go="market">Voltar ao Mercado</button>${done === "accept" && deal.kind === "buy" ? '<button type="button" class="ngx-btn out" data-go="table">Ver no Elenco</button>' : ""}</div></div>`;
+  return `<div class="ngx-done" role="status"><b>${title}</b><p>${text}</p>${waitNote}<div class="ngx-actions">${wait}<button type="button" class="ngx-btn" data-go="market">Voltar ao Mercado</button>${done === "accept" && deal.kind === "buy" && !preBuy(deal) ? '<button type="button" class="ngx-btn out" data-go="table">Ver no Elenco</button>' : ""}</div></div>`;
 }
 const cautionHtml = (c) => (c.block || c.warn ? `<div class="ngx-warn">${c.block || c.warn}</div>` : "");
 function answerBox() {
@@ -602,6 +680,14 @@ function render() {
     if (!key) return;
     ui.terms[key] = key === "extra" ? JSON.parse(e.target.value) : key === "years" ? Number(e.target.value) : e.target.value;
     ui.confirm = false;
+    // Empréstimo ainda em rascunho: trocar a forma muda o pedido do clube e o dossiê.
+    if (key === "form" && loanBuy(ui.deal) && ui.deal.state === "draft" && isLoanForm(e.target.value)) {
+      ui.deal.form = e.target.value;
+      ui.terms = defaultTerms(ui.coach, ui.deal);
+      ui.options = options();
+      render();
+      return document.querySelector("#negotiationView #ngx-form")?.focus();
+    }
     renderAnswer(`#ngx-${key}`);
   });
   import("./teams.js").then((m) => m.loadBadgesLazy?.()).catch(() => {});
@@ -656,6 +742,13 @@ function submit() {
     const wasContract = isContract(deal);
     const res = respond(coach, squad, deal, ui.op, { ...ui.terms });
     ui.confirm = false;
+    if (!res.ok && res.ended) {
+      // O jogador recusou e a conversa acabou: grava o fim e volta ao Mercado.
+      await persist(coach, res);
+      updateBadge(coach);
+      showToast(res.reason, "info", 6000);
+      return goMarket(false);
+    }
     if (!res.ok) {
       showToast(res.reason, "error", 4500);
       return renderAnswer();
@@ -677,19 +770,18 @@ function waitDay() {
   return exclusive(async () => {
     const id = ui.deal.id;
     const kind = ui.deal.kind;
-    const coach = await Storage.getCoachInfo();
-    const next = await loadNext(coach);
-    if (!waitOneDay(coach, next?.type)) {
-      showToast("Nesta semana não dá mais para adiar o jogo.", "info");
+    // A função diária (dayClock.js) já roda a mesa, grava e manda as mensagens.
+    const step = await advanceOneDay();
+    if (!step.advanced) {
+      showToast("Hoje é dia de jogo: a resposta chega no dia seguinte à partida.", "info");
       return render();
     }
-    const out = advanceDeals(coach, squad);
-    await persist(coach, out);
+    const coach = await Storage.getCoachInfo();
     updateBadge(coach);
     await refreshHeader(coach);
     const deal = findDeal(coach, id);
     if (deal) return show(coach, deal);
-    const last = out.messages.find((m) => m.dealId === id);
+    const last = (await Storage.getInbox()).findLast((m) => m.dealId === id);
     if (last) showToast(`${last.title}. ${last.desc}`, "info", 6000);
     goMarket(kind === "sell");
   });
@@ -708,7 +800,7 @@ function renderStrip(coach) {
   el.className = "ngx-strip";
   el.setAttribute("aria-label", "Em negociação");
   const rows = [...deals].sort((a, b) => (a.state === "yours" ? 0 : 1) - (b.state === "yours" ? 0 : 1) || ((a.deadline || a.replyDue) < (b.deadline || b.replyDue) ? -1 : 1));
-  el.innerHTML = `<h3>EM NEGOCIAÇÃO</h3>${rows.map((d) => `<button type="button" data-deal="${esc(d.id)}"><span class="ngx-crest">${getTeamLogoHTML(d.club, "", 26)}</span>${esc(d.name)} <span>${d.kind === "sell" ? "venda ao" : d.stage === "player" ? "contrato, vindo do" : "compra do"} ${esc(team(d.club))}</span><em class="${d.state === "yours" ? "wa" : ""}">${d.state === "yours" ? `Responder até ${short(d.deadline)}` : `Resposta em ${short(d.replyDue)}`}</em></button>`).join("")}`;
+  el.innerHTML = `<h3>EM NEGOCIAÇÃO</h3>${rows.map((d) => `<button type="button" data-deal="${esc(d.id)}"><span class="ngx-crest">${getTeamLogoHTML(d.club, "", 26)}</span>${esc(d.name)} <span>${d.kind === "sell" ? "venda ao" : formOf(d) === "pre" ? "pré-contrato, vindo do" : isLoanForm(formOf(d)) ? (d.stage === "player" ? "empréstimo acertado com o" : "empréstimo do") : d.stage === "player" ? "contrato, vindo do" : "compra do"} ${esc(team(d.club))}</span><em class="${d.state === "yours" ? "wa" : ""}">${d.state === "yours" ? `Responder até ${short(d.deadline)}` : `Resposta em ${short(d.replyDue)}`}</em></button>`).join("")}`;
   el.addEventListener("click", (e) => {
     const b = e.target.closest("[data-deal]");
     if (b) openDealById(b.dataset.deal);

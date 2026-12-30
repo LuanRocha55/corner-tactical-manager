@@ -3,6 +3,7 @@
  * jogadores, save e Inbox. Sem tela.
  */
 import { Storage } from "./appStorage.js";
+import { landOnMatchDay } from "./dayClock.js";
 import { squad, ensureCaptain, replaceUnavailableStarter } from "./appCore.js";
 import { calculateMarketValue, escapeHtml, formatGameDateShort, formatMoney, isGoalkeeper, isTransferWindowOpen } from "./appUtils.js";
 import { applyConfidenceChange } from "./careerEvents.js";
@@ -81,7 +82,7 @@ export function squadLimitReason(player) {
  * Passagem do tempo no Mercado. Altera coach e squad; quem chama grava os dois
  * e depois publica os avisos com postMarketNews.
  */
-export async function runMarketTick(coach) {
+export async function runMarketTick(coach, { days = 1 } = {}) {
   const news = processMarketTick(coach, squad, {
     dateLabel: formatGameDateShort(coach.currentDate),
     canLeave: (p) => !squadLimitReason(p),
@@ -92,7 +93,7 @@ export async function runMarketTick(coach) {
   if (open && squad.some((p) => p?.transferStatus && p.transferStatus !== "none")) {
     try {
       const bid = await openBidding(coach);
-      for (const p of rollProposals(coach, squad, bid)) news.push({ kind: "proposal", prop: p });
+      for (const p of rollProposals(coach, squad, bid, days)) news.push({ kind: "proposal", prop: p });
     } catch (e) {
       console.error("[mercado] propostas:", e?.message);
     }
@@ -191,10 +192,18 @@ export async function postMarketNews(news, coach) {
   }
 }
 
-/** Para mudanças de data fora do pós-jogo (Data FIFA, virada de temporada). */
+/**
+ * Para mudanças de data fora do pós-jogo (Data FIFA, virada de temporada).
+ * Esses pulos caem direto no dia do próximo compromisso (hoje = matchDate), e
+ * o dia de chegada conta como processado (dayClock.js).
+ */
 export async function advanceMarketAndSave(coach, saveSquad) {
+  // O pulo cobre vários dias: as propostas somam a chance desses dias.
+  const from = coach.lastProcessedDate || coach.currentDate;
+  const days = Math.max(1, Math.round((Date.parse(`${coach.currentDate}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86400000));
+  landOnMatchDay(coach);
   ensureMarketState(coach);
-  const news = await runMarketTick(coach);
+  const news = await runMarketTick(coach, { days });
   await saveSquad();
   await Storage.saveCoachInfo(coach);
   await postMarketNews(news, coach);

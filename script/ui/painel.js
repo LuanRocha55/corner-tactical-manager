@@ -9,6 +9,10 @@ import { loadOpponentData } from "../match/matchEngine.js";
 import { rostersKey } from "../core/clubRosters.js";
 import { startingElevenFor, smartAssignToSlots } from "../simulation/simTactics.js";
 import { getFIFAEvent } from "../core/fifaCalendar.js";
+import { fifaEventOf, fifaPlayLabel } from "../international/fifaWindow.js";
+import { matchDayOf, isMatchDay } from "../core/dayClock.js";
+import { matchDayEnergy } from "../core/energy.js";
+import { daysUntilMatch, daysLeftText } from "./dayControls.js";
 import { getConfidence, isUltimatoActive } from "../core/careerEvents.js";
 import { MOOD_GROUPS, getClubMood } from "../core/clubMood.js";
 import { calculateMonthlyPayroll } from "../core/financeEngine.js";
@@ -97,7 +101,7 @@ export function gaugeHtml(label, value, delta) {
  * Células do mês: jogos da agenda única (passados com placar), o começo de cada Data
  * FIFA, hoje e a janela. Devolve { html, rows, used } para a grade e a legenda.
  */
-export function calendarHtml({ currentDate, calendarType, schedule, nextKey }) {
+export function calendarHtml({ currentDate, calendarType, schedule, nextKey, matchDate }) {
   const date = parseGameDate(currentDate);
   const year = date.getFullYear();
   const month = date.getMonth();
@@ -118,6 +122,8 @@ export function calendarHtml({ currentDate, calendarType, schedule, nextKey }) {
     const it = games[d];
     const fifa = !it && getFIFAEvent(iso, calendarType) && !getFIFAEvent(addDays(iso, -1), calendarType) ? getFIFAEvent(iso, calendarType) : null;
     const isToday = d === today;
+    // Dia do próximo compromisso (jogo ou Data FIFA) quando não é hoje.
+    const isMatch = !isToday && Boolean(matchDate) && iso === matchDate;
     const win = isTransferWindowOpen(iso, calendarType);
     let tip = "";
     let inner = "";
@@ -138,7 +144,8 @@ export function calendarHtml({ currentDate, calendarType, schedule, nextKey }) {
     }
     if (comp) used.add(comp);
     const bg = comp ? `<span class="bg" style="--c:${COMP_COLOR[comp]}"></span>` : isToday ? '<span class="bg nb"></span>' : "";
-    const cls = ["pn-cd", win && "w", comp && "g", d < today && "ps", isToday && "hj"].filter(Boolean).join(" ");
+    if (isMatch && tip && !tip.includes("próximo jogo")) tip += " · próximo jogo";
+    const cls = ["pn-cd", win && "w", comp && "g", d < today && "ps", isToday && "hj", isMatch && "nx"].filter(Boolean).join(" ");
     html += `<div class="${cls}"${tip ? ` data-t="${esc(tip)}"` : ""}>${bg}<span class="dd">${d}</span>${inner}</div>`;
   }
   return { html, rows: Math.ceil((firstDay + days) / 7), used: [...used], title: `${MONTHS[month]} ${year}` };
@@ -189,7 +196,7 @@ export function beforeItems(squadList, xi) {
   main.filter((p) => Number(p.yellowCards) === 2 && p.matchStatus !== "red").forEach((p) => {
     rows.push(item('<span class="mx-ycd"></span>', `${esc(p.name)} pendurado`, "2 amarelos"));
   });
-  const low = (xi || []).filter((p) => p && Number(p.fitness ?? 100) < 70).length;
+  const low = (xi || []).filter((p) => p && matchDayEnergy(p) < 70).length;
   if (low) rows.push(item('<span class="pn-dt"></span>', `${plural(low, "titular abaixo", "titulares abaixo")} de 70%`, "energia"));
   if (rows.length > 3) return [...rows.slice(0, 2), item('<span class="pn-dt m"></span>', `mais ${rows.length - 2} avisos no elenco`, "")];
   return rows.length ? rows : [item('<span class="pn-dt g"></span>', "Elenco sem desfalques nem pendurados", "")];
@@ -211,7 +218,9 @@ function nextMatchHtml({ fixture, next, info, userT, oppT, fifaToday, myTeam }) 
   const away = document.getElementById("dashNextAway");
   const venue = document.getElementById("dashNextVenue");
   const fav = document.getElementById("dashNextFav");
-  const isToday = next?.dateISO === info.currentDate;
+  // Hoje e o dia do jogo são dias diferentes até o dia do jogo chegar.
+  const isToday = isMatchDay(info);
+  const days = daysUntilMatch(info);
   if (band) {
     let comp;
     let parts;
@@ -227,8 +236,9 @@ function nextMatchHtml({ fixture, next, info, userT, oppT, fifaToday, myTeam }) 
     }
     band.classList.add("comp-themed");
     band.dataset.compTheme = getCompetitionTheme(comp);
-    const tag = fifaToday || isToday ? "HOJE" : next ? dayLabel(next.dateISO).toUpperCase() : "";
-    band.innerHTML = `<b>${esc(comp)}</b>${parts.filter(Boolean).map((t) => `<i>·</i><span>${esc(t)}</span>`).join("")}${tag ? `<span class="hj">${esc(tag)}</span>` : ""}`;
+    const when = fifaToday ? matchDayOf(info) : next?.dateISO;
+    const tag = isToday && (fifaToday || next) ? "HOJE" : when ? `${dayLabel(when)} · ${days === 1 ? "amanhã" : `em ${days} dias`}`.toUpperCase() : "";
+    band.innerHTML = `<b>${esc(comp)}</b>${parts.filter(Boolean).map((t) => `<i>·</i><span>${esc(t)}</span>`).join("")}${tag ? `<span class="hj${isToday ? "" : " fut"}">${esc(tag)}</span>` : ""}`;
   }
   if (!fixture || fifaToday) {
     if (home) home.innerHTML = `<div class="pn-tm"><span class="mx-crest">${getTeamLogoHTML(myTeam, "", 60)}</span><div><h2>${esc(myTeam)}</h2><small>${fifaToday ? "Elenco liberado para as seleções" : "Aguardando a próxima partida"}</small></div></div>`;
@@ -261,7 +271,9 @@ export async function renderPainel(info) {
   const active = leagueData && !leagueData.finished && teamFile;
   const schedule = active ? buildUserSeasonSchedule(leagueData, teamFile, info) : [];
   const next = active ? getNextUserFixture(leagueData, teamFile, info) : null;
-  const fifaToday = getFIFAEvent(info.currentDate, fifaCal);
+  // Próximo compromisso: Data FIFA (a janela aberta ou a do calendário) ou jogo.
+  const fifaToday = fifaEventOf(info, fifaCal);
+  const fifaLabel = fifaToday ? fifaPlayLabel(info, fifaToday) : null;
   const fixture = active && !fifaToday ? describeFixture(leagueData, teamFile, info) : null;
 
   // Times do próximo jogo: os mesmos onze e a mesma conta de favoritismo do pré-jogo.
@@ -279,25 +291,49 @@ export async function renderPainel(info) {
   }
   nextMatchHtml({ fixture, next, info, userT, oppT, fifaToday, myTeam });
 
-  // Jogar do cabeçalho: "· Vitória × Vasco · fora", como na maquete.
+  // Botão amarelo do cabeçalho. Dia do jogo: "Jogar · Vitória × Vasco · fora",
+  // como na maquete. Antes dele: "Continuar · faltam 3 dias · Vitória × Vasco"
+  // (passa um dia) e, ao lado, o "Ir até o jogo".
+  const playDay = isMatchDay(info);
+  const daysLeft = daysUntilMatch(info);
+  const playLabel = document.getElementById("headerPlayLabel");
+  // Data FIFA: "Simular · evento · etapa" ("Jogar" se a sua seleção joga a etapa).
+  if (playLabel) playLabel.textContent = playDay ? (fifaLabel ? fifaLabel.verb : "Jogar") : "Continuar";
   const playMatch = document.getElementById("headerPlayMatch");
   if (playMatch) {
     const short = (n) => esc(shortClubName(n));
-    playMatch.innerHTML = fifaToday
-      ? ` · ${esc(shortEvent(fifaToday.name))}`
+    const what = fifaToday
+      ? `${esc(shortEvent(fifaToday.name))}${fifaLabel?.step ? ` · ${esc(fifaLabel.step)}` : ""}`
       : fixture
-        ? ` · ${short(fixture.isUserHome ? userT.name : oppT.name)} × ${short(fixture.isUserHome ? oppT.name : userT.name)} <em>· ${fixture.isUserHome ? "casa" : "fora"}</em>`
+        ? `${short(fixture.isUserHome ? userT.name : oppT.name)} × ${short(fixture.isUserHome ? oppT.name : userT.name)}`
         : "";
+    playMatch.innerHTML = playDay
+      ? fifaToday
+        ? ` · ${what}`
+        : fixture
+          ? ` · ${what} <em>· ${fixture.isUserHome ? "casa" : "fora"}</em>`
+          : ""
+      : ` · ${daysLeftText(daysLeft)}${what ? ` · ${what}` : ""}`;
   }
   const playBtn = document.getElementById("simulateMatchBtn");
   if (playBtn) {
-    const spoken = fifaToday
-      ? `Jogar: ${fifaToday.name}`
-      : fixture
-        ? `Jogar contra ${oppT.name}, ${fixture.isUserHome ? "em casa" : "fora de casa"}`
-        : "Jogar a próxima partida";
+    const target = fifaToday ? fifaToday.name : fixture ? `o jogo contra ${oppT.name}` : "o próximo jogo";
+    const spoken = !playDay
+      ? `Continuar: avançar um dia. ${daysLeftText(daysLeft).replace(/^f/, "F")} para ${target}`
+      : fifaToday
+        ? `${fifaLabel?.verb || "Jogar"}: ${fifaToday.name}${fifaLabel?.step ? `, ${fifaLabel.step}` : ""}`
+        : fixture
+          ? `Jogar contra ${oppT.name}, ${fixture.isUserHome ? "em casa" : "fora de casa"}`
+          : "Jogar a próxima partida";
     playBtn.setAttribute("aria-label", spoken);
     playBtn.title = spoken;
+  }
+  const skipBtn = document.getElementById("headerSkipToMatchBtn");
+  if (skipBtn) {
+    skipBtn.hidden = playDay;
+    const spoken = `Ir até o jogo (${dayLabel(matchDayOf(info))}); para antes se algo pedir a sua decisão`;
+    skipBtn.setAttribute("aria-label", spoken);
+    skipBtn.title = spoken;
   }
 
   // Antes da partida
@@ -315,7 +351,8 @@ export async function renderPainel(info) {
   const after = document.getElementById("dashAfter");
   if (after) {
     const rows = [];
-    const following = schedule.find((it) => !it.played && next && it.key !== next.key && it.dateNum > next.dateNum);
+    // Na Data FIFA a "partida" é a etapa: depois dela vem o próximo jogo do clube.
+    const following = fifaToday ? next : schedule.find((it) => !it.played && next && it.key !== next.key && it.dateNum > next.dateNum);
     rows.push(
       following
         ? item("", `Próximo: <b>${esc(normalizeTeamName(following.homeName))} × ${esc(normalizeTeamName(following.awayName))}</b>`, `${dayLabel(following.dateISO)} · ${following.isHome ? "casa" : "fora"}`)
@@ -359,7 +396,7 @@ export async function renderPainel(info) {
   const grid = document.getElementById("calendarGrid");
   const title = document.getElementById("calendarMonthTitle");
   if (grid) {
-    const c = calendarHtml({ currentDate: info.currentDate, calendarType: cal, schedule, nextKey: next?.key });
+    const c = calendarHtml({ currentDate: info.currentDate, calendarType: cal, schedule, nextKey: next?.key, matchDate: matchDayOf(info) });
     grid.innerHTML = c.html;
     grid.style.setProperty?.("--rows", String(c.rows));
     if (title) title.innerText = c.title;

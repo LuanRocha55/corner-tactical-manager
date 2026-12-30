@@ -1,6 +1,7 @@
 import { calculateOVR, applyStatDeltaToOvr, syncPlayerOvrFromForm } from "./appCore.js";
 import { calculateMarketValue, isGoalkeeper } from "./appUtils.js";
 import { careerRNG } from "./rng.js";
+import { shiftEnergy } from "./energy.js";
 
 export const TEAM_TRAINING_PLANS = {
   equilibrado: {
@@ -322,8 +323,7 @@ export function applyTeamTrainingPlan(squad, planKey = "equilibrado", options = 
   const valid = (squad || []).filter((p) => p && p.matchStatus !== "injury");
 
   valid.forEach((p) => {
-    const curFit = Number.isFinite(Number(p.fitness)) ? Number(p.fitness) : 100;
-    p.fitness = Math.max(35, Math.min(100, Math.round(curFit + plan.staminaDelta)));
+    shiftEnergy(p, plan.staminaDelta, 35);
   });
 
   const formBoostedNames = [];

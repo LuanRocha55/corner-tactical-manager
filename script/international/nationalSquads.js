@@ -6,6 +6,7 @@ import {
   getAllNations,
 } from "./nationsData.js";
 import { drawInjury } from "../core/injuries.js";
+import { dutyRest, matchDayEnergy, scheduleRecovery } from "../core/energy.js";
 import { isFemaleLeague } from "../core/leagueCatalog.js";
 import { smartAssignToSlots } from "../simulation/simTactics.js";
 import { synthesizeOpponentSquad } from "../match/matchEngine.js";
@@ -471,25 +472,73 @@ export async function detectClubCallUps(
   return callUps;
 }
 
+/** Retorno de um jogador da seleção treinada pelo usuário: só o que aconteceu nas partidas dele. */
+function applyPlayedDuty(p, cu, real, steps) {
+  const stats = ((p.compStats ||= {}).international ||= { caps: 0, goals: 0, assists: 0, sumRatings: 0 });
+  let rating = null;
+  if (real) {
+    scheduleRecovery(p, real.fitness, dutyRest(real, steps));
+    rating = Math.round((real.sumRatings / real.games) * 10) / 10;
+    stats.caps += real.games;
+    stats.goals += real.goals;
+    stats.assists = (stats.assists || 0) + real.assists;
+    stats.sumRatings += real.sumRatings;
+    // Mesma régua de forma do retorno sorteado.
+    let form = Number(p.form) || 0;
+    if (rating >= 7.8 || real.goals > 0) form = Math.min(2, form + 1);
+    else if (rating <= 5.6) form = Math.max(-2, form - 1);
+    p.form = form;
+    syncPlayerOvrFromForm(p);
+    if (real.injuredOn) {
+      p.matchStatus = "injury";
+      p.injuryGames = 1 + careerRNG("injury", real.injuredOn, p.id).int(0, 2);
+      p.injury = drawInjury(real.injuredOn, p.id);
+    }
+  } else {
+    // Não entrou em campo: só o desgaste de viagem e treinos do retorno sorteado.
+    const start = Number.isFinite(Number(p.fitness)) ? Number(p.fitness) : 100;
+    const bonus = ((Number(p.stats?.sta) || 75) - 70) * 0.15;
+    p.fitness = Math.max(58, Math.min(98, Math.round(Math.max(start, 95) - 4 + bonus)));
+  }
+  return {
+    id: p.id,
+    name: p.name,
+    nationCode: cu.nation.code,
+    nationName: cu.nation.name,
+    isStarter: cu.isStarter,
+    gamesPlayed: real?.games || 0,
+    goals: real?.goals || 0,
+    rating,
+    fitnessAfter: matchDayEnergy(p),
+    injured: Boolean(real?.injuredOn),
+  };
+}
+
 /**
  * Aplica retorno real da Data FIFA sobre o elenco do clube:
  * - Quem NÃO foi convocado recupera energia para 100% e desconta suspensão/lesão.
  * - Quem FOI convocado volta com fadiga proporcional aos minutos/jogos na seleção,
  *   forma ajustada, caps/gols internacionais e pequeno risco real de lesão.
+ * - Na seleção treinada pelo usuário (duty), nada é sorteado: valem os jogos,
+ *   gols, notas, energia e lesões das partidas que ele comandou, com a mesma
+ *   recuperação e a mesma duração de lesão do clube.
  */
 export function applyInternationalDutyToClubSquad(
   userSquad = [],
   callUps = [],
-  { isTournament = false, rngKey = "" } = {},
+  { isTournament = false, rngKey = "", duty = null, steps = 0 } = {},
 ) {
   const callUpMap = new Map(callUps.map((c) => [c.player.id, c]));
   const returnReport = [];
 
   (userSquad || []).forEach((p) => {
     if (!p) return;
-    const cu = callUpMap.get(p.id);
+    const real = duty?.players?.[p.id] || null;
+    const listed = callUpMap.get(p.id);
+    // Suspenso no clube não entra na lista, mas pode ter jogado pela seleção.
+    const cu = listed || (real ? { player: p, nation: getNationByCode(duty.code), isStarter: false } : null);
 
-    if (!cu) {
+    if (!listed) {
       p.fitness = 100;
       if (p.matchStatus === "injury" || p.matchStatus === "red") {
         const key = p.matchStatus === "red" ? "suspensionGames" : "injuryGames";
@@ -502,6 +551,11 @@ export function applyInternationalDutyToClubSquad(
           p[key] = left;
         }
       }
+      if (!real) return;
+    }
+
+    if (duty && cu.nation.code === duty.code) {
+      returnReport.push(applyPlayedDuty(p, cu, real, steps));
       return;
     }
 
