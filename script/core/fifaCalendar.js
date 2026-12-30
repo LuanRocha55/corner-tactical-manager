@@ -2,7 +2,7 @@
  * fifaCalendar.js - Módulo de gerenciamento de Datas FIFA e Torneios de Seleções (Ciclo de 4 anos + Confederações)
  */
 
-import { parseGameDate, normalizeCalendarType } from "./appUtils.js";
+import { parseGameDate, normalizeCalendarType, toGameDateStr } from "./appUtils.js";
 import { careerRNG } from "./rng.js";
 
 const isSouthAmCalendar = (calendarType) =>
@@ -238,4 +238,19 @@ export function capAtNextSeason(fromISO, toISO, league, coach) {
   const limit = getNextSeasonStart(league, coach);
   if (!limit || toISO <= limit) return toISO;
   return fromISO > limit ? fromISO : limit;
+}
+
+/** Primeiro dia da próxima Data FIFA depois de `fromDate` (até 200 dias), ou null. */
+export function nextFifaStart(fromDate, calendarType = "europe") {
+  const day = (n) => {
+    const d = parseGameDate(fromDate);
+    d.setDate(d.getDate() + n);
+    return toGameDateStr(d);
+  };
+  for (let i = 1; i <= 200; i++) {
+    const iso = day(i);
+    const ev = getFIFAEvent(iso, calendarType);
+    if (ev && !getFIFAEvent(day(i - 1), calendarType)) return { iso, ev };
+  }
+  return null;
 }

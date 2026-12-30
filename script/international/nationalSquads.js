@@ -3,12 +3,12 @@ import { Storage } from "../core/appStorage.js";
 import {
   resolveNation,
   getNationByCode,
-  getAllNations,
 } from "./nationsData.js";
 import { drawInjury } from "../core/injuries.js";
 import { dutyRest, matchDayEnergy, scheduleRecovery } from "../core/energy.js";
 import { isFemaleLeague } from "../core/leagueCatalog.js";
-import { smartAssignToSlots } from "../simulation/simTactics.js";
+import { getTacticalPositions } from "../simulation/simTactics.js";
+import { averageOvr, bestShape, bestXI, nationalLineup, suggestList } from "./nationalBoard.js";
 import { synthesizeOpponentSquad } from "../match/matchEngine.js";
 import { isGoalkeeper, normalizeStr, getEffectiveOvr } from "../core/appUtils.js";
 import { syncPlayerOvrFromForm } from "../core/appCore.js";
@@ -196,7 +196,8 @@ export async function loadGlobalPlayerPool(isFemale = false) {
         .filter(Boolean),
     ];
     const altApts = altTokens.map((t) => EA_TO_POS[t]).filter(Boolean);
-    const aptitude = [mainPos, ...altApts.filter((a) => a !== mainPos)];
+    // O arquivo só diz "zagueiro": ele vale nos dois lados da zaga.
+    const aptitude = [...new Set([mainPos, ...altApts].flatMap((a) => (a === "ZE" ? ["ZE", "ZD"] : [a])))];
     const isGk = mainPos === "GOL";
     const stats = isGk
       ? {
@@ -263,7 +264,8 @@ export async function loadGlobalPlayerPool(isFemale = false) {
   return _parsedPlayersByGender[genderKey];
 }
 
-export async function buildNationalPool(nationCode, userSquad = [], isFemale = false) {
+/** Atletas do país, do melhor ao pior. withInjured: traz também os lesionados do clube. */
+export async function buildNationalPool(nationCode, userSquad = [], isFemale = false, withInjured = false) {
   const nation = getNationByCode(nationCode);
   if (!nation) return [];
 
@@ -300,122 +302,74 @@ export async function buildNationalPool(nationCode, userSquad = [], isFemale = f
   });
 
   return [...byName.values()]
-    .filter((p) => p.matchStatus !== "injury")
+    .filter((p) => withInjured || p.matchStatus !== "injury")
     .sort((a, b) => (getEffectiveOvr(b) || b.ovr || 0) - (getEffectiveOvr(a) || a.ovr || 0));
 }
 
-function classifyRoleBucket(p) {
-  const pos = p?.aptitude?.[0] || "MC";
-  if (isGoalkeeper(p)) return "GK";
-  if (["ZE", "ZD", "LE", "LD"].includes(pos)) return "DEF";
-  if (["VOL", "MC", "MEI", "ME", "MD"].includes(pos)) return "MID";
-  return "ATK";
+/** Pool do país com os atletas criados pelo jogo quando o arquivo tem poucos; inclui lesionados. */
+export async function nationalPool(nationCode, userSquad = [], isFemale = false) {
+  const nation = getNationByCode(nationCode);
+  const pool = await buildNationalPool(nationCode, userSquad, isFemale, true);
+  const fit = pool.filter((p) => p.matchStatus !== "injury");
+  if (fit.length >= 23 && fit.filter((p) => isGoalkeeper(p)).length >= 2) return pool;
+  const existing = new Set(pool.map((p) => p.poolKey));
+  const synth = synthesizeOpponentSquad(nation?.name || nationCode, nation?.baseRating || 75).map((sp, idx) => ({
+    ...sp,
+    id: `nat_synth_${nationCode}_${idx}`,
+    poolKey: `${nationCode}:synth_${idx}`,
+    nationCode,
+    nationality: nation?.name || nationCode,
+    clubName: "",
+    synthetic: true,
+  }));
+  return [...pool, ...synth.filter((p) => !existing.has(p.poolKey))].sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
 }
 
+/**
+ * Os convocados de uma seleção e os 11 pelo melhor, na ordem das vagas da formação
+ * (sem formação, a que mais aproveita os 23).
+ * customCallUpKeys: lista enviada pelo usuário; vale como está, sem completar. Lesionado
+ * fica de fora. Só se não der para pôr 11 em campo com goleiro o jogo chama quem falta.
+ */
 export async function buildNationalSquad23(
   nationCode,
   userSquad = [],
   customCallUpKeys = null,
   isFemale = false,
-  formation = "4-3-3",
+  formation = null,
 ) {
   const nation = getNationByCode(nationCode);
   const rating = nation?.baseRating || 75;
-  let pool = await buildNationalPool(nationCode, userSquad, isFemale);
+  const pool = (await nationalPool(nationCode, userSquad, isFemale)).filter((p) => p.matchStatus !== "injury");
 
-  // Completa com base sintética caso o país tenha poucos atletas na base
-  if (pool.length < 23 || pool.filter((p) => isGoalkeeper(p)).length < 2) {
-    const synth = synthesizeOpponentSquad(nation?.name || nationCode, rating).map((sp, idx) => ({
-      ...sp,
-      id: `nat_synth_${nationCode}_${idx}`,
-      poolKey: `${nationCode}:synth_${idx}`,
-      nationCode,
-      nationality: nation?.name || nationCode,
-      clubName: "Liga Local",
-    }));
-    const existingKeys = new Set(pool.map((p) => p.poolKey));
-    synth.forEach((sp) => {
-      if (!existingKeys.has(sp.poolKey)) pool.push(sp);
-    });
-    pool.sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
-  }
-
-  let selected = [];
+  let selected;
   if (Array.isArray(customCallUpKeys) && customCallUpKeys.length > 0) {
     const keySet = new Set(customCallUpKeys);
-    selected = pool.filter((p) => keySet.has(p.poolKey) || keySet.has(String(p.id)));
-  }
-
-  if (selected.length < 23) {
-    const chosenIds = new Set(selected.map((p) => p.poolKey));
-    const quotas = { GK: 3, DEF: 8, MID: 6, ATK: 6 };
-    const counts = { GK: 0, DEF: 0, MID: 0, ATK: 0 };
-    selected.forEach((p) => {
-      counts[classifyRoleBucket(p)]++;
-    });
-
-    // Garante cobertura mínima de laterais naturais (LE/LD) no preenchimento automático de DEF
-    if (counts.DEF < quotas.DEF && selected.length < 23) {
-      const hasPrimary = (p, pos) => p.aptitude?.[0] === pos;
-      const hasSecondary = (p, pos) => Array.isArray(p.aptitude) && p.aptitude.includes(pos);
-      for (const side of ["LE", "LD"]) {
-        let sideCount = selected.filter((p) => hasPrimary(p, side)).length;
-        for (const matcher of [hasPrimary, hasSecondary]) {
-          for (const p of pool) {
-            if (sideCount >= 2 || counts.DEF >= quotas.DEF || selected.length >= 23) break;
-            if (chosenIds.has(p.poolKey)) continue;
-            if (classifyRoleBucket(p) !== "DEF") continue;
-            if (!matcher(p, side)) continue;
-            selected.push(p);
-            chosenIds.add(p.poolKey);
-            counts.DEF++;
-            sideCount++;
-          }
-        }
-      }
+    selected = pool.filter((p) => keySet.has(p.poolKey) || keySet.has(String(p.id))).slice(0, 23);
+    const rest = pool.filter((p) => !selected.includes(p));
+    if (!selected.some((p) => isGoalkeeper(p))) {
+      const keeper = rest.find((p) => isGoalkeeper(p));
+      if (keeper) selected.push(...rest.splice(rest.indexOf(keeper), 1));
     }
-
-    for (const bucket of ["GK", "DEF", "MID", "ATK"]) {
-      for (const p of pool) {
-        if (selected.length >= 23 || counts[bucket] >= quotas[bucket]) break;
-        if (chosenIds.has(p.poolKey)) continue;
-        if (classifyRoleBucket(p) === bucket) {
-          selected.push(p);
-          chosenIds.add(p.poolKey);
-          counts[bucket]++;
-        }
-      }
-    }
-
-    for (const p of pool) {
-      if (selected.length >= 23) break;
-      if (!chosenIds.has(p.poolKey)) {
-        selected.push(p);
-        chosenIds.add(p.poolKey);
-      }
-    }
+    while (selected.length < 11 && rest.length) selected.push(rest.shift());
   } else {
-    selected = selected.slice(0, 23);
+    selected = suggestList(pool);
   }
 
-  const starters = smartAssignToSlots(selected.slice(0, 23), formation);
+  // Sem formação pedida, a seleção usa a que mais aproveita os 23 dela.
+  const shape = formation ? { formation, starters: bestXI(getTacticalPositions(formation), selected) } : bestShape(selected);
+  const starters = shape.starters.filter(Boolean);
   const starterKeys = new Set(starters.map((p) => p.poolKey || p.id));
   const bench = selected.filter((p) => !starterKeys.has(p.poolKey || p.id));
-  const avgOvr =
-    starters.length > 0
-      ? Math.round(
-          starters.reduce((s, p) => s + (Number(p.ovr ?? p.rating) || 75), 0) /
-            starters.length,
-        )
-      : rating;
 
   return {
     nation: nation || { code: nationCode, name: nationCode, iso: "un", confed: "UEFA", baseRating: rating },
     pool,
     squad23: selected,
+    formation: shape.formation,
     starters,
     bench,
-    avgOvr,
+    avgOvr: averageOvr(starters) || rating,
   };
 }
 
@@ -450,10 +404,13 @@ export async function detectClubCallUps(
       userSquad,
       customKeys,
       isFemale,
-      (code === resolveNation(userNationalTeam)?.code && internationalData?.userFormation) || "4-3-3",
+      code === resolveNation(userNationalTeam)?.code ? internationalData?.userFormation || "4-3-3" : null,
     );
+    const starters = customKeys || code === resolveNation(userNationalTeam)?.code
+      ? nationalLineup(natSquad, internationalData, code, internationalData?.userFormation || "4-3-3").starters
+      : natSquad.starters;
     const starterClubIds = new Set(
-      natSquad.starters.filter((p) => p.isClubPlayer).map((p) => p.clubPlayerId),
+      starters.filter((p) => p.isClubPlayer).map((p) => p.clubPlayerId),
     );
     const squad23ClubIds = new Set(
       natSquad.squad23.filter((p) => p.isClubPlayer).map((p) => p.clubPlayerId),
@@ -470,6 +427,18 @@ export async function detectClubCallUps(
     });
   }
   return callUps;
+}
+
+/** Jogos da seleção na janela: [{ started, goals }] do atleta. m.score vem de simulateNationalMatch. */
+function nationGames(matches, code, player) {
+  return matches
+    .filter((m) => m?.score && (m.homeCode === code || m.awayCode === code))
+    .map((m) => {
+      const side = m.homeCode === code ? "home" : "away";
+      const started = (m.score[`${side}ClubStarters`] || []).includes(player.id);
+      const goals = started ? (m.score[`${side}Goals`] || []).filter((g) => g.scorer === player.name).length : 0;
+      return { started, goals };
+    });
 }
 
 /** Retorno de um jogador da seleção treinada pelo usuário: só o que aconteceu nas partidas dele. */
@@ -526,7 +495,7 @@ function applyPlayedDuty(p, cu, real, steps) {
 export function applyInternationalDutyToClubSquad(
   userSquad = [],
   callUps = [],
-  { isTournament = false, rngKey = "", duty = null, steps = 0 } = {},
+  { isTournament = false, rngKey = "", duty = null, steps = 0, matches = null } = {},
 ) {
   const callUpMap = new Map(callUps.map((c) => [c.player.id, c]));
   const returnReport = [];
@@ -562,13 +531,19 @@ export function applyInternationalDutyToClubSquad(
     // Jogador convocado realmente atuou ou viajou pela seleção
     // (sorteios com a semente da carreira: Data FIFA + jogador).
     const dutyRng = careerRNG("intl-duty", rngKey, p.id);
-    const gamesPlayed = cu.isStarter
-      ? isTournament
-        ? 3 + (dutyRng.next() < 0.45 ? 1 : 0)
-        : 2
-      : isTournament
-        ? dutyRng.next() < 0.7 ? 1 : 0
-        : dutyRng.next() < 0.55 ? 1 : 0;
+    // Jogos e gols são os das partidas da janela: titular joga todas as da seleção dele,
+    // reserva pode entrar em uma. Sem os placares (save antigo), vale o sorteio de antes.
+    const games = matches ? nationGames(matches, cu.nation.code, p) : null;
+    const started = games ? games.filter((g) => g.started).length : 0;
+    const gamesPlayed = games
+      ? started || (games.length && dutyRng.next() < (isTournament ? 0.7 : 0.55) ? 1 : 0)
+      : cu.isStarter
+        ? isTournament
+          ? 3 + (dutyRng.next() < 0.45 ? 1 : 0)
+          : 2
+        : isTournament
+          ? dutyRng.next() < 0.7 ? 1 : 0
+          : dutyRng.next() < 0.55 ? 1 : 0;
 
     const staBonus = ((Number(p.stats?.sta) || 75) - 70) * 0.15;
     let drain = 4; // viagem/treinos mesmo sem entrar
@@ -580,13 +555,13 @@ export function applyInternationalDutyToClubSquad(
     const targetFit = Math.max(58, Math.min(98, Math.round(Math.max(startFit, 95) - drain + staBonus)));
     p.fitness = targetFit;
 
+    let goalsScored = games ? games.reduce((s, g) => s + g.goals, 0) : 0;
     const intlRating =
       gamesPlayed > 0
-        ? Math.round((6.0 + (dutyRng.next() * 2.4 - 0.6)) * 10) / 10
+        ? Math.min(10, Math.round((6.0 + (dutyRng.next() * 2.4 - 0.6) + (games ? goalsScored * 0.5 : 0)) * 10) / 10)
         : null;
 
-    let goalsScored = 0;
-    if (gamesPlayed > 0 && !isGoalkeeper(p)) {
+    if (!games && gamesPlayed > 0 && !isGoalkeeper(p)) {
       const atkScore = p.stats?.fin || p.stats?.sho || 65;
       const goalProb = (atkScore / 100) * 0.25 * gamesPlayed;
       if (dutyRng.next() < goalProb) goalsScored = 1 + (dutyRng.next() < 0.2 ? 1 : 0);

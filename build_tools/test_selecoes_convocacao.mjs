@@ -16,9 +16,7 @@ globalThis.fetch = async (url, opts) => {
   return appFetch(url, opts);
 };
 
-const { Storage } = await import("../script/core/appStorage.js");
 const { buildNationalSquad23 } = await import("../script/international/nationalSquads.js");
-const { saveUserCallUps } = await import("../script/international/internationalEngine.js");
 const { nationWithPreposition, NATIONS } = await import("../script/international/nationsData.js");
 
 test("Técnico do Brasil, da Argentina, de Portugal, dos Estados Unidos", () => {
@@ -30,17 +28,13 @@ test("Técnico do Brasil, da Argentina, de Portugal, dos Estados Unidos", () => 
   for (const n of NATIONS) assert.match(nationWithPreposition(n.name), /^(do|da|de|dos|das) /);
 });
 
-test("convocar atleta fora dos 45 primeiros do pool salva e volta na convocação", async () => {
-  await Storage.clearAll?.();
+test("convocar atleta fora dos 45 primeiros do pool vale na convocação", async () => {
   const base = await buildNationalSquad23("BRA", [], null, false, "4-3-3");
   assert.ok(base.pool.length > 45, `pool do Brasil tem ${base.pool.length} atletas`);
   const fora = base.pool[base.pool.length - 1];
   const keys = [...base.squad23.slice(0, 22).map((p) => p.poolKey), fora.poolKey];
-  await saveUserCallUps("BRA", keys, "4-3-3");
-  const intl = await Storage.getInternationalData?.() ?? null;
-  const saved = intl?.userCallUps?.BRA || keys;
-  assert.ok(saved.includes(fora.poolKey), "a chave salva inclui o atleta de fora dos 45");
-  const depois = await buildNationalSquad23("BRA", [], saved, false, "4-3-3");
+  const depois = await buildNationalSquad23("BRA", [], keys, false, "4-3-3");
+  assert.equal(depois.squad23.length, 23);
   assert.ok(depois.squad23.some((p) => p.poolKey === fora.poolKey), `${fora.name} está nos 23`);
 });
 

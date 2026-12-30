@@ -4,42 +4,42 @@ export const CONFEDERATIONS = {
     name: "UEFA (Europa)",
     shortName: "Europa",
     tournamentName: "Eurocopa",
-    color: "#38bdf8",
+    color: "#5b9cf6",
   },
   CONMEBOL: {
     id: "CONMEBOL",
     name: "CONMEBOL (América do Sul)",
     shortName: "Am. do Sul",
     tournamentName: "Copa América",
-    color: "#22c55e",
+    color: "var(--accent)",
   },
   CONCACAF: {
     id: "CONCACAF",
     name: "CONCACAF (América do Norte e Central)",
     shortName: "Am. Norte/Central",
     tournamentName: "Copa Ouro",
-    color: "#f59e0b",
+    color: "var(--action)",
   },
   CAF: {
     id: "CAF",
     name: "CAF (África)",
     shortName: "África",
     tournamentName: "Copa Africana de Nações",
-    color: "#ef4444",
+    color: "#ff8a5b",
   },
   AFC: {
     id: "AFC",
     name: "AFC (Ásia)",
     shortName: "Ásia",
     tournamentName: "Copa da Ásia",
-    color: "#a855f7",
+    color: "#c084fc",
   },
   OFC: {
     id: "OFC",
     name: "OFC (Oceania)",
     shortName: "Oceania",
     tournamentName: "Copa da Oceania",
-    color: "#14b8a6",
+    color: "#5eead4",
   },
 };
 
@@ -235,3 +235,11 @@ export function nationWithPreposition(name) {
   const prep = _prepByName.get(n) || (/a$/i.test(n) ? "da" : "do");
   return `${prep} ${n}`;
 }
+
+/** Bandeira guardada no jogo (assets/flags), sem internet. */
+export function nationFlagUrl(nation) {
+  return nation?.iso ? `assets/flags/${nation.iso}.svg` : "";
+}
+
+/** Vagas da Copa do Mundo por confederação, pelo ranking. */
+export const WORLD_CUP_QUOTAS = Object.freeze({ UEFA: 6, CONMEBOL: 4, CONCACAF: 2, CAF: 2, AFC: 1, OFC: 1 });

@@ -138,8 +138,7 @@ export async function render() {
 }
 
 export function renderMatchHistory(data) {
-  const history =
-    data && data.matchHistory ? data.matchHistory : window.matchHistory || [];
+  const history = (data && data.matchHistory ? data.matchHistory : window.matchHistory || []).filter((m) => m?.compType !== "fifa");
   const histContainer = document.getElementById("matchHistoryList");
   if (!histContainer) return;
 
@@ -205,7 +204,7 @@ export async function renderTeamStats(compFilter = "all") {
   }
 
   const allHistory = ((await Storage.getMatchHistory()) || []).filter(
-    (m) => m && (m.result === "V" || m.result === "E" || m.result === "D"),
+    (m) => m && m.compType !== "fifa" && (m.result === "V" || m.result === "E" || m.result === "D"),
   );
   const filteredMatches =
     compFilter === "all"
@@ -438,7 +437,7 @@ export async function updateDashboardCoach(info) {
 
 export async function getNewsList(info, includeArchived = false) {
   const news = [];
-  const history = await Storage.getMatchHistory();
+  const history = ((await Storage.getMatchHistory()) || []).filter((m) => m?.compType !== "fifa");
   const leagueData = await Storage.getLeagueData();
   const existingInbox = await Storage.getInbox();
   const gameDateStr = info?.currentDate

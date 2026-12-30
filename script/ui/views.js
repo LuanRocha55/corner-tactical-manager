@@ -183,8 +183,13 @@ export function switchMainView(viewName, options = {}) {
       .then((m) => m.renderLeagueData())
       .catch(handleDynamicViewError);
   } else if (resolvedView === "international") {
+    // Como a Prancheta: ocupa a área toda abaixo do cabeçalho e rola por dentro.
     if (international) international.style.display = "block";
-    import("../international/internationalUI.js")
+    if (mainContent) {
+      mainContent.style.overflowY = "hidden";
+      mainContent.style.padding = "0";
+    }
+    viewRenderPromise = import("../international/internationalUI.js")
       .then((m) => m.renderInternationalHub(options.tab))
       .catch(handleDynamicViewError);
   } else if (resolvedView === "teamStats") {

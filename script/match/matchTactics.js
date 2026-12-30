@@ -116,6 +116,16 @@ export function chanceProbabilities(homePowers, awayPowers, venueFactor = 1, raw
   };
 }
 
+/**
+ * Probabilidade (%) de uma finalização virar gol: finalização do atacante
+ * contra reflexo do goleiro, com leve penalidade por cansaço.
+ */
+export function shotGoalChance(finishing, keeperReflex, stamina = 100) {
+  const staminaMult = 0.78 + Math.min(100, stamina ?? 100) / 450;
+  const raw = 19 + (finishing - keeperReflex) * 0.45;
+  return Math.max(7, Math.min(46, raw * staminaMult));
+}
+
 export function tacticsChangeFragments(rawTactics) {
   const t = normalizeMatchTactics(rawTactics);
   const fragments = [];

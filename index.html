@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="css/contracts.css?v=3.12.0">
     <link rel="stylesheet" href="css/negotiation.css?v=3.12.0">
     <link rel="stylesheet" href="css/board.css?v=3.12.0">
+    <link rel="stylesheet" href="css/national.css?v=3.12.0">
 
     <!-- IMPORTMAP:INICIO (gerado por build_tools/sync_version.js; não edite à mão) -->
     <script type="importmap">
@@ -74,6 +75,8 @@
             "./script/international/fifaWindow.js": "./script/international/fifaWindow.js?v=3.12.0",
             "./script/international/internationalEngine.js": "./script/international/internationalEngine.js?v=3.12.0",
             "./script/international/internationalUI.js": "./script/international/internationalUI.js?v=3.12.0",
+            "./script/international/nationalBoard.js": "./script/international/nationalBoard.js?v=3.12.0",
+            "./script/international/nationalList.js": "./script/international/nationalList.js?v=3.12.0",
             "./script/international/nationalMatch.js": "./script/international/nationalMatch.js?v=3.12.0",
             "./script/international/nationalSquads.js": "./script/international/nationalSquads.js?v=3.12.0",
             "./script/international/nationsData.js": "./script/international/nationsData.js?v=3.12.0",
@@ -769,6 +772,7 @@
                                     </label>
                                     <div class="mx-fld"><span>Estilo de jogo</span>
                                         <div class="mx-seg">
+                                            <button type="button" class="tactic-btn" data-style="balanced" title="Equilibrado" hidden>Equilibrado</button>
                                             <button type="button" class="tactic-btn" data-style="possession" title="Posse de Bola">Posse</button>
                                             <button type="button" class="tactic-btn" data-style="contra ataque" title="Contra Ataque">Contra-ataque</button>
                                             <button type="button" class="tactic-btn" data-style="ataque total" title="Ataque Total">Ataque total</button>
@@ -1312,9 +1316,7 @@
 
                 <!-- Centro de Treinamento Semanal -->
                 <!-- Modo Seleção / Internacional -->
-                <div id="internationalView" class="table-view"
-                    style="display: none; background: transparent; border: none; padding: 0;">
-                </div>
+                <div id="internationalView" style="display: none;"></div>
 
                 <!-- Tela de Finanças -->
                 <div id="financeView" class="table-view"

@@ -78,7 +78,7 @@ const SUBJECTS = [
   [/^contrato-dispensa-/, (m) => ({ key: m.id, area: "board", sender: "Diretoria executiva", role: "Contratos do elenco", style: "note", icon: "user-minus" })],
   [/^federacao-(d\d+)-/, (m, x) => ({ key: `federacao-${x[1]}`, area: "federation", sender: "Federação", role: "Câmara de disputas", style: "letter", icon: "flag" })],
   [/^contracts-/, () => ({ key: "contratos", area: "board", sender: "Diretoria executiva", role: "Contratos do elenco", style: "note", icon: "file-text" })],
-  [/^nat-(?:accept|resign|offer)-([^-]+)-/, (m, x) => ({ key: `selecao:${x[1]}`, area: "federation", sender: "Federação", role: "Seleções", style: "letter", nation: x[1], icon: "flag" })],
+  [/^nat-(?:accept|resign|offer|list)-([^-]+)-/, (m, x) => ({ key: `selecao:${x[1]}`, area: "federation", sender: "Federação", role: "Seleções", style: "letter", nation: x[1], icon: "flag" })],
   [/^retirement-(\d+)-/, (m, x) => ({ ...TEAM_STAFF, key: `aposentadorias-${x[1]}`, role: "Aposentadorias", style: "note" })],
   [/^(?:academy-intake|emergency-signings)-/, (m) => ({ ...TEAM_STAFF, key: m.id, role: "Elenco", style: "note" })],
 ];

@@ -3,10 +3,12 @@ import { careerRNG } from "../core/rng.js";
 import {
   CONFEDERATIONS,
   NATIONS,
+  WORLD_CUP_QUOTAS,
   getNationByCode,
   resolveNation,
 } from "./nationsData.js";
-import { buildNationalSquad23 } from "./nationalSquads.js";
+import { buildNationalSquad23, nationalPool } from "./nationalSquads.js";
+import { keyOf, nationalLineup, suggestList } from "./nationalBoard.js";
 import { calculateMatchPowers } from "../simulation/simTactics.js";
 import { calculateClubAverageOvr } from "../core/financeEngine.js";
 import { formatGameDateShort, escapeHtml } from "../core/appUtils.js";
@@ -30,7 +32,12 @@ function createInitialIntlState() {
     history: [],
     recentResults: [],
     userCallUps: {},
+    userDraft: {},
+    userList: {},
     userFormation: "4-3-3",
+    userStyle: {},
+    userCaptain: {},
+    coachHistory: [],
     jobOffers: [],
     lastCallUps: [],
   };
@@ -62,7 +69,7 @@ export function generateNationalJobOffers(coachInfo, userSquad = [], intlData = 
 
   const picked = [];
   const usedConfeds = new Set();
-  const offersRng = careerRNG("intl-job-offers", coachInfo?.currentDate, intlData?.offerRefreshCount ?? 0);
+  const offersRng = careerRNG("intl-job-offers", coachInfo?.currentDate, 0);
   const shuffled = [...eligible].sort(() => offersRng.next() - 0.5);
 
   // Prioriza variedade entre confederações
@@ -89,26 +96,36 @@ export function generateNationalJobOffers(coachInfo, userSquad = [], intlData = 
   }));
 }
 
+/**
+ * Propostas do começo da carreira, uma vez só: depois delas, propostas novas só chegam
+ * ao fim de cada Data FIFA (fifaWindow.js). Devolve true se mudou intlData.
+ */
+export function seedInitialOffers(coachInfo, userSquad, intlData) {
+  if (intlData.offersSeeded) return false;
+  intlData.offersSeeded = true;
+  if (!coachInfo?.nationalTeam && !intlData.jobOffers?.length) {
+    intlData.jobOffers = generateNationalJobOffers(coachInfo, userSquad, intlData);
+  }
+  return true;
+}
+
 export async function acceptNationalTeamJob(nationCode, userSquad = []) {
   const nation = getNationByCode(nationCode);
   if (!nation) return null;
 
   const coach = (await Storage.getCoachInfo()) || {};
   coach.nationalTeam = nation.code;
+  coach.nationalSince = coach.currentDate || null;
+  coach.nationalList = null;
   await Storage.saveCoachInfo(coach);
 
   const intl = await getOrInitInternationalData();
-  if (!intl.userCallUps) intl.userCallUps = {};
-  if (!Array.isArray(intl.userCallUps[nation.code]) || intl.userCallUps[nation.code].length === 0) {
-    const squadInfo = await buildNationalSquad23(
-      nation.code,
-      userSquad,
-      null,
-      coach.gender === "female",
-      intl.userFormation || "4-3-3",
-    );
-    intl.userCallUps[nation.code] = squadInfo.squad23.map((p) => p.poolKey);
-  }
+  // A lista começa como rascunho do auxiliar: nada vai à federação sem o usuário enviar.
+  const pool = await nationalPool(nation.code, userSquad, coach.gender === "female");
+  intl.userDraft = { ...(intl.userDraft || {}), [nation.code]: suggestList(pool).map(keyOf) };
+  intl.userCallUps = { ...(intl.userCallUps || {}), [nation.code]: null };
+  intl.userList = { ...(intl.userList || {}), [nation.code]: null };
+  intl.offersSeeded = true;
   intl.jobOffers = [];
   await Storage.saveInternationalData(intl);
 
@@ -120,10 +137,10 @@ export async function acceptNationalTeamJob(nationCode, userSquad = []) {
     type: "info",
     category: "match",
     icon: "flag",
-    color: "#38bdf8",
+    color: "var(--accent)",
     title: `Novo Cargo: Técnico da Seleção (${nation.name})`,
     desc: `A federação oficializou sua contratação como comandante da ${nation.name}.`,
-    longDesc: `Parabéns, Treinador! Você agora acumula o comando da seleção <strong>${escapeHtml(nation.name)}</strong> (${CONFEDERATIONS[nation.confed]?.shortName || nation.confed}).<br><br>Acesse a aba <strong>Seleções &gt; Carreira &amp; Convocação</strong> para definir seus 23 convocados e a escalação titular antes das próximas Datas FIFA.`,
+    longDesc: `Parabéns, Treinador! Você agora acumula o comando da seleção <strong>${escapeHtml(nation.name)}</strong> (${CONFEDERATIONS[nation.confed]?.shortName || nation.confed}).<br><br>Em <strong>Seleções</strong>, monte os 23 na aba <strong>Convocação</strong> e envie a lista à federação dentro do prazo. Os 11, o capitão e o estilo de jogo ficam na aba da seleção.`,
     actionLabel: "IR PARA SELEÇÕES",
     actionView: "international",
     savedDate,
@@ -136,7 +153,14 @@ export async function resignNationalTeamJob() {
   const coach = (await Storage.getCoachInfo()) || {};
   const prev = getNationByCode(coach.nationalTeam);
   coach.nationalTeam = null;
+  delete coach.nationalSince;
+  delete coach.nationalList;
   await Storage.saveCoachInfo(coach);
+  // Propostas novas só na próxima Data FIFA.
+  const intl = await getOrInitInternationalData();
+  intl.offersSeeded = true;
+  intl.jobOffers = [];
+  await Storage.saveInternationalData(intl);
 
   if (prev) {
     const savedDate = coach.currentDate
@@ -156,16 +180,7 @@ export async function resignNationalTeamJob() {
   }
 }
 
-export async function saveUserCallUps(nationCode, poolKeys, formation = "4-3-3") {
-  const intl = await getOrInitInternationalData();
-  if (!intl.userCallUps) intl.userCallUps = {};
-  intl.userCallUps[nationCode] = [...new Set(poolKeys)].slice(0, 23);
-  if (formation) intl.userFormation = formation;
-  await Storage.saveInternationalData(intl);
-  return intl;
-}
-
-function getSortedCodesForConfed(confed, intlData) {
+export function getSortedCodesForConfed(confed, intlData) {
   const rankingOrder = new Map((intlData?.rankings || []).map((r, i) => [r.code, i]));
   return NATIONS.filter((n) => n.confed === confed)
     .sort((a, b) => (rankingOrder.get(a.code) ?? 99) - (rankingOrder.get(b.code) ?? 99))
@@ -183,17 +198,14 @@ export function generateConfederationMatchday(
   if (eventType === "short") {
     if (tournamentKind === "friendlies") {
       const pool = [...NATIONS].sort(() => 0.5 - rng.next()).map((n) => n.code);
-      const r1 = [];
-      const r2 = [];
-      for (let i = 0; i + 1 < Math.min(24, pool.length); i += 2) {
-        r1.push({ homeCode: pool[i], awayCode: pool[i + 1], confed: "FRIENDLY" });
-      }
-      const pool2 = [...pool].reverse();
-      for (let i = 0; i + 1 < Math.min(24, pool2.length); i += 2) {
-        if (pool2[i] !== pool2[i + 1]) {
-          r2.push({ homeCode: pool2[i], awayCode: pool2[i + 1], confed: "FRIENDLY" });
-        }
-      }
+      // As 60 jogam as duas rodadas: na segunda, cada uma pega a vizinha do outro lado.
+      const pairs = (codes) => {
+        const out = [];
+        for (let i = 0; i + 1 < codes.length; i += 2) out.push({ homeCode: codes[i], awayCode: codes[i + 1], confed: "FRIENDLY" });
+        return out;
+      };
+      const r1 = pairs(pool);
+      const r2 = pairs([...pool.slice(1), pool[0]]);
       return {
         mode: "short",
         tournamentKind: "friendlies",
@@ -232,9 +244,8 @@ export function generateConfederationMatchday(
 
   // Torneios Maiores
   if (tournamentKind === "world_cup") {
-    const quotas = { UEFA: 6, CONMEBOL: 4, CONCACAF: 2, CAF: 2, AFC: 1, OFC: 1 };
     const qualified = [];
-    for (const [confed, qty] of Object.entries(quotas)) {
+    for (const [confed, qty] of Object.entries(WORLD_CUP_QUOTAS)) {
       qualified.push(...getSortedCodesForConfed(confed, intlData).slice(0, qty));
     }
     const seeded = qualified.slice(0, 16);
@@ -363,18 +374,20 @@ export function recordNationalMatch(homeCode, awayCode, intlData, { homeScore, a
   };
 }
 
+export const clubStarterIds = (starters) => (starters || []).filter((p) => p?.isClubPlayer).map((p) => p.clubPlayerId ?? p.id);
+
 export async function simulateNationalMatch(
   homeCode,
   awayCode,
   userSquad = [],
   intlData = null,
-  { isFemale = false, allowPenalties = false, userNationalTeam = null, rngKey = "" } = {},
+  { isFemale = false, allowPenalties = false, userNationalTeam = null, rngKey = "", neutral = allowPenalties } = {},
 ) {
   // Jogo de seleções com a semente da carreira (data/rodada + confronto).
   const rng = careerRNG("intl-match", rngKey, homeCode, awayCode);
   const userNatCode = resolveNation(userNationalTeam)?.code || null;
-  const homeFormation = homeCode === userNatCode ? intlData?.userFormation || "4-3-3" : "4-3-3";
-  const awayFormation = awayCode === userNatCode ? intlData?.userFormation || "4-3-3" : "4-4-2";
+  const homeFormation = homeCode === userNatCode ? intlData?.userFormation || "4-3-3" : null;
+  const awayFormation = awayCode === userNatCode ? intlData?.userFormation || "4-3-3" : null;
 
   const [homePack, awayPack] = await Promise.all([
     buildNationalSquad23(
@@ -393,13 +406,22 @@ export async function simulateNationalMatch(
     ),
   ]);
 
-  const hp = calculateMatchPowers(homePack.starters, homeFormation, "balanced");
-  const ap = calculateMatchPowers(awayPack.starters, awayFormation, "balanced");
+  // A seleção do usuário joga com os 11, as posições e o estilo que ele escolheu.
+  const side = (pack, code, formation) => {
+    if (code !== userNatCode) return { starters: pack.starters, avgOvr: pack.avgOvr, powers: calculateMatchPowers(pack.starters, pack.formation, "balanced") };
+    const mine = nationalLineup(pack, intlData, code, formation);
+    return { ...mine, powers: calculateMatchPowers(mine.starters, formation, mine.style, mine.formations) };
+  };
+  const homeSide = side(homePack, homeCode, homeFormation);
+  const awaySide = side(awayPack, awayCode, awayFormation);
+  const hp = homeSide.powers;
+  const ap = awaySide.powers;
 
   const diffHome = (hp.atk - ap.def) * 0.045;
   const diffAway = (ap.atk - hp.def) * 0.045;
-  const lambdaH = Math.max(0.35, Math.min(3.6, 1.35 + diffHome));
-  const lambdaA = Math.max(0.35, Math.min(3.4, 1.15 + diffAway));
+  // Torneio é em campo neutro: os dois partem da mesma média.
+  const lambdaH = Math.max(0.35, Math.min(neutral ? 3.5 : 3.6, (neutral ? 1.25 : 1.35) + diffHome));
+  const lambdaA = Math.max(0.35, Math.min(neutral ? 3.5 : 3.4, (neutral ? 1.25 : 1.15) + diffAway));
 
   const sampleGoals = (lambda) => {
     const L = Math.exp(-lambda);
@@ -426,12 +448,12 @@ export async function simulateNationalMatch(
   }
 
   const homeGoals = Array.from({ length: homeScore }, () => ({
-    scorer: pickRealScorer(homePack.starters, rng),
+    scorer: pickRealScorer(homeSide.starters, rng),
     min: Math.floor(rng.next() * 90) + 1,
   })).sort((a, b) => a.min - b.min);
 
   const awayGoals = Array.from({ length: awayScore }, () => ({
-    scorer: pickRealScorer(awayPack.starters, rng),
+    scorer: pickRealScorer(awaySide.starters, rng),
     min: Math.floor(rng.next() * 90) + 1,
   })).sort((a, b) => a.min - b.min);
 
@@ -448,7 +470,10 @@ export async function simulateNationalMatch(
     awayGoals,
     penalties,
     winnerCode,
-    homeAvgOvr: homePack.avgOvr,
-    awayAvgOvr: awayPack.avgOvr,
+    homeAvgOvr: homeSide.avgOvr,
+    awayAvgOvr: awaySide.avgOvr,
+    // Quem do clube do usuário começou jogando: o retorno da Data FIFA conta por aqui.
+    homeClubStarters: clubStarterIds(homeSide.starters),
+    awayClubStarters: clubStarterIds(awaySide.starters),
   };
 }

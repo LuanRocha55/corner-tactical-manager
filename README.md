@@ -39,8 +39,10 @@ Acompanhe placar dinâmico, log de eventos minuto a minuto, rigor do árbitro e 
 * **Caixa x verba:** a tela de Finanças mostra o **Saldo em Caixa** (todo o dinheiro do clube) e a **Verba de Transferências**, a parte do caixa liberada pela diretoria para reforços (o restante fica reservado para folha e operação). O caixa não aparece no cabeçalho.
 
 ### Seleções (Hub Internacional)
-* **Convites de seleções:** propostas para treinar seleções, com aceitar ou pedir demissão (`script/international/`).
-* **Convocações:** monta a lista a partir da base global de jogadores e avisa quais atletas do seu clube foram chamados.
+* **Convites de seleções:** propostas para treinar seleções, renovadas depois de cada Data FIFA, com aceitar ou deixar o cargo (`script/international/`).
+* **Convocação:** lista de 23 nomes (pelo menos 2 goleiros) escolhida na base global de jogadores e enviada até 7 dias antes da Data FIFA. O auxiliar só sugere.
+* **Escalação e plano:** você escolhe os 11, o capitão, a formação e o estilo, que valem na partida jogada e na simulada.
+* **Mundo:** ranking das 60 seleções com o OVR dos 11 titulares, vagas na Copa, últimos jogos e calendário.
 * **Datas FIFA:** eliminatórias por confederação e amistosos internacionais seguem o calendário FIFA (`fifaCalendar.js`).
 
 ### Prancheta Tática
@@ -114,6 +116,7 @@ corner/
 │   ├── test_fingerprint_424242.mjs # Impressão digital da partida com semente 424242
 │   ├── test_ai_match_sim.js       # Testes da simulação unificada dos jogos da IA
 │   ├── test_selecoes_convocacao.mjs # Testes de convocação das seleções
+│   ├── test_selecoes_tela.mjs     # Testes das regras da tela de Seleções (lista, 11, prazo e força)
 │   ├── test_career_events.mjs     # Testes de confiança, objetivos e eventos de carreira
 │   ├── test_inbox_threads.mjs     # Testes das conversas do Inbox (agrupar, ler e arquivar)
 │   ├── test_club_contracts.mjs   # Testes de clima, patrocínio, saídas de contrato e Federação
@@ -122,7 +125,8 @@ corner/
 │   ├── test_squad_groups.mjs      # Testes dos grupos do elenco (principal e banco)
 │   ├── test_visual_stage.mjs, test_visual_determinism.mjs, test_prematch.mjs # Testes das telas e do determinismo visual
 │   └── test_resilience_nav.js     # Testes de storage, navegação, ligas, sync e regressões
-├── css/                    # Folhas de estilo modularizadas (base, board, simulation, views)
+├── assets/flags/           # Bandeiras das seleções (country-flag-icons, MIT)
+├── css/                    # Folhas de estilo modularizadas (base, board, national, simulation, views)
 ├── data/
 │   ├── teams/              # Arquivos JSON individuais de elencos e clubes
 │   ├── tactics.json        # Configurações de formações táticas

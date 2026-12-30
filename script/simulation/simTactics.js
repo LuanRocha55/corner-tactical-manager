@@ -655,12 +655,12 @@ const RIVAL_HOME_EDGE = 2;
  * (Retranca); bem mais forte, vai para cima (Ataque total). No meio-termo joga do
  * jeito do elenco: atacantes mais fortes que o meio pedem Contra-ataque, senão Posse.
  */
-export function rivalPlaystyle(rivalXI, userXI, { rivalAtHome = false } = {}) {
+export function rivalPlaystyle(rivalXI, userXI, { rivalAtHome = false, neutral = false } = {}) {
   const avg = (list) => {
     const on = (list || []).filter(Boolean);
     return on.length ? on.reduce((sum, p) => sum + getPlayerOvr(p), 0) / on.length : 0;
   };
-  const diff = avg(rivalXI) - avg(userXI) + (rivalAtHome ? RIVAL_HOME_EDGE : -RIVAL_HOME_EDGE);
+  const diff = avg(rivalXI) - avg(userXI) + (neutral ? 0 : rivalAtHome ? RIVAL_HOME_EDGE : -RIVAL_HOME_EDGE);
   if (diff <= -7) return "retranca";
   if (diff >= 7) return "ataque total";
   const roleAvg = (role) => avg((rivalXI || []).filter((p) => p && getRole(p.aptitude?.[0] || "MC") === role));
@@ -674,6 +674,10 @@ export function rivalPlaystyle(rivalXI, userXI, { rivalAtHome = false } = {}) {
  */
 export function rivalPlan(rivalXI, userXI, options) {
   const list = (rivalXI || []).filter(Boolean);
+  // Seleção já vem escalada: a formação é dela e os 11 estão na ordem das vagas.
+  if (options?.formation) {
+    return { formation: options.formation, order: list.map((p) => rivalXI.indexOf(p)), style: rivalPlaystyle(list, userXI, options) };
+  }
   const formation = inferFormation(list);
   const order = smartAssignToSlots(list, formation).map((p) => (rivalXI || []).indexOf(p));
   return { formation, order, style: rivalPlaystyle(list, userXI, options) };

@@ -150,8 +150,8 @@ export function lastResults(leagueData, teamId, n = 5) {
  * escala 7 com +2 de OVR para o mandante. Devolve [mandante, visitante] em %, somando 100.
  */
 export const HOME_EDGE_OVR = 2;
-export function favoritism(homeAvg, awayAvg) {
-  const diff = (Number(homeAvg) || 0) + HOME_EDGE_OVR - (Number(awayAvg) || 0);
+export function favoritism(homeAvg, awayAvg, neutral = false) {
+  const diff = (Number(homeAvg) || 0) + (neutral ? 0 : HOME_EDGE_OVR) - (Number(awayAvg) || 0);
   const home = Math.round(100 / (1 + Math.exp(-diff / 7)));
   return [home, 100 - home];
 }
@@ -209,7 +209,7 @@ export function teamColHtml(t) {
   const best = t.xi.reduce((a, p) => (ovrOf(p, t.side) > ovrOf(a, t.side) ? p : a), t.xi[0]);
   const avg = t.xi.length ? Math.round(t.xi.reduce((s, p) => s + ovrOf(p, t.side), 0) / t.xi.length) : 0;
   const alerts = t.alerts?.length ? `<div><h4 class="mx-h4">Antes de começar</h4><div class="mx-alr">${t.alerts.map((a) => `<div><i></i>${escapeHtml(a)}</div>`).join("")}</div></div>` : "";
-  return `<div class="mx-id"><span class="mx-crest">${t.nation ? getNationCrestHTML(t.nation, 56) : getTeamLogoHTML(t.name, "", 56)}</span><div><h2 title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</h2><small>${t.role}${PLAYSTYLE_LABELS[t.style] ? ` · ${PLAYSTYLE_LABELS[t.style]}` : ""}</small>${t.side === "user" ? `<span class="mx-mine">${t.nation ? "SUA SELEÇÃO" : "SEU TIME"}</span>` : ""}</div><span class="mx-fm">${escapeHtml(t.formation)}</span></div>
+  return `<div class="mx-id"><span class="mx-crest">${t.nation ? getNationCrestHTML(t.nation, 56) : getTeamLogoHTML(t.name, "", 56)}</span><div><h2 title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</h2><small>${[t.role, PLAYSTYLE_LABELS[t.style] || (t.nation && t.style === "balanced" && "Equilibrado")].filter(Boolean).join(" · ")}</small>${t.side === "user" ? `<span class="mx-mine">${t.nation ? "SUA SELEÇÃO" : "SEU TIME"}</span>` : ""}</div><span class="mx-fm">${escapeHtml(t.formation)}</span></div>
 <div class="mx-kvs"><div class="mx-kv"><span>OVR médio</span><b>${avg}</b></div><div class="mx-kv"><span>Destaque</span><b class="sm">${best ? `${escapeHtml(formatPitchShortName(best.name))} · ${ovrOf(best, t.side)}` : "—"}</b></div><div class="mx-kv"><span>Técnico</span><b class="sm${t.coach ? "" : " na"}">${escapeHtml(t.coach || "—")}</b></div><div class="mx-kv"><span>${t.nation ? "Ranking FIFA" : `Posição${t.pos ? "" : "<small>sem jogos na temporada</small>"}`}</span><b${t.pos ? "" : ' class="na"'}>${t.pos ? `${t.pos}º` : "—"}</b></div></div>
 ${alerts}${formHtml(t.results)}${outsHtml(t.squad)}`;
 }
@@ -265,24 +265,27 @@ export async function openNationalPreMatch(ctx, coachInfo, onStart) {
     opponent: ctx.opponent,
     formation: ctx.formation,
     userName: ctx.userName,
-    homeXI: startingElevenFor(ctx.squad.filter((p) => p.status === "titular"), ctx.formation, ctx.formations),
+    homeXI: ctx.squad.filter((p) => p.status === "titular"),
+    style: ctx.style,
+    neutral: ctx.neutral,
+    meetings: ctx.meetings,
     board: ctx.formations,
     squadList: ctx.squad,
     user: { pos: ctx.rank?.pos ?? null, results: ctx.results, nation: getNationByCode(ctx.code) },
     opp: { pos: ctx.oppRank?.pos ?? null, results: ctx.oppResults, nation: getNationByCode(ctx.oppCode) },
-    onAdjust: () => switchMainView("international", { tab: "career" }),
+    onAdjust: () => switchMainView("international", { tab: "team" }),
     onStart,
   });
 }
 
-async function showPreMatch({ coachInfo, fixture, opponent, formation, userName, homeXI, board = formations, squadList, user, opp, onAdjust, onStart }) {
+async function showPreMatch({ coachInfo, fixture, opponent, formation, userName, homeXI, board = formations, squadList, user, opp, onAdjust, onStart, style = coachInfo?.playstyle || "possession", neutral = false, meetings = null }) {
   const national = Boolean(user.nation);
   const homeSlots = getTacticalPositions(formation, board);
   const left = fixture.isUserHome;
   // O mesmo plano que a partida usa para o rival: formação, vagas e estilo.
-  const rival = rivalPlan((opponent.squad || []).slice(0, 11), homeXI, { rivalAtHome: !left });
+  const rival = rivalPlan((opponent.squad || []).slice(0, 11), homeXI, { rivalAtHome: !left, neutral, formation: opponent.formation });
   const oppFormation = rival.formation;
-  const oppXI = smartAssignToSlots(opponent.squad || [], oppFormation);
+  const oppXI = opponent.formation ? opponent.squad : smartAssignToSlots(opponent.squad || [], oppFormation);
   const oppSlots = getTacticalPositions(oppFormation);
 
   const [homeName, awayName] = left ? [userName, opponent.name] : [opponent.name, userName];
@@ -293,6 +296,7 @@ async function showPreMatch({ coachInfo, fixture, opponent, formation, userName,
       fixture.phase,
       fixture.aggregate && `Agregado ${fixture.aggregate}`,
       formatGameDate(matchDayOf(coachInfo)),
+      neutral && "Campo neutro",
       !national && `Estádio do ${homeName}`,
     ].filter(Boolean);
     band.classList.add("comp-themed");
@@ -307,11 +311,11 @@ async function showPreMatch({ coachInfo, fixture, opponent, formation, userName,
     ...userXI.filter((p) => Number(p.yellowCards) === 2).map((p) => `${formatPitchShortName(p.name)} pendurado com 2 amarelos`),
   ].filter(Boolean);
   const userTeam = {
-    side: "user", name: userName, role: left ? "Mandante" : "Visitante", formation, style: coachInfo?.playstyle || "possession", xi: userXI,
+    side: "user", name: userName, role: neutral ? "Campo neutro" : left ? "Mandante" : "Visitante", formation, style, xi: userXI,
     coach: coachInfo?.name || "", alerts, squad: squadList, ...user,
   };
   const oppTeam = {
-    side: "opp", name: opponent.name, role: left ? "Visitante" : "Mandante", formation: oppFormation, style: rival.style, xi: oppXI.filter(Boolean),
+    side: "opp", name: opponent.name, role: neutral ? "Campo neutro" : left ? "Visitante" : "Mandante", formation: oppFormation, style: rival.style, xi: oppXI.filter(Boolean),
     coach: opponent.coach || "", alerts: [], squad: opponent.squad, ...opp,
   };
   const homeCol = document.getElementById("preMatchHomeCol");
@@ -321,14 +325,16 @@ async function showPreMatch({ coachInfo, fixture, opponent, formation, userName,
 
   const avgOf = (t) => (t.xi.length ? t.xi.reduce((sum, p) => sum + ovrOf(p, t.side), 0) / t.xi.length : 0);
   const [homeT, awayT] = left ? [userTeam, oppTeam] : [oppTeam, userTeam];
-  const [pHome, pAway] = favoritism(avgOf(homeT), avgOf(awayT));
+  const [pHome, pAway] = favoritism(avgOf(homeT), avgOf(awayT), neutral);
   const fav = document.getElementById("preMatchFav");
   if (fav) {
-    fav.innerHTML = `<span class="fl">Favoritismo <em>· pela força do elenco e o mando de campo</em></span><span title="${escapeHtml(homeName)}">${escapeHtml(homeName)} <small>${pHome}%</small></span><div class="tr" role="img" aria-label="${escapeHtml(`${homeName} ${pHome}%, ${awayName} ${pAway}%`)}"><i style="width:${pHome}%"></i><u style="width:${pAway}%"></u></div><span title="${escapeHtml(awayName)}"><small>${pAway}%</small> ${escapeHtml(awayName)}</span>`;
+    fav.innerHTML = `<span class="fl">Favoritismo <em>· pela força do elenco${neutral ? "" : " e o mando de campo"}</em></span><span title="${escapeHtml(homeName)}">${escapeHtml(homeName)} <small>${pHome}%</small></span><div class="tr" role="img" aria-label="${escapeHtml(`${homeName} ${pHome}%, ${awayName} ${pAway}%`)}"><i style="width:${pHome}%"></i><u style="width:${pAway}%"></u></div><span title="${escapeHtml(awayName)}"><small>${pAway}%</small> ${escapeHtml(awayName)}</span>`;
   }
   const h2hEl = document.getElementById("preMatchH2H");
   if (h2hEl) {
-    const meet = lastMeeting(await Storage.getMatchHistory(), opponent.name);
+    // Seleção tem histórico próprio; jogos dela em saves antigos ainda estão no do clube.
+    const club = (await Storage.getMatchHistory()) || [];
+    const meet = lastMeeting(national ? [...club.filter((h) => h?.compType === "fifa").map((h) => ({ ...h, timestamp: 0 })), ...(meetings || [])] : club.filter((h) => h?.compType !== "fifa"), opponent.name);
     h2hEl.innerHTML = meet
       ? `Último confronto · ${escapeHtml(meet.when)} · <b>${escapeHtml(meet.home)} ${meet.homeScore} × ${meet.awayScore} ${escapeHtml(meet.away)}</b>`
       : `Sem confronto anterior entre ${escapeHtml(homeName)} e ${escapeHtml(awayName)}`;
