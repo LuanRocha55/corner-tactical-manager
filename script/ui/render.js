@@ -624,9 +624,18 @@ export async function getNewsList(info, includeArchived = false) {
       return avgB - avgA;
     });
 
+  // Um destaque só: quem vem jogando melhor. O melhor OVR entra na mesma mensagem e
+  // só vira o destaque enquanto ninguém tem nota.
+  const star = [...validSquad].sort(
+    (a, b) => (b.ovr ?? b.rating ?? 0) - (a.ovr ?? a.rating ?? 0),
+  )[0];
+  const starOvr = star ? Number(star.ovr ?? star.rating) || 0 : 0;
   if (sortedByRating.length > 0) {
     const p = sortedByRating[0];
     const safeName = escapeHtml(p.name);
+    const bestOvrNote = starOvr > 85
+      ? `<br><br>Melhor OVR do elenco: <strong>${escapeHtml(star.name)}</strong> (${Math.round(starOvr)}).`
+      : "";
     const notes = p.ratingHistory
       .map(
         (r) =>
@@ -640,8 +649,21 @@ export async function getNewsList(info, includeArchived = false) {
       color: "var(--accent)",
       title: `Destaque: ${safeName}`,
       desc: `Melhor média recente: ${(p.ratingHistory.reduce((s, v) => s + v, 0) / p.ratingHistory.length).toFixed(1).replace(".", ",")} — notas: ${p.ratingHistory.map((r) => Number(r).toFixed(1).replace(".", ",")).join(" | ")}`,
-      longDesc: `Temos um relatório sobre o desempenho recente de <strong>${safeName}</strong>.<br><br>Nas últimas partidas, o atleta manteve uma regularidade impressionante. Confira as notas das últimas atuações:<br><br>${notes}<br><br>Este nível de consistência é fundamental para a estabilidade tática da equipe.`,
+      longDesc: `Temos um relatório sobre o desempenho recente de <strong>${safeName}</strong>.<br><br>Nas últimas partidas, o atleta manteve uma regularidade impressionante. Confira as notas das últimas atuações:<br><br>${notes}<br><br>Este nível de consistência é fundamental para a estabilidade tática da equipe.${bestOvrNote}`,
       actionLabel: "VER ELENCO",
+      actionView: "table",
+    });
+  } else if (star && starOvr > 85) {
+    const safeStarName = escapeHtml(star.name);
+    news.push({
+      id: `star-${star.id}`,
+      type: "info",
+      icon: "star",
+      color: "#f9c200",
+      title: `${safeStarName} em Destaque`,
+      desc: `${safeStarName} está em excelente forma técnica (OVR ${Math.round(starOvr)}).`,
+      longDesc: `Temos o prazer de informar que <strong>${safeStarName}</strong> tem se destacado nos treinamentos desta semana de forma excepcional.<br><br>Com overall de <strong>${Math.round(starOvr)}</strong>, o atleta é atualmente o melhor classificado do seu elenco. A dedicação e o desempenho técnico do jogador têm elevado o nível de competitividade do grupo e servindo de inspiração para os mais jovens.`,
+      actionLabel: "GERENCIAR ELENCO",
       actionView: "table",
     });
   }
@@ -662,26 +684,6 @@ export async function getNewsList(info, includeArchived = false) {
       title: "Alerta de Desgaste Físico",
       desc: `${escapeHtml(lowFitness[0].name)}${lowFitness.length > 1 ? ` e mais ${lowFitness.length - 1}` : ""} com energia crítica.`,
       longDesc: `O departamento médico emitiu um alerta sobre a condição física dos seguintes atletas:<br><br><strong>${lowFitness.map((p) => `${escapeHtml(p.name)} (${matchDayEnergy(p)}%)`).join("<br>")}</strong><br><br>Esses jogadores apresentam níveis críticos de fadiga e correm risco de lesão caso sejam escalados sem o devido descanso. Sugerimos um rodízio no elenco ou carga reduzida nos treinos.`,
-      actionLabel: "GERENCIAR ELENCO",
-      actionView: "table",
-    });
-  }
-
-  // 5. Jogador em Destaque Técnico
-  const star = [...validSquad].sort(
-    (a, b) => (b.ovr ?? b.rating ?? 0) - (a.ovr ?? a.rating ?? 0),
-  )[0];
-  const starOvr = star ? Number(star.ovr ?? star.rating) || 0 : 0;
-  if (star && starOvr > 85) {
-    const safeStarName = escapeHtml(star.name);
-    news.push({
-      id: `star-${star.id}`,
-      type: "info",
-      icon: "star",
-      color: "#f9c200",
-      title: `${safeStarName} em Destaque`,
-      desc: `${safeStarName} está em excelente forma técnica (OVR ${Math.round(starOvr)}).`,
-      longDesc: `Temos o prazer de informar que <strong>${safeStarName}</strong> tem se destacado nos treinamentos desta semana de forma excepcional.<br><br>Com overall de <strong>${Math.round(starOvr)}</strong>, o atleta é atualmente o melhor classificado do seu elenco. A dedicação e o desempenho técnico do jogador têm elevado o nível de competitividade do grupo e servindo de inspiração para os mais jovens.`,
       actionLabel: "GERENCIAR ELENCO",
       actionView: "table",
     });

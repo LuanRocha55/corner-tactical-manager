@@ -3440,3 +3440,26 @@ test("Habilidades específicas: grade detalhada usa 2x2 simétrico e 1 coluna pa
     /\.spec-detail-grid\.is-gk\s*\{[^}]*grid-template-columns:\s*1fr/s,
   );
 });
+
+test("Inbox: um destaque só, com o melhor OVR na mesma mensagem", async () => {
+  const AppCore = await import("../script/core/appCore.js");
+  const Render = await import("../script/ui/render.js");
+  const saved = [...AppCore.squad];
+  const base = { aptitude: ["MC"], matchStatus: "normal", fitness: 100, age: 25 };
+  const spotlight = async () =>
+    (await Render.getNewsList({ currentDate: "2026-03-10", calendarType: "br" }, true)).filter((n) => /^(performance-top$|star-)/.test(n.id));
+  try {
+    AppCore.squad.splice(0, AppCore.squad.length,
+      { ...base, id: 1, name: "Craque", ovr: 90, baseOvr: 90 },
+      { ...base, id: 2, name: "Regular", ovr: 74, baseOvr: 74 });
+    let list = await spotlight();
+    assert.deepEqual(list.map((n) => n.id), ["star-1"], "sem notas, o destaque é o melhor OVR");
+    AppCore.squad[1].ratingHistory = [8.2, 7.9];
+    list = await spotlight();
+    assert.deepEqual(list.map((n) => n.id), ["performance-top"]);
+    assert.match(list[0].title, /Regular/);
+    assert.match(list[0].longDesc, /Melhor OVR do elenco: <strong>Craque<\/strong> \(90\)/);
+  } finally {
+    AppCore.squad.splice(0, AppCore.squad.length, ...saved);
+  }
+});
