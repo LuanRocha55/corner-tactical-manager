@@ -24,6 +24,7 @@ import { getTransferAllowance } from "./clubMood.js";
 import { TRANSFER_BAN_TEXT, isTransferBanned } from "./federation.js";
 import { describeRolePromise } from "./rolePromises.js";
 import { careerRNG } from "./rng.js";
+import { movePartnerId } from "./partnerships.js";
 import { adoptLoans, bookFee, borrowPlayer, endLoan, ensureMoves, movePlayer } from "./clubMoves.js";
 import { groupForNewSigning } from "./squadGroups.js";
 import { addHistory, arrivalDate, ensureMarketState, marketBudget, nextPlayerId, playerDemand } from "./transferEngine.js";
@@ -933,9 +934,9 @@ function settleObligations(coach, squad, now, out) {
     const valid = squad.filter(Boolean);
     const months = Math.max(0, Math.round(daysBetween(l.since, now) / 30.4));
     const taken = valid.some((p) => p.id === l.player.id);
+    if (taken) movePartnerId(valid, l.player, Math.max(...valid.map((p) => Number(p.id) || 0)) + 1);
     squad.push({
       ...l.player,
-      id: taken ? Math.max(...valid.map((p) => Number(p.id) || 0)) + 1 : l.player.id,
       age: (Number(l.player.age) || 25) + 1,
       contractMonths: Math.max(1, (l.player.contractMonths ?? 24) - months),
       group: groupForNewSigning(valid),
@@ -946,6 +947,7 @@ function settleObligations(coach, squad, now, out) {
       form: 0,
       transferStatus: "none",
       matchesPlayed: 0,
+      starts: 0,
       sumRatings: 0,
       avgRating: 0,
       goals: 0,

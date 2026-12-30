@@ -2,6 +2,13 @@
 
 ## Em desenvolvimento
 
+### Correções de elenco e registro de duplas
+- Drible detalhado preenchido nos 17.883 jogadores, a partir do `all_players.csv` (`node build_tools/fill_dribbling.js`).
+- A etiqueta de forma na Ficha mostra o valor que entra no OVR (+1, +2, −2,5 ou −5).
+- O destaque *Artilheiro* do Elenco usa os gols do elenco principal, com traço antes do primeiro gol.
+- A Inbox traz um destaque só do elenco, em vez de duas mensagens quase iguais.
+- O save passa a guardar jogos como titular (`starts`) e jogos por dupla (`pairGames`), em `script/core/partnerships.js`. Ainda sem efeito na partida.
+
 ### Prancheta nova
 - Tela refeita pela maquete v2 de 29/12, em três colunas: controles e força do time, campo deitado com os reservas embaixo, e o jogador escolhido com quem cobre melhor a vaga.
 - A nota no campo já desconta a posição, pela mesma conta da partida: 100% na posição dele, 85% na mesma linha, 65% em outra. Antes a tela mostrava uma queda bem menor.

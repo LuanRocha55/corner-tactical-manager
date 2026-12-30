@@ -31,6 +31,7 @@ import {
 import { calculateClubAverageOvr } from "./financeEngine.js";
 import { applyGroupEffects, getClubMood } from "./clubMood.js";
 import { closeContractsSeason } from "./clubContracts.js";
+import { markFoundingSquad, recordStarters } from "./partnerships.js";
 import { checkRolePromises } from "./rolePromises.js";
 import { getRetirementChance } from "./clubAging.js";
 import { endLoan } from "./clubMoves.js";
@@ -468,6 +469,9 @@ export async function applyMatchResults(
     }
   });
 
+  // Quem começou o jogo: conta titular e duplas (só registro, partnerships.js).
+  if (!advanceCareerOnly && options?.starterIds) recordStarters(squad, options.starterIds, compType);
+
   safeScorers.forEach((id) => {
     let p = squadMap.get(id);
     if (p) {
@@ -772,7 +776,9 @@ export async function initSystem(initialSquad) {
       setCareerSeed(null);
     }
     const squadGroupsResult = migrateSquadGroups(squad, coach || null);
-    if (squadGroupsResult.changed) {
+    // Antes de qualquer contratação da carreira: quem já está aqui é o elenco de partida.
+    const founded = Boolean(coach) && markFoundingSquad(squad, coach);
+    if (squadGroupsResult.changed || founded) {
       await saveToLocal();
       if (coach) await Storage.saveCoachInfo(coach);
     }
@@ -992,6 +998,7 @@ function rolloverPlayer(p, nextYear, savedDate, messages) {
   p.marketValue = calculateMarketValue(updatedBase, p.age);
 
   p.matchesPlayed = 0;
+  p.starts = 0;
   p.sumRatings = 0;
   p.avgRating = 0;
   p.goals = 0;

@@ -6,6 +6,7 @@
 // com o dinheiro do negócio. Ver docs/ELENCOS_DOS_CLUBES.md. Sem DOM e sem Storage.
 import { comparePlayers, positionLine, primaryPosition } from "./squadGroups.js";
 import { isGoalkeeper, normalizeStr } from "./appUtils.js";
+import { withoutPartnerships } from "./partnerships.js";
 
 export const FIRST_ID = 700001; // longe dos ids dos arquivos e dos elencos sintéticos (900001+)
 export const YOUTH_ID = 1e8; // a partir daqui, jovens criados por clubAging.js
@@ -50,7 +51,7 @@ export function asClubPlayer(player, id) {
   const {
     dealId, promisedRole, wageMultiplier, renewalRefusedMonth, contractRollover, clubFile, clubName, movedFrom, leaving,
     computedOvr, computedMarketValue, faId, fromClub, injury, injuryGames, suspensionGames, ...rest
-  } = player;
+  } = withoutPartnerships(player);
   const ovr = Math.round(Number(player.baseOvr ?? player.ovr ?? player.rating ?? computedOvr) || 70);
   return {
     ...structuredClone(rest), id, ovr, rating: ovr, status: "reserva", captain: false, matchStatus: "normal",

@@ -1203,3 +1203,18 @@ test("Cobertura de lados: todo elenco ganha LB, RB, LW e RW sem mudar a posiçã
   ];
   assert.deepEqual(PE.ensureWideCoverage(full), []);
 });
+
+test("Drible: todo atleta de data/teams tem detailedStats.dribbling, e o preenchimento não inventa", () => {
+  const { run, findDribbling, withDribbling } = require("./fill_dribbling.js");
+  const report = run({ write: false });
+  assert.ok(report.players > 10000);
+  assert.equal(report.already, report.players, "há atleta sem drible: rode node build_tools/fill_dribbling.js");
+  const proof = { acceleration: 70, finishing: 70, shotPower: 70, vision: 70, crossing: 70, agility: 70, ballControl: 70, standingTackle: 70, strength: 70, jumping: 70, reactions: 70 };
+  const player = { name: "Ana", detailedStats: { ...proof, finishing: 10, curve: 60, agility: 70 } };
+  const rows = (...list) => new Map([["Ana", list]]);
+  // Homônimo com outros números fica de fora; nota abaixo de 10 é gravada como 10 nos dois lados.
+  assert.equal(findDribbling(player, rows({ ...proof, finishing: 4, dribbling: "81" }, { ...proof, dribbling: "55" })), 81);
+  // Duas linhas iguais com dribles diferentes: não escolhe.
+  assert.equal(findDribbling(player, rows({ ...proof, finishing: 4, dribbling: "81" }, { ...proof, finishing: 4, dribbling: "55" })), null);
+  assert.deepEqual(Object.keys(withDribbling({ curve: 1, agility: 2 }, 3)), ["curve", "dribbling", "agility"]);
+});

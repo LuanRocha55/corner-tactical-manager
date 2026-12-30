@@ -2728,6 +2728,13 @@ test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na fic
   assert.match(txt, /Pé Canhoto/);
   assert.match(txt, /Lesionado · fora por 2 jogo\(s\)/);
   assert.match(txt, /Energia \(64%\)/);
+  // A etiqueta de forma mostra o que entra no OVR (FORM_OVR_DELTAS), não forma × 1,5.
+  for (const [form, shown] of [[-2, "-5,0"], [-1, "-2,5"], [1, "+1,0"], [2, "+2,0"]]) {
+    youth.form = form;
+    await Render.renderPlayerDetail(youth.id);
+    assert.ok(mockDom.byId.get("playerDetailView").innerHTML.includes(`(${shown})</span>`), `forma ${form}`);
+  }
+  youth.form = 0;
   assert.match(txt, /2\/3 · pendurado/);
   assert.equal((rich.match(/id="detailRecentForm"[\s\S]*?pc-note/g) || []).length, 1);
   assert.deepEqual([...rich.matchAll(/title="Nota na Partida: ([\d,]+)"/g)].map((m) => m[1]), ["6,5", "7,2", "8,1"]);
@@ -3394,6 +3401,16 @@ test("Elenco: coluna Jogos aparece e ordena corretamente, com habilidades espec�
     tableMod.setTableGroupTab("principal");
     tableMod.initTableEvents();
     tableMod.renderTable();
+    // Artilheiro sai dos gols do elenco principal; sem gol, traço e nada para abrir.
+    const scorer = () => mockDom.byId.get("squadHighlights").children.findLast((c) => c.innerHTML.includes("Artilheiro"));
+    assert.match(scorer().innerHTML, /highlight-card-name">—<[\s\S]*highlight-card-val">—</);
+    assert.notEqual(typeof scorer().onclick, "function", "sem gol, o card não é clicável");
+    const goalsOf = [[0, 2], [1, 5]];
+    goalsOf.forEach(([i, g]) => { appCore.squad[i].goals = g; });
+    appCore.squad.push({ ...colidio, id: "time-b", name: "Garoto do B", group: "B", goals: 9 });
+    tableMod.renderHighlights();
+    assert.ok(scorer().innerHTML.includes(appCore.squad[1].name) && scorer().innerHTML.includes('val">5<'));
+    appCore.squad.pop();
     const rowsHtml = tbody.children.map((r) => r.innerHTML).join("\n");
     assert.match(rowsHtml, />3<\/td>/);
     assert.match(rowsHtml, />9<\/td>/);
@@ -3422,4 +3439,27 @@ test("Habilidades específicas: grade detalhada usa 2x2 simétrico e 1 coluna pa
     css,
     /\.spec-detail-grid\.is-gk\s*\{[^}]*grid-template-columns:\s*1fr/s,
   );
+});
+
+test("Inbox: um destaque só, com o melhor OVR na mesma mensagem", async () => {
+  const AppCore = await import("../script/core/appCore.js");
+  const Render = await import("../script/ui/render.js");
+  const saved = [...AppCore.squad];
+  const base = { aptitude: ["MC"], matchStatus: "normal", fitness: 100, age: 25 };
+  const spotlight = async () =>
+    (await Render.getNewsList({ currentDate: "2026-03-10", calendarType: "br" }, true)).filter((n) => /^(performance-top$|star-)/.test(n.id));
+  try {
+    AppCore.squad.splice(0, AppCore.squad.length,
+      { ...base, id: 1, name: "Craque", ovr: 90, baseOvr: 90 },
+      { ...base, id: 2, name: "Regular", ovr: 74, baseOvr: 74 });
+    let list = await spotlight();
+    assert.deepEqual(list.map((n) => n.id), ["star-1"], "sem notas, o destaque é o melhor OVR");
+    AppCore.squad[1].ratingHistory = [8.2, 7.9];
+    list = await spotlight();
+    assert.deepEqual(list.map((n) => n.id), ["performance-top"]);
+    assert.match(list[0].title, /Regular/);
+    assert.match(list[0].longDesc, /Melhor OVR do elenco: <strong>Craque<\/strong> \(90\)/);
+  } finally {
+    AppCore.squad.splice(0, AppCore.squad.length, ...saved);
+  }
 });
