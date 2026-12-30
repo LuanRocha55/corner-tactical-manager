@@ -49,6 +49,7 @@
         "shortPassing": 75,
         "longPassing": 70,
         "curve": 72,
+        "dribbling": 73,
         "agility": 78,
         "balance": 75,
         "reactions": 61,

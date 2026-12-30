@@ -350,6 +350,7 @@ function convertRowsToTeamData(realTeamName, elencoBruto, cols) {
         shortPassing: clampStat(cols.idxShortP !== -1 ? p[cols.idxShortP] : ovr, ovr),
         longPassing: clampStat(cols.idxLongP !== -1 ? p[cols.idxLongP] : ovr, ovr),
         curve: clampStat(cols.idxCurve !== -1 ? p[cols.idxCurve] : ovr, ovr),
+        dribbling: clampStat(cols.idxDribblingDet !== -1 ? p[cols.idxDribblingDet] : ovr, ovr),
         agility: clampStat(cols.idxAgi !== -1 ? p[cols.idxAgi] : ovr, ovr),
         balance: clampStat(cols.idxBal !== -1 ? p[cols.idxBal] : ovr, ovr),
         reactions: clampStat(cols.idxRea !== -1 ? p[cols.idxRea] : ovr, ovr),
