@@ -251,3 +251,16 @@ export const formatGameDate = (gameDate) => {
   ];
   return `${daysOfWeek[date.getDay()]}, ${day} de ${months[date.getMonth()]} de ${date.getFullYear()}`;
 };
+
+const PITCH_NAME_SUFFIX_RE = /^(jr\.?|sr\.?|filho|neto|sobrinho|ii|iii|iv)$/i;
+
+/** Nome curto no campinho: o sobrenome, com o anterior quando ele é só um sufixo ("Vini Jr."). */
+export function formatPitchShortName(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "";
+  const last = parts[parts.length - 1];
+  if (parts.length >= 2 && PITCH_NAME_SUFFIX_RE.test(last)) {
+    return `${parts[parts.length - 2]} ${last}`;
+  }
+  return last;
+}

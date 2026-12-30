@@ -959,27 +959,6 @@ function settleObligations(coach, squad, now, out) {
   });
 }
 
-// ------------------------------------------------------------ Esperar um dia
-
-/**
- * Esperar um dia adia o próximo jogo dentro da mesma semana. Só pode enquanto a
- * semana ainda fecha no dia certo (>= 3 dias de descanso), para a temporada não crescer.
- */
-export function canWaitDay(coach, nextType) {
-  if (!coach?.currentDate || !nextType) return false;
-  const offset = clamp(Number(coach.weekDayOffset) || 0, 0, 6);
-  return offset + 1 <= (nextType === "cup" || nextType === "continental" ? 1 : 4);
-}
-export function waitOneDay(coach, nextType) {
-  if (!canWaitDay(coach, nextType)) return false;
-  const d = parseGameDate(coach.currentDate);
-  // O fechamento do mês roda depois do próximo jogo; sem este marco, virar o mês aqui o pularia.
-  if (!Number.isFinite(Number(coach.lastClosedMonthIdx ?? NaN))) coach.lastClosedMonthIdx = d.getFullYear() * 12 + d.getMonth();
-  coach.weekDayOffset = (Number(coach.weekDayOffset) || 0) + 1;
-  coach.currentDate = addDays(coach.currentDate, 1);
-  return true;
-}
-
 export const pendingDeals = (coach) => (coach?.dealDesk?.deals || []).filter((d) => d.state === "yours");
 
 /** Dinheiro como na maquete, em euro: "€48 mi", "€180 mil". */

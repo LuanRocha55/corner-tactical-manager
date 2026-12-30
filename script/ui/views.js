@@ -199,7 +199,7 @@ export function switchMainView(viewName, options = {}) {
     if (international) international.style.display = "block";
     if (bench) bench.style.display = "none";
     import("../international/internationalUI.js")
-      .then((m) => m.renderInternationalHub())
+      .then((m) => m.renderInternationalHub(options.tab))
       .catch(handleDynamicViewError);
   } else if (resolvedView === "teamStats") {
     if (sidebar) sidebar.style.display = "none";

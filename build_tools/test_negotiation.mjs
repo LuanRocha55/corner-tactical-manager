@@ -1,11 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  advanceDeals, addDays, canWaitDay, draftPurchase, findDeal, moneyText, niceStep, pendingDeals, projectBudget,
-  refusedOffers, respond, upfront, waitOneDay, windowEnd, ANSWER_DAYS, GOAL_MATCHES, ROUNDS,
+  advanceDeals, addDays, draftPurchase, findDeal, moneyText, niceStep, pendingDeals, projectBudget,
+  refusedOffers, respond, upfront, windowEnd, ANSWER_DAYS, GOAL_MATCHES, ROUNDS,
 } from "../script/core/dealDesk.js";
 import { marketBudget } from "../script/core/transferEngine.js";
-import { advanceAfterMatch } from "../script/core/fifaCalendar.js";
 import { getPlayerMonthlyWage } from "../script/core/financeEngine.js";
 import { setCareerSeed } from "../script/core/rng.js";
 
@@ -229,24 +228,6 @@ test("fim da janela encerra o que ficou aberto; resposta já enviada ainda vale"
   assert.equal(squad.some((p) => p.id === 11), false);
   assert.equal(squad.some((p) => p.id === 9), true);
   assert.equal(coach.dealDesk.deals.length, 0);
-});
-
-test("esperar um dia não aumenta a temporada nem pula o fechamento do mês", () => {
-  const run = (types, waits) => {
-    const c = { currentDate: "2026-01-01", weekDayOffset: 0 };
-    types.forEach((type, i) => {
-      if (waits) while (waitOneDay(c, type)); // espera o máximo permitido
-      c.currentDate = addDays(c.currentDate, advanceAfterMatch(c, type).days);
-    });
-    return c.currentDate;
-  };
-  const types = ["league", "cup", "league", "league", "continental", "league"];
-  assert.equal(run(types, true), run(types, false));
-  assert.equal(canWaitDay({ currentDate: "2026-01-01" }, null), false);
-  const c = { currentDate: "2026-01-31" };
-  waitOneDay(c, "league");
-  assert.equal(c.currentDate, "2026-02-01");
-  assert.equal(c.lastClosedMonthIdx, 2026 * 12);
 });
 
 test("mesma semente, mesma resposta", () => {

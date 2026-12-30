@@ -240,3 +240,13 @@ test("nome curto do clube: sem sigla solta e sem nome cortado no meio", async ()
   const cases = { "FC Bayern München": "Bayern München", "São Paulo": "São Paulo", "1. FC Köln": "Köln", "Vasco da Gama": "Vasco da Gama", "Borussia Dortmund": "Borussia Dortmund", "FC": "FC" };
   for (const [full, short] of Object.entries(cases)) assert.equal(shortClubName(full), short);
 });
+
+test("cabeçalho do time: selo de clube e de seleção sem código cru na tela", async () => {
+  const { teamColHtml } = await import("../script/match/preMatch.js");
+  const base = { name: "Brasil", role: "Mandante", side: "user", formation: "4-3-3", xi: [], results: [], out: [], alerts: [] };
+  const nation = teamColHtml({ ...base, nation: { code: "BRA", name: "Brasil" } });
+  assert.match(nation, />SUA SELEÇÃO</);
+  const club = teamColHtml(base);
+  assert.match(club, />SEU TIME</);
+  for (const html of [nation, club]) assert.doesNotMatch(html, /\$\{/);
+});

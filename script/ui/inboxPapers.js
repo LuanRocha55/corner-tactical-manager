@@ -2,6 +2,7 @@
 // e a coluna ao lado dele. Só apresentação: lê a carreira pelo `ctx` e não grava.
 import { squad } from "../core/appCore.js";
 import { escapeHtml, formatMoney, getPlayerMarketValue, parseGameDate } from "../core/appUtils.js";
+import { matchDayEnergy } from "../core/energy.js";
 import { defaultChoiceIndex, getConfidence } from "../core/careerEvents.js";
 import { MOOD_GROUPS, getClubMood, getTransferAllowance } from "../core/clubMood.js";
 import { getPlayerMonthlyWage } from "../core/financeEngine.js";
@@ -89,7 +90,7 @@ export function clinicRows(ctx) {
     // Fora dos próximos `games` jogos: volta no seguinte, se ele já tem data.
     const back = upcoming[games] ? `volta em ${shortDate(upcoming[games].dateISO)}` : `${plural(games, "jogo", "jogos")} fora`;
     const starter = p.status === "titular" && p.group !== "B";
-    const energy = Math.max(0, Math.floor(p.fitness ?? 100));
+    const energy = matchDayEnergy(p);
     const tired = starter && energy < LOW_ENERGY;
     const row = { player: p, energy, info: "" };
     if (p.matchStatus === "injury") rows.push({ ...row, kind: "injury", why: describeInjury(p.injury)?.text || "lesão", info: back });

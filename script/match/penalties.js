@@ -17,6 +17,7 @@ export const startPenaltyShootout = ({
   soundMiss,
   soundWhistle,
   scoreEl,
+  isUserHome = true,
   showFinalizeButton,
   onComplete,
   rng = null,
@@ -115,7 +116,10 @@ export const startPenaltyShootout = ({
     else awayKicks++;
 
     if (scoreEl) {
-      scoreEl.innerText = `${homeScore} (${homePenScore}) x (${awayPenScore}) ${awayScore}`;
+      // "home" é o time do usuário; no placar, o mandante fica à esquerda.
+      scoreEl.innerText = isUserHome
+        ? `${homeScore} (${homePenScore}) x (${awayPenScore}) ${awayScore}`
+        : `${awayScore} (${awayPenScore}) x (${homePenScore}) ${homeScore}`;
     }
 
     const diff = homePenScore - awayPenScore;
