@@ -561,7 +561,8 @@ test("Navigation: switchMainView alterna corretamente todas as 13 telas, header/
     const expectsSidebar = view === "pitch"; // C6: formação e PNG/JSON só na Prancheta
     assert.equal(mockDom.byId.get("sidebar").style.display, expectsSidebar ? "flex" : "none");
     assert.equal(mockDom.bench.style.display, view === "pitch" ? "flex" : "none");
-    const expectsHiddenHeader = view === "simulation" || view === "playerDetail";
+    // Ficha do jogador (29/12) mostra o cabeçalho do jogo, como as telas novas.
+    const expectsHiddenHeader = view === "simulation";
     assert.equal(mockDom.globalHeader.style.display, expectsHiddenHeader ? "none" : "flex");
 
     // Global nav active state

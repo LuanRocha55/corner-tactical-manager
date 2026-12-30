@@ -377,6 +377,15 @@ export function offerToPlayer(talk, listing, player, my, offer, date = talk.date
   return talk;
 }
 
+/**
+ * Conversa do Mercado antigo que um save deixou em andamento: empréstimo, pré-contrato
+ * ou compra já na etapa do jogador. Ela termina na janela antiga; conversa nova vai para a mesa.
+ */
+export function legacyTalk(market, key) {
+  const t = market?.talks?.[key];
+  return t?.log?.length && (t.stage === "club" || t.stage === "player") && !(t.form === "buy" && t.stage === "club") ? t : null;
+}
+
 export const talkBlockedUntil = (talk) =>
   talk?.stage === "dead" ? addDays(talk.log.at(-1)?.date || talk.date, TALK_COOLDOWN_DAYS) : null;
 
@@ -617,7 +626,10 @@ export function processMarketTick(coach, squad, { dateLabel = "", canLeave = () 
   }
 
   for (const c of m.preContracts.filter((x) => x.arrives <= now)) {
-    squad.push(buildSigning(c.player, squad, coach, c.contract));
+    const arrived = buildSigning(c.player, squad, coach, c.contract);
+    // Papel combinado no pré-contrato pela mesa (dealDesk.js) chega com o jogador.
+    if (c.role) arrived.promisedRole = c.role;
+    squad.push(arrived);
     movePlayer(coach, { player: c.player, from: { file: String(c.key || "").split("#")[0] || null, name: c.from } });
     addHistory(coach, { name: c.player.name, from: c.from, to: coach.teamName, value: 0, type: "Fim de contrato" });
     if (c.key) coach.signedPlayers = [...new Set([...(coach.signedPlayers || []), c.key])];

@@ -235,9 +235,9 @@ export function switchMainView(viewName, options = {}) {
       playerDetail.innerHTML = "";
     }
     if (bench) bench.style.display = "none";
-    if (globalHeader) globalHeader.style.display = "none";
+    // Ficha no visual novo: cabeçalho do jogo visível e sem rolagem de página, como o Painel.
     if (mainContent) {
-      mainContent.style.overflowY = "auto";
+      mainContent.style.overflowY = "hidden";
       mainContent.style.padding = "0";
     }
   } else if (resolvedView === "finance") {
