@@ -4,6 +4,7 @@
  * na mesma janela tem sempre a mesma resposta (recarregar o save não muda nada).
  */
 import { careerRNG } from "./rng.js";
+import { movePartnerId } from "./partnerships.js";
 import { getTransferAllowance } from "./clubMood.js";
 import {
   calculateMarketValue,
@@ -538,7 +539,7 @@ export function returnFromLoan(coach, squad, entry) {
   // O contrato correu durante o empréstimo; no mínimo volta com o último mês.
   const away = Math.max(0, monthIndex(coach.currentDate) - monthIndex(entry.since || coach.currentDate));
   p.contractMonths = Math.max(1, (p.contractMonths ?? 24) - away);
-  if (valid.some((x) => x.id === p.id)) p.id = nextPlayerId(valid, coach);
+  if (valid.some((x) => x.id === p.id)) movePartnerId(valid, p, nextPlayerId(valid, coach));
   p.number = freeShirtNumber(valid, p.number);
   squad.push(p);
   return p;

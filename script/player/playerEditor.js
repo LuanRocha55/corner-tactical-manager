@@ -28,6 +28,7 @@ import {
   FREE_AGENT_CONTRACT_MONTHS,
 } from "../core/financeEngine.js";
 import { careerRNG } from "../core/rng.js";
+import { withoutPartnerships } from "../core/partnerships.js";
 import { nextPlayerId } from "../core/transferEngine.js";
 import { getRefusalShift } from "../core/clubMood.js";
 import { getTransferBanNotice } from "../core/federation.js";
@@ -319,7 +320,7 @@ export async function signFreeAgent(faId) {
       ? p.number
       : [...Array(98).keys()].map((n) => n + 2).find((n) => !used.has(n)) ?? 99;
   squad.push({
-    ...p,
+    ...withoutPartnerships(p),
     id: nextPlayerId(valid, latest),
     group: groupForNewSigning(valid),
     status: "reserva",

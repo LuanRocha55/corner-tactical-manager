@@ -44,6 +44,7 @@ import {
 import { initLeagueEvents } from "../league/leagueMain.js";
 import { Storage } from "../core/appStorage.js";
 import { resetMoves } from "../core/clubMoves.js";
+import { restartFoundingSquad } from "../core/partnerships.js";
 import { resetWorld } from "../core/clubRosters.js";
 import { resetMarketView } from "./marketView.js";
 import { loadTeams, renderVisualTeams } from "./teams.js";
@@ -353,6 +354,7 @@ async function openSettingsModal() {
         };
         squad.length = 0;
         squad.push(...syncedClub);
+        restartFoundingSquad(squad);
         autoFillTeam();
         await saveToLocal();
       }
@@ -625,6 +627,7 @@ export async function setupEventListeners() {
         if (newPlayers && newPlayers.length > 0) {
           squad.length = 0;
           squad.push(...newPlayers);
+          restartFoundingSquad(squad);
 
           autoFillTeam();
           await saveToLocal();
@@ -675,6 +678,7 @@ export async function setupEventListeners() {
         if (confirmImport) {
           squad.length = 0;
           squad.push(...importedPlayers);
+          restartFoundingSquad(squad);
           autoFillTeam();
           await saveToLocal();
           renderApp();

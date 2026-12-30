@@ -631,6 +631,7 @@ export async function openMatchSimulation(options = {}) {
   let homeInjuriesList = [];
   let homeFitnessTracker = {};
   let homePlayedIds = new Set(titulares.map((p) => p.id));
+  let homeStarterIds = null; // os 11 do apito inicial
   let homeTacklesIds = [];
 
   // 1. Primeiro pegamos os 11 titulares preservando OVR real e iniciando matchRating 6.0
@@ -3361,6 +3362,7 @@ export async function openMatchSimulation(options = {}) {
               matchInfo: info,
               currentOpponent,
               homePlayedIds,
+              homeStarterIds,
               homeScorersIds,
               homeCards,
               homeScorers,
@@ -4531,6 +4533,7 @@ export async function openMatchSimulation(options = {}) {
     // depois de uma parada (expulsão, lesão, pausa). Só texto; o motor não muda.
     const restartKind = !kickedOff ? "kickoff" : isHalfTime && !secondHalfStarted ? "second-half" : "resume";
     kickedOff = true;
+    homeStarterIds ||= homeActivePlayers.filter(Boolean).map((p) => p.id);
     if (isHalfTime && !secondHalfStarted) {
       secondHalfStarted = true;
       minute = 45;

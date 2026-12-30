@@ -2406,7 +2406,7 @@ export async function simulateCurrentRound(silent = false) {
       {},
       "league",
       userMatchStats?.opponentGoals ?? null,
-      { statsOnly: true },
+      { statsOnly: true, starterIds: eligiblePlayers.map((player) => player.id) },
     );
   }
 

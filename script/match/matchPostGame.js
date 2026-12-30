@@ -430,6 +430,7 @@ export const handleMatchPostGame = async ({
   matchInfo,
   currentOpponent,
   homePlayedIds,
+  homeStarterIds,
   homeScorersIds,
   homeCards,
   homeScorers,
@@ -687,6 +688,7 @@ export const handleMatchPostGame = async ({
       homeFitnessTracker,
       compType,
       awayScore,
+      { starterIds: homeStarterIds },
     );
 
     coachForDate = await Storage.getCoachInfo();
