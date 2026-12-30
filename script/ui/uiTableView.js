@@ -332,6 +332,13 @@ function drawMenu() {
   menu.style.top = `${fits ? below : Math.max(4, top - menu.offsetHeight)}px`;
 }
 
+/** A lista de agora, com aba, busca, filtro e ordem: as setas da Ficha seguem ela. */
+export function visiblePlayers() {
+  const term = normalizeStr($("tableSearchInput")?.value);
+  const found = inTab().filter((p) => normalizeStr(p.name).includes(term) && (!line || lineOf(p) === line));
+  return sortPlayers(found, view, sort.key, sort.desc);
+}
+
 export function renderTable() {
   const tbody = $("rosterTableBody");
   if (!tbody) return;
@@ -343,9 +350,7 @@ export function renderTable() {
   drawBar(tab);
   drawHead();
 
-  const term = normalizeStr($("tableSearchInput")?.value);
-  const found = tab.filter((p) => normalizeStr(p.name).includes(term) && (!line || lineOf(p) === line));
-  const players = sortPlayers(found, view, sort.key, sort.desc);
+  const players = visiblePlayers();
   const columns = columnsOf(view);
   tbody.innerHTML = "";
   drawFoot(players, tab.length);

@@ -33,6 +33,7 @@ import { nextPlayerId } from "../core/transferEngine.js";
 import { getRefusalShift } from "../core/clubMood.js";
 import { getTransferBanNotice } from "../core/federation.js";
 import { groupForNewSigning } from "../core/squadGroups.js";
+import { openSaleTalk } from "../core/dealDesk.js";
 import { movePlayer } from "../core/clubMoves.js";
 import { pickBuyerClub, syncClubRosters } from "../core/clubRosters.js";
 
@@ -66,6 +67,14 @@ export function loanRestriction(p) {
     : null;
 }
 
+/** Venda rápida e rescisão esperam a negociação que você já respondeu. */
+export function talkRestriction(coach, p) {
+  const talk = openSaleTalk(coach, p.id);
+  return talk?.answered
+    ? `<strong>${escapeHtml(p.name)}</strong> está em negociação com o ${escapeHtml(talk.club)}. Termine a conversa antes.`
+    : null;
+}
+
 export async function sellPlayer(id) {
   const coach = await Storage.getCoachInfo();
   const calType = coach?.calendarType || "eu";
@@ -84,7 +93,7 @@ export async function sellPlayer(id) {
     return;
   }
 
-  const restriction = loanRestriction(p) || checkMinimumSquadRestriction(p);
+  const restriction = loanRestriction(p) || talkRestriction(coach, p) || checkMinimumSquadRestriction(p);
   if (restriction) {
     showCustomModal(restriction, "alert", "btn-warning");
     return;
@@ -373,7 +382,7 @@ export async function releasePlayer(id) {
     return;
   }
 
-  const restriction = loanRestriction(p) || checkMinimumSquadRestriction(p);
+  const restriction = loanRestriction(p) || talkRestriction(await Storage.getCoachInfo(), p) || checkMinimumSquadRestriction(p);
   if (restriction) {
     showCustomModal(restriction, "alert", "btn-warning");
     return;

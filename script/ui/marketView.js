@@ -47,6 +47,7 @@ import { showCustomModal } from "./uiModal.js";
 import { getMatchNoteColor, getOvrBand, getTeamLogoHTML } from "./uiGraphics.js";
 
 const PAGE = 60;
+const TALK_LOCK = "Você já respondeu a uma proposta por este jogador. Termine a negociação antes.";
 const MO = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const STATUS = {
@@ -502,7 +503,7 @@ function dealActions({ p, l }, canTalk, blocked) {
   return l.status === "loan" ? buy("q") + talk("Pedir empréstimo", "y") : talk("Pedir empréstimo", "q") + buy("y");
 }
 
-async function openCard(row, full = false) {
+async function openCard(row) {
   const { p, l } = row;
   ui.dialog = { kind: "card", row };
   const st = l.status;
@@ -526,12 +527,12 @@ async function openCard(row, full = false) {
   const action = row.free
     ? btn("Contratar sem taxa", `data-free="${esc(row.free)}"`, "y")
     : dealActions(row, canTalk, blocked);
-  const html = (body, detail) =>
+  const html = (body) =>
     `${dialogHead(row.free ? "" : crest(p.clubName, p.league, 44), `${esc(p.name)} · ${esc(p.positions.join("/"))}`, `${p.age} anos · ${row.free ? "Sem clube" : `${esc(p.clubName)} · ${esc(getLeagueDisplayName(p.league))}`} · ${STATUS[st][1]}`, `<span class="mk-ovr big ${getOvrBand(p.ovr)}">${p.ovr}</span>`)}
  <div class="bd"><div class="hex">${body.hex}</div><div class="col"><div class="kv">${row.free ? kv("Contrato", "Livre") : kv("Contrato até", monYear(l.endMonth))}${kv("Valor de mercado", eu(l.value))}${kv("Preço pedido", price, over && st !== "pre" ? "over" : "")}${kv("Salário por mês", eu(l.wage))}</div>
- <div class="aft ${over && st !== "pre" ? "neg" : ""}">${notes.join(" ")}</div>${body.form}</div></div>${detail}
- <div class="ac"><span class="nt"></span>${btn(full ? "Ver resumo" : "Ver ficha completa", 'data-act="full"', "q")}${row.free ? "" : btn(watched ? "Observando" : "Observar", 'data-act="watch"', "q")}${action}</div>`;
-  openDialog(html({ hex: '<span class="mu">Carregando atributos…</span>', form: "" }, ""), "pc", `Ficha de ${p.name}`);
+ <div class="aft ${over && st !== "pre" ? "neg" : ""}">${notes.join(" ")}</div>${body.form}</div></div>
+ <div class="ac"><span class="nt"></span>${btn("Ver ficha completa", 'data-act="full"', "q")}${row.free ? "" : btn(watched ? "Observando" : "Observar", 'data-act="watch"', "q")}${action}</div>`;
+  openDialog(html({ hex: '<span class="mu">Carregando atributos…</span>', form: "" }), "pc", `Ficha de ${p.name}`);
   try {
     row.full ||= row.free ? p.full : await loadFullPlayer(p);
     if (ui.dialog?.row !== row || ui.dialog.kind !== "card") return;
@@ -540,17 +541,45 @@ async function openCard(row, full = false) {
     const form = notesList.length
       ? `<div class="f"><label>Forma · últimos ${notesList.length} jogos</label><div class="fm">${notesList.map((n) => `<i style="background:${getMatchNoteColor(n)}">${n.toFixed(1).replace(".", ",")}</i>`).join("")}</div></div>`
       : "";
-    let detail = "";
-    if (full) {
-      const { renderDetailedSkillsGrid } = await import("./cardComponents.js");
-      detail = `<div class="mk-full">${renderDetailedSkillsGrid({ ...f, aptitude: p.positions })}</div>`;
-    }
-    openDialog(html({ hex: hexSvg(hexAxes(f.stats, row.group === "GOL")), form }, detail), full ? "pc full" : "pc", `Ficha de ${p.name}`);
+    openDialog(html({ hex: hexSvg(hexAxes(f.stats, row.group === "GOL")), form }), "pc", `Ficha de ${p.name}`);
   } catch (e) {
     console.error("[mercado] ficha:", e?.message);
     const box = $(".mk-ov .hex");
     if (box) box.innerHTML = '<span class="mu">Não foi possível carregar os atributos.</span>';
   }
+}
+
+/** Ficha completa (playerSheet.js), com os dados do Mercado na coluna da direita. */
+async function openFullSheet(row) {
+  const { p, l } = row;
+  row.full ||= row.free ? p.full : await loadFullPlayer(p);
+  const { openExternalSheet } = await import("./playerSheet.js");
+  const back = () => window.switchMainView("transfer", { card: row });
+  const onDesk = (ui.coach.dealDesk?.deals || []).some((d) => d.kind === "buy" && d.key === p.key);
+  const direct = !row.free && l.status !== "pre" && l.status !== "loan" && windowOpen() && !talkBlockedUntil(ui.coach.market.talks[p.key]) && !legacyTalk(ui.coach.market, p.key);
+  const free = row.free;
+  await openExternalSheet({
+    player: { ...row.full, aptitude: p.positions, age: p.age },
+    club: free ? "Sem clube" : `${p.clubName} · ${getLeagueDisplayName(p.league)}`,
+    title: free ? "Sem clube" : p.clubName,
+    backText: "Voltar ao Mercado",
+    back,
+    compare: true,
+    boxes: [
+      { title: free ? "Sem clube" : `No ${p.clubName}`, rows: [
+        ["Valor de mercado", eu(l.value), "big"],
+        ["Preço pedido", l.status === "free" ? "Só luvas" : l.status === "pre" ? "Sem taxa" : l.status === "loan" ? `${eu(l.loanFee)} de taxa` : eu(l.ask)],
+        ["Salário", `${eu(l.wage)}<em>/mês</em>`],
+        ["Contrato até", free ? "Livre" : monYear(l.endMonth)],
+        ["Situação", STATUS[l.status][1]],
+      ] },
+      { title: "Sua mesa", rows: [["Verba para contratar", eu(ui.budget.transfer)], ["Folha livre", `${eu(Math.max(0, ui.budget.payrollRoom))}<em>/mês</em>`, ui.budget.payrollRoom < 0 ? "wa" : ""]],
+        note: free ? "" : "Depois do acerto entre os clubes, vem o contrato com o jogador." },
+    ],
+    actions: [direct || onDesk
+      ? { label: onDesk ? "Continuar negociação" : "Fazer proposta", primary: true, run: () => guarded(() => openPurchase(row)) }
+      : { label: "Ver opções no Mercado", primary: true, run: back }],
+  });
 }
 
 /* ---------- negociação ---------- */
@@ -776,7 +805,7 @@ const ACTIONS = {
     return drawTab();
   },
   list: () => openListing(),
-  full: () => openCard(ui.dialog.row, !$(".mk-ov .full")),
+  full: () => openFullSheet(ui.dialog.row),
   watch: async () => {
     const { row } = ui.dialog;
     await toggleWatch(row.p, row.l);
@@ -798,7 +827,7 @@ const ACTIONS = {
     const limit = squadLimitReason(player);
     if (limit) return openListing(id, limit);
     if (kind === "transfer" && ask <= 0) return openListing(id, "Digite o preço pedido.");
-    await setListing(id, kind, ask);
+    if (!(await setListing(id, kind, ask))) return openListing(id, TALK_LOCK);
     closeDialog();
     return redraw();
   },
@@ -868,7 +897,7 @@ function onClick(e) {
   else if (d.list) guarded(async () => openListing(Number(d.list)));
   else if (d.unlist)
     guarded(async () => {
-      await setListing(Number(d.unlist), "none");
+      if (!(await setListing(Number(d.unlist), "none"))) return showCustomModal(TALK_LOCK, "alert", "btn-warning");
       await redraw();
     });
   else if (d.recall)
@@ -958,7 +987,7 @@ function onKey(e) {
 }
 
 let wired = false;
-/** Abre a tela. options: { tab } para chegar direto numa aba. */
+/** Abre a tela. options: { tab } para chegar direto numa aba; { card } reabre a janela de um jogador. */
 export async function openMarket(options = {}) {
   const root = document.getElementById("transferView");
   if (!root?.querySelector(".mk-body")) return;
@@ -983,5 +1012,7 @@ export async function openMarket(options = {}) {
   drawBudget();
   drawFilters();
   await drawTab();
+  // De volta da ficha completa: a janela do jogador reabre.
+  if (options.card) await openCard(options.card);
 }
 

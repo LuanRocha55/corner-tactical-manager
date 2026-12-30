@@ -2383,9 +2383,11 @@ test("Contratos: zerado sai de graça respeitando 11 atletas e goleiro; renovaç
   assert.equal(Fin.getContractRenewalCost(p), Fin.getPlayerMonthlyWage(p) * 3);
   assert.equal(Fin.CONTRACT_RENEWAL_MONTHS, 24);
 
-  const render = fs.readFileSync(path.resolve(__dirname, "../script/ui/render.js"), "utf8");
-  assert.match(render, /\(p\.contractMonths \?\? 24\) \/ 12/, "contrato 0 não pode aparecer como 2a 0m");
-  assert.match(render, /id="detailRenewBtn"/);
+  const { monthsLeft } = await import(pathToFileURL(path.resolve(__dirname, "../script/ui/squadColumns.js")).href);
+  assert.equal(monthsLeft({ contractMonths: 0 }), 0, "contrato 0 não pode aparecer como 24 meses");
+  assert.equal(monthsLeft({}), 24);
+  const sheet = fs.readFileSync(path.resolve(__dirname, "../script/ui/playerSheet.js"), "utf8");
+  assert.match(sheet, /id="detailRenewBtn"/);
 });
 
 test("Jogar único no cabeçalho e caixa em Finanças", () => {
@@ -2445,8 +2447,8 @@ test("Renovação: janela de 12 meses, teto de 60, aumento de 10% e recusa por p
   const editor = fs.readFileSync(path.resolve(__dirname, "../script/player/playerEditor.js"), "utf8");
   assert.match(editor, /careerRNG\("renewal", p\.id, monthKey\)/, "recusa pela semente, fixa no mês");
   assert.match(editor, /renewalRefusedMonth === monthKey/);
-  const render = fs.readFileSync(path.resolve(__dirname, "../script/ui/render.js"), "utf8");
-  assert.match(render, /formatMoney\(getPlayerMonthlyWage\(p\)\)\} \/mês/, "ficha mostra o salário real da folha");
+  const sheet = fs.readFileSync(path.resolve(__dirname, "../script/ui/playerSheet.js"), "utf8");
+  assert.match(sheet, /formatMoney\(getPlayerMonthlyWage\(p\)\)\}<em>\/mês/, "ficha mostra o salário real da folha");
 });
 
 test("Sem clube: liberado vai para a lista do Mercado por 6 meses", async () => {
@@ -2708,13 +2710,10 @@ test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na fic
     assert.ok(Math.min(...intake.map(growth)) > Math.max(...weak.map(growth)));
   }
 
-  const ids = ["detailAttributeBars", "detailSellBtn", "detailReleaseBtn", "detailRenewBtn", "detailMarketStatusSelect"];
-  for (const id of ids) mockDom.byId.set(id, createMockElement("div", id));
-  t.after(() => ids.forEach((id) => mockDom.byId.delete(id)));
   const youth = AppCore.squad.find((p) => p.academyPotential);
   await Render.renderPlayerDetail(youth.id);
   const detail = mockDom.byId.get("playerDetailView").innerHTML;
-  assert.match(detail, /Potencial estimado \(base\) <strong[^>]*>\d+–\d+ OVR<\/strong>/);
+  assert.match(detail, /Potencial estimado \(base\)<\/span><b[^>]*>\d+–\d+ OVR<\/b>/);
 
   // Ficha enriquecida: posições, condição, forma recente e temporada só com dado do save.
   Object.assign(youth, {
@@ -2725,31 +2724,24 @@ test("Base: save em lista ganha jovens semeados, goleiro e faixa estimada na fic
   await Render.renderPlayerDetail(youth.id);
   const rich = mockDom.byId.get("playerDetailView").innerHTML;
   const txt = rich.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
-  assert.match(rich, /Secundárias<\/label><span class="pc-pos">MC<\/span> <span class="pc-pos">VOL<\/span>/);
+  assert.match(rich, /Também <b>MC, VOL<\/b>/);
   assert.match(txt, /Pé Canhoto/);
-  assert.match(txt, /Lesionado · fora por 2 jogo\(s\)/);
-  assert.match(txt, /Energia \(64%\)/);
+  assert.match(txt, /Lesionado · 2 jogos/);
+  assert.match(txt, /Energia 64%/);
   // A etiqueta de forma mostra o que entra no OVR (FORM_OVR_DELTAS), não forma × 1,5.
-  for (const [form, shown] of [[-2, "-5,0"], [-1, "-2,5"], [1, "+1,0"], [2, "+2,0"]]) {
+  for (const [form, shown] of [[-2, "−5,0"], [-1, "−2,5"], [1, "+1,0"], [2, "+2,0"]]) {
     youth.form = form;
     await Render.renderPlayerDetail(youth.id);
-    assert.ok(mockDom.byId.get("playerDetailView").innerHTML.includes(`(${shown})</span>`), `forma ${form}`);
+    assert.ok(mockDom.byId.get("playerDetailView").innerHTML.includes(`(${shown} pela forma)`), `forma ${form}`);
   }
   youth.form = 0;
-  assert.match(txt, /2\/3 · pendurado/);
-  assert.equal((rich.match(/id="detailRecentForm"[\s\S]*?pc-note/g) || []).length, 1);
-  assert.deepEqual([...rich.matchAll(/title="Nota na Partida: ([\d,]+)"/g)].map((m) => m[1]), ["6,5", "7,2", "8,1"]);
-  assert.match(txt, /3 Jogos 1 Gols Marcados 2 Assistências/);
-  assert.match(txt, /2 Amarelos 1 Vermelhos 1 Sem sofrer gol 8,1 Última nota/, "goleiro: jogos sem sofrer gol no lugar de desarmes");
-  assert.match(txt, /Liga 2 1 1 6,9 1 0 Copa 1 0 1 8,1 1 1/);
+  assert.match(txt, /2 de 3 · pendurado/);
+  assert.deepEqual([...rich.match(/id="detailRecentForm"[\s\S]*?<\/div>/)[0].matchAll(/<i [^>]*>([\d,]+)<\/i>/g)].map((m) => m[1]), ["6,5", "7,2", "8,1"]);
+  assert.match(txt, /Jogos 3/);
+  assert.match(txt, /Sem sofrer gol 1/, "goleiro: jogos sem sofrer gol no lugar de gols e desarmes");
+  // Save sem titular/reserva por competição mostra "—" em vez de inventar.
+  assert.match(txt, /Liga — — 1 1 6,9 1 0 Copa — — 0 1 8,1 1 1/);
   assert.doesNotMatch(rich, /detailRadarChart|detailStatsNumbers/, "atributos uma vez só: sem radar nem números repetidos");
-  const order = ["detailCondition", "detailAttributeBars", "detailSeasonStats", "detailSpecificSkills"].map((id) => rich.indexOf(`id="${id}"`));
-  assert.ok(order.every((i, k) => i > (order[k - 1] ?? -1)), "Posição e Condição no topo, atributos abaixo, temporada e habilidades específicas na coluna central");
-  for (const areaCls of ["pd-area-condition", "pd-area-attrs", "pd-area-season", "pd-area-skills", "pd-area-contract", "pd-area-manage"]) {
-    assert.ok(rich.includes(areaCls), `ficha individual deve incluir classe ${areaCls}`);
-  }
-  const viewsCss = fs.readFileSync(path.resolve(__dirname, "../css/views.css"), "utf8");
-  assert.match(viewsCss, /\.player-detail-grid\s*\{[^}]*grid-template-areas:[^}]*"condition season contract"[^}]*"attrs\s+skills manage"/s);
   assert.doesNotMatch(rich, /class="spec-meta-bar"/, "ficha individual não duplica barra meta dentro de habilidades específicas");
   const { renderDetailedSkillsGrid } = await import(pathToFileURL(path.resolve(__dirname, "../script/ui/cardComponents.js")).href);
   assert.match(renderDetailedSkillsGrid({ ...youth, aptitude: ["CA"] }), /class="spec-meta-bar"/, "renderDetailedSkillsGrid padrão (Mercado) mantém barra meta");

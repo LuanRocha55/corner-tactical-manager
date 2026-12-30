@@ -5,6 +5,7 @@
 import { squad, saveToLocal, ensureCaptain, removePlayer } from "./appCore.js";
 import { Storage } from "./appStorage.js";
 import { escapeHtml, formatGameDateShort, formatMoney, isTransferWindowOpen } from "./appUtils.js";
+import { openSaleTalk } from "./dealDesk.js";
 import { borrowPlayer, endBorrow, movePlayer } from "./clubMoves.js";
 import { getTransferBanNotice } from "./federation.js";
 import { recordFinanceTransaction } from "./financeEngine.js";
@@ -177,6 +178,8 @@ export async function setListing(playerId, status, askPrice = 0) {
   const p = squad.find((x) => x && x.id === playerId);
   if (!p || p.loan) return false;
   const coach = await getMarketCoach();
+  // Conversa que você já respondeu: a situação só muda quando ela terminar.
+  if (openSaleTalk(coach, p.id)?.answered) return false;
   if (status === "none") {
     delete p.askPrice;
     delete p.listedAt;

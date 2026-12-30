@@ -5,8 +5,6 @@ import { addTacticOption } from "./tacticOptions.js";
 import {
   switchMainView,
   showScreen,
-  goBackView,
-  getCurrentView,
 } from "./views.js";
 import {
   renderApp,
@@ -391,7 +389,6 @@ async function openSettingsModal() {
 
 let isEditorInitialized = false;
 let isAppInitialized = false;
-let _globalNavShortcutsBound = false;
 let _builtInFormationOptionsHtml = null;
 let _isSyncingSquad = false;
 
@@ -477,19 +474,6 @@ export async function setupEventListeners() {
       });
     }
   });
-
-  if (!_globalNavShortcutsBound) {
-    _globalNavShortcutsBound = true;
-    document.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      const openModal = document.querySelector("#customModal.show");
-      if (openModal) return;
-      if (getCurrentView() === "playerDetail") {
-        e.preventDefault();
-        goBackView("dashboard");
-      }
-    });
-  }
 
   document
     .getElementById("headerBrandBtn")
