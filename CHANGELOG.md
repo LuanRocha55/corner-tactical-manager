@@ -22,6 +22,14 @@
 - Durante a Data FIFA, o "Depois da partida" do Painel mostra o próximo jogo do clube (antes pulava um).
 - Save fechado no meio da janela continua do mesmo ponto. Clique duplo em Concluir, falha ao gravar uma etapa e queda do app no fechamento não repetem nem pulam etapas. Na virada de temporada, uma janela ainda aberta é descartada.
 
+### Técnico de seleção joga como no clube
+
+- Na Data FIFA, quem treina uma seleção joga cada etapa pelo pré-jogo, pela partida, pelo Banco e pelo pós-jogo do clube: formação, estilo, trocas e pênaltis no mata-mata. A tela antiga da seleção saiu.
+- O placar jogado entra na etapa, no Ranking FIFA e no histórico do técnico. Depois do pós-jogo aparecem os outros jogos da rodada, e a súmula vai para o Inbox.
+- Salvar tática, na partida da seleção, guarda a formação e os 11 da seleção para as próximas partidas. A tática, as finanças e a tabela do clube não mudam. Posições arrastadas no campinho não são guardadas.
+- Gols, cansaço e lesões dos jogadores do seu clube convocados continuam saindo do sorteio do fechamento da Data FIFA, e não do que aconteceu na partida jogada.
+- Corrigido: nos pênaltis, com o seu time visitante, o placar das cobranças aparecia invertido (vale também para o clube).
+
 ### Energia dia a dia
 
 - A energia volta um pouco por dia até o próximo jogo, em vez de voltar toda logo após a partida. O total é o mesmo de antes: +25 para quem jogou e +35 para quem não jogou, até 100.

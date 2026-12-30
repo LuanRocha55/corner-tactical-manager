@@ -1,5 +1,7 @@
+import { saveNationalResult } from "../international/nationalMatch.js";
+import { getNationByCode } from "../international/nationsData.js";
 import { Storage } from "../core/appStorage.js";
-import { getMatchNoteColor, getTeamLogoHTML, uiIcon } from "../ui/uiGraphics.js";
+import { getMatchNoteColor, getNationCrestHTML, getTeamLogoHTML, uiIcon } from "../ui/uiGraphics.js";
 import { renderApp, switchMainView } from "../ui/uiMain.js";
 import {
   simulateCurrentRound,
@@ -280,6 +282,26 @@ function buildCompetitionImpactHtml({
   </div>`;
 }
 
+/** Seleção: posição no ranking FIFA antes e depois e, no mata-mata, quem passou. */
+function nationalImpactHtml(national, outcome, isDraw) {
+  const { pos, points } = outcome.rank || {};
+  if (!pos) return "";
+  const delta = (national.rank?.pos ?? pos) - pos;
+  const move = delta > 0 ? ["up", `▲ Subiu ${delta}`] : delta < 0 ? ["down", `▼ Caiu ${-delta}`] : ["flat", "■ Manteve a posição"];
+  const won = outcome.winnerCode === national.code;
+  const cupLine = national.allowPenalties ? ` · <span>${won ? "Venceu o confronto" : "Eliminada"}${isDraw ? " nos pênaltis" : ""}</span>` : "";
+  return `<div class="postmatch-impact-card">
+    <div class="postmatch-impact-title">Ranking FIFA · ${escapeHtml(national.userName)}</div>
+    <div class="postmatch-impact-main">
+      <span class="postmatch-impact-pos">${pos}º</span>
+      <div class="postmatch-impact-meta">
+        <div><strong>${points} pts</strong></div>
+        <div class="postmatch-impact-sub"><span class="postmatch-impact-delta ${move[0]}">${move[1]}</span>${cupLine}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
 /** Gols dos dois times na ordem do jogo; o minuto vem pronto, como "45+2'". */
 function sortGoals(goals) {
   const minute = (g) => String(g.label).split("+").reduce((sum, v, i) => sum + (parseInt(v, 10) || 0) / (i ? 100 : 1), 0);
@@ -303,7 +325,7 @@ function renderPostMatchReport(report, buttonLabel) {
   }
 
   // Faixa: competição · rodada/fase · estádio, e a tag de fim à direita (maquete).
-  const bandItems = [phaseLabel, aggregateText && `Agregado ${aggregateText}`, `Estádio do ${leftName}`].filter(Boolean);
+  const bandItems = [phaseLabel, aggregateText && `Agregado ${aggregateText}`, !report.nations && `Estádio do ${leftName}`].filter(Boolean);
   postMatchBand.innerHTML = `<b>${escapeHtml(competition)}</b>${bandItems.map((t) => `<i>·</i><span>${escapeHtml(t)}</span>`).join("")}<em class="mx-endtag">Fim de partida</em>`;
 
   // Eventos por lado na ordem do placar; "home" do motor é sempre o usuário.
@@ -330,7 +352,9 @@ function renderPostMatchReport(report, buttonLabel) {
       : Object.entries(scorersObj || {}).map(([name, c]) => `<span class="mx-gchip">${PM_ICON.gol}<b>${escapeHtml(name)}</b>${c > 1 ? ` (${c})` : ""}</span>`);
     return list.join("");
   };
-  const userTag = (name) => (name === userTeamName ? " · seu time" : "");
+  const userTag = (name) => (name === userTeamName ? (report.nations ? " · sua seleção" : " · seu time") : "");
+
+  const crest = (name) => (report.nations ? getNationCrestHTML(getNationByCode(report.nations[name]), 52) : getTeamLogoHTML(name, competition, 52));
 
   const mvpVal = (report.mvp.rating || 60) / 10;
   const mvpColor = getMatchNoteColor(mvpVal);
@@ -346,7 +370,7 @@ function renderPostMatchReport(report, buttonLabel) {
   postMatchBody.innerHTML = `
     <section class="mx-box mx-hero">
       <div class="mx-hs l">
-        <div class="mx-hid"><div><b>${escapeHtml(leftName)}</b><small>Mandante${userTag(leftName)}</small></div><span class="mx-hcrest">${getTeamLogoHTML(leftName, competition, 52)}</span></div>
+        <div class="mx-hid"><div><b>${escapeHtml(leftName)}</b><small>Mandante${userTag(leftName)}</small></div><span class="mx-hcrest">${crest(leftName)}</span></div>
         <div class="mx-gchips">${chips(leftEv, leftScorers)}</div>
       </div>
       <div class="mx-hc">
@@ -354,7 +378,7 @@ function renderPostMatchReport(report, buttonLabel) {
         <div class="mx-mvp" title="Melhor em campo"><span>${uiIcon("star", 12)} MVP</span><b>${escapeHtml(report.mvp.name)}</b><span class="mx-note" style="background: ${mvpColor};">${mvpVal.toFixed(1).replace(".", ",")}</span></div>
       </div>
       <div class="mx-hs r">
-        <div class="mx-hid"><span class="mx-hcrest">${getTeamLogoHTML(rightName, competition, 52)}</span><div><b>${escapeHtml(rightName)}</b><small>Visitante${userTag(rightName)}</small></div></div>
+        <div class="mx-hid"><span class="mx-hcrest">${crest(rightName)}</span><div><b>${escapeHtml(rightName)}</b><small>Visitante${userTag(rightName)}</small></div></div>
         <div class="mx-gchips">${chips(rightEv, rightScorers)}</div>
       </div>
     </section>
@@ -441,11 +465,14 @@ export const handleMatchPostGame = async ({
   matchEvents = {},
   rng = null,
   matchSeed = null,
+  national = null,
 }) => {
   const activeRng = rng || createRNG(matchSeed);
   const homePlayerRatings = {};
   const userTeamName = matchInfo.home || "Seu Time";
-  const isUserHome = isLeagueMatch
+  const isUserHome = national
+    ? national.isUserHome
+    : isLeagueMatch
     ? isHomeInLeague
     : isCupMatch
       ? isHomeInCup
@@ -457,6 +484,7 @@ export const handleMatchPostGame = async ({
   if (isCupMatch) compType = "cup";
   else if (isContinentalMatch) compType = "continental";
   else if (isLeagueMatch) compType = "league";
+  else if (national) compType = "fifa";
 
   const isWin = homeScore > awayScore;
   const isDraw = homeScore === awayScore;
@@ -627,57 +655,70 @@ export const handleMatchPostGame = async ({
   // do jogo seguinte).
   const matchDayISO = (await Storage.getCoachInfo())?.currentDate || null;
 
-  await applyMatchResults(
-    homePlayerRatings,
-    homeScorersIds,
-    homeAssistsIds,
-    homeCards,
-    homeInjuriesList,
-    homeTacklesIds,
-    homeFitnessTracker,
-    compType,
-    awayScore,
-  );
-
-  const coachForDate = await Storage.getCoachInfo();
-  const oppOvrEst = currentOpponent?.ovr || 75;
+  let coachForDate = null;
   let matchdayRev = 0;
-  if (coachForDate) {
-    matchdayRev = processMatchdayFinances(coachForDate, squad, {
-      isHome: isUserHome,
-      compType,
-      oppName: currentOpponent.name,
-      oppOvr: oppOvrEst,
-      isWin,
-      gameDate: matchDayISO || coachForDate.currentDate,
+  let nationalOutcome = null;
+  if (national) {
+    // Seleção: grava a etapa da Data FIFA. Elenco, caixa e calendário do clube não mudam.
+    nationalOutcome = await saveNationalResult(national, {
+      userScore: homeScore,
+      oppScore: awayScore,
+      penalties: finalPenalties,
+      userGoals: matchEvents?.homeGoals || [],
+      oppGoals: matchEvents?.awayGoals || [],
     });
-    if (matchdayRev > 0) {
-      await Storage.saveCoachInfo(coachForDate);
-    }
-  }
-
-  // O jogo de hoje ainda consta como pendente: vale o primeiro depois dele.
-  const schedule = buildUserSeasonSchedule(leagueData, coachForDate?.teamFile, coachForDate);
-  const todayIndex = schedule.findIndex((f) => f.isCurrentActive && f.type === compType);
-  const nextFixture = schedule.slice(todayIndex + 1).find((f) => !f.played);
-
-  await registerMatchResult(
-    userTeamName,
-    currentOpponent.name,
-    homeScore,
-    awayScore,
-    {
-      isHome: isUserHome,
+  } else {
+    await applyMatchResults(
+      homePlayerRatings,
+      homeScorersIds,
+      homeAssistsIds,
+      homeCards,
+      homeInjuriesList,
+      homeTacklesIds,
+      homeFitnessTracker,
       compType,
-      gameDate: matchDayISO || coachForDate?.currentDate || null,
-      matchStats,
-      mvp: overallBest.name,
-      scorers: homeScorers,
-      seed: matchSeed ?? rng?.seed ?? null,
-      userMatch: true,
-      nextGame: nextFixture ? { opponent: nextFixture.opponentName, isHome: nextFixture.isHome } : null,
-    },
-  );
+      awayScore,
+    );
+
+    coachForDate = await Storage.getCoachInfo();
+    const oppOvrEst = currentOpponent?.ovr || 75;
+    if (coachForDate) {
+      matchdayRev = processMatchdayFinances(coachForDate, squad, {
+        isHome: isUserHome,
+        compType,
+        oppName: currentOpponent.name,
+        oppOvr: oppOvrEst,
+        isWin,
+        gameDate: matchDayISO || coachForDate.currentDate,
+      });
+      if (matchdayRev > 0) {
+        await Storage.saveCoachInfo(coachForDate);
+      }
+    }
+
+    // O jogo de hoje ainda consta como pendente: vale o primeiro depois dele.
+    const schedule = buildUserSeasonSchedule(leagueData, coachForDate?.teamFile, coachForDate);
+    const todayIndex = schedule.findIndex((f) => f.isCurrentActive && f.type === compType);
+    const nextFixture = schedule.slice(todayIndex + 1).find((f) => !f.played);
+
+    await registerMatchResult(
+      userTeamName,
+      currentOpponent.name,
+      homeScore,
+      awayScore,
+      {
+        isHome: isUserHome,
+        compType,
+        gameDate: matchDayISO || coachForDate?.currentDate || null,
+        matchStats,
+        mvp: overallBest.name,
+        scorers: homeScorers,
+        seed: matchSeed ?? rng?.seed ?? null,
+        userMatch: true,
+        nextGame: nextFixture ? { opponent: nextFixture.opponentName, isHome: nextFixture.isHome } : null,
+      },
+    );
+  }
 
   const compLabel =
     compType === "cup"
@@ -686,7 +727,9 @@ export const handleMatchPostGame = async ({
         ? "Torneio Continental"
         : compType === "friendly"
           ? "Amistoso"
-          : "Liga Nacional";
+          : compType === "fifa"
+            ? "Data FIFA"
+            : "Liga Nacional";
   const resultLabel = isWin ? "Vitória" : isDraw ? "Empate" : "Derrota";
   const matchDayForLabel = matchDayISO || coachForDate?.currentDate;
   const savedDateLabel = matchDayForLabel
@@ -714,8 +757,8 @@ export const handleMatchPostGame = async ({
     title: `${resultLabel}: ${leftName} ${scoreDisplay} ${rightName}`,
     desc: `${compLabel} • MVP: ${escapeHtml(overallBest.name)} (${((overallBest.rating || 60) / 10).toFixed(1).replace(".", ",")})`,
     longDesc: `Relatório oficial pós-jogo (<strong>${compLabel}</strong>):<br><br><strong>Placar:</strong> ${escapeHtml(leftName)} ${scoreDisplay} ${escapeHtml(rightName)}<br><strong>MVP:</strong> ${escapeHtml(overallBest.name)} (${((overallBest.rating || 60) / 10).toFixed(1).replace(".", ",")})<br><strong>Nossos gols:</strong> ${homeScorers.length ? escapeHtml(homeScorers.join(", ")) : "Nenhum"}${statsLine}${gateLine}`,
-    actionLabel: compType === "league" ? "VER TABELA" : "VER ESTATÍSTICAS",
-    actionView: compType === "league" ? "league" : "teamStats",
+    actionLabel: compType === "league" ? "VER TABELA" : national ? "VER SELEÇÕES" : "VER ESTATÍSTICAS",
+    actionView: compType === "league" ? "league" : national ? "international" : "teamStats",
     savedDate: savedDateLabel,
     match: {
       competition: competitionTitle,
@@ -770,7 +813,9 @@ export const handleMatchPostGame = async ({
       oppPlayers: awayPlayers,
       events: matchEvents || {},
       matchStats,
+      ...(national ? { nations: { [userTeamName]: national.code, [currentOpponent.name]: national.oppCode } } : {}),
       impactHtml:
+        (national ? nationalImpactHtml(national, nationalOutcome, isDraw) : "") ||
         (compType === "league" && updatedLeague
           ? leagueChangeHtml({ competitionName: displayCompTitle, leagueBefore, updatedLeague })
           : "") ||
@@ -788,7 +833,7 @@ export const handleMatchPostGame = async ({
           oppTeamName: currentOpponent.name,
         }),
     };
-    renderPostMatchReport(report, "Confirmar e voltar ao Painel");
+    renderPostMatchReport(report, national ? "Ver os outros jogos" : "Confirmar e voltar ao Painel");
     try {
       await Storage.savePostMatchReport(messageId, report);
     } catch (err) {
@@ -805,6 +850,7 @@ export const handleMatchPostGame = async ({
         switchMainView("dashboard");
         renderApp();
         resolve();
+        national?.onConfirm?.();
       };
     });
   };

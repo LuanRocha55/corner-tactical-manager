@@ -361,22 +361,39 @@ function patchDom() {
     };
     return append(ch);
   };
-  // Placar e narração do painel do técnico (ids criados por innerHTML).
-  const byId = document.getElementById;
-  const extra = {};
-  document.getElementById = (id) => byId(id) || (/^coach(Log|Score)El$/.test(id) ? (extra[id] ||= document.createElement("div")) : null);
+}
+
+/** Joga a partida da seleção inteira e aperta "Finalizar e Salvar". */
+async function playNational(sim, nm, win, intlData) {
+  const national = await nm.buildNationalMatch(win, intlData, appCore.squad);
+  const game = await sim.openMatchSimulation({ national, seed: national.seed, fastDelays: true });
+  for (let i = 0; i < 130 && !game.getSnapshot().isMatchEnded; i++) await game.stepMinute();
+  const snap = game.getSnapshot();
+  await document.getElementById("startSimBtn").onclick();
+  return { national, snap, game };
 }
 
 test("tela: espectador e técnico de seleção jogam uma etapa por dia e fecham uma vez", async () => {
   patchDom();
   const sim = await import("../script/simulation/simCore.js");
+  const nm = await import("../script/international/nationalMatch.js");
   for (const nationalTeam of [null, "BRA"]) {
     const { iso: start } = firstFifaDay("2026-01-01", "short");
     await setup({ currentDate: start, matchDate: start, lastProcessedDate: start, nationalTeam });
-    const simRe = nationalTeam ? /Comandar Seleção/ : /Simular Confrontos/;
-    await sim.openMatchSimulation();
-    let ov = document.body._children[0];
-    await findBtn(ov, simRe).onclick();
+    // Espectador simula na tela da etapa; técnico joga a partida e vê os outros jogos nela.
+    const playStep = async (step) => {
+      await sim.openMatchSimulation();
+      if (!nationalTeam) {
+        await findBtn(document.body._children[0], /Simular Confrontos/).onclick();
+        return document.body._children[0];
+      }
+      assert.equal(document.body._children.length, 0, "a sua seleção joga: pré-jogo do clube, sem a tela da etapa");
+      const intlData = await Storage.getInternationalData();
+      await playNational(sim, nm, intlData.fifaWindow, intlData);
+      await sim.openFIFAMatchSimulation(intlData.fifaWindow.event, null, { resultsStep: step });
+      return document.body._children[0];
+    };
+    let ov = await playStep(0);
     const next = findBtn(ov, /Próxima etapa em/);
     assert.ok(next, "etapa 1 termina no dia; a próxima é outro dia");
     await next.onclick();
@@ -385,10 +402,8 @@ test("tela: espectador e técnico de seleção jogam uma etapa por dia e fecham 
     assert.equal(c1.currentDate, start);
     assert.equal(c1.matchDate, addDays(start, 3));
     // Jogar antes do dia da etapa leva o dia até ela (como no jogo do clube).
-    await sim.openMatchSimulation();
-    ov = document.body._children[0];
+    ov = await playStep(1);
     assert.equal((await Storage.getCoachInfo()).currentDate, addDays(start, 3));
-    await findBtn(ov, simRe).onclick();
     await findBtn(ov, /Concluir/).onclick();
     const c2 = await Storage.getCoachInfo();
     assert.equal(c2.fifaWindow, undefined);
@@ -449,4 +464,150 @@ test("app fechado no meio do fechamento: a Data FIFA não é recriada nem jogada
   assert.equal(again.win, null, "não cria outra janela");
   assert.equal((await Storage.getInternationalData()).fifaWindow.start, start);
   assert.equal((await Storage.getCoachInfo()).matchDate, win.end, "o clube volta a jogar no fim da janela");
+});
+
+test("partida da seleção: o placar jogado entra na etapa e o clube não muda", async () => {
+  const sim = await import("../script/simulation/simCore.js");
+  const nm = await import("../script/international/nationalMatch.js");
+  const { iso: start, ev } = firstFifaDay("2026-01-01", "short");
+  await setup({ currentDate: start, matchDate: start, lastProcessedDate: start, nationalTeam: "BRA" });
+  const { win, intlData } = await fw.ensureFifaWindow(await Storage.getCoachInfo(), ev);
+  const clubBefore = reload(appCore.squad);
+  const budget = (await Storage.getCoachInfo()).budget;
+  const infoBefore = reload(appCore.matchInfo);
+
+  const { national, snap, game } = await playNational(sim, nm, win, intlData);
+  assert.equal(national.squad.length, 23);
+  assert.equal(new Set(national.squad.map((p) => p.id)).size, 23, "ids sem repetição");
+  assert.equal(national.squad.filter((p) => p.status === "titular").length, 11);
+
+  const after = await Storage.getInternationalData();
+  assert.equal(after.fifaWindow.step, 1);
+  const m = fw.stepMatches(after.fifaWindow.plan, 0).find((x) => [x.homeCode, x.awayCode].includes("BRA"));
+  const mine = m.homeCode === "BRA" ? [m.score.homeScore, m.score.awayScore] : [m.score.awayScore, m.score.homeScore];
+  assert.deepEqual(mine, [snap.homeScore, snap.awayScore], "home do motor é a seleção do usuário, mesmo visitante");
+  assert.equal(m.score.homeGoals.length, m.score.homeScore);
+  assert.equal(after.fifaWindow.coachResults[0].userScore, snap.homeScore);
+  assert.ok(fw.stepMatches(after.fifaWindow.plan, 0).every((x) => x.played), "os outros jogos da etapa também");
+
+  assert.deepEqual(reload(appCore.squad), clubBefore, "elenco do clube intacto");
+  assert.deepEqual(reload(appCore.matchInfo), infoBefore, "dados da partida do clube intactos");
+  const coach = await Storage.getCoachInfo();
+  assert.deepEqual([coach.budget, coach.currentDate, coach.matchDate], [budget, start, addDays(start, 3)]);
+
+  // Gravar de novo a mesma partida não joga a etapa seguinte.
+  await nm.saveNationalResult(national, { userScore: 9, oppScore: 0 });
+  assert.equal((await Storage.getInternationalData()).fifaWindow.step, 1);
+  await assert.rejects(nm.saveNationalResult({ ...national, saved: null }, { userScore: 9, oppScore: 0 }), /já foi registrada/);
+  game.stop();
+});
+
+test("partida da seleção: pênaltis no mata-mata e mando trocado chegam certos na janela", async () => {
+  const nm = await import("../script/international/nationalMatch.js");
+  for (const side of ["homeCode", "awayCode"]) {
+    const { iso: start, ev } = firstFifaDay("2026-01-01", "tournament");
+    await setup({ currentDate: start, matchDate: start, lastProcessedDate: start });
+    const { win, intlData } = await fw.ensureFifaWindow(await Storage.getCoachInfo(), ev);
+    const match = fw.stepMatches(win.plan, 0)[0];
+    win.userNatCode = match[side];
+    await Storage.saveInternationalData(intlData);
+    const ctx = await nm.buildNationalMatch(win, intlData, appCore.squad);
+    assert.equal(ctx.allowPenalties, true);
+    const out = await nm.saveNationalResult(ctx, {
+      userScore: 1, oppScore: 1, penalties: { home: 5, away: 4 },
+      userGoals: [{ name: "Fulano", label: "45+2'" }], oppGoals: [{ name: "Beltrano", label: "80'" }],
+    });
+    assert.equal(out.winnerCode, match[side], "quem venceu nos pênaltis passa");
+    const saved = fw.stepMatches((await Storage.getInternationalData()).fifaWindow.plan, 0)[0];
+    const [mine, theirs] = side === "homeCode" ? ["home", "away"] : ["away", "home"];
+    assert.deepEqual([saved.score.penalties[mine], saved.score.penalties[theirs]], [5, 4]);
+    assert.deepEqual(saved.score[`${mine}Goals`], [{ scorer: "Fulano", min: 45 }]);
+    const next = fw.stepMatches((await Storage.getInternationalData()).fifaWindow.plan, 1);
+    assert.ok(next.some((x) => [x.homeCode, x.awayCode].includes(match[side])));
+  }
+});
+
+test("Salvar tática na seleção: vale na próxima partida e não mexe na tática do clube", async () => {
+  const nm = await import("../script/international/nationalMatch.js");
+  const { iso: start, ev } = firstFifaDay("2026-01-01", "short");
+  await setup({ currentDate: start, matchDate: start, lastProcessedDate: start, nationalTeam: "BRA" });
+  const { win, intlData } = await fw.ensureFifaWindow(await Storage.getCoachInfo(), ev);
+  const ctx = await nm.buildNationalMatch(win, intlData, appCore.squad);
+  const starters = ctx.squad.filter((p) => p.status === "titular");
+  const outfield = starters.find((p) => p.aptitude[0] !== "GOL");
+  const bench = ctx.squad.find((p) => p.status === "reserva" && p.aptitude[0] === outfield.aptitude[0]) || ctx.squad.find((p) => p.status === "reserva" && p.aptitude[0] !== "GOL");
+  const ids = starters.map((p) => (p === outfield ? bench.id : p.id));
+  await nm.saveNationalTactic(ctx, "4-4-2", ids);
+  const again = await nm.buildNationalMatch(win, await Storage.getInternationalData(), appCore.squad);
+  assert.equal(again.formation, "4-4-2");
+  assert.deepEqual(again.squad.filter((p) => p.status === "titular").map((p) => p.id).sort(), [...ids].sort());
+  assert.equal(await Storage.getCurrentFormation(), "4-3-3", "a do clube fica como estava");
+});
+
+test("partida da seleção: a Prancheta do clube não entra no jogo da seleção", async () => {
+  const sim = await import("../script/simulation/simCore.js");
+  const nm = await import("../script/international/nationalMatch.js");
+  const { getTacticalPositions } = await import("../script/simulation/simTactics.js");
+  const original = appCore.formations["4-3-3"];
+  const scores = [];
+  try {
+    for (const dragged of [false, true]) {
+      const { iso: start, ev } = firstFifaDay("2026-01-01", "short");
+      await setup({ currentDate: start, matchDate: start, lastProcessedDate: start, nationalTeam: "BRA" });
+      const slots = getTacticalPositions("4-3-3").map((s) => ({ t: s.y, l: s.x }));
+      // Clube com os três da frente recuados para a zaga.
+      if (dragged) slots.slice(-3).forEach((s) => { s.t = 75; });
+      appCore.formations["4-3-3"] = slots;
+      const { win, intlData } = await fw.ensureFifaWindow(await Storage.getCoachInfo(), ev);
+      const { snap, game } = await playNational(sim, nm, win, intlData);
+      scores.push(JSON.stringify(snap));
+      game.stop();
+    }
+  } finally {
+    if (original) appCore.formations["4-3-3"] = original;
+    else delete appCore.formations["4-3-3"];
+  }
+  assert.equal(scores[1], scores[0], "mesmo jogo com a Prancheta arrastada ou não");
+});
+
+test("partida da seleção: etapa gravada com falha no coach não prende o pós-jogo", async () => {
+  const nm = await import("../script/international/nationalMatch.js");
+  const { iso: start, ev } = firstFifaDay("2026-01-01", "short");
+  await setup({ currentDate: start, matchDate: start, lastProcessedDate: start, nationalTeam: "BRA" });
+  const { win, intlData } = await fw.ensureFifaWindow(await Storage.getCoachInfo(), ev);
+  const ctx = await nm.buildNationalMatch(win, intlData, appCore.squad);
+  const save = Storage.saveCoachInfo;
+  Storage.saveCoachInfo = async () => { throw new Error("disco cheio"); };
+  try {
+    await assert.rejects(nm.saveNationalResult(ctx, { userScore: 2, oppScore: 1 }), /disco cheio/);
+  } finally {
+    Storage.saveCoachInfo = save;
+  }
+  const out = await nm.saveNationalResult(ctx, { userScore: 2, oppScore: 1 });
+  assert.equal(out.winnerCode, "BRA");
+  const after = (await Storage.getInternationalData()).fifaWindow;
+  assert.equal(after.step, 1, "a etapa não é jogada de novo");
+  assert.equal(after.coachResults.length, 1);
+  assert.equal((await Storage.getCoachInfo()).matchDate, addDays(start, 3));
+});
+
+test("disputa de pênaltis: usuário visitante aparece à direita no placar", async (t) => {
+  const { startPenaltyShootout } = await import("../script/match/penalties.js");
+  const { createRNG } = await import("../script/core/rng.js");
+  const realTimeout = globalThis.setTimeout;
+  t.after(() => { globalThis.setTimeout = realTimeout; });
+  globalThis.setTimeout = (fn) => realTimeout(fn, 0);
+  const shoot = (isUserHome) => new Promise((resolve) => {
+    const scoreEl = { innerText: "" };
+    startPenaltyShootout({
+      homeActivePlayers: [], awayActivePlayers: [], matchInfo: { home: "Eu" }, currentOpponentName: "Rival",
+      homeScore: 1, awayScore: 1, isActive: () => true, addLog() {}, delay: async () => {}, playSound() {},
+      scoreEl, isUserHome, rng: createRNG("pens"), onComplete: (r) => resolve([scoreEl.innerText, r]),
+    });
+  });
+  const [home, r] = await shoot(true);
+  assert.equal(home, `1 (${r.home}) x (${r.away}) 1`);
+  const [away, r2] = await shoot(false);
+  assert.deepEqual(r2, r, "mesmo resultado");
+  assert.equal(away, `1 (${r.away}) x (${r.home}) 1`);
 });

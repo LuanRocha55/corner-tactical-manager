@@ -44,6 +44,7 @@ import {
   getOrInitInternationalData,
   generateConfederationMatchday,
   simulateNationalMatch,
+  recordNationalMatch,
   generateNationalJobOffers,
 } from "./internationalEngine.js";
 
@@ -340,9 +341,10 @@ export async function ensureFifaWindow(coach, fifaEvent = null) {
 /**
  * Simula a etapa atual (só ela) e registra os resultados no estado da janela.
  * Não grava (ver playFifaStep). Devolve { step, title, results, userMatch,
- * userResult } ou null se não há etapa a jogar.
+ * userResult } ou null se não há etapa a jogar. played: placar do jogo que o
+ * usuário comandou na partida (nationalMatch.js); sem ele, o jogo é simulado.
  */
-export async function runFifaStep(win, intlData, userSquad = squad) {
+export async function runFifaStep(win, intlData, userSquad = squad, played = null) {
   const n = stepCount(win?.plan);
   if (!win || win.closed || win.step >= n) return null;
   const step = win.step;
@@ -355,6 +357,10 @@ export async function runFifaStep(win, intlData, userSquad = squad) {
 
   const results = [];
   for (const m of matches) {
+    if (played && m === userMatch) {
+      results.push({ m, res: recordNationalMatch(m.homeCode, m.awayCode, intlData, played) });
+      continue;
+    }
     const res = await simulateNationalMatch(m.homeCode, m.awayCode, userSquad, intlData, {
       isFemale: win.isFemale,
       allowPenalties: win.isTournament,
@@ -393,6 +399,7 @@ export async function runFifaStep(win, intlData, userSquad = squad) {
       home: res.homeName,
       away: res.awayName,
       oppTeam: isHome ? res.awayName : res.homeName,
+      isHome,
       userScore: myG,
       oppScore: oppG,
       score: `${myG} x ${oppG}`,
@@ -408,14 +415,14 @@ export async function runFifaStep(win, intlData, userSquad = squad) {
 }
 
 /** Simula a etapa e grava janela (com o ranking) e coach. */
-export async function playFifaStep(win, intlData, userSquad = squad) {
+export async function playFifaStep(win, intlData, userSquad = squad, played = null) {
   // Falha ao gravar: volta a janela e o ranking ao estado de antes, para o
   // "Tente de novo" repetir a mesma etapa em vez de simular a seguinte.
   const snapWin = JSON.stringify(win);
   const snapIntl = JSON.stringify(intlData);
   let out;
   try {
-    out = await runFifaStep(win, intlData, userSquad);
+    out = await runFifaStep(win, intlData, userSquad, played);
     if (!out) return null;
     await Storage.saveInternationalData(intlData);
   } catch (err) {
@@ -554,6 +561,7 @@ async function closeWindowOnce(win, intlData, userSquad) {
         home: cr.home,
         away: cr.away,
         oppTeam: cr.oppTeam,
+        isHome: cr.isHome,
         userScore: cr.userScore,
         oppScore: cr.oppScore,
         score: cr.score,
