@@ -373,7 +373,7 @@
         "ZD",
         "ZE"
       ],
-      "age": 28,
+      "age": 29,
       "foot": "Destro",
       "captain": false,
       "nationality": "Denmark",
@@ -1320,7 +1320,7 @@
       "name": "Reuell Walters",
       "ovr": 64,
       "rating": 64,
-      "marketValue": 4284818,
+      "marketValue": 3481414,
       "status": "reserva",
       "aptitude": [
         "LD",
@@ -1328,7 +1328,7 @@
         "ZD",
         "MD"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Destro",
       "captain": false,
       "nationality": "England",

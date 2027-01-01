@@ -256,14 +256,14 @@
       "name": "Georgios Masouras",
       "ovr": 73,
       "rating": 73,
-      "marketValue": 6298558,
+      "marketValue": 5353774,
       "status": "titular",
       "aptitude": [
         "CA",
         "PD",
         "MD"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Destro",
       "captain": false,
       "nationality": "Greece",
@@ -1161,7 +1161,7 @@
         "LE",
         "MD"
       ],
-      "age": 27,
+      "age": 28,
       "foot": "Destro",
       "captain": false,
       "nationality": "Saudi Arabia",

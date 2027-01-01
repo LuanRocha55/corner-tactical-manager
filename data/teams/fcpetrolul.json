@@ -440,13 +440,13 @@
       "name": "Alexandru Mateiu",
       "ovr": 65,
       "rating": 65,
-      "marketValue": 1184784,
+      "marketValue": 740490,
       "status": "titular",
       "aptitude": [
         "VOL",
         "MC"
       ],
-      "age": 36,
+      "age": 37,
       "foot": "Destro",
       "captain": false,
       "nationality": "Romania",
@@ -1508,7 +1508,7 @@
       "aptitude": [
         "CA"
       ],
-      "age": 23,
+      "age": 24,
       "foot": "Destro",
       "captain": false,
       "nationality": "Romania",

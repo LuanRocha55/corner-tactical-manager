@@ -683,7 +683,7 @@
       "aptitude": [
         "CA"
       ],
-      "age": 30,
+      "age": 31,
       "foot": "Destro",
       "captain": false,
       "nationality": "Argentina",
@@ -802,7 +802,7 @@
         "VOL",
         "MEI"
       ],
-      "age": 29,
+      "age": 30,
       "foot": "Destro",
       "captain": false,
       "nationality": "Chile",
@@ -1033,6 +1033,66 @@
     {
       "id": 18,
       "number": 21,
+      "name": "Ignacio Maestro Puch",
+      "ovr": 68,
+      "rating": 68,
+      "marketValue": 5162901,
+      "status": "reserva",
+      "aptitude": [
+        "CA",
+        "PD",
+        "MD"
+      ],
+      "age": 23,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 75,
+        "fin": 67,
+        "pas": 52,
+        "dri": 65,
+        "def": 23,
+        "fis": 65,
+        "sta": 53
+      },
+      "detailedStats": {
+        "acceleration": 76,
+        "sprintSpeed": 75,
+        "positioning": 67,
+        "finishing": 67,
+        "shotPower": 70,
+        "longShots": 65,
+        "volleys": 60,
+        "penalties": 62,
+        "vision": 55,
+        "crossing": 42,
+        "freeKickAccuracy": 46,
+        "shortPassing": 61,
+        "longPassing": 44,
+        "curve": 52,
+        "agility": 69,
+        "balance": 67,
+        "reactions": 64,
+        "ballControl": 66,
+        "composure": 57,
+        "interceptions": 18,
+        "headingAccuracy": 69,
+        "defAwareness": 13,
+        "standingTackle": 22,
+        "slidingTackle": 20,
+        "jumping": 83,
+        "strength": 76,
+        "aggression": 49,
+        "stamina": 53
+      }
+    },
+    {
+      "id": 19,
+      "number": 22,
       "name": "Sebastián Valdéz",
       "ovr": 68,
       "rating": 68,
@@ -1090,8 +1150,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 22,
+      "id": 20,
+      "number": 24,
       "name": "Rodrigo Fernández",
       "ovr": 66,
       "rating": 66,
@@ -1149,7 +1209,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "number": 12,
       "name": "Joaquín Blázquez",
       "ovr": 65,
@@ -1207,8 +1267,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 24,
+      "id": 22,
+      "number": 26,
       "name": "Lucas Lavagnino",
       "ovr": 64,
       "rating": 64,
@@ -1265,7 +1325,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "number": 30,
       "name": "Tomás Parmo",
       "ovr": 64,
@@ -1324,7 +1384,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "number": 7,
       "name": "Diego Tarzia",
       "ovr": 64,
@@ -1383,8 +1443,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 26,
+      "id": 25,
+      "number": 27,
       "name": "Lautaro Millán",
       "ovr": 63,
       "rating": 63,
@@ -1443,8 +1503,67 @@
       }
     },
     {
-      "id": 25,
-      "number": 27,
+      "id": 26,
+      "number": 28,
+      "name": "Santiago Salle",
+      "ovr": 62,
+      "rating": 62,
+      "marketValue": 2832252,
+      "status": "reserva",
+      "aptitude": [
+        "LD",
+        "MD"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 64,
+        "fin": 53,
+        "pas": 60,
+        "dri": 65,
+        "def": 58,
+        "fis": 65,
+        "sta": 53
+      },
+      "detailedStats": {
+        "acceleration": 60,
+        "sprintSpeed": 67,
+        "positioning": 61,
+        "finishing": 50,
+        "shotPower": 65,
+        "longShots": 47,
+        "volleys": 47,
+        "penalties": 51,
+        "vision": 58,
+        "crossing": 64,
+        "freeKickAccuracy": 46,
+        "shortPassing": 64,
+        "longPassing": 54,
+        "curve": 61,
+        "agility": 59,
+        "balance": 48,
+        "reactions": 65,
+        "ballControl": 60,
+        "composure": 58,
+        "interceptions": 56,
+        "headingAccuracy": 62,
+        "defAwareness": 56,
+        "standingTackle": 60,
+        "slidingTackle": 61,
+        "jumping": 71,
+        "strength": 72,
+        "aggression": 61,
+        "stamina": 53
+      }
+    },
+    {
+      "id": 27,
+      "number": 29,
       "name": "Mateo Morro",
       "ovr": 61,
       "rating": 61,
@@ -1501,7 +1620,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 28,
       "number": 17,
       "name": "Enzo Taborda",
       "ovr": 60,
@@ -1560,8 +1679,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 28,
+      "id": 29,
+      "number": 31,
       "name": "Jonathan de Irastorza",
       "ovr": 58,
       "rating": 58,

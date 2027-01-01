@@ -136,13 +136,13 @@
       "name": "Mikkel Rygaard",
       "ovr": 71,
       "rating": 71,
-      "marketValue": 2891908,
+      "marketValue": 2103206,
       "status": "titular",
       "aptitude": [
         "MEI",
         "MC"
       ],
-      "age": 35,
+      "age": 36,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Denmark",
@@ -325,7 +325,7 @@
         "LE",
         "MD"
       ],
-      "age": 29,
+      "age": 30,
       "foot": "Destro",
       "captain": false,
       "nationality": "Norway",
@@ -1092,12 +1092,12 @@
       "name": "Oscar Jansson",
       "ovr": 64,
       "rating": 64,
-      "marketValue": 1472906,
+      "marketValue": 1071204,
       "status": "reserva",
       "aptitude": [
         "GOL"
       ],
-      "age": 35,
+      "age": 36,
       "foot": "Destro",
       "captain": false,
       "nationality": "Sweden",

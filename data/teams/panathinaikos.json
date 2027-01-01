@@ -793,7 +793,7 @@
         "ME",
         "PD"
       ],
-      "age": 24,
+      "age": 25,
       "foot": "Destro",
       "captain": false,
       "nationality": "Uruguay",
@@ -1264,14 +1264,14 @@
       "name": "Giannis Kotsiras",
       "ovr": 71,
       "rating": 71,
-      "marketValue": 4469312,
+      "marketValue": 3680610,
       "status": "reserva",
       "aptitude": [
         "LD",
         "VOL",
         "MD"
       ],
-      "age": 33,
+      "age": 34,
       "foot": "Destro",
       "captain": false,
       "nationality": "Greece",

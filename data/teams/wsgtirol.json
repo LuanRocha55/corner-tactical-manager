@@ -1448,7 +1448,7 @@
         "ZD",
         "ZE"
       ],
-      "age": 19,
+      "age": 20,
       "foot": "Destro",
       "captain": false,
       "nationality": "Austria",
@@ -1559,13 +1559,13 @@
       "name": "Yannick Vötter",
       "ovr": 55,
       "rating": 55,
-      "marketValue": 1600000,
+      "marketValue": 1300000,
       "status": "reserva",
       "aptitude": [
         "CA",
         "PE"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Destro",
       "captain": false,
       "nationality": "Austria",

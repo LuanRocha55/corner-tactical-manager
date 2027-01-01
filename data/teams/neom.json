@@ -252,13 +252,13 @@
       "name": "Abdoulaye Doucouré",
       "ovr": 74,
       "rating": 74,
-      "marketValue": 5848811,
+      "marketValue": 4816668,
       "status": "titular",
       "aptitude": [
         "MEI",
         "MC"
       ],
-      "age": 33,
+      "age": 34,
       "foot": "Destro",
       "captain": false,
       "nationality": "Mali",
@@ -559,7 +559,7 @@
         "MC",
         "MD"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Destro",
       "captain": false,
       "nationality": "Saudi Arabia",
@@ -974,7 +974,7 @@
         "LE",
         "ME"
       ],
-      "age": 24,
+      "age": 25,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Saudi Arabia",
@@ -1034,7 +1034,7 @@
         "LD",
         "PD"
       ],
-      "age": 29,
+      "age": 30,
       "foot": "Destro",
       "captain": false,
       "nationality": "Saudi Arabia",

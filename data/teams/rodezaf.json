@@ -73,12 +73,12 @@
       "name": "Alexis Trouillet",
       "ovr": 68,
       "rating": 68,
-      "marketValue": 5162901,
+      "marketValue": 3971462,
       "status": "titular",
       "aptitude": [
         "MC"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "France",
@@ -611,7 +611,7 @@
         "LE",
         "ME"
       ],
-      "age": 27,
+      "age": 28,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "France",

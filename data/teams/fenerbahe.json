@@ -451,7 +451,7 @@
       "aptitude": [
         "CA"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Colombia",
@@ -1299,7 +1299,7 @@
       "name": "Levent Mercan",
       "ovr": 71,
       "rating": 71,
-      "marketValue": 6835419,
+      "marketValue": 5258015,
       "status": "reserva",
       "aptitude": [
         "LE",
@@ -1308,7 +1308,7 @@
         "ZD",
         "ME"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Turkey",
@@ -1428,7 +1428,7 @@
         "CA",
         "MEI"
       ],
-      "age": 23,
+      "age": 24,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Mali",

@@ -138,14 +138,14 @@
       "name": "Jesse Lingard",
       "ovr": 74,
       "rating": 74,
-      "marketValue": 5848811,
+      "marketValue": 4816668,
       "status": "titular",
       "aptitude": [
         "MEI",
         "CA",
         "MC"
       ],
-      "age": 33,
+      "age": 34,
       "foot": "Destro",
       "captain": false,
       "nationality": "England",
@@ -1235,7 +1235,7 @@
         "ZD",
         "ZE"
       ],
-      "age": 28,
+      "age": 29,
       "foot": "Destro",
       "captain": false,
       "nationality": "Korea Republic",

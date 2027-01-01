@@ -12,14 +12,14 @@
       "name": "Craig Goodwin",
       "ovr": 73,
       "rating": 73,
-      "marketValue": 4408990,
+      "marketValue": 3464207,
       "status": "titular",
       "aptitude": [
         "ME",
         "MD",
         "PE"
       ],
-      "age": 34,
+      "age": 35,
       "foot": "Canhoto",
       "captain": true,
       "nationality": "Australia",
@@ -201,7 +201,7 @@
         "MC",
         "MEI"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Australia",

@@ -141,7 +141,7 @@
         "LE",
         "ME"
       ],
-      "age": 28,
+      "age": 29,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Spain",
@@ -558,7 +558,7 @@
       "name": "Mory Gbane",
       "ovr": 70,
       "rating": 70,
-      "marketValue": 6233373,
+      "marketValue": 4794902,
       "status": "titular",
       "aptitude": [
         "VOL",
@@ -566,7 +566,7 @@
         "ZE",
         "ZD"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Côte d'Ivoire",
@@ -803,7 +803,7 @@
       "aptitude": [
         "GOL"
       ],
-      "age": 20,
+      "age": 21,
       "foot": "Destro",
       "captain": false,
       "nationality": "France",

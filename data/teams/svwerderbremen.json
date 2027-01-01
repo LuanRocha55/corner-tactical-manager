@@ -12,12 +12,12 @@
       "name": "Victor Boniface",
       "ovr": 81,
       "rating": 81,
-      "marketValue": 16096761,
+      "marketValue": 12382124,
       "status": "titular",
       "aptitude": [
         "CA"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": true,
       "nationality": "Nigeria",
@@ -799,13 +799,13 @@
       "name": "Leonardo Bittencourt",
       "ovr": 73,
       "rating": 73,
-      "marketValue": 6298558,
+      "marketValue": 5353774,
       "status": "reserva",
       "aptitude": [
         "MEI",
         "MC"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Destro",
       "captain": false,
       "nationality": "Germany",

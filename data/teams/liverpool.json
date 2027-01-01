@@ -337,7 +337,7 @@
         "MC",
         "VOL"
       ],
-      "age": 27,
+      "age": 28,
       "foot": "Destro",
       "captain": false,
       "nationality": "Argentina",
@@ -699,14 +699,14 @@
       "name": "Jeremie Frimpong",
       "ovr": 83,
       "rating": 83,
-      "marketValue": 18862249,
+      "marketValue": 14509422,
       "status": "titular",
       "aptitude": [
         "LD",
         "MD",
         "PD"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Holland",
@@ -1375,7 +1375,7 @@
         "ZD",
         "ZE"
       ],
-      "age": 19,
+      "age": 20,
       "foot": "Destro",
       "captain": false,
       "nationality": "Italy",

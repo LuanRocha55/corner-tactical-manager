@@ -665,14 +665,14 @@
       "name": "Patrick",
       "ovr": 62,
       "rating": 62,
-      "marketValue": 2178655,
+      "marketValue": 1851857,
       "status": "titular",
       "aptitude": [
         "CA",
         "ME",
         "PE"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Destro",
       "captain": false,
       "nationality": "Cape Verde Islands",
@@ -904,13 +904,13 @@
       "name": "Andrei Rus",
       "ovr": 58,
       "rating": 58,
-      "marketValue": 1835980,
+      "marketValue": 1412292,
       "status": "reserva",
       "aptitude": [
         "LD",
         "MD"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Romania",
@@ -1206,7 +1206,7 @@
         "MEI",
         "MD"
       ],
-      "age": 18,
+      "age": 19,
       "foot": "Destro",
       "captain": false,
       "nationality": "Romania",

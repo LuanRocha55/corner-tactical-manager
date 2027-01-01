@@ -79,7 +79,7 @@
         "MEI",
         "MC"
       ],
-      "age": 26,
+      "age": 27,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Chile",
@@ -1144,13 +1144,13 @@
       "name": "Kevin Contreras",
       "ovr": 59,
       "rating": 59,
-      "marketValue": 2525228,
+      "marketValue": 2051748,
       "status": "reserva",
       "aptitude": [
         "LD",
         "MD"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Destro",
       "captain": false,
       "nationality": "Chile",

@@ -797,7 +797,7 @@
         "MC",
         "VOL"
       ],
-      "age": 24,
+      "age": 25,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Japan",
@@ -910,12 +910,12 @@
       "name": "Jo Coppens",
       "ovr": 62,
       "rating": 62,
-      "marketValue": 1198260,
+      "marketValue": 871462,
       "status": "reserva",
       "aptitude": [
         "GOL"
       ],
-      "age": 35,
+      "age": 36,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Belgium",

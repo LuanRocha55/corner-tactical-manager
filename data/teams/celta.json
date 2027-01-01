@@ -196,14 +196,14 @@
       "name": "Marcos Alonso",
       "ovr": 79,
       "rating": 79,
-      "marketValue": 5788703,
+      "marketValue": 4209966,
       "status": "titular",
       "aptitude": [
         "ZE",
         "ZD",
         "LE"
       ],
-      "age": 35,
+      "age": 36,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Spain",
@@ -1214,7 +1214,7 @@
         "MC",
         "VOL"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Destro",
       "captain": false,
       "nationality": "Spain",

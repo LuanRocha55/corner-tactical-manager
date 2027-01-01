@@ -74,14 +74,14 @@
       "name": "Bradley Dack",
       "ovr": 65,
       "rating": 65,
-      "marketValue": 2961961,
+      "marketValue": 2517667,
       "status": "titular",
       "aptitude": [
         "MEI",
         "MC",
         "MD"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Destro",
       "captain": false,
       "nationality": "England",
@@ -864,7 +864,7 @@
       "aptitude": [
         "GOL"
       ],
-      "age": 42,
+      "age": 43,
       "foot": "Destro",
       "captain": false,
       "nationality": "England",

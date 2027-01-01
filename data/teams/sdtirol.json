@@ -74,14 +74,14 @@
       "name": "Salvatore Molina",
       "ovr": 70,
       "rating": 70,
-      "marketValue": 3356432,
+      "marketValue": 2637196,
       "status": "titular",
       "aptitude": [
         "LD",
         "MD",
         "PD"
       ],
-      "age": 34,
+      "age": 35,
       "foot": "Destro",
       "captain": false,
       "nationality": "Italy",
@@ -1146,7 +1146,7 @@
         "LE",
         "ME"
       ],
-      "age": 24,
+      "age": 25,
       "foot": "Destro",
       "captain": false,
       "nationality": "Italy",

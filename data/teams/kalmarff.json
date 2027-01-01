@@ -65,67 +65,6 @@
         "aggression": 66,
         "stamina": 80
       }
-    },
-    {
-      "id": 2,
-      "number": 11,
-      "name": "Noah Shamoun",
-      "ovr": 63,
-      "rating": 63,
-      "marketValue": 3142675,
-      "status": "titular",
-      "aptitude": [
-        "ME",
-        "MD",
-        "MC",
-        "PE"
-      ],
-      "age": 24,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Syria",
-      "playstyles": [
-        "Technical"
-      ],
-      "stats": {
-        "vel": 75,
-        "fin": 55,
-        "pas": 58,
-        "dri": 67,
-        "def": 38,
-        "fis": 46,
-        "sta": 62
-      },
-      "detailedStats": {
-        "acceleration": 77,
-        "sprintSpeed": 73,
-        "positioning": 52,
-        "finishing": 57,
-        "shotPower": 56,
-        "longShots": 57,
-        "volleys": 46,
-        "penalties": 46,
-        "vision": 60,
-        "crossing": 49,
-        "freeKickAccuracy": 47,
-        "shortPassing": 63,
-        "longPassing": 61,
-        "curve": 45,
-        "agility": 78,
-        "balance": 83,
-        "reactions": 56,
-        "ballControl": 66,
-        "composure": 61,
-        "interceptions": 32,
-        "headingAccuracy": 45,
-        "defAwareness": 33,
-        "standingTackle": 42,
-        "slidingTackle": 43,
-        "jumping": 48,
-        "strength": 34,
-        "aggression": 55,
-        "stamina": 62
-      }
     }
   ]
 }

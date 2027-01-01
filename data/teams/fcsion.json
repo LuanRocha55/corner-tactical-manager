@@ -134,14 +134,14 @@
       "name": "Ilyas Chouaref",
       "ovr": 69,
       "rating": 69,
-      "marketValue": 5676818,
+      "marketValue": 4366783,
       "status": "titular",
       "aptitude": [
         "CA",
         "MEI",
         "ME"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Malta",
@@ -199,7 +199,7 @@
       "aptitude": [
         "GOL"
       ],
-      "age": 27,
+      "age": 28,
       "foot": "Destro",
       "captain": false,
       "nationality": "Switzerland",
@@ -977,7 +977,7 @@
         "VOL",
         "MC"
       ],
-      "age": 27,
+      "age": 28,
       "foot": "Destro",
       "captain": false,
       "nationality": "France",
@@ -1217,7 +1217,7 @@
         "PE",
         "MD"
       ],
-      "age": 23,
+      "age": 24,
       "foot": "Destro",
       "captain": false,
       "nationality": "Kosovo",

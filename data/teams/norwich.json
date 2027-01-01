@@ -133,7 +133,7 @@
       "name": "Jeffrey Schlupp",
       "ovr": 73,
       "rating": 73,
-      "marketValue": 5353774,
+      "marketValue": 4408990,
       "status": "titular",
       "aptitude": [
         "LE",
@@ -141,7 +141,7 @@
         "ME",
         "PE"
       ],
-      "age": 33,
+      "age": 34,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Ghana",
@@ -559,13 +559,13 @@
       "name": "Shane Duffy",
       "ovr": 71,
       "rating": 71,
-      "marketValue": 3680610,
+      "marketValue": 2891908,
       "status": "titular",
       "aptitude": [
         "ZD",
         "ZE"
       ],
-      "age": 34,
+      "age": 35,
       "foot": "Destro",
       "captain": false,
       "nationality": "Republic of Ireland",
@@ -803,7 +803,7 @@
         "MEI",
         "PD"
       ],
-      "age": 23,
+      "age": 24,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Ghana",
@@ -923,7 +923,7 @@
         "MC",
         "VOL"
       ],
-      "age": 23,
+      "age": 24,
       "foot": "Destro",
       "captain": false,
       "nationality": "England",
@@ -983,7 +983,7 @@
         "PD",
         "MD"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Croatia",

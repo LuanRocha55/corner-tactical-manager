@@ -135,14 +135,14 @@
       "name": "Maxim De Cuyper",
       "ovr": 80,
       "rating": 80,
-      "marketValue": 14848097,
+      "marketValue": 11421613,
       "status": "titular",
       "aptitude": [
         "LE",
         "LD",
         "ME"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Belgium",
@@ -1109,7 +1109,7 @@
         "ZD",
         "ZE"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Destro",
       "captain": false,
       "nationality": "Italy",

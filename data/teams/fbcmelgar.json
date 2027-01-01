@@ -190,12 +190,12 @@
       "name": "Bernardo Cuesta",
       "ovr": 72,
       "rating": 72,
-      "marketValue": 1439606,
+      "marketValue": 575843,
       "status": "titular",
       "aptitude": [
         "CA"
       ],
-      "age": 37,
+      "age": 38,
       "foot": "Destro",
       "captain": false,
       "nationality": "Argentina",
@@ -803,7 +803,7 @@
         "VOL",
         "MEI"
       ],
-      "age": 30,
+      "age": 31,
       "foot": "Destro",
       "captain": false,
       "nationality": "Peru",

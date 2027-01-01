@@ -494,13 +494,13 @@
       "name": "Olly Casey",
       "ovr": 67,
       "rating": 67,
-      "marketValue": 4688912,
+      "marketValue": 3606855,
       "status": "titular",
       "aptitude": [
         "ZD",
         "ZE"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "England",
@@ -1273,7 +1273,7 @@
         "MEI",
         "MC"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Destro",
       "captain": false,
       "nationality": "Northern Ireland",

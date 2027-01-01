@@ -735,7 +735,7 @@
       "aptitude": [
         "CA"
       ],
-      "age": 30,
+      "age": 31,
       "foot": "Destro",
       "captain": false,
       "nationality": "Paraguay",
@@ -1024,14 +1024,14 @@
       "name": "Ignacio Russo",
       "ovr": 67,
       "rating": 67,
-      "marketValue": 4688912,
+      "marketValue": 3606855,
       "status": "reserva",
       "aptitude": [
         "CA",
         "MEI",
         "MC"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Argentina",
@@ -1617,6 +1617,66 @@
     {
       "id": 28,
       "number": 32,
+      "name": "Tomás Lecanda",
+      "ovr": 64,
+      "rating": 64,
+      "marketValue": 3481414,
+      "status": "reserva",
+      "aptitude": [
+        "ZD",
+        "ZE",
+        "LD"
+      ],
+      "age": 24,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 60,
+        "fin": 44,
+        "pas": 52,
+        "dri": 52,
+        "def": 65,
+        "fis": 67,
+        "sta": 66
+      },
+      "detailedStats": {
+        "acceleration": 50,
+        "sprintSpeed": 68,
+        "positioning": 50,
+        "finishing": 44,
+        "shotPower": 52,
+        "longShots": 36,
+        "volleys": 34,
+        "penalties": 50,
+        "vision": 50,
+        "crossing": 38,
+        "freeKickAccuracy": 32,
+        "shortPassing": 65,
+        "longPassing": 50,
+        "curve": 44,
+        "agility": 55,
+        "balance": 54,
+        "reactions": 61,
+        "ballControl": 55,
+        "composure": 58,
+        "interceptions": 66,
+        "headingAccuracy": 64,
+        "defAwareness": 63,
+        "standingTackle": 66,
+        "slidingTackle": 63,
+        "jumping": 65,
+        "strength": 69,
+        "aggression": 62,
+        "stamina": 66
+      }
+    },
+    {
+      "id": 29,
+      "number": 33,
       "name": "Manuel Fernández",
       "ovr": 64,
       "rating": 64,
@@ -1674,8 +1734,8 @@
       }
     },
     {
-      "id": 29,
-      "number": 33,
+      "id": 30,
+      "number": 34,
       "name": "Valentín Moreno",
       "ovr": 63,
       "rating": 63,
@@ -1734,8 +1794,8 @@
       }
     },
     {
-      "id": 30,
-      "number": 34,
+      "id": 31,
+      "number": 35,
       "name": "Sebastián Gonzalez",
       "ovr": 63,
       "rating": 63,
@@ -1794,8 +1854,8 @@
       }
     },
     {
-      "id": 31,
-      "number": 35,
+      "id": 32,
+      "number": 36,
       "name": "Federico Álvarez",
       "ovr": 63,
       "rating": 63,
@@ -1853,8 +1913,8 @@
       }
     },
     {
-      "id": 32,
-      "number": 36,
+      "id": 33,
+      "number": 37,
       "name": "Ángelo Marchese",
       "ovr": 63,
       "rating": 63,

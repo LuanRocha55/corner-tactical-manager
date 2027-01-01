@@ -198,7 +198,7 @@
         "CA",
         "MD"
       ],
-      "age": 27,
+      "age": 28,
       "foot": "Ambidestro",
       "captain": false,
       "nationality": "Ghana",
@@ -850,7 +850,7 @@
       "name": "Owen Wolff",
       "ovr": 65,
       "rating": 65,
-      "marketValue": 4739138,
+      "marketValue": 3850549,
       "status": "reserva",
       "aptitude": [
         "VOL",
@@ -858,7 +858,7 @@
         "ME",
         "MEI"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Destro",
       "captain": false,
       "nationality": "United States",
@@ -1147,13 +1147,13 @@
       "name": "Nicolás Dubersarsky",
       "ovr": 61,
       "rating": 61,
-      "marketValue": 3136219,
+      "marketValue": 2548178,
       "status": "reserva",
       "aptitude": [
         "MC",
         "VOL"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Destro",
       "captain": false,
       "nationality": "Argentina",

@@ -434,14 +434,14 @@
       "name": "Osnar Noronha",
       "ovr": 66,
       "rating": 66,
-      "marketValue": 2289687,
+      "marketValue": 1799040,
       "status": "titular",
       "aptitude": [
         "CA",
         "PE",
         "PD"
       ],
-      "age": 34,
+      "age": 35,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Peru",
@@ -855,7 +855,7 @@
         "CA",
         "ME"
       ],
-      "age": 29,
+      "age": 30,
       "foot": "Destro",
       "captain": false,
       "nationality": "Peru",

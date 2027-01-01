@@ -449,7 +449,7 @@
       "name": "Klára Cahynová",
       "ovr": 76,
       "rating": 76,
-      "marketValue": 8183345,
+      "marketValue": 6955843,
       "status": "titular",
       "aptitude": [
         "VOL",
@@ -457,7 +457,7 @@
         "ZE",
         "ZD"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Destro",
       "captain": false,
       "nationality": "Czech Republic",
@@ -756,7 +756,7 @@
         "ME",
         "LE"
       ],
-      "age": 26,
+      "age": 27,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Spain",
@@ -999,7 +999,7 @@
         "PD",
         "MD"
       ],
-      "age": 23,
+      "age": 24,
       "foot": "Destro",
       "captain": false,
       "nationality": "Spain",
@@ -1120,7 +1120,7 @@
         "CA",
         "MC"
       ],
-      "age": 20,
+      "age": 21,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Spain",

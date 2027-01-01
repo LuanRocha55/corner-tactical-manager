@@ -1328,7 +1328,7 @@
         "CA",
         "MD"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Destro",
       "captain": false,
       "nationality": "Northern Ireland",
@@ -1617,12 +1617,12 @@
       "name": "Ted Cann",
       "ovr": 52,
       "rating": 52,
-      "marketValue": 902833,
+      "marketValue": 694487,
       "status": "reserva",
       "aptitude": [
         "GOL"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "England",

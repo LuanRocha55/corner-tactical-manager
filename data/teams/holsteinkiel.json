@@ -969,13 +969,13 @@
       "name": "Ivan Nekić",
       "ovr": 66,
       "rating": 66,
-      "marketValue": 4252276,
+      "marketValue": 3270982,
       "status": "reserva",
       "aptitude": [
         "ZD",
         "ZE"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Croatia",
@@ -1685,7 +1685,7 @@
         "LE",
         "ME"
       ],
-      "age": 19,
+      "age": 20,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Kosovo",
@@ -1743,7 +1743,7 @@
       "aptitude": [
         "GOL"
       ],
-      "age": 20,
+      "age": 21,
       "foot": "Destro",
       "captain": false,
       "nationality": "Turkey",

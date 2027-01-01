@@ -16,8 +16,7 @@
       "status": "titular",
       "aptitude": [
         "VOL",
-        "MC",
-        "MEI"
+        "MC"
       ],
       "age": 27,
       "foot": "Destro",
@@ -77,9 +76,7 @@
       "status": "titular",
       "aptitude": [
         "MEI",
-        "MC",
-        "PE",
-        "CA"
+        "MC"
       ],
       "age": 31,
       "foot": "Destro",
@@ -140,8 +137,7 @@
       "aptitude": [
         "LE",
         "ZE",
-        "ZD",
-        "PE"
+        "ZD"
       ],
       "age": 25,
       "foot": "Canhoto",
@@ -313,14 +309,14 @@
     },
     {
       "id": 6,
-      "number": 7,
+      "number": 17,
       "name": "Léo Chú",
       "ovr": 70,
       "rating": 70,
       "marketValue": 4794902,
       "status": "titular",
       "aptitude": [
-        "PE",
+        "PD",
         "CA"
       ],
       "age": 26,
@@ -621,8 +617,7 @@
       "status": "titular",
       "aptitude": [
         "MC",
-        "VOL",
-        "MEI"
+        "VOL"
       ],
       "age": 27,
       "foot": "Canhoto",
@@ -674,67 +669,67 @@
     },
     {
       "id": 12,
-      "number": 17,
+      "number": 19,
       "name": "Rildo",
       "ovr": 68,
       "rating": 68,
       "marketValue": 3971462,
       "status": "reserva",
       "aptitude": [
-        "PE",
-        "CA"
+        "CA",
+        "PE"
       ],
       "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Technical",
+        "Precision Header",
         "Quick Step"
       ],
       "stats": {
-        "vel": 74,
-        "fin": 68,
-        "pas": 67,
-        "dri": 71,
+        "vel": 67,
+        "fin": 71,
+        "pas": 63,
+        "dri": 67,
         "def": 40,
-        "fis": 63,
+        "fis": 69,
         "sta": 70
       },
       "detailedStats": {
-        "acceleration": 75,
-        "sprintSpeed": 74,
-        "positioning": 69,
-        "finishing": 66,
-        "shotPower": 70,
-        "longShots": 66,
-        "volleys": 65,
-        "penalties": 66,
-        "vision": 65,
-        "crossing": 70,
-        "freeKickAccuracy": 59,
-        "shortPassing": 70,
-        "longPassing": 67,
-        "curve": 64,
-        "agility": 73,
-        "balance": 71,
+        "acceleration": 66,
+        "sprintSpeed": 67,
+        "positioning": 72,
+        "finishing": 73,
+        "shotPower": 73,
+        "longShots": 69,
+        "volleys": 68,
+        "penalties": 69,
+        "vision": 61,
+        "crossing": 57,
+        "freeKickAccuracy": 55,
+        "shortPassing": 66,
+        "longPassing": 63,
+        "curve": 60,
+        "agility": 65,
+        "balance": 67,
         "reactions": 68,
-        "ballControl": 73,
+        "ballControl": 69,
         "composure": 66,
         "interceptions": 40,
-        "headingAccuracy": 38,
+        "headingAccuracy": 68,
         "defAwareness": 41,
         "standingTackle": 42,
         "slidingTackle": 39,
-        "jumping": 64,
-        "strength": 61,
-        "aggression": 63,
+        "jumping": 70,
+        "strength": 67,
+        "aggression": 69,
         "stamina": 70
       }
     },
     {
       "id": 13,
-      "number": 19,
+      "number": 20,
       "name": "Léo Gamalho",
       "ovr": 67,
       "rating": 67,
@@ -794,7 +789,7 @@
     },
     {
       "id": 14,
-      "number": 20,
+      "number": 15,
       "name": "Kauã Gabriel Pereira Dos Santos",
       "ovr": 67,
       "rating": 67,
@@ -854,7 +849,7 @@
     },
     {
       "id": 15,
-      "number": 15,
+      "number": 16,
       "name": "Caio Brazil Fonseca",
       "ovr": 67,
       "rating": 67,
@@ -914,28 +909,26 @@
     },
     {
       "id": 16,
-      "number": 16,
+      "number": 25,
       "name": "William Fernando",
       "ovr": 66,
       "rating": 66,
       "marketValue": 5233571,
       "status": "reserva",
       "aptitude": [
-        "LE",
-        "ZE",
         "ZD",
-        "PE"
+        "ZE"
       ],
       "age": 20,
       "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Jockey",
-        "Relentless"
+        "Intercept",
+        "Anticipate"
       ],
       "stats": {
-        "vel": 70,
+        "vel": 60,
         "fin": 48,
         "pas": 58,
         "dri": 56,
@@ -944,8 +937,8 @@
         "sta": 68
       },
       "detailedStats": {
-        "acceleration": 69,
-        "sprintSpeed": 70,
+        "acceleration": 59,
+        "sprintSpeed": 60,
         "positioning": 49,
         "finishing": 46,
         "shotPower": 50,
@@ -953,7 +946,7 @@
         "volleys": 45,
         "penalties": 46,
         "vision": 56,
-        "crossing": 61,
+        "crossing": 52,
         "freeKickAccuracy": 50,
         "shortPassing": 61,
         "longPassing": 58,
@@ -964,12 +957,12 @@
         "ballControl": 58,
         "composure": 64,
         "interceptions": 69,
-        "headingAccuracy": 67,
+        "headingAccuracy": 66,
         "defAwareness": 70,
         "standingTackle": 71,
         "slidingTackle": 68,
         "jumping": 70,
-        "strength": 67,
+        "strength": 73,
         "aggression": 69,
         "stamina": 68
       }
@@ -1036,15 +1029,15 @@
     },
     {
       "id": 18,
-      "number": 31,
+      "number": 22,
       "name": "Gabriel Frederico Cipriano",
       "ovr": 66,
       "rating": 66,
       "marketValue": 4252276,
       "status": "reserva",
       "aptitude": [
-        "PD",
-        "CA"
+        "CA",
+        "PE"
       ],
       "age": 25,
       "foot": "Destro",
@@ -1052,45 +1045,45 @@
       "nationality": "Brazil",
       "playstyles": [
         "Quick Step",
-        "Trickster"
+        "Low Driven Shot"
       ],
       "stats": {
-        "vel": 72,
-        "fin": 66,
-        "pas": 65,
-        "dri": 69,
+        "vel": 65,
+        "fin": 69,
+        "pas": 61,
+        "dri": 65,
         "def": 38,
-        "fis": 61,
+        "fis": 67,
         "sta": 68
       },
       "detailedStats": {
-        "acceleration": 73,
-        "sprintSpeed": 72,
-        "positioning": 67,
-        "finishing": 64,
-        "shotPower": 68,
-        "longShots": 64,
-        "volleys": 63,
-        "penalties": 64,
-        "vision": 63,
-        "crossing": 68,
-        "freeKickAccuracy": 57,
-        "shortPassing": 68,
-        "longPassing": 65,
-        "curve": 62,
-        "agility": 71,
-        "balance": 69,
+        "acceleration": 64,
+        "sprintSpeed": 65,
+        "positioning": 70,
+        "finishing": 71,
+        "shotPower": 71,
+        "longShots": 67,
+        "volleys": 66,
+        "penalties": 67,
+        "vision": 59,
+        "crossing": 55,
+        "freeKickAccuracy": 53,
+        "shortPassing": 64,
+        "longPassing": 61,
+        "curve": 58,
+        "agility": 63,
+        "balance": 65,
         "reactions": 66,
-        "ballControl": 71,
+        "ballControl": 67,
         "composure": 64,
         "interceptions": 38,
-        "headingAccuracy": 36,
+        "headingAccuracy": 66,
         "defAwareness": 39,
         "standingTackle": 40,
         "slidingTackle": 37,
-        "jumping": 62,
-        "strength": 59,
-        "aggression": 61,
+        "jumping": 68,
+        "strength": 65,
+        "aggression": 67,
         "stamina": 68
       }
     },
@@ -1156,7 +1149,7 @@
     },
     {
       "id": 20,
-      "number": 22,
+      "number": 24,
       "name": "Caio Suassuna",
       "ovr": 65,
       "rating": 65,
@@ -1216,7 +1209,7 @@
     },
     {
       "id": 21,
-      "number": 24,
+      "number": 26,
       "name": "Marcio Vitor",
       "ovr": 65,
       "rating": 65,
@@ -1276,7 +1269,7 @@
     },
     {
       "id": 22,
-      "number": 25,
+      "number": 27,
       "name": "Juan Rocha",
       "ovr": 65,
       "rating": 65,
@@ -1336,7 +1329,7 @@
     },
     {
       "id": 23,
-      "number": 26,
+      "number": 28,
       "name": "Filipe",
       "ovr": 65,
       "rating": 65,
@@ -1396,7 +1389,7 @@
     },
     {
       "id": 24,
-      "number": 27,
+      "number": 29,
       "name": "Mateus Quaresma",
       "ovr": 64,
       "rating": 64,
@@ -1457,7 +1450,7 @@
     },
     {
       "id": 25,
-      "number": 28,
+      "number": 30,
       "name": "Vinicius Miguel Immig",
       "ovr": 64,
       "rating": 64,
@@ -1518,7 +1511,7 @@
     },
     {
       "id": 26,
-      "number": 29,
+      "number": 31,
       "name": "Gabriel Simples",
       "ovr": 63,
       "rating": 63,
@@ -1526,8 +1519,7 @@
       "status": "reserva",
       "aptitude": [
         "ZD",
-        "ZE",
-        "LD"
+        "ZE"
       ],
       "age": 21,
       "foot": "Destro",
@@ -1579,7 +1571,7 @@
     },
     {
       "id": 27,
-      "number": 30,
+      "number": 32,
       "name": "Pedro Henrique Franklim Martins",
       "ovr": 63,
       "rating": 63,
@@ -1759,7 +1751,7 @@
     },
     {
       "id": 30,
-      "number": 32,
+      "number": 33,
       "name": "Leonardo",
       "ovr": 59,
       "rating": 59,

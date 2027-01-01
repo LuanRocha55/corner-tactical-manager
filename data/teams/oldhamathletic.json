@@ -12,13 +12,13 @@
       "name": "Ryan Woods",
       "ovr": 63,
       "rating": 63,
-      "marketValue": 2417442,
+      "marketValue": 2054826,
       "status": "titular",
       "aptitude": [
         "MC",
         "VOL"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Destro",
       "captain": true,
       "nationality": "England",
@@ -199,7 +199,7 @@
         "LE",
         "ME"
       ],
-      "age": 28,
+      "age": 29,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Scotland",
@@ -1201,13 +1201,13 @@
       "name": "Jack Stevens",
       "ovr": 58,
       "rating": 58,
-      "marketValue": 1835980,
+      "marketValue": 1412292,
       "status": "reserva",
       "aptitude": [
         "CA",
         "ME"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "England",
@@ -1494,12 +1494,12 @@
       "name": "Kane Drummond",
       "ovr": 55,
       "rating": 55,
-      "marketValue": 1300000,
+      "marketValue": 1000000,
       "status": "reserva",
       "aptitude": [
         "CA"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "England",

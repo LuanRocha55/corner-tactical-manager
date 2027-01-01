@@ -260,7 +260,7 @@
       "aptitude": [
         "CA"
       ],
-      "age": 28,
+      "age": 29,
       "foot": "Destro",
       "captain": false,
       "nationality": "Serbia",
@@ -1465,7 +1465,7 @@
         "LE",
         "ME"
       ],
-      "age": 27,
+      "age": 28,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Scotland",
@@ -1518,13 +1518,13 @@
       "name": "Stavros Pilios",
       "ovr": 70,
       "rating": 70,
-      "marketValue": 6233373,
+      "marketValue": 4794902,
       "status": "reserva",
       "aptitude": [
         "LE",
         "ME"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Greece",

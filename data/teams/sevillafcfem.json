@@ -191,14 +191,14 @@
       "name": "Rosa Márquez",
       "ovr": 77,
       "rating": 77,
-      "marketValue": 11581787,
+      "marketValue": 8909067,
       "status": "titular",
       "aptitude": [
         "MC",
         "VOL",
         "MD"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Spain",
@@ -1096,7 +1096,7 @@
         "ME",
         "PE"
       ],
-      "age": 19,
+      "age": 20,
       "foot": "Destro",
       "captain": false,
       "nationality": "Spain",

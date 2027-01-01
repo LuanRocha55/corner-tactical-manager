@@ -188,68 +188,6 @@
     },
     {
       "id": 4,
-      "number": 8,
-      "name": "Gonzalo Abrego",
-      "ovr": 72,
-      "rating": 72,
-      "marketValue": 5758425,
-      "status": "titular",
-      "aptitude": [
-        "MC",
-        "VOL",
-        "MEI"
-      ],
-      "age": 26,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Argentina",
-      "playstyles": [
-        "Aerial Fortress",
-        "Technical",
-        "Bruiser"
-      ],
-      "stats": {
-        "vel": 69,
-        "fin": 61,
-        "pas": 70,
-        "dri": 72,
-        "def": 66,
-        "fis": 82,
-        "sta": 84
-      },
-      "detailedStats": {
-        "acceleration": 66,
-        "sprintSpeed": 72,
-        "positioning": 65,
-        "finishing": 57,
-        "shotPower": 77,
-        "longShots": 59,
-        "volleys": 49,
-        "penalties": 55,
-        "vision": 75,
-        "crossing": 57,
-        "freeKickAccuracy": 71,
-        "shortPassing": 74,
-        "longPassing": 73,
-        "curve": 72,
-        "agility": 80,
-        "balance": 69,
-        "reactions": 67,
-        "ballControl": 74,
-        "composure": 64,
-        "interceptions": 64,
-        "headingAccuracy": 65,
-        "defAwareness": 65,
-        "standingTackle": 67,
-        "slidingTackle": 66,
-        "jumping": 78,
-        "strength": 82,
-        "aggression": 80,
-        "stamina": 84
-      }
-    },
-    {
-      "id": 5,
       "number": 1,
       "name": "Facundo Altamirano",
       "ovr": 72,
@@ -308,7 +246,7 @@
       }
     },
     {
-      "id": 6,
+      "id": 5,
       "number": 14,
       "name": "Nery Domínguez",
       "ovr": 72,
@@ -368,7 +306,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 6,
       "number": 25,
       "name": "Jhohan Romaña",
       "ovr": 72,
@@ -429,7 +367,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 7,
       "number": 10,
       "name": "Diego Herazo",
       "ovr": 71,
@@ -487,7 +425,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 8,
       "number": 11,
       "name": "Ezequiel Cerutti",
       "ovr": 70,
@@ -547,7 +485,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 9,
       "number": 7,
       "name": "Matías Reali",
       "ovr": 70,
@@ -608,8 +546,8 @@
       }
     },
     {
-      "id": 11,
-      "number": 18,
+      "id": 10,
+      "number": 8,
       "name": "Emanuel Cecchini",
       "ovr": 67,
       "rating": 67,
@@ -619,7 +557,7 @@
         "MC",
         "VOL"
       ],
-      "age": 29,
+      "age": 30,
       "foot": "Destro",
       "captain": false,
       "nationality": "Argentina",
@@ -667,13 +605,13 @@
       }
     },
     {
-      "id": 12,
+      "id": 11,
       "number": 19,
       "name": "Alexis Cuello",
       "ovr": 67,
       "rating": 67,
       "marketValue": 3606855,
-      "status": "reserva",
+      "status": "titular",
       "aptitude": [
         "CA",
         "PE",
@@ -728,8 +666,8 @@
       }
     },
     {
-      "id": 13,
-      "number": 20,
+      "id": 12,
+      "number": 18,
       "name": "Manuel Insaurralde",
       "ovr": 66,
       "rating": 66,
@@ -788,7 +726,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 13,
       "number": 5,
       "name": "Francisco Perruzzi",
       "ovr": 65,
@@ -847,7 +785,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 14,
       "number": 3,
       "name": "Elías Báez",
       "ovr": 64,
@@ -906,7 +844,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 15,
       "number": 23,
       "name": "Valentin Escalante",
       "ovr": 62,
@@ -965,7 +903,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 16,
       "number": 12,
       "name": "Orlando Gill",
       "ovr": 62,
@@ -1023,7 +961,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 17,
       "number": 13,
       "name": "Nahuel Arias",
       "ovr": 62,
@@ -1082,8 +1020,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 21,
+      "id": 18,
+      "number": 20,
       "name": "Maximiliano Zelaya",
       "ovr": 62,
       "rating": 62,
@@ -1141,7 +1079,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 19,
       "number": 24,
       "name": "Ezequiel Herrera",
       "ovr": 61,
@@ -1202,8 +1140,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 22,
+      "id": 20,
+      "number": 21,
       "name": "Fabricio López",
       "ovr": 61,
       "rating": 61,
@@ -1261,8 +1199,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 26,
+      "id": 21,
+      "number": 22,
       "name": "Daniel Herrera",
       "ovr": 60,
       "rating": 60,
@@ -1321,8 +1259,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 27,
+      "id": 22,
+      "number": 26,
       "name": "Mateo Clemente",
       "ovr": 59,
       "rating": 59,
@@ -1379,8 +1317,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 28,
+      "id": 23,
+      "number": 27,
       "name": "Agustin Ladstatter",
       "ovr": 57,
       "rating": 57,
@@ -1437,8 +1375,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 29,
+      "id": 24,
+      "number": 28,
       "name": "Ramiro Pedroza",
       "ovr": 57,
       "rating": 57,

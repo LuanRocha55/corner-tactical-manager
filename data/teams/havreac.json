@@ -372,12 +372,12 @@
       "name": "Ally Samatta",
       "ovr": 72,
       "rating": 72,
-      "marketValue": 4894662,
+      "marketValue": 4030898,
       "status": "titular",
       "aptitude": [
         "CA"
       ],
-      "age": 33,
+      "age": 34,
       "foot": "Destro",
       "captain": false,
       "nationality": "Tanzania",
@@ -738,7 +738,7 @@
         "MC",
         "VOL"
       ],
-      "age": 24,
+      "age": 25,
       "foot": "Destro",
       "captain": false,
       "nationality": "Senegal",

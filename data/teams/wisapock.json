@@ -551,7 +551,7 @@
         "CA",
         "MC"
       ],
-      "age": 30,
+      "age": 31,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Equatorial Guinea",
@@ -604,13 +604,13 @@
       "name": "Andrias Edmundsson",
       "ovr": 64,
       "rating": 64,
-      "marketValue": 3481414,
+      "marketValue": 2678011,
       "status": "titular",
       "aptitude": [
         "ZD",
         "ZE"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Faroe Islands",
@@ -967,7 +967,7 @@
       "aptitude": [
         "CA"
       ],
-      "age": 31,
+      "age": 32,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Poland",
@@ -1088,7 +1088,7 @@
         "MC",
         "VOL"
       ],
-      "age": 30,
+      "age": 31,
       "foot": "Destro",
       "captain": false,
       "nationality": "Poland",

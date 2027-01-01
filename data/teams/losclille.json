@@ -1230,7 +1230,7 @@
         "MC",
         "MD"
       ],
-      "age": 19,
+      "age": 20,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "France",
@@ -1283,13 +1283,13 @@
       "name": "Marius Broholm",
       "ovr": 69,
       "rating": 69,
-      "marketValue": 6986853,
+      "marketValue": 5676818,
       "status": "reserva",
       "aptitude": [
         "MD",
         "PD"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Norway",

@@ -139,7 +139,7 @@
         "MD",
         "ME"
       ],
-      "age": 29,
+      "age": 30,
       "foot": "Destro",
       "captain": false,
       "nationality": "Kosovo",
@@ -312,13 +312,13 @@
       "name": "Simão Rocha",
       "ovr": 69,
       "rating": 69,
-      "marketValue": 5676818,
+      "marketValue": 4366783,
       "status": "titular",
       "aptitude": [
         "LE",
         "LD"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Portugal",
@@ -495,7 +495,7 @@
         "ZE",
         "ZD"
       ],
-      "age": 23,
+      "age": 24,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Romania",
@@ -849,7 +849,7 @@
       "aptitude": [
         "CA"
       ],
-      "age": 28,
+      "age": 29,
       "foot": "Destro",
       "captain": false,
       "nationality": "Gambia",
@@ -1212,7 +1212,7 @@
         "ZD",
         "MD"
       ],
-      "age": 28,
+      "age": 29,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Mauritania",
@@ -1324,14 +1324,14 @@
       "name": "Andres Sfait",
       "ovr": 62,
       "rating": 62,
-      "marketValue": 3485848,
+      "marketValue": 2832252,
       "status": "reserva",
       "aptitude": [
         "PE",
         "MEI",
         "ME"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Destro",
       "captain": false,
       "nationality": "Romania",

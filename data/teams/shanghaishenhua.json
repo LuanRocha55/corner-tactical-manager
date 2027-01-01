@@ -386,13 +386,13 @@
       "name": "Jiang Shenglong",
       "ovr": 70,
       "rating": 70,
-      "marketValue": 6233373,
+      "marketValue": 4794902,
       "status": "titular",
       "aptitude": [
         "ZD",
         "ZE"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "China PR",
@@ -877,7 +877,7 @@
         "MD",
         "ME"
       ],
-      "age": 31,
+      "age": 32,
       "foot": "Destro",
       "captain": false,
       "nationality": "China PR",
@@ -988,7 +988,7 @@
       "name": "Aidi Fulangxisi",
       "ovr": 61,
       "rating": 61,
-      "marketValue": 1078075,
+      "marketValue": 784055,
       "status": "reserva",
       "aptitude": [
         "ZD",
@@ -997,7 +997,7 @@
         "MC",
         "ME"
       ],
-      "age": 35,
+      "age": 36,
       "foot": "Destro",
       "captain": false,
       "nationality": "China PR",

@@ -72,14 +72,14 @@
       "name": "Soichiro Kozuki",
       "ovr": 66,
       "rating": 66,
-      "marketValue": 4252276,
+      "marketValue": 3270982,
       "status": "titular",
       "aptitude": [
         "MD",
         "ME",
         "PD"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Japan",
@@ -968,12 +968,12 @@
       "name": "Kevin Rauhut",
       "ovr": 60,
       "rating": 60,
-      "marketValue": 704183,
+      "marketValue": 440114,
       "status": "reserva",
       "aptitude": [
         "GOL"
       ],
-      "age": 36,
+      "age": 37,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Germany",
@@ -1201,7 +1201,7 @@
       "name": "Marco Pledl",
       "ovr": 58,
       "rating": 58,
-      "marketValue": 1835980,
+      "marketValue": 1412292,
       "status": "reserva",
       "aptitude": [
         "MD",
@@ -1209,7 +1209,7 @@
         "MEI",
         "PD"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Germany",
@@ -1269,7 +1269,7 @@
         "PE",
         "ME"
       ],
-      "age": 20,
+      "age": 21,
       "foot": "Destro",
       "captain": false,
       "nationality": "Germany",

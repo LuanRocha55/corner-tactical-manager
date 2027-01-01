@@ -967,64 +967,6 @@
     },
     {
       "id": 17,
-      "number": 20,
-      "name": "Agustín Auzmendi",
-      "ovr": 67,
-      "rating": 67,
-      "marketValue": 3606855,
-      "status": "reserva",
-      "aptitude": [
-        "CA"
-      ],
-      "age": 29,
-      "foot": "Destro",
-      "captain": false,
-      "nationality": "Argentina",
-      "playstyles": [
-        "Meia Versátil"
-      ],
-      "stats": {
-        "vel": 65,
-        "fin": 69,
-        "pas": 45,
-        "dri": 64,
-        "def": 32,
-        "fis": 65,
-        "sta": 58
-      },
-      "detailedStats": {
-        "acceleration": 64,
-        "sprintSpeed": 66,
-        "positioning": 67,
-        "finishing": 70,
-        "shotPower": 73,
-        "longShots": 63,
-        "volleys": 64,
-        "penalties": 70,
-        "vision": 48,
-        "crossing": 41,
-        "freeKickAccuracy": 38,
-        "shortPassing": 48,
-        "longPassing": 40,
-        "curve": 46,
-        "agility": 62,
-        "balance": 63,
-        "reactions": 65,
-        "ballControl": 66,
-        "composure": 60,
-        "interceptions": 26,
-        "headingAccuracy": 72,
-        "defAwareness": 28,
-        "standingTackle": 28,
-        "slidingTackle": 27,
-        "jumping": 78,
-        "strength": 71,
-        "aggression": 57,
-        "stamina": 58
-      }
-    },
-    {
-      "id": 18,
       "number": 27,
       "name": "Maximiliano Zalazar",
       "ovr": 66,
@@ -1085,8 +1027,8 @@
       }
     },
     {
-      "id": 19,
-      "number": 21,
+      "id": 18,
+      "number": 20,
       "name": "Ivo Mammini",
       "ovr": 66,
       "rating": 66,
@@ -1145,7 +1087,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 19,
       "number": 18,
       "name": "Leandro Mamut",
       "ovr": 64,
@@ -1157,7 +1099,7 @@
         "ME",
         "MEI"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Destro",
       "captain": false,
       "nationality": "Argentina",
@@ -1205,8 +1147,8 @@
       }
     },
     {
-      "id": 21,
-      "number": 22,
+      "id": 20,
+      "number": 21,
       "name": "Mateo Seoane",
       "ovr": 64,
       "rating": 64,
@@ -1264,8 +1206,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 23,
+      "id": 21,
+      "number": 22,
       "name": "Julián Kadijevic",
       "ovr": 63,
       "rating": 63,
@@ -1322,8 +1264,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 24,
+      "id": 22,
+      "number": 23,
       "name": "Juan Villalba",
       "ovr": 61,
       "rating": 61,
@@ -1381,8 +1323,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 26,
+      "id": 23,
+      "number": 24,
       "name": "Juan Cortazzo",
       "ovr": 61,
       "rating": 61,

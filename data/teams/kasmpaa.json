@@ -134,14 +134,14 @@
       "name": "Mamadou Fall",
       "ovr": 73,
       "rating": 73,
-      "marketValue": 4408990,
+      "marketValue": 3464207,
       "status": "titular",
       "aptitude": [
         "MD",
         "CA",
         "PD"
       ],
-      "age": 34,
+      "age": 35,
       "foot": "Destro",
       "captain": false,
       "nationality": "Senegal",
@@ -195,12 +195,12 @@
       "name": "Andreas Gianniotis",
       "ovr": 73,
       "rating": 73,
-      "marketValue": 5353774,
+      "marketValue": 4408990,
       "status": "titular",
       "aptitude": [
         "GOL"
       ],
-      "age": 33,
+      "age": 34,
       "foot": "Destro",
       "captain": false,
       "nationality": "Greece",

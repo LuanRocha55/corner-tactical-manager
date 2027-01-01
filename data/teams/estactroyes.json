@@ -74,13 +74,13 @@
       "name": "Adrien Monfray",
       "ovr": 69,
       "rating": 69,
-      "marketValue": 2401731,
+      "marketValue": 1746713,
       "status": "titular",
       "aptitude": [
         "ZD",
         "ZE"
       ],
-      "age": 35,
+      "age": 36,
       "foot": "Destro",
       "captain": false,
       "nationality": "France",
@@ -251,13 +251,13 @@
       "name": "Yasser Larouci",
       "ovr": 68,
       "rating": 68,
-      "marketValue": 5162901,
+      "marketValue": 3971462,
       "status": "titular",
       "aptitude": [
         "LE",
         "ME"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Algeria",
@@ -318,7 +318,7 @@
         "ZD",
         "VOL"
       ],
-      "age": 23,
+      "age": 24,
       "foot": "Destro",
       "captain": false,
       "nationality": "Central African Republic",
@@ -1150,7 +1150,7 @@
       "aptitude": [
         "GOL"
       ],
-      "age": 31,
+      "age": 32,
       "foot": "Destro",
       "captain": false,
       "nationality": "Burkina Faso",

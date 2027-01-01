@@ -920,7 +920,7 @@
         "LE",
         "ME"
       ],
-      "age": 24,
+      "age": 25,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Italy",
@@ -1327,12 +1327,12 @@
       "name": "Nicola Ravaglia",
       "ovr": 66,
       "rating": 66,
-      "marketValue": 817745,
+      "marketValue": 327098,
       "status": "reserva",
       "aptitude": [
         "GOL"
       ],
-      "age": 37,
+      "age": 38,
       "foot": "Destro",
       "captain": false,
       "nationality": "Italy",

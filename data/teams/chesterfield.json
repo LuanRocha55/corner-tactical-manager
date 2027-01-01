@@ -257,13 +257,13 @@
       "name": "James Berry",
       "ovr": 64,
       "rating": 64,
-      "marketValue": 3481414,
+      "marketValue": 2678011,
       "status": "titular",
       "aptitude": [
         "ME",
         "PE"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "England",
@@ -853,13 +853,13 @@
       "name": "Jamie Grimes",
       "ovr": 61,
       "rating": 61,
-      "marketValue": 1078075,
+      "marketValue": 784055,
       "status": "reserva",
       "aptitude": [
         "ZE",
         "ZD"
       ],
-      "age": 35,
+      "age": 36,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "England",

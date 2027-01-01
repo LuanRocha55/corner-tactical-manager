@@ -18,7 +18,7 @@
         "ZE",
         "ZD"
       ],
-      "age": 31,
+      "age": 32,
       "foot": "Canhoto",
       "captain": true,
       "nationality": "Germany",
@@ -608,13 +608,13 @@
       "name": "Mansour Ouro-Tagba",
       "ovr": 61,
       "rating": 61,
-      "marketValue": 3136219,
+      "marketValue": 2548178,
       "status": "reserva",
       "aptitude": [
         "CA",
         "ME"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Destro",
       "captain": false,
       "nationality": "Togo",

@@ -12,13 +12,13 @@
       "name": "Adrien Thomasson",
       "ovr": 77,
       "rating": 77,
-      "marketValue": 8909067,
+      "marketValue": 7572707,
       "status": "titular",
       "aptitude": [
         "MC",
         "MEI"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Destro",
       "captain": true,
       "nationality": "France",
@@ -1344,7 +1344,7 @@
       "aptitude": [
         "MC"
       ],
-      "age": 19,
+      "age": 20,
       "foot": "Destro",
       "captain": false,
       "nationality": "Montenegro",

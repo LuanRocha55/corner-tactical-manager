@@ -274,7 +274,7 @@
         "MD",
         "PD"
       ],
-      "age": 24,
+      "age": 25,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "France",
@@ -827,7 +827,7 @@
       "name": "Raphaël Guerreiro",
       "ovr": 80,
       "rating": 80,
-      "marketValue": 11421613,
+      "marketValue": 9708371,
       "status": "reserva",
       "aptitude": [
         "LE",
@@ -835,7 +835,7 @@
         "LD",
         "ME"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Portugal",

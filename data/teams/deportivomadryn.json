@@ -1,0 +1,69 @@
+{
+  "matchInfo": {
+    "home": "Deportivo Madryn",
+    "away": "Adversário",
+    "tournament": "LPF",
+    "group": ""
+  },
+  "squad": [
+    {
+      "id": 1,
+      "number": 3,
+      "name": "Lucas Diarte",
+      "ovr": 69,
+      "rating": 69,
+      "marketValue": 3711766,
+      "status": "titular",
+      "aptitude": [
+        "LE",
+        "ME"
+      ],
+      "age": 33,
+      "foot": "Canhoto",
+      "captain": true,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Slide Tackle"
+      ],
+      "stats": {
+        "vel": 63,
+        "fin": 30,
+        "pas": 54,
+        "dri": 61,
+        "def": 67,
+        "fis": 67,
+        "sta": 76
+      },
+      "detailedStats": {
+        "acceleration": 60,
+        "sprintSpeed": 65,
+        "positioning": 47,
+        "finishing": 26,
+        "shotPower": 40,
+        "longShots": 23,
+        "volleys": 28,
+        "penalties": 43,
+        "vision": 34,
+        "crossing": 59,
+        "freeKickAccuracy": 33,
+        "shortPassing": 64,
+        "longPassing": 59,
+        "curve": 54,
+        "agility": 64,
+        "balance": 68,
+        "reactions": 71,
+        "ballControl": 65,
+        "composure": 65,
+        "interceptions": 64,
+        "headingAccuracy": 56,
+        "defAwareness": 71,
+        "standingTackle": 68,
+        "slidingTackle": 70,
+        "jumping": 65,
+        "strength": 68,
+        "aggression": 56,
+        "stamina": 76
+      }
+    }
+  ]
+}

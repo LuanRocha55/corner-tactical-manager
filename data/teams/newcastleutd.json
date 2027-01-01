@@ -263,13 +263,13 @@
       "name": "Fabian Schär",
       "ovr": 82,
       "rating": 82,
-      "marketValue": 9387082,
+      "marketValue": 7375564,
       "status": "titular",
       "aptitude": [
         "ZD",
         "ZE"
       ],
-      "age": 34,
+      "age": 35,
       "foot": "Destro",
       "captain": false,
       "nationality": "Switzerland",
@@ -814,7 +814,7 @@
         "PE",
         "ME"
       ],
-      "age": 28,
+      "age": 29,
       "foot": "Destro",
       "captain": false,
       "nationality": "England",

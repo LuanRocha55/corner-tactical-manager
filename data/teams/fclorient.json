@@ -314,12 +314,12 @@
       "name": "Arthur Avom Ebong",
       "ovr": 71,
       "rating": 71,
-      "marketValue": 8412823,
+      "marketValue": 6835419,
       "status": "titular",
       "aptitude": [
         "MC"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Destro",
       "captain": false,
       "nationality": "Cameroon",
@@ -850,7 +850,7 @@
       "aptitude": [
         "CA"
       ],
-      "age": 24,
+      "age": 25,
       "foot": "Destro",
       "captain": false,
       "nationality": "Côte d'Ivoire",
@@ -1146,7 +1146,7 @@
         "CA",
         "PE"
       ],
-      "age": 23,
+      "age": 24,
       "foot": "Destro",
       "captain": false,
       "nationality": "France",

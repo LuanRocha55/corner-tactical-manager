@@ -493,7 +493,7 @@
         "MC",
         "VOL"
       ],
-      "age": 31,
+      "age": 32,
       "foot": "Destro",
       "captain": false,
       "nationality": "New Zealand",
@@ -847,12 +847,12 @@
       "name": "Tom de Graaff",
       "ovr": 61,
       "rating": 61,
-      "marketValue": 3136219,
+      "marketValue": 2548178,
       "status": "reserva",
       "aptitude": [
         "GOL"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Holland",

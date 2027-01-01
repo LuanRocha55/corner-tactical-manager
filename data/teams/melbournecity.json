@@ -263,13 +263,13 @@
       "name": "Aziz Behich",
       "ovr": 67,
       "rating": 67,
-      "marketValue": 1983770,
+      "marketValue": 1442742,
       "status": "titular",
       "aptitude": [
         "LE",
         "ME"
       ],
-      "age": 35,
+      "age": 36,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Australia",
@@ -444,14 +444,14 @@
       "name": "Andrew Nabbout",
       "ovr": 65,
       "rating": 65,
-      "marketValue": 2517667,
+      "marketValue": 2073373,
       "status": "titular",
       "aptitude": [
         "MD",
         "ME",
         "PD"
       ],
-      "age": 33,
+      "age": 34,
       "foot": "Destro",
       "captain": false,
       "nationality": "Australia",
@@ -1106,7 +1106,7 @@
         "MEI",
         "PE"
       ],
-      "age": 19,
+      "age": 20,
       "foot": "Destro",
       "captain": false,
       "nationality": "Australia",

@@ -256,12 +256,12 @@
       "name": "Mattia Finotto",
       "ovr": 68,
       "rating": 68,
-      "marketValue": 3375743,
+      "marketValue": 2780024,
       "status": "titular",
       "aptitude": [
         "CA"
       ],
-      "age": 33,
+      "age": 34,
       "foot": "Destro",
       "captain": false,
       "nationality": "Italy",
@@ -1439,13 +1439,13 @@
       "name": "Fabio Ruggeri",
       "ovr": 63,
       "rating": 63,
-      "marketValue": 3867907,
+      "marketValue": 3142675,
       "status": "reserva",
       "aptitude": [
         "ZD",
         "ZE"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Destro",
       "captain": false,
       "nationality": "Italy",

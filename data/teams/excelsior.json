@@ -366,6 +366,67 @@
     },
     {
       "id": 7,
+      "number": 11,
+      "name": "Zach Booth",
+      "ovr": 63,
+      "rating": 63,
+      "marketValue": 3142675,
+      "status": "titular",
+      "aptitude": [
+        "MD",
+        "ME",
+        "MEI",
+        "PD"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "United States",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 73,
+        "fin": 56,
+        "pas": 58,
+        "dri": 64,
+        "def": 51,
+        "fis": 62,
+        "sta": 64
+      },
+      "detailedStats": {
+        "acceleration": 71,
+        "sprintSpeed": 74,
+        "positioning": 55,
+        "finishing": 56,
+        "shotPower": 64,
+        "longShots": 50,
+        "volleys": 52,
+        "penalties": 49,
+        "vision": 58,
+        "crossing": 53,
+        "freeKickAccuracy": 50,
+        "shortPassing": 63,
+        "longPassing": 58,
+        "curve": 53,
+        "agility": 73,
+        "balance": 63,
+        "reactions": 61,
+        "ballControl": 66,
+        "composure": 57,
+        "interceptions": 46,
+        "headingAccuracy": 53,
+        "defAwareness": 46,
+        "standingTackle": 56,
+        "slidingTackle": 55,
+        "jumping": 65,
+        "strength": 60,
+        "aggression": 62,
+        "stamina": 64
+      }
+    },
+    {
+      "id": 8,
       "number": 10,
       "name": "Irakli Yegoian",
       "ovr": 63,
@@ -424,7 +485,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 9,
       "number": 9,
       "name": "Nesto Groen",
       "ovr": 59,

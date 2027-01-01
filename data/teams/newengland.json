@@ -142,7 +142,7 @@
         "MD",
         "PE"
       ],
-      "age": 27,
+      "age": 28,
       "foot": "Destro",
       "captain": false,
       "nationality": "Argentina",
@@ -729,12 +729,12 @@
       "name": "Aljaž Ivačič",
       "ovr": 67,
       "rating": 67,
-      "marketValue": 3606855,
+      "marketValue": 3065827,
       "status": "reserva",
       "aptitude": [
         "GOL"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Destro",
       "captain": false,
       "nationality": "Slovenia",

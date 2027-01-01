@@ -72,12 +72,12 @@
       "name": "Stole Dimitrievski",
       "ovr": 79,
       "rating": 79,
-      "marketValue": 10524915,
+      "marketValue": 8946178,
       "status": "titular",
       "aptitude": [
         "GOL"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Destro",
       "captain": false,
       "nationality": "North Macedonia",
@@ -554,12 +554,12 @@
       "name": "Agirrezabala",
       "ovr": 76,
       "rating": 76,
-      "marketValue": 10638349,
+      "marketValue": 8183345,
       "status": "reserva",
       "aptitude": [
         "GOL"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Spain",
@@ -738,7 +738,7 @@
         "ZD",
         "ZE"
       ],
-      "age": 29,
+      "age": 30,
       "foot": "Destro",
       "captain": false,
       "nationality": "Guinea",

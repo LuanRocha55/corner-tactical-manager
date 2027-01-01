@@ -1155,12 +1155,12 @@
       "name": "Ben Voll",
       "ovr": 67,
       "rating": 67,
-      "marketValue": 4688912,
+      "marketValue": 3606855,
       "status": "reserva",
       "aptitude": [
         "GOL"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Germany",
@@ -1392,13 +1392,13 @@
       "name": "Jannik Robatsch",
       "ovr": 65,
       "rating": 65,
-      "marketValue": 4739138,
+      "marketValue": 3850549,
       "status": "reserva",
       "aptitude": [
         "ZE",
         "ZD"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Austria",

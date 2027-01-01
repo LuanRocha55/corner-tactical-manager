@@ -443,13 +443,13 @@
       "name": "Ali Abdi",
       "ovr": 76,
       "rating": 76,
-      "marketValue": 8183345,
+      "marketValue": 6955843,
       "status": "titular",
       "aptitude": [
         "LE",
         "ME"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Tunisia",
@@ -876,7 +876,7 @@
         "ZE",
         "ZD"
       ],
-      "age": 29,
+      "age": 30,
       "foot": "Destro",
       "captain": false,
       "nationality": "France",

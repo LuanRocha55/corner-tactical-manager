@@ -1142,6 +1142,66 @@
     },
     {
       "id": 20,
+      "number": 24,
+      "name": "Nicolás Watson",
+      "ovr": 65,
+      "rating": 65,
+      "marketValue": 2961961,
+      "status": "reserva",
+      "aptitude": [
+        "VOL",
+        "MC",
+        "ME"
+      ],
+      "age": 28,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Argentina",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 61,
+        "fin": 45,
+        "pas": 61,
+        "dri": 62,
+        "def": 63,
+        "fis": 62,
+        "sta": 63
+      },
+      "detailedStats": {
+        "acceleration": 55,
+        "sprintSpeed": 65,
+        "positioning": 58,
+        "finishing": 37,
+        "shotPower": 60,
+        "longShots": 50,
+        "volleys": 34,
+        "penalties": 34,
+        "vision": 64,
+        "crossing": 56,
+        "freeKickAccuracy": 37,
+        "shortPassing": 67,
+        "longPassing": 60,
+        "curve": 46,
+        "agility": 60,
+        "balance": 78,
+        "reactions": 55,
+        "ballControl": 64,
+        "composure": 55,
+        "interceptions": 63,
+        "headingAccuracy": 41,
+        "defAwareness": 67,
+        "standingTackle": 66,
+        "slidingTackle": 60,
+        "jumping": 50,
+        "strength": 60,
+        "aggression": 71,
+        "stamina": 63
+      }
+    },
+    {
+      "id": 21,
       "number": 30,
       "name": "Matías Gallardo",
       "ovr": 64,
@@ -1200,7 +1260,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "number": 13,
       "name": "Emanuel Beltrán",
       "ovr": 64,
@@ -1259,8 +1319,8 @@
       }
     },
     {
-      "id": 22,
-      "number": 24,
+      "id": 23,
+      "number": 26,
       "name": "Agustín Bravo",
       "ovr": 62,
       "rating": 62,
@@ -1319,8 +1379,8 @@
       }
     },
     {
-      "id": 23,
-      "number": 26,
+      "id": 24,
+      "number": 27,
       "name": "Juan Manuel Romero",
       "ovr": 62,
       "rating": 62,
@@ -1379,8 +1439,8 @@
       }
     },
     {
-      "id": 24,
-      "number": 27,
+      "id": 25,
+      "number": 28,
       "name": "Gonzalo Requena",
       "ovr": 61,
       "rating": 61,
@@ -1438,8 +1498,8 @@
       }
     },
     {
-      "id": 25,
-      "number": 28,
+      "id": 26,
+      "number": 29,
       "name": "Jeremías Lázaro",
       "ovr": 60,
       "rating": 60,
@@ -1499,8 +1559,8 @@
       }
     },
     {
-      "id": 26,
-      "number": 29,
+      "id": 27,
+      "number": 31,
       "name": "Emanuel Sittaro",
       "ovr": 60,
       "rating": 60,
@@ -1557,8 +1617,8 @@
       }
     },
     {
-      "id": 27,
-      "number": 31,
+      "id": 28,
+      "number": 32,
       "name": "Luca Klimowicz",
       "ovr": 60,
       "rating": 60,
@@ -1615,8 +1675,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 32,
+      "id": 29,
+      "number": 33,
       "name": "Matías Klimowicz",
       "ovr": 55,
       "rating": 55,

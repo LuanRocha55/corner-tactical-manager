@@ -371,7 +371,7 @@
       "name": "Sebastian Ohlsson",
       "ovr": 64,
       "rating": 64,
-      "marketValue": 2276309,
+      "marketValue": 1874608,
       "status": "titular",
       "aptitude": [
         "ZD",
@@ -379,7 +379,7 @@
         "MC",
         "VOL"
       ],
-      "age": 33,
+      "age": 34,
       "foot": "Destro",
       "captain": false,
       "nationality": "Sweden",
@@ -794,7 +794,7 @@
         "MD",
         "PD"
       ],
-      "age": 26,
+      "age": 27,
       "foot": "Destro",
       "captain": false,
       "nationality": "Finland",
@@ -1146,7 +1146,7 @@
       "aptitude": [
         "CA"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Destro",
       "captain": false,
       "nationality": "Sweden",

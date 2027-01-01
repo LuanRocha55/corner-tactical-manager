@@ -322,13 +322,13 @@
       "name": "Bernardo Vital",
       "ovr": 71,
       "rating": 71,
-      "marketValue": 6835419,
+      "marketValue": 5258015,
       "status": "titular",
       "aptitude": [
         "ZD",
         "ZE"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Portugal",
@@ -1165,7 +1165,7 @@
       "aptitude": [
         "CA"
       ],
-      "age": 23,
+      "age": 24,
       "foot": "Destro",
       "captain": false,
       "nationality": "Belgium",

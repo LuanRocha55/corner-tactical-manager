@@ -796,7 +796,7 @@
         "LE",
         "ME"
       ],
-      "age": 27,
+      "age": 28,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "United States",
@@ -849,13 +849,13 @@
       "name": "Mitja Ilenič",
       "ovr": 64,
       "rating": 64,
-      "marketValue": 4284818,
+      "marketValue": 3481414,
       "status": "reserva",
       "aptitude": [
         "LD",
         "MD"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Destro",
       "captain": false,
       "nationality": "Slovenia",
@@ -969,12 +969,12 @@
       "name": "Tomás Romero",
       "ovr": 60,
       "rating": 60,
-      "marketValue": 2288595,
+      "marketValue": 1760458,
       "status": "reserva",
       "aptitude": [
         "GOL"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "El Salvador",
@@ -1150,7 +1150,7 @@
         "LE",
         "ME"
       ],
-      "age": 24,
+      "age": 25,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "United States",

@@ -20,7 +20,7 @@
         "CA",
         "MC"
       ],
-      "age": 31,
+      "age": 32,
       "foot": "Canhoto",
       "captain": true,
       "nationality": "Spain",
@@ -682,14 +682,14 @@
       "name": "Iván Balliu",
       "ovr": 76,
       "rating": 76,
-      "marketValue": 5728342,
+      "marketValue": 4500840,
       "status": "reserva",
       "aptitude": [
         "LD",
         "LE",
         "MD"
       ],
-      "age": 34,
+      "age": 35,
       "foot": "Destro",
       "captain": false,
       "nationality": "Albania",
@@ -991,7 +991,7 @@
         "MC",
         "VOL"
       ],
-      "age": 31,
+      "age": 32,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Spain",
@@ -1470,7 +1470,7 @@
         "ZE",
         "LD"
       ],
-      "age": 20,
+      "age": 21,
       "foot": "Destro",
       "captain": false,
       "nationality": "Spain",

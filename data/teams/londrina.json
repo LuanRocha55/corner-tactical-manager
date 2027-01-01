@@ -75,10 +75,9 @@
       "status": "titular",
       "aptitude": [
         "ZD",
-        "ZE",
-        "VOL"
+        "ZE"
       ],
-      "age": 38,
+      "age": 39,
       "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
@@ -248,20 +247,19 @@
     },
     {
       "id": 5,
-      "number": 3,
+      "number": 2,
       "name": "Artur",
       "ovr": 67,
       "rating": 67,
       "marketValue": 3606855,
       "status": "titular",
       "aptitude": [
-        "LE",
+        "LD",
         "ZE",
-        "ZD",
-        "PE"
+        "ZD"
       ],
       "age": 32,
-      "foot": "Canhoto",
+      "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
@@ -369,7 +367,7 @@
     },
     {
       "id": 7,
-      "number": 2,
+      "number": 13,
       "name": "André Dhominique",
       "ovr": 65,
       "rating": 65,
@@ -438,8 +436,7 @@
       "status": "titular",
       "aptitude": [
         "MC",
-        "VOL",
-        "MEI"
+        "VOL"
       ],
       "age": 24,
       "foot": "Destro",
@@ -491,29 +488,29 @@
     },
     {
       "id": 9,
-      "number": 10,
+      "number": 20,
       "name": "Chumbinho",
       "ovr": 65,
       "rating": 65,
       "marketValue": 3850549,
       "status": "titular",
       "aptitude": [
-        "MEI",
-        "MC"
+        "MC",
+        "VOL"
       ],
       "age": 23,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Finesse Shot",
-        "Inventive"
+        "Incisive Pass",
+        "Relentless"
       ],
       "stats": {
         "vel": 64,
         "fin": 61,
         "pas": 67,
-        "dri": 68,
+        "dri": 64,
         "def": 55,
         "fis": 60,
         "sta": 67
@@ -527,16 +524,16 @@
         "longShots": 59,
         "volleys": 58,
         "penalties": 59,
-        "vision": 70,
+        "vision": 65,
         "crossing": 61,
         "freeKickAccuracy": 59,
         "shortPassing": 70,
         "longPassing": 67,
         "curve": 64,
-        "agility": 66,
-        "balance": 68,
+        "agility": 62,
+        "balance": 64,
         "reactions": 65,
-        "ballControl": 70,
+        "ballControl": 66,
         "composure": 63,
         "interceptions": 55,
         "headingAccuracy": 53,
@@ -551,27 +548,26 @@
     },
     {
       "id": 10,
-      "number": 13,
+      "number": 25,
       "name": "Kauê Leonardo",
       "ovr": 64,
       "rating": 64,
       "marketValue": 4284818,
       "status": "titular",
       "aptitude": [
-        "LD",
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 21,
       "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Relentless",
-        "Whipped Pass"
+        "Aerial Fortress",
+        "Intercept"
       ],
       "stats": {
-        "vel": 68,
+        "vel": 58,
         "fin": 46,
         "pas": 56,
         "dri": 54,
@@ -580,8 +576,8 @@
         "sta": 66
       },
       "detailedStats": {
-        "acceleration": 67,
-        "sprintSpeed": 68,
+        "acceleration": 57,
+        "sprintSpeed": 58,
         "positioning": 47,
         "finishing": 44,
         "shotPower": 48,
@@ -589,7 +585,7 @@
         "volleys": 43,
         "penalties": 44,
         "vision": 54,
-        "crossing": 59,
+        "crossing": 50,
         "freeKickAccuracy": 48,
         "shortPassing": 59,
         "longPassing": 56,
@@ -600,19 +596,19 @@
         "ballControl": 56,
         "composure": 62,
         "interceptions": 67,
-        "headingAccuracy": 65,
+        "headingAccuracy": 64,
         "defAwareness": 68,
         "standingTackle": 69,
         "slidingTackle": 66,
         "jumping": 68,
-        "strength": 65,
+        "strength": 71,
         "aggression": 67,
         "stamina": 66
       }
     },
     {
       "id": 11,
-      "number": 16,
+      "number": 3,
       "name": "Rafael Monteiro",
       "ovr": 64,
       "rating": 64,
@@ -673,7 +669,7 @@
     },
     {
       "id": 12,
-      "number": 25,
+      "number": 15,
       "name": "Matheus Henrique Dos Santos",
       "ovr": 64,
       "rating": 64,
@@ -733,27 +729,26 @@
     },
     {
       "id": 13,
-      "number": 24,
+      "number": 16,
       "name": "Richarlyson Covre De Mello",
       "ovr": 64,
       "rating": 64,
       "marketValue": 3481414,
       "status": "reserva",
       "aptitude": [
-        "LD",
-        "ZE",
-        "ZD"
+        "ZD",
+        "ZE"
       ],
       "age": 25,
       "foot": "Destro",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Whipped Pass",
-        "Relentless"
+        "Block",
+        "Aerial Fortress"
       ],
       "stats": {
-        "vel": 68,
+        "vel": 58,
         "fin": 46,
         "pas": 56,
         "dri": 54,
@@ -762,8 +757,8 @@
         "sta": 66
       },
       "detailedStats": {
-        "acceleration": 67,
-        "sprintSpeed": 68,
+        "acceleration": 57,
+        "sprintSpeed": 58,
         "positioning": 47,
         "finishing": 44,
         "shotPower": 48,
@@ -771,7 +766,7 @@
         "volleys": 43,
         "penalties": 44,
         "vision": 54,
-        "crossing": 59,
+        "crossing": 50,
         "freeKickAccuracy": 48,
         "shortPassing": 59,
         "longPassing": 56,
@@ -782,80 +777,79 @@
         "ballControl": 56,
         "composure": 62,
         "interceptions": 67,
-        "headingAccuracy": 65,
+        "headingAccuracy": 64,
         "defAwareness": 68,
         "standingTackle": 69,
         "slidingTackle": 66,
         "jumping": 68,
-        "strength": 65,
+        "strength": 71,
         "aggression": 67,
         "stamina": 66
       }
     },
     {
       "id": 14,
-      "number": 7,
+      "number": 9,
       "name": "Pablo Dyego",
       "ovr": 63,
       "rating": 63,
       "marketValue": 2417442,
       "status": "reserva",
       "aptitude": [
-        "PE",
         "CA",
-        "PD"
+        "PE"
       ],
       "age": 32,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Brazil",
       "playstyles": [
-        "Trickster",
+        "Low Driven Shot",
         "Quick Step"
       ],
       "stats": {
-        "vel": 69,
-        "fin": 63,
-        "pas": 62,
-        "dri": 66,
+        "vel": 62,
+        "fin": 66,
+        "pas": 58,
+        "dri": 62,
         "def": 35,
-        "fis": 58,
+        "fis": 64,
         "sta": 65
       },
       "detailedStats": {
-        "acceleration": 70,
-        "sprintSpeed": 69,
-        "positioning": 64,
-        "finishing": 61,
-        "shotPower": 65,
-        "longShots": 61,
-        "volleys": 60,
-        "penalties": 61,
-        "vision": 60,
-        "crossing": 65,
-        "freeKickAccuracy": 54,
-        "shortPassing": 65,
-        "longPassing": 62,
-        "curve": 59,
-        "agility": 68,
-        "balance": 66,
+        "acceleration": 61,
+        "sprintSpeed": 62,
+        "positioning": 67,
+        "finishing": 68,
+        "shotPower": 68,
+        "longShots": 64,
+        "volleys": 63,
+        "penalties": 64,
+        "vision": 56,
+        "crossing": 52,
+        "freeKickAccuracy": 50,
+        "shortPassing": 61,
+        "longPassing": 58,
+        "curve": 55,
+        "agility": 60,
+        "balance": 62,
         "reactions": 63,
-        "ballControl": 68,
+        "ballControl": 64,
         "composure": 61,
         "interceptions": 35,
-        "headingAccuracy": 35,
+        "headingAccuracy": 63,
         "defAwareness": 36,
         "standingTackle": 37,
         "slidingTackle": 35,
-        "jumping": 59,
-        "strength": 56,
-        "aggression": 58,
+        "jumping": 65,
+        "strength": 62,
+        "aggression": 64,
         "stamina": 65
       }
     },
     {
       "id": 15,
-      "number": 9,
+      "number": 10,
       "name": "Gilberto",
       "ovr": 63,
       "rating": 63,
@@ -863,7 +857,8 @@
       "status": "reserva",
       "aptitude": [
         "CA",
-        "PE"
+        "PE",
+        "PD"
       ],
       "age": 37,
       "foot": "Destro",
@@ -1034,7 +1029,7 @@
     },
     {
       "id": 18,
-      "number": 20,
+      "number": 21,
       "name": "Athyrson",
       "ovr": 62,
       "rating": 62,
@@ -1094,7 +1089,7 @@
     },
     {
       "id": 19,
-      "number": 21,
+      "number": 23,
       "name": "Fabricio",
       "ovr": 61,
       "rating": 61,
@@ -1154,7 +1149,7 @@
     },
     {
       "id": 20,
-      "number": 23,
+      "number": 24,
       "name": "Cainã",
       "ovr": 60,
       "rating": 60,

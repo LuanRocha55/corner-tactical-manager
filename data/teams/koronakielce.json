@@ -366,7 +366,7 @@
       "name": "Marcel Pięczek",
       "ovr": 66,
       "rating": 66,
-      "marketValue": 4252276,
+      "marketValue": 3270982,
       "status": "titular",
       "aptitude": [
         "ZE",
@@ -374,7 +374,7 @@
         "LE",
         "ME"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Poland",
@@ -670,7 +670,7 @@
       "aptitude": [
         "GOL"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Destro",
       "captain": false,
       "nationality": "Poland",

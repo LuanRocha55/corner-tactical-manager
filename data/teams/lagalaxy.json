@@ -259,12 +259,12 @@
       "name": "Miki Yamane",
       "ovr": 72,
       "rating": 72,
-      "marketValue": 5758425,
+      "marketValue": 4894662,
       "status": "titular",
       "aptitude": [
         "LD"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Destro",
       "captain": false,
       "nationality": "Japan",
@@ -502,7 +502,7 @@
         "VOL",
         "MC"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Destro",
       "captain": false,
       "nationality": "Uruguay",
@@ -1379,13 +1379,13 @@
       "name": "Gino Vivi",
       "ovr": 59,
       "rating": 59,
-      "marketValue": 2051748,
+      "marketValue": 1578267,
       "status": "reserva",
       "aptitude": [
         "PE",
         "ME"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Costa Rica",

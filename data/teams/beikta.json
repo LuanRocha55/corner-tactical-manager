@@ -12,14 +12,14 @@
       "name": "Orkun Kökçü",
       "ovr": 82,
       "rating": 82,
-      "marketValue": 17433152,
+      "marketValue": 13410117,
       "status": "titular",
       "aptitude": [
         "MC",
         "MEI",
         "VOL"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Ambidestro",
       "captain": true,
       "nationality": "Turkey",
@@ -510,7 +510,7 @@
         "VOL",
         "MC"
       ],
-      "age": 29,
+      "age": 30,
       "foot": "Destro",
       "captain": false,
       "nationality": "Nigeria",
@@ -1164,12 +1164,12 @@
       "name": "Ersin Destanoğlu",
       "ovr": 72,
       "rating": 72,
-      "marketValue": 7485953,
+      "marketValue": 5758425,
       "status": "reserva",
       "aptitude": [
         "GOL"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": false,
       "nationality": "Turkey",

@@ -132,13 +132,13 @@
       "name": "Danny Wilson",
       "ovr": 67,
       "rating": 67,
-      "marketValue": 2524799,
+      "marketValue": 1983770,
       "status": "titular",
       "aptitude": [
         "ZE",
         "ZD"
       ],
-      "age": 34,
+      "age": 35,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Scotland",
@@ -431,14 +431,14 @@
       "name": "Cristian Montaño",
       "ovr": 63,
       "rating": 63,
-      "marketValue": 1692210,
+      "marketValue": 1329593,
       "status": "titular",
       "aptitude": [
         "LE",
         "ME",
         "PE"
       ],
-      "age": 34,
+      "age": 35,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Colombia",

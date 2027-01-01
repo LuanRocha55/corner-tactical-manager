@@ -314,13 +314,13 @@
       "name": "Gianluca Di Chiara",
       "ovr": 69,
       "rating": 69,
-      "marketValue": 4366783,
+      "marketValue": 3711766,
       "status": "titular",
       "aptitude": [
         "LE",
         "ME"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Italy",
@@ -1275,7 +1275,7 @@
         "MC",
         "MEI"
       ],
-      "age": 20,
+      "age": 21,
       "foot": "Destro",
       "captain": false,
       "nationality": "Italy",

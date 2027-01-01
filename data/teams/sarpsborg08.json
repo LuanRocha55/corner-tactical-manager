@@ -254,7 +254,7 @@
         "VOL",
         "MC"
       ],
-      "age": 23,
+      "age": 24,
       "foot": "Destro",
       "captain": false,
       "nationality": "Iraq",
@@ -1266,7 +1266,7 @@
         "ZD",
         "ZE"
       ],
-      "age": 24,
+      "age": 25,
       "foot": "Destro",
       "captain": false,
       "nationality": "Gambia",
@@ -1431,6 +1431,64 @@
     },
     {
       "id": 25,
+      "number": 18,
+      "name": "Jesper Gregersen",
+      "ovr": 59,
+      "rating": 59,
+      "marketValue": 2051748,
+      "status": "reserva",
+      "aptitude": [
+        "MC"
+      ],
+      "age": 22,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "Norway",
+      "playstyles": [
+        "Meia Versátil"
+      ],
+      "stats": {
+        "vel": 60,
+        "fin": 54,
+        "pas": 53,
+        "dri": 59,
+        "def": 53,
+        "fis": 56,
+        "sta": 61
+      },
+      "detailedStats": {
+        "acceleration": 56,
+        "sprintSpeed": 63,
+        "positioning": 56,
+        "finishing": 57,
+        "shotPower": 54,
+        "longShots": 55,
+        "volleys": 44,
+        "penalties": 40,
+        "vision": 57,
+        "crossing": 35,
+        "freeKickAccuracy": 38,
+        "shortPassing": 61,
+        "longPassing": 59,
+        "curve": 48,
+        "agility": 66,
+        "balance": 64,
+        "reactions": 55,
+        "ballControl": 61,
+        "composure": 53,
+        "interceptions": 53,
+        "headingAccuracy": 46,
+        "defAwareness": 48,
+        "standingTackle": 60,
+        "slidingTackle": 56,
+        "jumping": 51,
+        "strength": 56,
+        "aggression": 52,
+        "stamina": 61
+      }
+    },
+    {
+      "id": 26,
       "number": 27,
       "name": "Daniel Job",
       "ovr": 59,
@@ -1489,7 +1547,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 27,
       "number": 29,
       "name": "Adam Kaszuba",
       "ovr": 57,
@@ -1548,7 +1606,7 @@
       }
     },
     {
-      "id": 27,
+      "id": 28,
       "number": 31,
       "name": "Szymon Roguski",
       "ovr": 55,
@@ -1559,7 +1617,7 @@
         "MEI",
         "MC"
       ],
-      "age": 18,
+      "age": 19,
       "foot": "Destro",
       "captain": false,
       "nationality": "Norway",
@@ -1607,8 +1665,8 @@
       }
     },
     {
-      "id": 28,
-      "number": 18,
+      "id": 29,
+      "number": 32,
       "name": "Mathias Svenningsen-Grønn",
       "ovr": 54,
       "rating": 54,

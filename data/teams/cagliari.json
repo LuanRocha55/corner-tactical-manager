@@ -12,12 +12,12 @@
       "name": "Andrea Belotti",
       "ovr": 77,
       "rating": 77,
-      "marketValue": 8909067,
+      "marketValue": 7572707,
       "status": "titular",
       "aptitude": [
         "CA"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Destro",
       "captain": true,
       "nationality": "Italy",
@@ -438,7 +438,7 @@
         "ZD",
         "MD"
       ],
-      "age": 26,
+      "age": 27,
       "foot": "Destro",
       "captain": false,
       "nationality": "Italy",
@@ -675,7 +675,7 @@
         "VOL",
         "MC"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Destro",
       "captain": false,
       "nationality": "Italy",

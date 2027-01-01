@@ -18,7 +18,7 @@
         "LE",
         "ME"
       ],
-      "age": 26,
+      "age": 27,
       "foot": "Canhoto",
       "captain": true,
       "nationality": "England",
@@ -564,7 +564,7 @@
         "ZD",
         "ZE"
       ],
-      "age": 29,
+      "age": 30,
       "foot": "Destro",
       "captain": false,
       "nationality": "Côte d'Ivoire",
@@ -1280,7 +1280,7 @@
       "aptitude": [
         "CA"
       ],
-      "age": 23,
+      "age": 24,
       "foot": "Destro",
       "captain": false,
       "nationality": "Spain",

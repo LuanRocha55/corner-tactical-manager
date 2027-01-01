@@ -541,6 +541,66 @@
     },
     {
       "id": 10,
+      "number": 19,
+      "name": "Taylor Booth",
+      "ovr": 70,
+      "rating": 70,
+      "marketValue": 6233373,
+      "status": "titular",
+      "aptitude": [
+        "MD",
+        "MEI",
+        "PD"
+      ],
+      "age": 25,
+      "foot": "Destro",
+      "captain": false,
+      "nationality": "United States",
+      "playstyles": [
+        "Whipped Pass"
+      ],
+      "stats": {
+        "vel": 79,
+        "fin": 64,
+        "pas": 66,
+        "dri": 70,
+        "def": 53,
+        "fis": 55,
+        "sta": 69
+      },
+      "detailedStats": {
+        "acceleration": 78,
+        "sprintSpeed": 80,
+        "positioning": 63,
+        "finishing": 63,
+        "shotPower": 67,
+        "longShots": 67,
+        "volleys": 55,
+        "penalties": 49,
+        "vision": 64,
+        "crossing": 67,
+        "freeKickAccuracy": 61,
+        "shortPassing": 67,
+        "longPassing": 65,
+        "curve": 72,
+        "agility": 81,
+        "balance": 80,
+        "reactions": 64,
+        "ballControl": 71,
+        "composure": 66,
+        "interceptions": 56,
+        "headingAccuracy": 40,
+        "defAwareness": 48,
+        "standingTackle": 60,
+        "slidingTackle": 56,
+        "jumping": 53,
+        "strength": 48,
+        "aggression": 54,
+        "stamina": 69
+      }
+    },
+    {
+      "id": 11,
       "number": 14,
       "name": "Max Bruns",
       "ovr": 69,
@@ -599,8 +659,8 @@
       }
     },
     {
-      "id": 11,
-      "number": 19,
+      "id": 12,
+      "number": 27,
       "name": "Naci Ünüvar",
       "ovr": 68,
       "rating": 68,
@@ -659,7 +719,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 13,
       "number": 10,
       "name": "Kristian Hlynsson",
       "ovr": 68,
@@ -718,13 +778,13 @@
       }
     },
     {
-      "id": 13,
+      "id": 14,
       "number": 25,
       "name": "Stav Lemkin",
       "ovr": 68,
       "rating": 68,
       "marketValue": 5162901,
-      "status": "titular",
+      "status": "reserva",
       "aptitude": [
         "ZD",
         "ZE"
@@ -777,7 +837,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 15,
       "number": 28,
       "name": "Younes Taha",
       "ovr": 67,
@@ -838,7 +898,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 16,
       "number": 3,
       "name": "Aske Adelgaard",
       "ovr": 65,

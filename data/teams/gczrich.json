@@ -12,12 +12,12 @@
       "name": "Justin Hammel",
       "ovr": 72,
       "rating": 72,
-      "marketValue": 7485953,
+      "marketValue": 5758425,
       "status": "titular",
       "aptitude": [
         "GOL"
       ],
-      "age": 25,
+      "age": 26,
       "foot": "Destro",
       "captain": true,
       "nationality": "Switzerland",
@@ -917,7 +917,7 @@
         "ME",
         "MC"
       ],
-      "age": 24,
+      "age": 25,
       "foot": "Destro",
       "captain": false,
       "nationality": "Burkina Faso",

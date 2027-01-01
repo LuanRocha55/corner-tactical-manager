@@ -12,7 +12,7 @@
       "name": "Sergi Darder",
       "ovr": 81,
       "rating": 81,
-      "marketValue": 12382124,
+      "marketValue": 10524805,
       "status": "titular",
       "aptitude": [
         "ME",
@@ -20,7 +20,7 @@
         "VOL",
         "PE"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Destro",
       "captain": true,
       "nationality": "Spain",
@@ -503,7 +503,7 @@
         "ZD",
         "ZE"
       ],
-      "age": 30,
+      "age": 31,
       "foot": "Destro",
       "captain": false,
       "nationality": "Slovakia",

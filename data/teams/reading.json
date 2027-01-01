@@ -862,7 +862,7 @@
         "LE",
         "ME"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Destro",
       "captain": false,
       "nationality": "Ghana",
@@ -1282,7 +1282,7 @@
         "MC",
         "ME"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Destro",
       "captain": false,
       "nationality": "Guinea-Bissau",
@@ -1516,14 +1516,14 @@
       "name": "Jeremiah Okine-Peters",
       "ovr": 58,
       "rating": 58,
-      "marketValue": 2259667,
+      "marketValue": 1835980,
       "status": "reserva",
       "aptitude": [
         "PD",
         "PE",
         "MD"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Destro",
       "captain": false,
       "nationality": "England",

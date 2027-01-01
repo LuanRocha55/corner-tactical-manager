@@ -72,7 +72,7 @@
       "name": "Aaron Cresswell",
       "ovr": 73,
       "rating": 73,
-      "marketValue": 2519423,
+      "marketValue": 1574639,
       "status": "titular",
       "aptitude": [
         "ZE",
@@ -80,7 +80,7 @@
         "LE",
         "ME"
       ],
-      "age": 36,
+      "age": 37,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "England",
@@ -193,13 +193,13 @@
       "name": "Steven Nzonzi",
       "ovr": 72,
       "rating": 72,
-      "marketValue": 1439606,
+      "marketValue": 575843,
       "status": "titular",
       "aptitude": [
         "VOL",
         "MC"
       ],
-      "age": 37,
+      "age": 38,
       "foot": "Destro",
       "captain": false,
       "nationality": "France",
@@ -857,7 +857,7 @@
         "LD",
         "MD"
       ],
-      "age": 22,
+      "age": 23,
       "foot": "Destro",
       "captain": false,
       "nationality": "Cameroon",
@@ -916,7 +916,7 @@
         "VOL",
         "MC"
       ],
-      "age": 28,
+      "age": 29,
       "foot": "Destro",
       "captain": false,
       "nationality": "Japan",

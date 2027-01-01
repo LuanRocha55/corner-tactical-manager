@@ -744,13 +744,13 @@
       "name": "Mattia Bani",
       "ovr": 71,
       "rating": 71,
-      "marketValue": 5258015,
+      "marketValue": 4469312,
       "status": "reserva",
       "aptitude": [
         "ZD",
         "ZE"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Destro",
       "captain": false,
       "nationality": "Italy",
@@ -871,7 +871,7 @@
         "LE",
         "ME"
       ],
-      "age": 30,
+      "age": 31,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Italy",

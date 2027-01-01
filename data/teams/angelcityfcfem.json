@@ -134,13 +134,13 @@
       "name": "Christen Press",
       "ovr": 80,
       "rating": 80,
-      "marketValue": 2855403,
+      "marketValue": 1142161,
       "status": "titular",
       "aptitude": [
         "CA",
         "ME"
       ],
-      "age": 37,
+      "age": 38,
       "foot": "Destro",
       "captain": false,
       "nationality": "United States",
@@ -1215,7 +1215,7 @@
       "aptitude": [
         "GOL"
       ],
-      "age": 27,
+      "age": 28,
       "foot": "Destro",
       "captain": false,
       "nationality": "Japan",
@@ -1327,13 +1327,13 @@
       "name": "Evelyn Shores",
       "ovr": 66,
       "rating": 66,
-      "marketValue": 5233571,
+      "marketValue": 4252276,
       "status": "reserva",
       "aptitude": [
         "LE",
         "ME"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "United States",

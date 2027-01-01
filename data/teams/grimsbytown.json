@@ -72,12 +72,12 @@
       "name": "Danny Rose",
       "ovr": 63,
       "rating": 63,
-      "marketValue": 2417442,
+      "marketValue": 2054826,
       "status": "titular",
       "aptitude": [
         "CA"
       ],
-      "age": 32,
+      "age": 33,
       "foot": "Destro",
       "captain": false,
       "nationality": "England",
@@ -380,7 +380,7 @@
         "MD",
         "PE"
       ],
-      "age": 26,
+      "age": 27,
       "foot": "Destro",
       "captain": false,
       "nationality": "Iceland",
@@ -1215,7 +1215,7 @@
         "ZD",
         "ME"
       ],
-      "age": 24,
+      "age": 25,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Republic of Ireland",

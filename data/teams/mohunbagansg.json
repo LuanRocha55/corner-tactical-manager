@@ -12,13 +12,13 @@
       "name": "Alberto",
       "ovr": 71,
       "rating": 71,
-      "marketValue": 4469312,
+      "marketValue": 3680610,
       "status": "titular",
       "aptitude": [
         "ZD",
         "ZE"
       ],
-      "age": 33,
+      "age": 34,
       "foot": "Destro",
       "captain": true,
       "nationality": "Spain",
@@ -1347,7 +1347,7 @@
         "ZD",
         "ZE"
       ],
-      "age": 26,
+      "age": 27,
       "foot": "Destro",
       "captain": false,
       "nationality": "India",

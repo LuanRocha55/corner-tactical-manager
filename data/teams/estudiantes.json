@@ -627,7 +627,7 @@
         "ME",
         "PE"
       ],
-      "age": 28,
+      "age": 29,
       "foot": "Destro",
       "captain": false,
       "nationality": "Colombia",
@@ -1042,14 +1042,14 @@
       "name": "Joaquín Tobio Burgos",
       "ovr": 71,
       "rating": 71,
-      "marketValue": 8412823,
+      "marketValue": 6835419,
       "status": "reserva",
       "aptitude": [
         "ME",
         "MEI",
         "PE"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Argentina",

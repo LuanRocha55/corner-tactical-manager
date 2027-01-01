@@ -77,7 +77,7 @@
         "MC",
         "VOL"
       ],
-      "age": 31,
+      "age": 32,
       "foot": "Destro",
       "captain": false,
       "nationality": "Sweden",
@@ -1045,7 +1045,7 @@
       "name": "Jung Woo Young",
       "ovr": 65,
       "rating": 65,
-      "marketValue": 1184784,
+      "marketValue": 740490,
       "status": "reserva",
       "aptitude": [
         "VOL",
@@ -1053,7 +1053,7 @@
         "ZE",
         "ZD"
       ],
-      "age": 36,
+      "age": 37,
       "foot": "Destro",
       "captain": false,
       "nationality": "Korea Republic",

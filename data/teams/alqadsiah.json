@@ -397,7 +397,7 @@
         "MD",
         "MEI"
       ],
-      "age": 30,
+      "age": 31,
       "foot": "Destro",
       "captain": false,
       "nationality": "Uruguay",
@@ -574,14 +574,14 @@
       "name": "Christopher Bonsu Baah",
       "ovr": 73,
       "rating": 73,
-      "marketValue": 10077692,
+      "marketValue": 8188125,
       "status": "titular",
       "aptitude": [
         "ME",
         "MD",
         "PE"
       ],
-      "age": 21,
+      "age": 22,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Ghana",
@@ -694,14 +694,14 @@
       "name": "Abdullah Al Salem",
       "ovr": 67,
       "rating": 67,
-      "marketValue": 3065827,
+      "marketValue": 2524799,
       "status": "reserva",
       "aptitude": [
         "CA",
         "MEI",
         "MC"
       ],
-      "age": 33,
+      "age": 34,
       "foot": "Destro",
       "captain": false,
       "nationality": "Saudi Arabia",
@@ -941,7 +941,7 @@
         "VOL",
         "MEI"
       ],
-      "age": 31,
+      "age": 32,
       "foot": "Destro",
       "captain": false,
       "nationality": "Saudi Arabia",

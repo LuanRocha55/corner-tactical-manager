@@ -203,7 +203,7 @@
         "MEI",
         "MC"
       ],
-      "age": 20,
+      "age": 21,
       "foot": "Canhoto",
       "captain": false,
       "nationality": "Norway",
@@ -322,7 +322,7 @@
         "ZD",
         "ZE"
       ],
-      "age": 30,
+      "age": 31,
       "foot": "Destro",
       "captain": false,
       "nationality": "Spain",
@@ -499,7 +499,7 @@
       "aptitude": [
         "GOL"
       ],
-      "age": 29,
+      "age": 30,
       "foot": "Destro",
       "captain": false,
       "nationality": "Spain",
@@ -736,7 +736,7 @@
         "LE",
         "ME"
       ],
-      "age": 23,
+      "age": 24,
       "foot": "Destro",
       "captain": false,
       "nationality": "Venezuela",
