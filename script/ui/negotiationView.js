@@ -10,14 +10,14 @@ import { describeRolePromise } from "../core/rolePromises.js";
 import { countPrincipal, PRINCIPAL_MAX, primaryPosition } from "../core/squadGroups.js";
 import {
   ROUNDS, ROLES, FORMS, BUY_FORMS, GOAL_MATCHES, LOAN_FEE,
-  addDays, advanceDeals, clubAsk, daysBetween, dealCash, draftPurchase, extraOptions, findDeal, formOf, freePayroll,
+  addDays, advanceDeals, clubAsk, daysBetween, dealCash, draftPurchase, extraOptions, findDeal, formOf, freePayroll, openSaleTalk,
   isLoanForm, moneyText as money, niceStep, owedShare, pendingDeals, projectBudget, respond, roundTo, saleRestriction,
   seasonEnd, upfront, windowEnd,
 } from "../core/dealDesk.js";
 import { loadClubRoster, syncClubRosters } from "../core/clubRosters.js";
 import { marketBudget } from "../core/transferEngine.js";
 import { advanceOneDay, isMatchDay } from "../core/dayClock.js";
-import { SPECIFIC_SKILL_META, renderDetailedSkillsGrid, resolvePlayerDetailedSkills } from "./cardComponents.js";
+import { SPECIFIC_SKILL_META, resolvePlayerDetailedSkills } from "./cardComponents.js";
 import { getMatchNoteColor, getRatingColor, getTeamKitColors, getTeamLogoHTML, normalizeTeamName } from "./uiGraphics.js";
 import { showToast } from "./uiUtils.js";
 
@@ -43,7 +43,7 @@ const relative = (v, ref) => { const d = pctDiff(v, ref); return d === 0 ? "igua
 
 // ------------------------------------------------------------ Estado e gravação
 
-let ui = null; // { deal, coach, op, terms, confirm, done, skills }
+let ui = null; // { deal, coach, op, terms, confirm, done }
 let opening = 0;
 let queue = Promise.resolve();
 /** Uma leitura-mudança-gravação por vez: duplo clique não responde duas vezes. */
@@ -120,7 +120,7 @@ const goMarket = (sell) => {
 };
 function show(coach, deal) {
   opening++;
-  ui = { coach, deal, confirm: false, done: deal.state === "waiting" ? "counter" : null, skills: false };
+  ui = { coach, deal, confirm: false, done: deal.state === "waiting" ? "counter" : null };
   ui.op = "counter";
   ui.terms = defaultTerms(coach, deal);
   window.switchMainView("negotiation", { fromDesk: true });
@@ -434,9 +434,6 @@ function trail() {
 function playerBox() {
   const { deal, coach } = ui;
   const p = ui.player;
-  if (ui.skills) {
-    return `<h3>HABILIDADES ESPECÍFICAS</h3><button type="button" class="ngx-btn" data-skills>Voltar ao resumo</button>${renderDetailedSkillsGrid(p)}`;
-  }
   const at = attributes(p);
   const top = [...at].sort((a, b) => b[1] - a[1]).slice(0, 2).map((a) => a[0]);
   const kv = (k, v) => `<div class="ngx-kv"><span>${k}</span><b>${v}</b></div>`;
@@ -449,7 +446,51 @@ function playerBox() {
     <div class="ngx-kv"><span>Últimos 5</span><span class="ngx-notes">${notes.length ? notes.map((n) => `<i style="background:${getMatchNoteColor(n)}">${n.toFixed(1).replace(".", ",")}</i>`).join("") : "<b>Sem jogos</b>"}</span></div></div>
     <div><div class="ngx-sub">PONTOS FORTES</div><div class="ngx-strong">${strongest(p).map((s) => `<div><b>${s.value}</b><span>${esc(s.label)}</span><em>dentro de ${s.from}</em></div>`).join("")}</div></div>
     <div class="ngx-squad"><h4>NO SEU ELENCO</h4>${ui.squadHtml}</div>
-    <button type="button" class="ngx-btn" data-skills>Ver ficha completa</button>`;
+    <button type="button" class="ngx-btn" data-sheet>Ver ficha completa</button>`;
+}
+/** Ficha completa (playerSheet.js), com o negócio e os efeitos dele na coluna da direita. */
+async function openSheet() {
+  const { deal, coach } = ui;
+  const p = ui.player;
+  const sell = deal.kind === "sell";
+  // Volta à mesma tela, com o que já estava preenchido ou com o resultado do negócio.
+  const screen = ui;
+  const back = () => {
+    opening++;
+    ui = screen;
+    window.switchMainView("negotiation", { fromDesk: true });
+    render();
+  };
+  const { openExternalSheet } = await import("./playerSheet.js");
+  const yours = deal.state === "yours";
+  const value = preBuy(deal) ? 0 : deal.offer?.value ?? clubAsk(deal);
+  const over = ui.done && deal.state !== "waiting";
+  const draft = deal.state === "draft";
+  const talk = [
+    [sell ? "Proposta" : "Pedido do clube", value > 0 ? money(value) : "Sem taxa", "big"],
+    ["Clube", esc(team(deal.club))],
+    ["Conversa", isContract(deal) ? "com o jogador" : `rodada ${Math.min(ROUNDS, ROUNDS - deal.patience + 1)} de ${ROUNDS}`],
+    ["Prazo", over ? "encerrada" : draft ? "ainda não enviada" : !yours ? "esperando resposta" : deal.deadline ? `até ${short(deal.deadline)}` : "sem prazo", yours && !over ? "wa" : ""],
+  ];
+  const answered = sell && openSaleTalk(coach, p.id)?.answered;
+  await openExternalSheet({
+    player: p,
+    energy: sell,
+    compare: !sell,
+    club: sell ? "" : team(deal.club),
+    title: `Negociação com o ${team(deal.club)}`,
+    backText: "Voltar à negociação",
+    back,
+    boxes: [
+      { title: over ? "Negociação encerrada" : draft ? "Proposta em preparo" : "Negociação aberta", rows: talk, note: answered ? "Listar, vender rápido e rescindir voltam quando a negociação terminar." : "" },
+      { title: sell ? "Se ele sair" : "Se ele chegar", rows: [
+        ["Valor de mercado", money(getPlayerMarketValue(p))],
+        [sell ? "Alívio na folha" : "Salário hoje", `${money(getPlayerMonthlyWage(p))}<em>/mês</em>`, sell ? "up" : ""],
+        ...(sell ? [["Contrato", contractText(p, coach)]] : []),
+      ], html: ui.squadHtml },
+    ],
+    actions: [{ label: "Voltar à negociação", primary: true, run: back }],
+  });
 }
 function dossier() {
   const { deal, coach } = ui;
@@ -710,11 +751,7 @@ async function onClick(e) {
   const root = e.currentTarget;
   const d = b.dataset;
   if (d.go) return d.go === "market" ? goMarket(ui.deal.kind === "sell") : window.switchMainView(d.go);
-  if ("skills" in d) {
-    ui.skills = !ui.skills;
-    root.querySelector("#ngxPlayer").innerHTML = playerBox();
-    return root.querySelector("[data-skills]").focus();
-  }
+  if ("sheet" in d) return openSheet();
   if (d.op && !ui.done) { ui.op = d.op; ui.confirm = false; return renderAnswer(`[data-op="${d.op}"]`); }
   if (d.step) { const k = control(ui.deal); return setValue(ui.terms[k.key] + Number(d.step) * k.step, root); }
   if (d.quick) return setValue(Number(d.quick), root);

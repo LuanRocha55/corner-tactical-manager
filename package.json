@@ -21,7 +21,7 @@
     "test:crests": "node --test build_tools/test_crests.mjs",
     "test:career-events": "node --test build_tools/test_career_events.mjs",
     "test:board": "node --test build_tools/test_board.mjs",
-    "test:squad-groups": "node --test build_tools/test_squad_groups.mjs",
+    "test:squad-groups": "node --test build_tools/test_squad_groups.mjs build_tools/test_squad_view.mjs build_tools/test_player_sheet.mjs",
     "build:world-index": "node build_tools/build_world_index.js",
     "test:rosters": "node --test build_tools/test_club_rosters.mjs build_tools/test_world_market.mjs",
     "test:contracts": "node --test build_tools/test_club_contracts.mjs",

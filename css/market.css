@@ -182,7 +182,6 @@
 .mk .mk-ov.on { display: grid; }
 .mk .ng { width: calc(620 * var(--k)); max-width: 94%; max-height: 92%; overflow-y: auto; background: var(--mx-p1); border: 1px solid #2ee59d44; border-radius: calc(14 * var(--k)); padding: calc(16 * var(--k)) calc(18 * var(--k)); display: flex; flex-direction: column; gap: calc(12 * var(--k)); box-shadow: 0 20px 50px #000a; outline: none; }
 .mk .ng.pc { width: calc(660 * var(--k)); }
-.mk .ng.full { width: calc(900 * var(--k)); }
 .mk .hd { display: flex; align-items: center; gap: calc(12 * var(--k)); }
 .mk .hd h2 { margin: 0; font-size: calc(18 * var(--k)); color: var(--mx-t); text-transform: none; }
 .mk .hd small { display: block; color: var(--mx-m); font-size: calc(12.5 * var(--k)); font-weight: 600; }

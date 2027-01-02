@@ -252,7 +252,7 @@ npm run test:rng     # determinismo do RNG de partidas e da carreira, impressão
 npm run test:visual  # telas da partida, pré-jogo e determinismo visual — 95 testes
 npm run test:career-events  # confiança, objetivos, ultimato e eventos de carreira — 30 testes
 npm run test:board          # Prancheta: rendimento na vaga, força do time e estilo do rival — 9 testes
-npm run test:squad-groups   # grupos do elenco (principal e banco) — 12 testes
+npm run test:squad-groups   # grupos do elenco (principal e banco), colunas da tela e Ficha — 27 testes
 npm run test:saves      # saves em arquivo — 9 testes
 npm run test:market     # regras e save do Mercado — 23 testes
 npm run test:crests     # escudos de todos os clubes — 5 testes

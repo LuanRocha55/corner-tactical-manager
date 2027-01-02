@@ -22,6 +22,24 @@
 - A energia mostrada e usada na força do time é a prevista para o dia do jogo.
 - Corrigido: vaga arrastada até a borda do campo contava como meio de campo.
 
+### Elenco em três visões
+- A tabela de 15 colunas virou três visões: *Geral*, *Contrato* (salário, fim do contrato, renovação e situação no mercado) e *Temporada* (jogos como titular e como reserva, gols, notas e amarelos).
+- Filtro por botões GOL, DEF, MEI e ATA, com contagem, pela posição natural do jogador.
+- Menu ⋯ em cada linha: abrir a ficha, subir ou descer e mudar a situação no mercado, que trava depois que você responde a uma proposta por ele. O botão de subir e descer continua na linha.
+- A situação separa titular, reserva, suspenso, lesionado e pendurado; no Time B, aparece *Disponível*.
+- O rodapé resume a lista: OVR e idade médios, folha, contratos que terminam no ano, gols e nota média.
+- O save passa a guardar os jogos em que cada um entrou do banco (`benchGames`). Quem já tinha jogos antes desse registro mostra traço em *Titular* e *Reserva* até a próxima temporada.
+- Corrigido: nomes cortados embaixo nos cartões de destaque.
+
+### Ficha do jogador
+- Ficha refeita em três colunas: quem é e onde joga, atributos com as habilidades específicas e a temporada, e o que dá para fazer com ele.
+- Abre também jogadores de outros clubes: *Ver ficha completa* no Mercado compara com o seu titular da posição, e na Negociação mostra a conversa e o que muda se ele sair ou chegar.
+- Vindo do Elenco, as setas da tela e do teclado passam para o anterior e o próximo, com o filtro e a ordem da lista.
+- As barras usam as cores das notas de desempenho, com azul a partir de 90. O contrato aparece com mês e ano.
+- Venda rápida e Rescindir ficam no menu ⋯. Eles e a situação no mercado só travam depois que você responde a uma proposta, também em *Minhas vendas*.
+- O save passa a guardar jogos do banco por competição (`compStats[...].benchGames`).
+- Corrigido: a regra de escala única tinha um parêntese faltando e o navegador a ignorava. Elenco, Ficha, Treinos, Liga, Seleções, Finanças, Stats, Inbox e menus voltam a crescer em telas maiores que 1366x768.
+
 ### Rival com estilo de jogo
 - O adversário entra com Posse, Contra-ataque, Ataque total ou Retranca, conforme a diferença de força, o mando e o elenco. Antes só você tinha os bônus de estilo, e a partida ficava mais fácil do que devia.
 - O pré-jogo mostra o estilo dos dois times. Vale também nos jogos da seleção que você treina.

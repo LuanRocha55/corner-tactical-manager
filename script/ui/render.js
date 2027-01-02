@@ -2,31 +2,22 @@ import { dbgToast } from "./uiUtils.js";
 import { renderBoard } from "./boardView.js";
 // switchMainView is accessed via window.switchMainView to avoid circular dependency with views.js
 import {
-  renderPosPill,
   renderOvrBadge,
-  formatOvr,
   renderStaminaBar,
-  renderMatchNoteBadge,
-  renderDetailedSkillsGrid,
-  getPlayerArchetype,
-  resolvePlayerDetailedSkills,
 } from "./cardComponents.js";
-import { squad, ensureCaptain, formatAcademyPotential, saveToLocal } from "../core/appCore.js";
+import { squad, ensureCaptain, saveToLocal } from "../core/appCore.js";
 import {
   getRatingColor,
   getMatchNoteColor,
   uiIcon,
-  getFormHTML,
   normalizeTeamName,
   getTeamLogoHTML,
-  getFlag,
 } from "./uiGraphics.js";
 import { showCustomModal } from "./uiModal.js";
 import { buildConversations, countUnread } from "./inboxThreads.js";
 import { backButtonHtml } from "./backNav.js";
 import { getTrainingMultiplier, getTransferAllowance } from "../core/clubMood.js";
 
-import { getBackTarget } from "./views.js";
 import { openMenu } from "../player/playerEditor.js";
 import { isTableView, renderTable } from "./uiTableView.js";
 import { Storage } from "../core/appStorage.js";
@@ -38,19 +29,14 @@ import {
   transferWindowCloseDate,
   parseGameDate,
   formatGameDateShort,
-  getPlayerMarketValue,
   escapeHtml,
   isGoalkeeper,
-  getEffectiveOvr,
-  getFormOvrDelta,
 } from "../core/appUtils.js";
 import { fifaEventOf } from "../international/fifaWindow.js";
 import { matchDayOf } from "../core/dayClock.js";
 import { matchDayEnergy } from "../core/energy.js";
 import { getNextUserFixture } from "../league/leagueCore.js";
 import {
-  formatNationalityPt,
-  formatPlayerPlaystylesPt,
   porCompeticao,
   validoPorCompeticao,
 } from "../core/i18nPtBr.js";
@@ -60,10 +46,6 @@ import {
   calculateClubAverageOvr,
   calculateMonthlySponsorAndTV,
   ensureFinanceFields,
-  getContractRenewalCost,
-  getPlayerMonthlyWage,
-  canRenewContract,
-  CONTRACT_RENEWAL_WINDOW_MONTHS,
 } from "../core/financeEngine.js";
 
 /** Divisão da liga em que está o time do usuário (não necessariamente a 1ª). */
@@ -867,293 +849,10 @@ export async function renderInbox(selectedId = null, showArchived = false) {
   });
 }
 
-let _lastPlayerDetailId = null;
-
+/** Ficha do jogador do elenco: tela em playerSheet.js. */
 export async function renderPlayerDetail(playerId) {
-  const container = document.getElementById("playerDetailView");
-  if (!container) return;
-
-  const p = squad.find((x) => x && x.id === playerId);
-  if (!p) return;
-
-  const samePlayerDetail = _lastPlayerDetailId === p.id;
-  const prevDetailGrid = samePlayerDetail
-    ? container.querySelector?.(".player-detail-grid")
-    : null;
-  const prevDetailGridScroll = prevDetailGrid?.scrollTop || 0;
-  _lastPlayerDetailId = p.id;
-
-  const isGK = isGoalkeeper(p);
-  const pRating = getEffectiveOvr(p);
-  const rColor = getRatingColor(pRating);
-  const formNum = Number(p.form) || 0;
-  const formDelta = getFormOvrDelta(formNum);
-  const formDeltaStr = formDelta !== 0 ? `${formDelta > 0 ? "+" : ""}${formDelta.toFixed(1).replace(".", ",")}` : "";
-  const formBadgeHtml =
-    formNum !== 0
-      ? `<span class="pd-form">${getFormHTML(p.form)} Base ${Math.round(p.baseOvr ?? pRating)} (${formDeltaStr})</span>`
-      : `<span class="pd-form pd-form-bare">${getFormHTML(p.form)}</span>`;
-  const mainPos = p.aptitude?.[0] || "CA";
-  const styleText = formatPlayerPlaystylesPt(p, "--");
-  const natDisplay = formatNationalityPt(p.nationality || "Brasil");
-  const academyPotential = formatAcademyPotential(p);
-  const specInfo = resolvePlayerDetailedSkills(p);
-  const archetypeLabel = getPlayerArchetype(p);
-  const weakFootStars =
-    Array(specInfo.weakFoot).fill(uiIcon("star", 11)).join("") +
-    Array(Math.max(0, 5 - specInfo.weakFoot)).fill(uiIcon("star-outline", 11)).join("");
-  const skillMovesStars =
-    Array(specInfo.skillMoves).fill(uiIcon("star", 11)).join("") +
-    Array(Math.max(0, 5 - specInfo.skillMoves)).fill(uiIcon("star-outline", 11)).join("");
-  // Temporada: compStats zera na virada; p.redCards/seasonYellowCards não, então somamos por competição.
-  const seasonSum = (field) => Object.values(p.compStats || {}).reduce((s, cs) => s + (Number(cs?.[field]) || 0), 0);
-  const COMP_LABEL = { league: "Liga", cup: "Copa", continental: "Continental", friendly: "Amistosos" };
-  const compRows = Object.entries(p.compStats || {}).filter(([, cs]) => (Number(cs?.matches) || 0) > 0);
-  const recentRatings = (p.ratingHistory || []).slice(-5);
-  const secondaryPos = (p.aptitude || []).slice(1);
-  const availability =
-    p.matchStatus === "injury"
-      ? `<span class="pd-dn">Lesionado · fora por ${Number(p.injuryGames) || 1} jogo(s)</span>`
-      : p.matchStatus === "red"
-        ? `<span class="pd-dn">Suspenso · ${Number(p.suspensionGames) || 1} jogo(s)</span>`
-        : `<span class="pd-up">Disponível</span>`;
-  const yellowCount = Number(p.yellowCards) || 0;
-  const statTile = (value, label, color = "") => `
-               <div class="pd-tile"><b${color ? ` style="color: ${color};"` : ""}>${value}</b><span>${label}</span></div>`;
-  const detailLabel = (text) => `<label class="pd-lbl">${text}</label>`;
-  // Ficha no visual das telas novas (Mercado, Negociação): trilha no topo e cartões em 3 colunas.
-  container.innerHTML = `
-    <div class="pd">
-
-      <!-- Trilha: Voltar e identificação do jogador -->
-      <div class="player-detail-header pd-trail">
-        ${backButtonHtml(getBackTarget("dashboard"), { id: "playerDetailBackBtn", className: "player-detail-back pd-back", onclick: "window.goBackView('dashboard')" })}
-        <i class="pd-sep">/</i>
-        <div class="pd-ident">
-          <span class="pd-ovr" style="background: ${rColor};">${formatOvr(pRating)}</span>
-          <h1 class="pd-name">${escapeHtml(p.name)}</h1>
-          <div class="pd-meta">
-            ${renderPosPill(mainPos)}
-            ${formBadgeHtml}
-            <span class="pd-bio">${getFlag(p.nationality || "Brasil")}${escapeHtml(natDisplay)} · ${p.age || 25} Anos · Camisa ${p.number || 99}</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Grade 3 colunas: condição/atributos, temporada/habilidades, contrato/gestão -->
-      <div class="player-detail-grid">
-
-        <!-- Linha 1 Col 1: Posição e Condição -->
-        <div id="detailCondition" class="player-detail-card pd-area-condition">
-          <h4 class="player-detail-title">Posição e Condição</h4>
-          <div class="pd-kv">
-            <div>${detailLabel("Posição natural")}${renderPosPill(mainPos)}</div>
-            <div>${detailLabel("Secundárias")}${secondaryPos.length ? secondaryPos.map((pos) => renderPosPill(pos)).join(" ") : `<span class="pd-none">Nenhuma</span>`}</div>
-            <div>${detailLabel("Pé")}<span class="pd-val">${escapeHtml(p.foot || "--")}</span></div>
-            <div>${detailLabel("Situação")}<span class="pd-val">${availability}</span></div>
-            <div>${detailLabel("Perfil")}<span class="pd-val pd-up">${escapeHtml(archetypeLabel)}</span></div>
-            <div>${detailLabel("Amarelos (3 suspendem)")}<span class="pd-val${yellowCount >= 2 ? " pd-wa" : ""}">${yellowCount}/3${yellowCount >= 2 ? " · pendurado" : ""}</span></div>
-            ${
-              isGK
-                ? ""
-                : `<div>${detailLabel("Perna Ruim")}<span class="pd-stars-val">${weakFootStars} <small>${specInfo.weakFoot}/5</small></span></div>
-                   <div>${detailLabel("Fintas")}<span class="pd-stars-val">${skillMovesStars} <small>${specInfo.skillMoves}/5</small></span></div>`
-            }
-          </div>
-          <div class="pd-push-bottom pd-energy">
-            ${detailLabel(`Energia (${Math.floor(p.fitness ?? 100)}%)`)}
-            ${renderStaminaBar(p.fitness ?? 100)}
-          </div>
-        </div>
-
-        <!-- Linha 2 Col 1: Atributos -->
-        <div class="player-detail-card pd-area-attrs">
-          <h4 class="player-detail-title">Atributos</h4>
-          <div id="detailAttributeBars">
-             <!-- Injetado via JS loop -->
-          </div>
-        </div>
-
-        <!-- Linha 1 Col 2: Estatísticas na Temporada -->
-        <div class="player-detail-card pd-area-season">
-           <h4 class="player-detail-title">Estatísticas na Temporada</h4>
-           <div id="detailSeasonStats" class="pd-tiles">
-             ${statTile(p.matchesPlayed || 0, "Jogos")}
-             ${statTile(p.goals || 0, "Gols Marcados", "var(--accent)")}
-             ${statTile(p.assists || 0, "Assistências", "#00aaff")}
-             ${statTile(p.avgRating ? p.avgRating.toFixed(1).replace(".", ",") : "--", "Nota Média", p.avgRating ? getMatchNoteColor(p.avgRating) : undefined)}
-             ${statTile(seasonSum("yellowCards"), "Amarelos", "var(--warning)")}
-             ${statTile(seasonSum("redCards"), "Vermelhos", "var(--danger)")}
-             ${isGK ? statTile(seasonSum("cleanSheets"), "Sem sofrer gol") : statTile(p.tackles || 0, "Desarmes")}
-             ${statTile(p.lastMatchRating ? Number(p.lastMatchRating).toFixed(1).replace(".", ",") : "--", "Última nota", p.lastMatchRating ? getMatchNoteColor(p.lastMatchRating) : undefined)}
-           </div>
-           <div class="pd-push-bottom pd-season-foot">
-             <div class="pd-recent">
-               ${detailLabel("Forma recente (últimos 5 jogos)")}
-               <div id="detailRecentForm">
-                 ${recentRatings.length ? recentRatings.map((r) => renderMatchNoteBadge(r)).join("") : `<span class="pd-none">Sem jogos nesta temporada</span>`}
-                 <span class="pd-trend">${getFormHTML(p.form)}</span>
-               </div>
-             </div>
-             ${
-               compRows.length
-                 ? `<table id="detailCompStats" class="pd-comp">
-               <thead><tr><th>Competição</th><th>J</th><th>G</th><th>A</th><th>Nota</th><th>CA</th><th>CV</th></tr></thead>
-               <tbody>${compRows
-                 .map(([key, cs]) => `<tr><td>${escapeHtml(COMP_LABEL[key] || key)}</td><td>${cs.matches}</td><td>${Number(cs.goals) || 0}</td><td>${Number(cs.assists) || 0}</td><td style="color: ${getMatchNoteColor(cs.sumRatings / cs.matches)}; font-weight: 700;">${(cs.sumRatings / cs.matches).toFixed(1).replace(".", ",")}</td><td>${Number(cs.yellowCards) || 0}</td><td>${Number(cs.redCards) || 0}</td></tr>`)
-                 .join("")}</tbody>
-             </table>`
-                 : ""
-             }
-           </div>
-        </div>
-
-        <!-- Linha 2 Col 2: Habilidades Específicas -->
-        <div class="player-detail-card pd-area-skills">
-          <div class="player-detail-title-row">
-            <h4 class="player-detail-title">Habilidades Específicas</h4>
-            <span class="spec-archetype">${escapeHtml(archetypeLabel)}</span>
-          </div>
-          <div id="detailSpecificSkills">${renderDetailedSkillsGrid(p, { showMetaBar: false })}</div>
-        </div>
-
-        <!-- Linha 1 Col 3: Contrato -->
-        <div class="player-detail-card pd-area-contract">
-          <h4 class="player-detail-title">Contrato</h4>
-          <div class="pd-contract">
-            <div>
-              ${detailLabel("Valor de Mercado")}
-              <div class="pd-money">${formatMoney(getPlayerMarketValue(p))}</div>
-            </div>
-            <div class="pd-push-bottom pd-kv">
-              <div>
-                ${detailLabel("Mercado")}
-                <div class="pd-val">${p.loan ? `EMPRESTADO ATÉ ${formatGameDateShort(p.loan.until)}` : p.transferStatus === "transfer" ? "À VENDA" : p.transferStatus === "loan" ? "EMPRÉSTIMO" : "INTOCÁVEL"}</div>
-              </div>
-              <div>
-                ${detailLabel("Vínculo")}
-                <div class="pd-val">${Math.floor((p.contractMonths ?? 24) / 12)}a ${(p.contractMonths ?? 24) % 12}m</div>
-              </div>
-              <div>
-                ${detailLabel("Estilo")}
-                <div class="pd-val pd-wa">${escapeHtml(styleText)}</div>
-              </div>
-              <div>
-                ${detailLabel("Salário")}
-                <div class="pd-val">${formatMoney(getPlayerMonthlyWage(p))} /mês</div>
-              </div>
-            </div>
-            ${academyPotential ? `<div class="pd-note">Potencial estimado (base) <strong>${academyPotential}</strong></div>` : ""}
-            ${p.retiresAfterSeason ? `<div class="pd-note pd-wa">Aposentadoria anunciada</div>` : ""}
-          </div>
-        </div>
-
-        <!-- Linha 2 Col 3: Gestão -->
-        <div class="player-detail-card pd-area-manage">
-          <h4 class="player-detail-title">Gestão</h4>
-          <div class="pd-actions">
-            ${
-              p.captain
-                ? `<button id="detailSetCaptainBtn" class="pd-btn pd-cap is-on" disabled><span class="pc-captain" aria-hidden="true">C</span> ATUAL CAPITÃO DA EQUIPE</button>`
-                : p.status === "titular"
-                  ? `<button id="detailSetCaptainBtn" class="pd-btn pd-cap"><span class="pc-captain" aria-hidden="true">C</span> DEFINIR COMO CAPITÃO</button>`
-                  : `<button id="detailSetCaptainBtn" class="pd-btn pd-cap is-off" disabled>ESCALE COMO TITULAR PARA SER CAPITÃO</button>`
-            }
-            <button id="detailSellBtn" class="btn-primary pd-btn pd-sell">VENDER AGORA (80%)</button>
-            <select id="detailMarketStatusSelect" class="pd-select" ${p.loan ? "disabled" : ""}>
-              <option value="none" ${p.transferStatus === "none" ? "selected" : ""}>Status: Intocável</option>
-              <option value="transfer" ${p.transferStatus === "transfer" ? "selected" : ""}>Status: Listar Venda</option>
-              <option value="loan" ${p.transferStatus === "loan" ? "selected" : ""}>Status: Listar Empréstimo</option>
-            </select>
-            ${
-              canRenewContract(p)
-                ? `<button id="detailRenewBtn" class="btn-secondary pd-btn">PROPOR RENOVAÇÃO (luvas ${formatMoney(getContractRenewalCost(p))})</button>`
-                : `<button id="detailRenewBtn" class="btn-secondary pd-btn" disabled title="A renovação abre com ${CONTRACT_RENEWAL_WINDOW_MONTHS} meses ou menos de contrato.">RENOVAÇÃO A PARTIR DE ${CONTRACT_RENEWAL_WINDOW_MONTHS} MESES</button>`
-            }
-            <div class="pd-danger-zone">
-              <button id="detailReleaseBtn" class="pd-btn pd-release">RESCINDIR CONTRATO</button>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  `;
-
-  // Atributos em Barra
-  const barsContainer = document.getElementById("detailAttributeBars");
-  const statKeys = isGK
-    ? [
-        { key: "alc", label: "ALCANCE" },
-        { key: "seg", label: "SEGURANÇA" },
-        { key: "esp", label: "ESPALMADA" },
-        { key: "ref", label: "REFLEXOS" },
-        { key: "vel", label: "VELOCIDADE" },
-        { key: "pos", label: "POSICION." },
-        { key: "sta", label: "FÔLEGO" },
-      ]
-    : [
-        { key: "vel", label: "VELOCIDADE" },
-        { key: "fin", label: "FINALIZAÇÃO" },
-        { key: "pas", label: "PASSE" },
-        { key: "dri", label: "DRIBLE" },
-        { key: "def", label: "DEFESA" },
-        { key: "fis", label: "FÍSICO" },
-        { key: "sta", label: "FÔLEGO" },
-      ];
-
-  statKeys.forEach((s) => {
-    const val = p.stats[s.key] || 50;
-    const barColor =
-      val > 85
-        ? "var(--accent)"
-        : val > 75
-          ? "#00aaff"
-          : val > 60
-            ? "var(--warning)"
-            : "#ff4444";
-
-    barsContainer.innerHTML += `
-      <div class="pd-attr">
-        <div class="pd-attr-head"><span>${s.label}</span><b>${val}</b></div>
-        <div class="pd-bar"><i style="width: ${val}%; background: ${barColor};"></i></div>
-      </div>
-    `;
-  });
-
-  if (prevDetailGridScroll > 0) {
-    const newDetailGrid = container.querySelector?.(".player-detail-grid");
-    if (newDetailGrid) newDetailGrid.scrollTop = prevDetailGridScroll;
-  }
-
-  // Eventos de Gestão
-  const { sellPlayer, releasePlayer, renewPlayerContract } =
-    await import("../player/playerEditor.js");
-
-  document.getElementById("detailSellBtn").onclick = () => sellPlayer(p.id);
-  document.getElementById("detailReleaseBtn").onclick = () =>
-    releasePlayer(p.id);
-  document.getElementById("detailRenewBtn").onclick = () =>
-    renewPlayerContract(p.id);
-  const setCapBtn = document.getElementById("detailSetCaptainBtn");
-  if (setCapBtn && !setCapBtn.disabled) {
-    setCapBtn.onclick = async () => {
-      const { saveToLocal } = await import("../core/appCore.js");
-      squad.forEach((pl) => {
-        if (pl) pl.captain = pl.id === p.id;
-      });
-      saveToLocal();
-      renderPlayerDetail(p.id);
-    };
-  }
-
-  document.getElementById("detailMarketStatusSelect").onchange = async (e) => {
-    const { setListing } = await import("../core/transferMarket.js");
-    await setListing(p.id, e.target.value, getPlayerMarketValue(p));
-    renderPlayerDetail(p.id);
-  };
-
-  if (window.lucide) window.lucide.createIcons();
+  const { renderOwnSheet } = await import("./playerSheet.js");
+  await renderOwnSheet(playerId);
 }
 
 /** Negociação: tela em negotiationView.js, regras em core/dealDesk.js. */

@@ -948,6 +948,7 @@ function settleObligations(coach, squad, now, out) {
       transferStatus: "none",
       matchesPlayed: 0,
       starts: 0,
+      benchGames: 0,
       sumRatings: 0,
       avgRating: 0,
       goals: 0,
@@ -959,6 +960,14 @@ function settleObligations(coach, squad, now, out) {
     note(l.id, "volta", `De volta: ${escapeHtml(l.player.name)}`, `O empréstimo ao ${escapeHtml(l.club)} terminou e o jogador voltou ao elenco.`);
     return false;
   });
+}
+
+/** Conversa aberta pela venda de um jogador seu; `answered` diz se você já respondeu ao clube. */
+export function openSaleTalk(coach, playerId) {
+  const deals = (coach?.dealDesk?.deals || []).filter((d) => d.kind === "sell" && d.playerId === playerId);
+  const answered = (d) => d.steps.some((s) => s.who === "you");
+  const deal = deals.find(answered) || deals[0];
+  return deal ? { playerId, club: deal.club, answered: answered(deal) } : null;
 }
 
 export const pendingDeals = (coach) => (coach?.dealDesk?.deals || []).filter((d) => d.state === "yours");

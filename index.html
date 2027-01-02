@@ -27,6 +27,8 @@
     <link rel="stylesheet" href="css/contracts.css?v=3.12.0">
     <link rel="stylesheet" href="css/negotiation.css?v=3.12.0">
     <link rel="stylesheet" href="css/board.css?v=3.12.0">
+    <link rel="stylesheet" href="css/squad.css?v=3.12.0">
+    <link rel="stylesheet" href="css/sheet.css?v=3.12.0">
 
     <!-- IMPORTMAP:INICIO (gerado por build_tools/sync_version.js; não edite à mão) -->
     <script type="importmap">
@@ -117,8 +119,10 @@
             "./script/ui/marketView.js": "./script/ui/marketView.js?v=3.12.0",
             "./script/ui/negotiationView.js": "./script/ui/negotiationView.js?v=3.12.0",
             "./script/ui/painel.js": "./script/ui/painel.js?v=3.12.0",
+            "./script/ui/playerSheet.js": "./script/ui/playerSheet.js?v=3.12.0",
             "./script/ui/pngExport.js": "./script/ui/pngExport.js?v=3.12.0",
             "./script/ui/render.js": "./script/ui/render.js?v=3.12.0",
+            "./script/ui/squadColumns.js": "./script/ui/squadColumns.js?v=3.12.0",
             "./script/ui/tacticOptions.js": "./script/ui/tacticOptions.js?v=3.12.0",
             "./script/ui/teams.js": "./script/ui/teams.js?v=3.12.0",
             "./script/ui/uiEvents.js": "./script/ui/uiEvents.js?v=3.12.0",
@@ -498,79 +502,34 @@
 
                 <!-- Visão Dedicada de Detalhes do Atleta -->
                 <div id="playerDetailView" class="table-view"
-                    style="display: none; padding: 0; background: transparent; border: none; overflow: hidden;">
+                    style="display: none;">
                     <!-- Injetado via JS -->
                 </div>
 
                 <!-- Modo Tabela (Lista Completa) -->
                 <div id="tableView" class="table-view" style="display: none;">
-                    <!-- Destaques do Elenco -->
-                    <div id="squadHighlights"
-                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); grid-auto-rows: 92px; min-height: 92px; gap: 10px; margin-bottom: 20px;">
-                    </div>
-
-                    <!-- Abas Principal (23 relacionados) / Time B -->
-                    <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; align-items: center; min-height: 42px;">
-                        <button type="button" id="squadGroupPrincipalTab" class="btn-primary">Principal (0/23)</button>
-                        <button type="button" id="squadGroupBTab" class="btn-secondary">Time B (0)</button>
-                        <button type="button" id="organizeSquadBtn" class="btn-secondary" style="margin-left: auto;">Organizar pelos melhores</button>
-                    </div>
-
-                    <!-- Barra de Ferramentas da Tabela -->
-                    <div style="display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; min-height: 44px;">
-                        <input type="text" id="tableSearchInput" placeholder="Buscar jogador por nome..."
-                            style="flex: 1; padding: 10px; background: var(--surface-2); border: 1px solid var(--border); color: white; border-radius: 6px; outline: none;">
-                        <select id="tablePosFilter"
-                            style="width: 200px; padding: 10px; background: var(--surface-2); border: 1px solid var(--border); color: white; border-radius: 6px; outline: none;">
-                            <option value="">Todas as Posições</option>
-                            <option value="GOL">GOL</option>
-                            <option value="ZE">ZE</option>
-                            <option value="ZD">ZD</option>
-                            <option value="LE">LE</option>
-                            <option value="LD">LD</option>
-                            <option value="VOL">VOL</option>
-                            <option value="MC">MC</option>
-                            <option value="MEI">MEI</option>
-                            <option value="ME">ME</option>
-                            <option value="MD">MD</option>
-                            <option value="PE">PE</option>
-                            <option value="PD">PD</option>
-                            <option value="SA">SA</option>
-                            <option value="CA">CA</option>
-                        </select>
-                    </div>
-                    <div class="roster-table-wrap">
-                    <table class="roster-table">
-                        <thead>
-                            <tr>
-                                <th data-sort="pos" class="sortable">Pos<span class="sort-icon"></span></th>
-                                <th data-sort="name" class="sortable">Nome do Jogador<span class="sort-icon"></span>
-                                </th>
-                                <th data-sort="fitness" class="sortable">Energia<span class="sort-icon"></span></th>
-                                <th data-sort="form" class="sortable" style="text-align: center;">Cond<span
-                                        class="sort-icon"></span></th>
-                                <th data-sort="rating" class="sortable desc">OVR<span class="sort-icon"></span></th>
-                                <th data-sort="matches" class="sortable" style="text-align: center;">Jogos<span
-                                        class="sort-icon"></span></th>
-                                <th data-sort="goals" class="sortable"
-                                    style="text-align: center; color: var(--accent);">
-                                    Gols<span class="sort-icon"></span></th>
-                                <th data-sort="assists" class="sortable" style="text-align: center; color: #00aaff;">
-                                    Assis.<span class="sort-icon"></span></th>
-                                <th data-sort="avgRating" class="sortable"
-                                    style="text-align: center; color: var(--warning);">Nota M.<span
-                                        class="sort-icon"></span></th>
-                                <th data-sort="age" class="sortable">Idade<span class="sort-icon"></span></th>
-                                <th data-sort="foot" class="sortable">Pé<span class="sort-icon"></span></th>
-                                <th data-sort="nationality" class="sortable">Nac<span class="sort-icon"></span></th>
-                                <th data-sort="status" class="sortable">Status<span class="sort-icon"></span></th>
-                                <th data-sort="marketValue" class="sortable" style="text-align: center;">Valor<span
-                                        class="sort-icon"></span></th>
-                                <th style="text-align: center;">Grupo</th>
-                            </tr>
-                        </thead>
-                        <tbody id="rosterTableBody"></tbody>
-                    </table>
+                    <div class="sq">
+                        <div id="squadHighlights" class="sq-hl"></div>
+                        <div class="sq-bar">
+                            <div class="sq-seg" role="group" aria-label="Grupo">
+                                <button type="button" id="squadGroupPrincipalTab">Principal</button>
+                                <button type="button" id="squadGroupBTab">Time B</button>
+                            </div>
+                            <div id="squadLines" class="sq-chips" role="group" aria-label="Filtrar por posição natural"></div>
+                            <input type="search" id="tableSearchInput" class="sq-search" placeholder="Buscar jogador" aria-label="Buscar jogador">
+                            <div id="squadViews" class="sq-seg" role="group" aria-label="Colunas"></div>
+                            <button type="button" id="organizeSquadBtn" class="sq-org">Organizar pelos melhores</button>
+                        </div>
+                        <div class="sq-box">
+                            <div id="squadBody" class="sq-body">
+                                <table class="roster-table">
+                                    <thead id="rosterTableHead"></thead>
+                                    <tbody id="rosterTableBody"></tbody>
+                                </table>
+                            </div>
+                            <div id="squadFoot" class="sq-foot"></div>
+                            <div id="squadMenu" class="sq-menu" hidden></div>
+                        </div>
                     </div>
                 </div>
 

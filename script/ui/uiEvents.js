@@ -5,8 +5,6 @@ import { addTacticOption } from "./tacticOptions.js";
 import {
   switchMainView,
   showScreen,
-  goBackView,
-  getCurrentView,
 } from "./views.js";
 import {
   renderApp,
@@ -39,7 +37,7 @@ import { escapeHtml, getEffectiveOvr } from "../core/appUtils.js";
 import { eligibleStarters } from "../core/squadGroups.js";
 import { initEditorEvents } from "../player/playerEditor.js";
 import {
-  initTableEvents,
+  initTableEvents, resetSquadTable,
 } from "./uiTableView.js";
 import { initLeagueEvents } from "../league/leagueMain.js";
 import { Storage } from "../core/appStorage.js";
@@ -391,7 +389,6 @@ async function openSettingsModal() {
 
 let isEditorInitialized = false;
 let isAppInitialized = false;
-let _globalNavShortcutsBound = false;
 let _builtInFormationOptionsHtml = null;
 let _isSyncingSquad = false;
 
@@ -415,12 +412,9 @@ async function syncSaveUIState() {
     }
   }
 
-  ["tableSearchInput", "tablePosFilter"].forEach(
-    (id) => {
-      const el = document.getElementById(id);
-      if (el) el.value = "";
-    },
-  );
+  const search = document.getElementById("tableSearchInput");
+  if (search) search.value = "";
+  resetSquadTable();
   resetMarketView();
 
   resetTrainingSlots();
@@ -480,19 +474,6 @@ export async function setupEventListeners() {
       });
     }
   });
-
-  if (!_globalNavShortcutsBound) {
-    _globalNavShortcutsBound = true;
-    document.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      const openModal = document.querySelector("#customModal.show");
-      if (openModal) return;
-      if (getCurrentView() === "playerDetail") {
-        e.preventDefault();
-        goBackView("dashboard");
-      }
-    });
-  }
 
   document
     .getElementById("headerBrandBtn")
